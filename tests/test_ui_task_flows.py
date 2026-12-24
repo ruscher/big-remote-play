@@ -549,6 +549,23 @@ def test_backup_round_trips_and_refuses_a_crafted_archive(ui, tmp_path, monkeypa
     drain()
 
 
+def test_failed_settings_save_reported_once(ui, monkeypatch):
+    from big_remote_play.utils import config
+
+    def full(*_args, **_kwargs):
+        raise OSError("disk full")
+
+    toasts: list[str] = []
+    monkeypatch.setattr(ui, "show_toast", toasts.append)
+    monkeypatch.setattr(config, "secure_write_text", full)
+    ui.config.set("theme", "light")
+    ui.config.set("theme", "dark")
+    assert _wait_for(lambda: toasts)
+    assert len(toasts) == 1
+    assert str(ui.config.config_file) in toasts[0]
+    assert ui.config.get("theme") == "dark"
+
+
 def test_background_discovery_keeps_the_chosen_computer(ui, monkeypatch):
     guest = ui.guest_view
     hosts = [{"name": "one", "ip": "10.0.0.1", "port": 47989}, {"name": "two", "ip": "10.0.0.2", "port": 47989}]
@@ -610,6 +627,24 @@ def test_join_page_never_prefills_a_secret_from_old_history(ui, monkeypatch):
     page = pnv.ConnectPage("headscale", ui)
     assert page._e_domain.get_text() == "vpn.example.test"
     assert page._e_key.get_text() == ""
+
+
+def test_unreadable_network_list_reported(ui, monkeypatch):
+    import big_remote_play.ui.private_network_view as pnv
+
+    def unreadable():
+        raise PermissionError("no access")
+
+    toasts: list[str] = []
+    monkeypatch.setattr(ui, "show_toast", toasts.append)
+    monkeypatch.setattr(pnv, "_load_history", unreadable)
+    page = pnv.ConnectPage("zerotier", ui)
+    page._refresh_history()
+    state = page._hist_list.get_first_child()
+    assert isinstance(state, Adw.StatusPage)
+    assert state.get_description() == "no access"
+    pnv._remember_network({"vpn": "zerotier", "network_id": "8056c2e21c000001"}, ui.show_toast)
+    assert len(toasts) == 1
 
 
 @pytest.mark.parametrize(

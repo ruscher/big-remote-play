@@ -162,6 +162,7 @@ class MainWindow(Adw.ApplicationWindow):
         self.set_title("Big Remote Play")
         self.add_css_class("brp-window")
         self.config = config or Config()
+        Config.on_save_failed = lambda: GLib.idle_add(self._settings_not_saved)
         self._restore_window_size()
 
         self.system_check = SystemCheck()
@@ -263,11 +264,16 @@ class MainWindow(Adw.ApplicationWindow):
         )
         self.config.set("window", saved_window_config)
 
+    def _settings_not_saved(self) -> bool:
+        self.show_toast(_("Your settings could not be saved. They last until you close Big Remote Play. Check the permissions of {path} and the free disk space.").format(path=self.config.config_file))
+        return GLib.SOURCE_REMOVE
+
     def _shutdown_resources(self) -> None:
         """Flush local settings once, including application-menu Quit."""
         if getattr(self, "_resources_closed", False):
             return
         self._resources_closed = True
+        Config.on_save_failed = None
         try:
             self._save_window_size()
         except Exception:

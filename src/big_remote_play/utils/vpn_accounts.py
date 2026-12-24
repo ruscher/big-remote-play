@@ -13,20 +13,28 @@ system keyring through :mod:`big_remote_play.utils.secret_store`.
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 import getpass
 import json
+import logging
 import os
 from pathlib import Path
 import re
 import subprocess
+import threading
 from typing import Any, Callable, Sequence
 import urllib.parse
 
 from big_remote_play import paths
-from big_remote_play.utils.secure_io import secure_write_text, set_aside_corrupt
+from big_remote_play.utils.secure_io import read_json_object, secure_write_text
 from big_remote_play.utils.system_check import SystemCheck
 
+_log = logging.getLogger("big-remoteplay")
+
+# Status checks, the accounts dialog and a sign-in change accounts.json from different threads.
+_METADATA_LOCK = threading.Lock()
 _PROFILE_ID_RE = re.compile(r"^[A-Za-z0-9._:@+-]{1,256}$")
 _ZEROTIER_NETWORK_ID_RE = re.compile(r"^[0-9a-fA-F]{16}$")
 _ZEROTIER_NODE_ID_RE = re.compile(r"^[0-9a-f]{10}$")
@@ -287,16 +295,7 @@ def tailscale_connect_argv(tailscale_cmd: Sequence[str], *, login_server: str = 
 
 
 def _load_metadata(path: Path = _METADATA_FILE) -> dict[str, Any]:
-    try:
-        payload = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, TypeError):
-        return {"version": 1, "tailscale_profiles": {}, "zerotier_networks": {}}
-    except ValueError:  # malformed (UnicodeError too): kept aside, never overwritten
-        set_aside_corrupt(path)
-        return {"version": 1, "tailscale_profiles": {}, "zerotier_networks": {}}
-    if not isinstance(payload, dict):
-        set_aside_corrupt(path)
-        return {"version": 1, "tailscale_profiles": {}, "zerotier_networks": {}}
+    payload = read_json_object(path) or {}
     payload.setdefault("version", 1)
     for key in ("tailscale_profiles", "zerotier_networks"):
         if not isinstance(payload.get(key), dict):
@@ -336,10 +335,20 @@ class VPNAccountManager:
         return CommandResult(int(getattr(result, "returncode", 1)), str(getattr(result, "stdout", "") or ""), str(getattr(result, "stderr", "") or ""))
 
     def _metadata(self) -> dict[str, Any]:
-        return _load_metadata(self.metadata_file)
+        """The local names, for showing: none when their file cannot be read."""
+        try:
+            return _load_metadata(self.metadata_file)
+        except OSError as error:
+            _log.warning("Cannot read the names given to VPN accounts: %s", error)
+            return {"version": 1, "tailscale_profiles": {}, "zerotier_networks": {}}
 
-    def _save_metadata(self, payload: dict[str, Any]) -> None:
-        _save_metadata(payload, self.metadata_file)
+    @contextmanager
+    def _changing_metadata(self) -> Iterator[dict[str, Any]]:
+        """Read, change and write as one step; ``OSError`` when the names could not be read or saved."""
+        with _METADATA_LOCK:
+            payload = _load_metadata(self.metadata_file)
+            yield payload
+            _save_metadata(payload, self.metadata_file)
 
     # ── Local labels/metadata ──────────────────────────────────────────────
 
@@ -353,50 +362,46 @@ class VPNAccountManager:
     ) -> None:
         if not profile_id:
             return
-        payload = self._metadata()
-        entries = payload["tailscale_profiles"]
-        current = dict(entries.get(profile_id, {}) or {})
-        if friendly_name is not None:
-            value = friendly_name.strip()
-            if value:
-                current["friendly_name"] = value
+        with self._changing_metadata() as payload:
+            entries = payload["tailscale_profiles"]
+            current = dict(entries.get(profile_id, {}) or {})
+            if friendly_name is not None:
+                value = friendly_name.strip()
+                if value:
+                    current["friendly_name"] = value
+                else:
+                    current.pop("friendly_name", None)
+            if provider in {"tailscale", "headscale"}:
+                current["provider"] = provider
+            if login_server is not None:
+                value = login_server.strip()
+                if value:
+                    current["login_server"] = value
+                else:
+                    current.pop("login_server", None)
+            if current:
+                entries[profile_id] = current
             else:
-                current.pop("friendly_name", None)
-        if provider in {"tailscale", "headscale"}:
-            current["provider"] = provider
-        if login_server is not None:
-            value = login_server.strip()
-            if value:
-                current["login_server"] = value
-            else:
-                current.pop("login_server", None)
-        if current:
-            entries[profile_id] = current
-        else:
-            entries.pop(profile_id, None)
-        self._save_metadata(payload)
+                entries.pop(profile_id, None)
 
-    def remove_tailscale_metadata(self, profile_id: str) -> None:
-        payload = self._metadata()
-        payload["tailscale_profiles"].pop(profile_id, None)
-        self._save_metadata(payload)
+    def _forget_name(self, table: str, key: str) -> None:
+        """The account or network is gone: a name that stays behind is only logged."""
+        try:
+            with self._changing_metadata() as payload:
+                payload[table].pop(key, None)
+        except OSError as error:
+            _log.warning("Cannot remove a name given to a VPN account: %s", error)
 
     def set_zerotier_name(self, network_id: str, friendly_name: str) -> None:
         if _ZEROTIER_NETWORK_ID_RE.fullmatch(network_id) is None:
             return
-        payload = self._metadata()
-        entries = payload["zerotier_networks"]
-        value = friendly_name.strip()
-        if value:
-            entries[network_id.lower()] = {"friendly_name": value}
-        else:
-            entries.pop(network_id.lower(), None)
-        self._save_metadata(payload)
-
-    def remove_zerotier_metadata(self, network_id: str) -> None:
-        payload = self._metadata()
-        payload["zerotier_networks"].pop(network_id.lower(), None)
-        self._save_metadata(payload)
+        with self._changing_metadata() as payload:
+            entries = payload["zerotier_networks"]
+            value = friendly_name.strip()
+            if value:
+                entries[network_id.lower()] = {"friendly_name": value}
+            else:
+                entries.pop(network_id.lower(), None)
 
     # ── Tailscale / Headscale ──────────────────────────────────────────────
 
@@ -499,7 +504,7 @@ class VPNAccountManager:
             return CommandResult(2, "", "invalid profile id")
         result = self._run([*self.system_check.tailscale_cmd(), "switch", "remove", profile_id], timeout=45)
         if result.returncode == 0:
-            self.remove_tailscale_metadata(profile_id)
+            self._forget_name("tailscale_profiles", profile_id)
         return result
 
     def pause_tailscale(self) -> CommandResult:
@@ -813,7 +818,7 @@ class VPNAccountManager:
             return CommandResult(2, "", "invalid network id")
         result, _needs_privilege = self._run_zerotier(["leave", value], timeout=45, allow_privileged=allow_privileged)
         if result.returncode == 0:
-            self.remove_zerotier_metadata(value)
+            self._forget_name("zerotier_networks", value)
         return result
 
 

@@ -341,7 +341,11 @@ class VPNAccountsDialog:
         group.add(button)
 
         def on_save(_button) -> None:
-            save(entry.get_text())
+            try:
+                save(entry.get_text())
+            except OSError:
+                self.show_toast(_("Could not save the change."))
+                return
             dialog.close()
             self.refresh()
 
