@@ -16,7 +16,8 @@ the utility module owns archive validation, atomic writes and rollback.
 | Moonlight configuration, identity and paired hosts | The native or Flatpak `Moonlight.conf` actually selected by Moonlight support code | Yes | Only that file, in `moonlight/Moonlight.conf` |
 | Application logs | `big-remote-play/logs/` | No | Preserved during restore |
 | Runtime audio state, PID/log and temporary files | App/Sunshine runtime paths | No | Preserved or regenerated |
-| Sunshine password, VPN API tokens and auth keys | Secret Service/keyring | No | Never read by backup; reauthentication may be required |
+| Copies the application sets aside (`*.previous`, `*.corrupt-*`) | Beside the file they came from | No | Kept; one in an older archive is not applied |
+| Sunshine password, VPN API tokens and auth keys | Secret Service/keyring; without a keyring, `sunshine/api-password` and `private_network/secrets.json` below the configuration directory | No | Never read by backup; the ones on this computer are kept, one in an older archive is not applied, and reauthentication may be required |
 | General Moonlight directory contents other than `Moonlight.conf` | Moonlight-owned directory | No | Never copied or removed |
 | Caches | User cache directory | No | Never restored |
 
@@ -45,12 +46,12 @@ destination untouched.
 ## Restore validation and transaction
 
 Before changing settings, restore verifies that the input is a regular gzip tar
-within the compressed limit, bounds entry count, individual size and total
-uncompressed size, and rejects:
+within the compressed limit, bounds entry count, header size, individual size and
+total uncompressed size while it reads, and rejects:
 
 - absolute, non-normalized, traversal and backslash paths;
 - duplicate names, unknown components and overlapping namespaces;
-- symbolic/hard links, devices and other special members;
+- symbolic/hard links, sparse files, devices and other special members;
 - missing/malformed manifests, unsupported versions, unexpected files and hash
   or size mismatches;
 - symbolic-link or non-directory destinations.
@@ -59,8 +60,9 @@ Every affected current file is read before the first mutation. The restore then
 atomically replaces files and removes obsolete files within each component in
 the archive. If any operation fails, all changes already applied are rolled back
 from the in-memory snapshot. Runtime/log exclusions and components absent from
-the archive remain untouched. Successful restore closes the application so no
-stale in-memory setting can overwrite the restored files.
+the archive remain untouched. The pages save nothing while a restore runs, and a
+successful one closes the application, so no stale in-memory setting can
+overwrite the restored files.
 
 Legacy archives created by earlier Big Remote Play versions remain supported.
 Their old top-level directories are mapped into the new namespaces, duplicate
@@ -77,7 +79,9 @@ Moonlight streaming keys managed by this app. Moonlight pairing and identity
 are preserved.
 
 **Clear Everything** has two destructive confirmations. It removes Big Remote
-Play configuration, caches, histories and its Secret Service entries. It does
+Play's Secret Service entries first, then its configuration, caches and
+histories. A keyring that is locked or refuses stops it before any file is
+removed. It does
 not delete Moonlight's directory: only managed streaming preferences are reset,
 so an external application's identity and paired hosts are not destroyed.
 

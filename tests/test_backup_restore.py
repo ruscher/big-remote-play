@@ -254,10 +254,44 @@ def test_sunshines_certificate_pin_is_neither_saved_nor_restored(tmp_path):
     assert (backup.sunshine_dir / "sunshine_cert.sha256").read_text() == "aa" * 32
 
 
+def plain_text_secrets(backup: BackupManager) -> dict[Path, str]:
+    private = backup.config_dir / "private_network"
+    return {
+        backup.sunshine_dir / "api-password": "NEVER_EXPORT 1",
+        private / "secrets.json": "NEVER_EXPORT 2",
+        backup.sunshine_dir / "sunshine.conf.previous": "sunshine_password = NEVER_EXPORT",
+        private / "secrets.json.corrupt-1700000000": "NEVER_EXPORT 3",
+        private / ".tmp-abc": "NEVER_EXPORT 4",
+        backup.config_dir / "zerotier" / "api_token.txt": "NEVER_EXPORT 5",
+        private / "history.json": "{NEVER_EXPORT",
+    }
+
+
 def settings(backup: BackupManager, files: dict[Path, str]) -> None:
     for path, text in {backup.config_dir / "config.json": "{}", backup.sunshine_dir / "sunshine.conf": "port = 1\n", **files}.items():
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text)
+
+
+def test_backup_leaves_plain_text_passwords_out(tmp_path):
+    backup = manager(tmp_path)
+    settings(backup, plain_text_secrets(backup))
+    backup.create(tmp_path / "settings.tar.gz")
+    with tarfile.open(tmp_path / "settings.tar.gz") as handle:
+        members = {member.name: handle.extractfile(member).read() for member in handle.getmembers()}
+    assert set(members) == {"manifest.json", "application/config.json", "sunshine/sunshine.conf"}
+    assert b"NEVER_EXPORT" not in b"".join(members.values())
+
+
+def test_restore_keeps_files_backups_omit(tmp_path):
+    """Made on a computer with a keyring, restored on one that has the only copy in files."""
+    backup = manager(tmp_path)
+    settings(backup, {})
+    backup.create(tmp_path / "settings.tar.gz")
+    secrets = plain_text_secrets(backup)
+    settings(backup, secrets)
+    backup.restore(tmp_path / "settings.tar.gz")
+    assert {path: path.read_text() for path in secrets} == secrets
 
 
 def modern(entries: dict[str, bytes], **changes) -> dict[str, bytes]:
@@ -276,6 +310,23 @@ def write_archive(path: Path, files: dict[str, bytes]) -> Path:
         for name, data in files.items():
             add_file(handle, name, data)
     return path
+
+
+@pytest.mark.parametrize(
+    "wrap", [modern, lambda files: {f"big-remote-play/{name.split('/', 1)[1]}" if name.startswith("application") else name: data for name, data in files.items()}], ids=["versioned", "legacy"]
+)
+def test_older_backup_restores_without_its_passwords(tmp_path, wrap):
+    """A value in these files counts as the newest one, so an archived one would win over the keyring."""
+    backup = manager(tmp_path)
+    old = {
+        "application/config.json": b'{"theme": "dark"}',
+        "application/private_network/secrets.json": b"OLD",
+        "application/private_network/secrets.json.corrupt-1700000000": b"OLD",
+        "sunshine/api-password": b"OLD",
+        "sunshine/sunshine.conf.previous": b"OLD",
+    }
+    backup.restore(write_archive(tmp_path / "old.tar.gz", wrap(old)))
+    assert [path.name for path in tmp_path.joinpath("config").rglob("*") if path.is_file()] == ["config.json"]
 
 
 CONFIG = {"application/config.json": b"{}"}

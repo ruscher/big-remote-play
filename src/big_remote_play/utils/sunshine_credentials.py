@@ -11,7 +11,8 @@ mode 0600 in a 0700 directory, written atomically. Without it, every new
 session forgot the password, Big Remote Play could no longer ask Sunshine
 who is waiting to pair, and the "New connection request" PIN window never
 opened. When a keyring appears later, the password moves into it and the
-file is removed.
+file is removed: every save to the keyring removes it, so while it exists it
+holds the newest password.
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ import logging
 from pathlib import Path
 import threading
 
+import errno
 import json
 import os
 
@@ -112,7 +114,10 @@ def _read_lines(conf_path: Path) -> list[str]:
         return []
     # A read failure is not an empty configuration. Propagate it rather than
     # silently rewriting the user's existing server settings from scratch.
-    return conf_path.read_text().splitlines(keepends=True)
+    try:
+        return conf_path.read_text(encoding="utf-8").splitlines(keepends=True)
+    except UnicodeDecodeError as error:
+        raise OSError(errno.EILSEQ, "not UTF-8 text", str(conf_path)) from error
 
 
 def _parse_config(lines: list[str]) -> dict[str, str]:
@@ -174,28 +179,40 @@ def save_sunshine_credentials(
     *,
     conf_path: Path | None = None,
     secret_store: SecretStore | None = None,
+    local_path: Path | None = None,
     on_late: Callable[[], object] | None = None,
 ) -> None:
-    """Keep the password in the keyring, then name the user in ``sunshine.conf``.
+    """Keep the password in the keyring, name the user in ``sunshine.conf``, remove the private file.
 
-    If the keyring answers only after its timeout, the user name is written
-    then and ``on_late()`` runs (on the keyring's helper thread).
+    If the keyring answers only after its timeout, the last two happen then
+    and ``on_late()`` runs (on the keyring's helper thread).
     """
     user = user.strip()
     if not user or not password:
         raise ValueError("Sunshine username and password cannot be empty")
     path = conf_path or default_sunshine_conf_path()
+    local = local_path or default_local_password_path()
     updates = dict(API_CONFIG_DEFAULTS)
     updates["sunshine_user"] = user
 
+    def finish() -> None:
+        try:
+            _rewrite_config(path, updates, LEGACY_SECRET_KEYS)
+        except OSError:
+            # The private file also names the user, so it stays; not with an older password.
+            if read_local_credentials(local) != (user, password):
+                clear_local_credentials(local)
+            raise
+        clear_local_credentials(local)
+
     def saved_late() -> None:
-        _rewrite_config(path, updates, LEGACY_SECRET_KEYS)
+        finish()
         if on_late is not None:
             on_late()
 
     store = secret_store or SecretStore()
     store.store(SUNSHINE_PASSWORD_KEY, password, SUNSHINE_PASSWORD_LABEL, on_late=saved_late)
-    _rewrite_config(path, updates, LEGACY_SECRET_KEYS)
+    finish()
 
 
 def load_sunshine_credentials(
@@ -204,6 +221,10 @@ def load_sunshine_credentials(
     secret_store: SecretStore | None = None,
     migrate_legacy: bool = True,
 ) -> tuple[str, str] | None:
+    """The saved credentials, for a caller without the window's :class:`SunshineCredentials`."""
+    local = read_local_credentials(default_local_password_path())
+    if local is not None:
+        return local
     path = conf_path or default_sunshine_conf_path()
     config = _parse_config(_read_lines(path))
     user = config.get("sunshine_user", "").strip()
@@ -331,7 +352,7 @@ class SunshineCredentials:
                     return None if self._rejected else self._credentials
             keyring = KEYRING_UNKNOWN
             found: tuple[str, str] | None = None
-            persisted = False
+            persisted, location = False, ""
             config: dict[str, str] = {}
             store = self._store_factory()
             path = self._conf_path()
@@ -349,20 +370,18 @@ class SunshineCredentials:
                 password = store.lookup(SUNSHINE_PASSWORD_KEY)
                 keyring = KEYRING_AVAILABLE
                 if password and user:
-                    found, persisted = (user, password), True
+                    found, persisted, location = (user, password), True, LOCATION_KEYRING
             except SecretStoreTimeout:
                 keyring = KEYRING_UNRESPONSIVE
             except SecretStoreUnavailable:
                 keyring = KEYRING_UNAVAILABLE
-            location = LOCATION_KEYRING if found else ""
             local = read_local_credentials(self._local_path())
-            if found is None and local is not None:
+            if local is not None:
                 found, persisted, location = local, True, LOCATION_FILE
                 if keyring == KEYRING_AVAILABLE:
-                    # A keyring exists now: the password moves into it.
+                    # A keyring exists now: the password moves into it, over an older one.
                     try:
-                        save_sunshine_credentials(local[0], local[1], conf_path=path, secret_store=store)
-                        clear_local_credentials(self._local_path())
+                        save_sunshine_credentials(local[0], local[1], conf_path=path, secret_store=store, local_path=self._local_path())
                         location = LOCATION_KEYRING
                     except (OSError, SecretStoreUnavailable):
                         pass
@@ -373,7 +392,7 @@ class SunshineCredentials:
                     # Move the plain-text password into the keyring; the file
                     # keeps it if the keyring cannot (never lose a credential).
                     try:
-                        save_sunshine_credentials(legacy[0], legacy[1], conf_path=path, secret_store=store)
+                        save_sunshine_credentials(legacy[0], legacy[1], conf_path=path, secret_store=store, local_path=self._local_path())
                         persisted, location = True, LOCATION_KEYRING
                     except (OSError, SecretStoreUnavailable):
                         pass
@@ -409,6 +428,19 @@ class SunshineCredentials:
             return SESSION_ONLY
         return self.persist()
 
+    def _write_private_file(self, user: str, password: str) -> bool:
+        """With ``_io_lock`` held; ``sunshine.conf`` names the user too when it can be written."""
+        try:
+            write_local_credentials(self._local_path(), user, password)
+        except OSError as error:
+            _log.warning("Cannot keep the Sunshine password in a private file: %s", type(error).__name__)
+            return False
+        try:
+            _rewrite_config(self._conf_path(), {"sunshine_user": user}, LEGACY_SECRET_KEYS)
+        except OSError as error:
+            _log.warning("Sunshine user name not written to its configuration: %s", type(error).__name__)
+        return True
+
     def save_local(self, user: str, password: str) -> bool:
         """No keyring exists: keep these credentials in the private file (worker thread).
 
@@ -416,15 +448,8 @@ class SunshineCredentials:
         file is written before Sunshine gets the password, so it is never lost.
         """
         with self._io_lock:
-            try:
-                write_local_credentials(self._local_path(), user, password)
-            except OSError as error:
-                _log.warning("Cannot keep the Sunshine password in a private file: %s", type(error).__name__)
+            if not self._write_private_file(user, password):
                 return False
-            try:
-                _rewrite_config(self._conf_path(), {"sunshine_user": user}, LEGACY_SECRET_KEYS)
-            except OSError:
-                pass
         with self._state_lock:
             self._credentials = (user, password)
             self._loaded = True
@@ -481,7 +506,7 @@ class SunshineCredentials:
                     callback()
 
             try:
-                save_sunshine_credentials(credentials[0], credentials[1], conf_path=self._conf_path(), secret_store=self._store_factory(), on_late=saved_late)
+                save_sunshine_credentials(credentials[0], credentials[1], conf_path=self._conf_path(), secret_store=self._store_factory(), local_path=self._local_path(), on_late=saved_late)
             except SecretStoreTimeout:
                 keyring = KEYRING_UNRESPONSIVE
             except SecretStoreUnavailable:
@@ -490,19 +515,9 @@ class SunshineCredentials:
                 # The keyring has it; sunshine.conf only names the user.
                 _log.warning("Sunshine user name not written to its configuration: %s", type(error).__name__)
             local = False
-            if keyring == KEYRING_AVAILABLE:
-                try:
-                    clear_local_credentials(self._local_path())  # the keyring has it now
-                except OSError:
-                    pass
-            elif keyring == KEYRING_UNAVAILABLE and keyring_absent(self._store_factory()):
+            if keyring == KEYRING_UNAVAILABLE and keyring_absent(self._store_factory()):
                 # No keyring at all (not a locked or refusing one): the private file keeps it.
-                try:
-                    write_local_credentials(self._local_path(), *credentials)
-                    _rewrite_config(self._conf_path(), {"sunshine_user": credentials[0]}, LEGACY_SECRET_KEYS)
-                    local = True
-                except OSError as error:
-                    _log.warning("Cannot keep the Sunshine password in a private file: %s", type(error).__name__)
+                local = self._write_private_file(*credentials)
             with self._state_lock:
                 self._keyring = keyring
                 # Saved only if these are still the credentials in use.

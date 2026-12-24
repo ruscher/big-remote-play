@@ -85,7 +85,10 @@ from big_remote_play.utils.sunshine_credentials import (  # noqa: E402
     SAVED_LOCAL,
     SESSION_ONLY,
     SunshineCredentials,
+    default_local_password_path,
     ensure_sunshine_api_config,
+    read_local_credentials,
+    write_local_credentials,
 )
 
 
@@ -272,3 +275,72 @@ def test_an_unreadable_configuration_is_never_replaced(tmp_path: Path) -> None:
     creds = SunshineCredentials(lambda: conf, store_factory=lambda: SecretStore(InMemorySecretBackend()))
     assert creds.get() is None
     assert conf.is_dir()
+
+
+def test_password_file_replaces_keyring_value(tmp_path: Path) -> None:
+    """Changed in a session without a keyring (wlmaker), then back in one that has it."""
+    backend = InMemorySecretBackend()
+    conf = tmp_path / "sunshine.conf"
+    save_sunshine_credentials("sunshine", "old", conf_path=conf, secret_store=SecretStore(backend))
+    assert service(tmp_path, BrokenBackend()).remember("sunshine", "new") == SAVED_LOCAL
+    creds = service(tmp_path, backend)
+    assert creds.get() == ("sunshine", "new")
+    assert backend.lookup(SUNSHINE_PASSWORD_KEY) == "new"
+    assert not (tmp_path / "private" / "api-password").exists()
+    assert creds.status().location == LOCATION_KEYRING
+
+
+def test_keyring_save_removes_private_file(tmp_path: Path) -> None:
+    """The automatic first password is saved without the owner object."""
+    local = tmp_path / "api-password"
+    write_local_credentials(local, "sunshine", "old")
+    save_sunshine_credentials("sunshine", "new", conf_path=tmp_path / "sunshine.conf", secret_store=SecretStore(InMemorySecretBackend()), local_path=local)
+    assert not local.exists()
+
+
+@pytest.mark.parametrize("held,remains", [("new", True), ("old", False)])
+def test_private_file_keeps_only_current_password(tmp_path: Path, held: str, remains: bool) -> None:
+    """sunshine.conf cannot name the user: the file still does, unless its password is an older one."""
+    conf = tmp_path / "sunshine.conf"
+    conf.write_bytes("sunshine_name = João\n".encode("latin-1"))
+    local = tmp_path / "api-password"
+    write_local_credentials(local, "sunshine", held)
+    with pytest.raises(OSError):
+        save_sunshine_credentials("sunshine", "new", conf_path=conf, secret_store=SecretStore(InMemorySecretBackend()), local_path=local)
+    assert local.exists() is remains
+
+
+def test_plain_load_reads_private_file(tmp_path: Path) -> None:
+    write_local_credentials(default_local_password_path(), "sunshine", "pw")
+    assert load_sunshine_credentials(secret_store=SecretStore(BrokenBackend())) == ("sunshine", "pw")
+
+
+def test_undecodable_configuration_left_untouched(tmp_path: Path) -> None:
+    conf = tmp_path / "sunshine.conf"
+    original = "sunshine_name = João\n".encode("latin-1")
+    conf.write_bytes(original)
+    assert service(tmp_path, InMemorySecretBackend()).get() is None
+    assert service(tmp_path, BrokenBackend()).save_local("sunshine", "pw")
+    assert service(tmp_path, BrokenBackend()).get() == ("sunshine", "pw")
+    assert service(tmp_path, BrokenBackend()).remember("sunshine", "second") == SAVED_LOCAL
+    assert service(tmp_path, InMemorySecretBackend()).remember("sunshine", "third") == SAVED
+    assert conf.read_bytes() == original
+
+
+def test_refusing_keyring_writes_no_file(tmp_path: Path) -> None:
+    """Its prompt was dismissed: it still answers lookups, so it is there."""
+
+    class Refusing(InMemorySecretBackend):
+        def store(self, key, value, label):
+            raise SecretStoreUnavailable("dismissed")
+
+    assert service(tmp_path, Refusing()).remember("sunshine", "pw") == SESSION_ONLY
+    assert not (tmp_path / "private" / "api-password").exists()
+
+
+def test_foreign_password_file_ignored(tmp_path: Path, monkeypatch: MonkeyPatch) -> None:
+    local = tmp_path / "api-password"
+    write_local_credentials(local, "sunshine", "pw")
+    owner = local.stat().st_uid
+    monkeypatch.setattr("os.getuid", lambda: owner + 1)
+    assert read_local_credentials(local) is None

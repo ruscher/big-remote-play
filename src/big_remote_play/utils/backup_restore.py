@@ -1,9 +1,9 @@
 """Versioned, bounded and transactional backup/restore support.
 
 The archive contains only regular files owned or deliberately managed by Big
-Remote Play.  Secret Service values are never read here; JSON files that refer
-to a secret contain metadata only and restoring them may require signing in
-again on the new computer.
+Remote Play.  Secret Service values are never read here, and the files that
+keep passwords on a computer without a keyring stay out of the archive;
+restoring on a new computer may require signing in again.
 """
 
 from __future__ import annotations
@@ -60,13 +60,15 @@ class _Entry:
 
 _TRANSIENT_TOP_LEVEL = frozenset({"logs", "audio-session.json"})
 # Files that belong to this computer: neither saved, restored nor removed. A
-# restored certificate pin would fail every call to Sunshine.
-_TRANSIENT_NAMES = frozenset({"sunshine.log", "sunshine.pid", "sunshine_cert.sha256"})
+# restored certificate pin would fail every call to Sunshine, and a restored
+# plain-text password would replace a newer one in the keyring.
+_TRANSIENT_NAMES = frozenset({"sunshine.log", "sunshine.pid", "sunshine_cert.sha256", "api-password", "secrets.json"})
 _LEGACY_JSON_SECRET_KEYS = frozenset({"auth_key", "api_key", "cf_token"})
 
 
 def _is_temporary_name(name: str) -> bool:
-    return name in _TRANSIENT_NAMES or name.startswith((".config-", ".brp-backup-", ".brp-restore-")) or name.endswith((".tmp", ".part"))
+    """Also the copies of older settings (.previous, .corrupt-<time>), which can still hold a password."""
+    return name in _TRANSIENT_NAMES or name.startswith((".config-", ".brp-backup-", ".brp-restore-", ".tmp-")) or name.endswith((".tmp", ".part", ".previous")) or ".corrupt-" in name
 
 
 def _remove_json_secrets(value):
