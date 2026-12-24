@@ -95,6 +95,13 @@ def _isolated_user_config(tmp_path_factory, monkeypatch):
     monkeypatch.setattr(dependencies, "_PLAN", lambda ids: None)
     monkeypatch.setattr(dependencies, "_RUN", _no_package_manager)
     monkeypatch.setattr(dependencies, "_START_UNIT", lambda unit: 1)
+    # Nor the developer's Tailscale daemon: a VPNAccountManager built without a
+    # runner/popen would run the real `tailscale up`, whose answer (e.g. the
+    # "requires mentioning all non-default flags … --login-server=https://…"
+    # hint) is read as a sign-in URL and opened in the developer's browser.
+    from big_remote_play.utils import vpn_accounts
+
+    monkeypatch.setattr(vpn_accounts.VPNAccountManager, "__init__", _offline_vpn_init(vpn_accounts.VPNAccountManager.__init__))
 
 
 def _offline_audio_init(original):
@@ -112,6 +119,29 @@ def _offline_display_init(original):
         original(self, **kwargs)
 
     return init
+
+
+def _offline_vpn_init(original):
+    def init(self, system_check=None, *, runner=None, metadata_file=None, popen=None):
+        original(
+            self,
+            system_check,
+            runner=runner if runner is not None else _no_vpn_client,
+            metadata_file=metadata_file,
+            popen=popen if popen is not None else _no_vpn_process,
+        )
+
+    return init
+
+
+def _no_vpn_client(argv, **_kwargs):
+    from big_remote_play.utils.vpn_accounts import CommandResult
+
+    return CommandResult(1, "", "VPN clients are disabled in tests")
+
+
+def _no_vpn_process(argv, **_kwargs):
+    raise OSError("VPN clients are disabled in tests")
 
 
 def _no_package_manager(*_args, **_kwargs):
