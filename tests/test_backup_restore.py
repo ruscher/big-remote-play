@@ -11,6 +11,7 @@ import tarfile
 
 import pytest
 
+from big_remote_play.utils import backup_restore
 from big_remote_play.utils.backup_restore import BackupError, BackupManager, BackupValidationError
 
 
@@ -251,3 +252,161 @@ def test_sunshines_certificate_pin_is_neither_saved_nor_restored(tmp_path):
     backup.restore(older)
     assert (backup.sunshine_dir / "sunshine.conf").read_text() == "port = 47989\n"
     assert (backup.sunshine_dir / "sunshine_cert.sha256").read_text() == "aa" * 32
+
+
+def settings(backup: BackupManager, files: dict[Path, str]) -> None:
+    for path, text in {backup.config_dir / "config.json": "{}", backup.sunshine_dir / "sunshine.conf": "port = 1\n", **files}.items():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+
+
+def modern(entries: dict[str, bytes], **changes) -> dict[str, bytes]:
+    manifest = {
+        "format": "big-remote-play-backup",
+        "version": 1,
+        "components": sorted({name.split("/")[0] for name in entries}),
+        "files": [{"path": name, "size": len(data), "sha256": hashlib.sha256(data).hexdigest()} for name, data in entries.items()],
+        **changes,
+    }
+    return {"manifest.json": json.dumps(manifest).encode(), **entries}
+
+
+def write_archive(path: Path, files: dict[str, bytes]) -> Path:
+    with tarfile.open(path, "w:gz") as handle:
+        for name, data in files.items():
+            add_file(handle, name, data)
+    return path
+
+
+CONFIG = {"application/config.json": b"{}"}
+HOSTILE = {
+    "archive size": (lambda: modern(CONFIG), {"MAX_ARCHIVE_SIZE": 10}, "too large or is not a regular file"),
+    "member size": (lambda: modern({"application/config.json": b"x" * 2000}), {"MAX_FILE_SIZE": 1000}, "a file that is too large"),
+    "total size": (lambda: modern({"application/a.json": b"x" * 600, "application/b.json": b"x" * 600}), {"MAX_CONTENT_SIZE": 1000}, "uncompressed backup is too large"),
+    "stream size": (lambda: modern(CONFIG), {"MAX_STREAM_SIZE": 1000}, "uncompressed backup is too large"),
+    "entry count": (lambda: {f"big-remote-play/{number}": b"" for number in range(70)}, {"MAX_ENTRIES": 1}, "number of entries"),
+    "no entry": (lambda: {}, {}, "number of entries"),
+    "absolute name": (lambda: modern({"/application/config.json": b"{}"}), {}, "invalid path"),
+    "backslash name": (lambda: modern({"application\\config.json": b"{}"}), {}, "invalid path"),
+    "parent name": (lambda: modern({"application/../config.json": b"{}"}), {}, "invalid path"),
+    "format": (lambda: modern(CONFIG, format="other"), {}, "format or version"),
+    "version": (lambda: modern(CONFIG, version=2), {}, "format or version"),
+    "component list": (lambda: modern(CONFIG, components=[{}]), {}, "component list is malformed"),
+    "other components": (lambda: modern(CONFIG, components=["moonlight"]), {}, "component list does not match"),
+    "inventory length": (lambda: modern(CONFIG, files=[]), {}, "inventory does not match"),
+    "inventory names": (lambda: modern(CONFIG, files=[{"path": "application/other.json", "size": 2, "sha256": ""}]), {}, "inventory does not match"),
+    "unknown component": (lambda: modern({"other/config.json": b"{}"}, components=[]), {}, "unknown component"),
+    "sunshine inside application": (lambda: modern({"application/sunshine/sunshine.conf": b""}), {}, "overlapping or transient"),
+    "logs inside application": (lambda: modern({"application/logs/app.log": b""}), {}, "overlapping or transient"),
+    "other moonlight file": (lambda: modern({"moonlight/other.conf": b""}), {}, "unexpected Moonlight file"),
+    "deep manifest": (lambda: {"manifest.json": b"[" * 200_000}, {}, "manifest is missing or damaged"),
+}
+
+
+@pytest.mark.parametrize("case", HOSTILE)
+def test_hostile_archive_changes_nothing(tmp_path, monkeypatch, case):
+    files, limits, message = HOSTILE[case]
+    archive = write_archive(tmp_path / "hostile.tar.gz", files())
+    backup = manager(tmp_path)
+    settings(backup, {})
+    before = {path: path.read_bytes() for path in backup.config_dir.rglob("*") if path.is_file()}
+    for name, value in limits.items():
+        monkeypatch.setattr(backup_restore, name, value)
+    with pytest.raises(BackupValidationError, match=message):
+        backup.restore(archive)
+    assert {path: path.read_bytes() for path in backup.config_dir.rglob("*") if path.is_file()} == before
+
+
+def test_sparse_member_refused(tmp_path):
+    backup = manager(tmp_path)
+    archive = tmp_path / "sparse.tar.gz"
+    with tarfile.open(archive, "w:gz", format=tarfile.PAX_FORMAT) as handle:
+        member = tarfile.TarInfo("big-remote-play/config.json")
+        member.size = 2
+        member.pax_headers = {"GNU.sparse.size": "2", "GNU.sparse.map": "0,2"}
+        handle.addfile(member, io.BytesIO(b"{}"))
+    with pytest.raises(BackupValidationError, match="special files"):
+        backup.restore(archive)
+
+
+def raw_header(name: bytes, size: int, kind: bytes) -> bytes:
+    """One ustar header (POSIX.1-1988) with a size its data need not have."""
+    fields = name.ljust(100, b"\0") + b"0000600\0" + b"0000000\0" * 2 + b"%011o\0" % size + b"0" * 11 + b"\0"
+    rest = kind + b"\0" * 100 + b"ustar\00000"
+    block = (fields + b" " * 8 + rest).ljust(512, b"\0")
+    return block[:148] + b"%06o\0 " % sum(block) + block[156:]
+
+
+@pytest.mark.parametrize("kind", [tarfile.GNUTYPE_LONGNAME, tarfile.XHDTYPE], ids=["long name", "attributes"])
+def test_giant_header_refused_unread(tmp_path, kind):
+    """Guards: resource limit: 300 KB of zeros unpack to the memory of the claimed length."""
+    import gzip
+    import tracemalloc
+
+    archive = tmp_path / "bomb.tar.gz"
+    with gzip.open(archive, "wb") as output:
+        output.write(raw_header(b"long", 64 * 1024 * 1024, kind))
+        for _ in range(64):
+            output.write(bytes(1024 * 1024))
+    tracemalloc.start()
+    try:
+        with pytest.raises(BackupValidationError, match="header that is too large"):
+            manager(tmp_path).inspect(archive)
+        assert tracemalloc.get_traced_memory()[1] < 8 * 1024 * 1024
+    finally:
+        tracemalloc.stop()
+
+
+@pytest.mark.parametrize("damage", [lambda data: data[: len(data) // 2], lambda _data: b"not an archive", lambda data: data[:40] + b"\xff" * 40 + data[80:]], ids=["cut", "other file", "altered"])
+def test_damaged_archive_refused(tmp_path, damage):
+    archive = write_archive(tmp_path / "valid.tar.gz", modern({"application/config.json": bytes(range(256)) * 40}))
+    archive.write_bytes(damage(archive.read_bytes()))
+    with pytest.raises(BackupValidationError):
+        manager(tmp_path).inspect(archive)
+
+
+def test_restore_refuses_special_targets(tmp_path):
+    backup = manager(tmp_path)
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    archive = write_archive(tmp_path / "valid.tar.gz", modern({"application/config.json": b"new", "application/history/devices.json": b"new"}))
+
+    (backup.config_dir / "config.json").mkdir(parents=True)
+    with pytest.raises(BackupValidationError, match="target is not a regular file"):
+        backup.restore(archive)
+
+    (backup.config_dir / "config.json").rmdir()
+    (backup.config_dir / "history").symlink_to(outside, target_is_directory=True)
+    with pytest.raises(BackupValidationError, match="restore parent is unsafe"):
+        backup.restore(archive)
+    assert not list(outside.iterdir()) and not (backup.config_dir / "config.json").exists()
+
+
+def test_backup_refuses_linked_and_oversized_sources(tmp_path, monkeypatch):
+    backup = manager(tmp_path)
+    settings(backup, {})
+    monkeypatch.setattr(backup_restore, "MAX_FILE_SIZE", 5)
+    with pytest.raises(BackupError, match="too large to back up"):
+        backup.create(tmp_path / "settings.tar.gz")
+    linked = BackupManager(tmp_path / "link", tmp_path / "none", None)
+    linked.config_dir.symlink_to(backup.config_dir, target_is_directory=True)
+    with pytest.raises(BackupError, match="not a safe directory"):
+        linked.create(tmp_path / "settings.tar.gz")
+    assert not list(tmp_path.glob("*.tar.gz")) and not list(tmp_path.glob(".brp-backup-*"))
+
+
+def test_failed_backup_closes_only_its_file(tmp_path, monkeypatch):
+    """Its number is free once the archive is written: another thread may have it by then."""
+    backup = manager(tmp_path)
+    settings(backup, {})
+    opened = []
+
+    def refuse(_path):
+        opened.append(open(tmp_path / "of another thread", "wb"))
+        raise BackupValidationError("incomplete")
+
+    monkeypatch.setattr(backup, "inspect", refuse)
+    with pytest.raises(BackupValidationError):
+        backup.create(tmp_path / "settings.tar.gz")
+    with opened[0] as other:
+        other.write(b"still open")

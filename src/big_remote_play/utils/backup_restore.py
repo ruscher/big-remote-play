@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timezone
+import gzip
 import hashlib
 import io
 import json
@@ -18,7 +19,8 @@ from pathlib import Path, PurePosixPath
 import stat
 import tarfile
 import tempfile
-from typing import Iterable
+from typing import IO, Iterable, cast
+import zlib
 
 
 FORMAT_NAME = "big-remote-play-backup"
@@ -27,6 +29,10 @@ MAX_ARCHIVE_SIZE = 64 * 1024 * 1024
 MAX_CONTENT_SIZE = 128 * 1024 * 1024
 MAX_FILE_SIZE = 32 * 1024 * 1024
 MAX_ENTRIES = 4096
+# What the headers of one member may take: its name, attributes and sparse map.
+MAX_HEADER_SIZE = 64 * 1024
+# The whole unpacked stream: the contents, and a tar header with a long name per entry.
+MAX_STREAM_SIZE = MAX_CONTENT_SIZE + MAX_ENTRIES * 4096
 
 
 class BackupError(Exception):
@@ -53,9 +59,8 @@ class _Entry:
 
 
 _TRANSIENT_TOP_LEVEL = frozenset({"logs", "audio-session.json"})
-# sunshine_cert.sha256 pins the certificate Sunshine has on this computer
-# (trust on first use). Sunshine's certificate itself is not in the backup, so
-# a restored pin would make every API call fail after a new certificate.
+# Files that belong to this computer: neither saved, restored nor removed. A
+# restored certificate pin would fail every call to Sunshine.
 _TRANSIENT_NAMES = frozenset({"sunshine.log", "sunshine.pid", "sunshine_cert.sha256"})
 _LEGACY_JSON_SECRET_KEYS = frozenset({"auth_key", "api_key", "cf_token"})
 
@@ -82,12 +87,12 @@ def _sanitized_data(component: str, relative: Path, data: bytes) -> bytes | None
         "private_network/private_network.json",
     }:
         try:
-            payload = json.loads(data.decode("utf-8"))
-        except (UnicodeError, json.JSONDecodeError):
+            payload = _remove_json_secrets(json.loads(data.decode("utf-8")))
+        except (UnicodeError, json.JSONDecodeError, RecursionError):
             # An unreadable legacy file may contain a token. Omitting it is
             # safer than exporting bytes that cannot be inspected.
             return None
-        return (json.dumps(_remove_json_secrets(payload), ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+        return (json.dumps(payload, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
     if component == "sunshine" and relative_name == "sunshine.conf":
         try:
             lines = data.decode("utf-8").splitlines(keepends=True)
@@ -156,6 +161,36 @@ def _iter_regular_files(root: Path, *, application: bool = False) -> Iterable[tu
             if not stat.S_ISREG(file_mode):
                 continue
             yield source, relative
+
+
+class _BoundedStream:
+    """The unpacked archive as ``tarfile`` reads it, refusing the lengths a hostile header claims.
+
+    ``tarfile`` reads a long name, a pax record or a sparse map whole, at the
+    size its header states, before the member can be checked.
+    """
+
+    def __init__(self, stream: gzip.GzipFile) -> None:
+        self._stream = stream
+        self._left = MAX_HEADER_SIZE
+
+    def allow(self, size: int) -> None:
+        """Let the next reads take ``size`` bytes in all."""
+        self._left = size
+
+    def read(self, size: int) -> bytes:
+        if not 0 <= size <= self._left:
+            raise BackupValidationError("The backup contains a header that is too large.")
+        self._left -= size
+        if self._stream.tell() + size > MAX_STREAM_SIZE:
+            raise BackupValidationError("The uncompressed backup is too large.")
+        return self._stream.read(size)
+
+    def tell(self) -> int:
+        return self._stream.tell()
+
+    def seek(self, position: int) -> int:
+        return self._stream.seek(position)
 
 
 class BackupManager:
@@ -231,9 +266,8 @@ class BackupManager:
         fd, temporary_name = tempfile.mkstemp(prefix=".brp-backup-", dir=destination.parent)
         temporary = Path(temporary_name)
         try:
-            excluded = {temporary.resolve(), destination.resolve()}
-            entries = self._source_entries(excluded)
             with os.fdopen(fd, "wb") as output:
+                entries = self._source_entries({temporary.resolve(), destination.resolve()})
                 with tarfile.open(fileobj=output, mode="w:gz", format=tarfile.PAX_FORMAT) as archive:
                     self._add_bytes(archive, "manifest.json", self._manifest(entries, self.app_version))
                     for entry in entries:
@@ -248,26 +282,18 @@ class BackupManager:
             os.chmod(destination, 0o600)
             _fsync_directory(destination.parent)
             return BackupSummary(tuple(sorted({entry.component for entry in entries})), len(entries))
-        except Exception:
-            try:
-                os.close(fd)
-            except OSError:
-                pass
-            raise
         finally:
             temporary.unlink(missing_ok=True)
 
     @staticmethod
     def _read_member(archive: tarfile.TarFile, member: tarfile.TarInfo) -> bytes:
-        if member.size < 0 or member.size > MAX_FILE_SIZE:
-            raise BackupValidationError("The backup contains a file that is too large.")
         stream = archive.extractfile(member)
         if stream is None:
             raise BackupValidationError("A file in the backup could not be read.")
         with stream:
-            data = stream.read(MAX_FILE_SIZE + 1)
-        if len(data) != member.size or len(data) > MAX_FILE_SIZE:
-            raise BackupValidationError("A file in the backup is incomplete or too large.")
+            data = stream.read()
+        if len(data) != member.size:
+            raise BackupValidationError("A file in the backup is incomplete.")
         return data
 
     def _read_archive(self, archive_path: Path) -> tuple[dict[str, bytes], bool]:
@@ -279,39 +305,44 @@ class BackupManager:
             raise BackupValidationError("The backup file is too large or is not a regular file.")
         files: dict[str, bytes] = {}
         total = 0
+        seen: set[str] = set()
         try:
-            with tarfile.open(archive_path, mode="r:gz") as archive:
-                members = archive.getmembers()
-                if not members or len(members) > MAX_ENTRIES + 64:
-                    raise BackupValidationError("The backup has an unsupported number of entries.")
-                seen: set[str] = set()
-                for member in members:
-                    path = _safe_relative(member.name)
-                    normalized = path.as_posix()
-                    if normalized in seen:
-                        raise BackupValidationError("The backup contains duplicate paths.")
-                    seen.add(normalized)
-                    if member.isdir():
-                        continue
-                    if not member.isfile():
-                        raise BackupValidationError("The backup contains links or special files.")
-                    total += member.size
-                    if total > MAX_CONTENT_SIZE:
-                        raise BackupValidationError("The uncompressed backup is too large.")
-                    files[normalized] = self._read_member(archive, member)
-        except (OSError, tarfile.TarError) as error:
+            with gzip.open(archive_path, "rb") as unpacked:
+                stream = _BoundedStream(unpacked)
+                with tarfile.open(fileobj=cast(IO[bytes], stream), mode="r:") as archive:
+                    while (member := archive.next()) is not None:
+                        if len(seen) == MAX_ENTRIES + 64:
+                            raise BackupValidationError("The backup has an unsupported number of entries.")
+                        normalized = _safe_relative(member.name).as_posix()
+                        if normalized in seen:
+                            raise BackupValidationError("The backup contains duplicate paths.")
+                        seen.add(normalized)
+                        if not member.isdir():
+                            if not member.isfile() or member.issparse():
+                                raise BackupValidationError("The backup contains links or special files.")
+                            if not 0 <= member.size <= MAX_FILE_SIZE:
+                                raise BackupValidationError("The backup contains a file that is too large.")
+                            total += member.size
+                            if total > MAX_CONTENT_SIZE:
+                                raise BackupValidationError("The uncompressed backup is too large.")
+                            stream.allow(member.size)
+                            files[normalized] = self._read_member(archive, member)
+                        stream.allow(MAX_HEADER_SIZE)
+        except (OSError, EOFError, ValueError, zlib.error, tarfile.TarError) as error:
             raise BackupValidationError(f"The backup archive is damaged: {error}") from error
+        if not seen:
+            raise BackupValidationError("The backup has an unsupported number of entries.")
         return files, "manifest.json" in files
 
     def _new_entries(self, files: dict[str, bytes]) -> list[_Entry]:
         try:
             manifest = json.loads(files.pop("manifest.json").decode("utf-8"))
-        except (KeyError, UnicodeError, json.JSONDecodeError) as error:
+        except (KeyError, UnicodeError, json.JSONDecodeError, RecursionError) as error:
             raise BackupValidationError("The backup manifest is missing or damaged.") from error
         if not isinstance(manifest, dict) or manifest.get("format") != FORMAT_NAME or manifest.get("version") != FORMAT_VERSION:
             raise BackupValidationError("This backup format or version is not supported.")
         declared_components = manifest.get("components")
-        if not isinstance(declared_components, list) or any(component not in {"application", "sunshine", "moonlight"} for component in declared_components):
+        if not isinstance(declared_components, list) or any(component not in ("application", "sunshine", "moonlight") for component in declared_components):
             raise BackupValidationError("The backup component list is malformed.")
         inventory = manifest.get("files")
         if not isinstance(inventory, list) or len(inventory) != len(files):
@@ -327,6 +358,7 @@ class BackupManager:
         if set(expected) != set(files):
             raise BackupValidationError("The backup inventory does not match its contents.")
         entries: list[_Entry] = []
+        components: set[str] = set()
         for name, data in files.items():
             parts = PurePosixPath(name).parts
             if len(parts) < 2 or parts[0] not in {"application", "sunshine", "moonlight"}:
@@ -338,13 +370,14 @@ class BackupManager:
             size, digest = expected[name]
             if size != len(data) or digest != hashlib.sha256(data).hexdigest():
                 raise BackupValidationError("The backup failed its integrity check.")
-            if parts[-1] in _TRANSIENT_NAMES:
-                continue  # an older backup's certificate pin: trusted again on first use
+            components.add(parts[0])
+            if any(_is_temporary_name(part) for part in parts[1:]):
+                continue  # an older backup could hold these; the ones on this computer stay
             relative = PurePosixPath(*parts[1:]).as_posix()
             if _sanitized_data(parts[0], Path(relative), data) != data:
                 raise BackupValidationError("The backup contains a plaintext credential.")
             entries.append(_Entry(name, parts[0], relative, data))
-        if sorted(set(declared_components)) != sorted({entry.component for entry in entries}):
+        if sorted(set(declared_components)) != sorted(components):
             raise BackupValidationError("The backup component list does not match its contents.")
         if not entries:
             raise BackupValidationError("The backup contains no settings.")
@@ -386,7 +419,7 @@ class BackupManager:
             relative = PurePosixPath(*relative_parts).as_posix()
             if component == "application" and relative.split("/", 1)[0] in _TRANSIENT_TOP_LEVEL:
                 continue
-            if _is_temporary_name(PurePosixPath(relative).name):
+            if any(_is_temporary_name(part) for part in relative_parts):
                 continue
             sanitized = _sanitized_data(component, Path(relative), data)
             if sanitized is None:
@@ -480,6 +513,8 @@ class BackupManager:
                 snapshot_size += len(data)
                 if len(data) > MAX_FILE_SIZE or snapshot_size > MAX_CONTENT_SIZE:
                     raise BackupValidationError("The current settings are too large to restore transactionally.")
+                if key not in desired and _sanitized_data(key[0], Path(key[1]), data) is None:
+                    continue  # create leaves it out, so its absence says nothing
                 snapshots[key] = (data, stat.S_IMODE(target.stat().st_mode))
             else:
                 snapshots[key] = None
@@ -493,7 +528,7 @@ class BackupManager:
 
         changed: list[tuple[str, str]] = []
         try:
-            for key in sorted(affected):
+            for key in sorted(snapshots):
                 target = targets[key]
                 changed.append(key)
                 if key in desired:
