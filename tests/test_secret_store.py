@@ -1,5 +1,7 @@
 """SecretStore behavior without requiring a live Secret Service."""
 
+import pytest
+
 from big_remote_play.utils.secret_store import InMemorySecretBackend, SecretKey, SecretStore, new_secret_id
 
 
@@ -101,3 +103,54 @@ def test_a_save_finished_after_the_timeout_counts_and_reopens_the_keyring():
     assert late.wait(3)
     assert backend.lookup(key) == "secret"
     assert not keyring_recently_unresponsive()
+
+
+# libsecret skips a locked item without an error.
+
+
+class _Libsecret:
+    """libsecret as measured with 0.21 on a gnome-keyring: ``clear`` returns
+    False for a locked item and leaves it; a search with UNLOCK may unlock it."""
+
+    class SearchFlags:
+        ALL, UNLOCK = 2, 4
+
+    def __init__(self, locked, unlocks):
+        self.items, self.locked, self.unlocks = [{"provider": "zerotier"}, {"provider": "sunshine"}], locked, unlocks
+
+    def _matching(self, attributes):
+        return [item for item in self.items if attributes.items() <= item.items()]
+
+    def password_search_sync(self, _schema, attributes, flags, _cancellable):
+        if flags & self.SearchFlags.UNLOCK and self.unlocks:
+            self.locked = False
+        return self._matching(attributes)
+
+    def password_clear_sync(self, _schema, attributes, _cancellable):
+        found = [] if self.locked else self._matching(attributes)
+        self.items = [item for item in self.items if item not in found]
+        return bool(found)
+
+
+def _libsecret_backend(secret):
+    from big_remote_play.utils.secret_store import LibsecretBackend
+
+    backend = LibsecretBackend.__new__(LibsecretBackend)
+    backend._secret, backend._schema, backend._error = secret, object(), None
+    return backend
+
+
+@pytest.mark.parametrize("locked", [False, True])
+def test_clear_all_unlocks_locked_items(locked):
+    secret = _Libsecret(locked, unlocks=True)
+    assert SecretStore(_libsecret_backend(secret)).clear_all() is True
+    assert secret.items == []
+
+
+def test_clear_all_reports_locked_keyring():
+    from big_remote_play.utils.secret_store import SecretStoreUnavailable
+
+    secret = _Libsecret(locked=True, unlocks=False)
+    with pytest.raises(SecretStoreUnavailable):
+        SecretStore(_libsecret_backend(secret)).clear_all()
+    assert len(secret.items) == 2

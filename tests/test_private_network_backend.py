@@ -27,7 +27,7 @@ from big_remote_play.private_network.redaction import RedactingFilter, redact, r
 from big_remote_play.private_network.service import PrivateNetworkService, recommended_status
 from big_remote_play.private_network.tailscale_api import TailscaleApi
 from big_remote_play.private_network.zerotier_api import ZeroTierCentral, choose_subnet
-from big_remote_play.utils.secret_store import InMemorySecretBackend, SecretKey, SecretStore
+from big_remote_play.utils.secret_store import InMemorySecretBackend, SecretKey, SecretStore, SecretStoreUnavailable
 from big_remote_play.utils.vpn_accounts import CommandResult, VPNAccountManager, ZeroTierNetwork
 
 FAKE_TS_TOKEN = "tskey-api-kFAKE1CNTRL-abcdefghijklmnop3FxQ"
@@ -64,6 +64,7 @@ class Transport:
         "api_token: SECRETVALUE",
         "https://x.example/?token=SECRETVALUE&a=1",
         "tailscale up --auth-key tskey-auth-kSECRET1-XYZ",
+        "registered with hskey-api-SECRET1.XYZ",
     ],
 )
 def test_redaction_removes_every_known_credential_shape(text):
@@ -170,6 +171,7 @@ def test_credentials_live_in_the_keyring_and_json_has_only_a_mask(tmp_path):
         (CredentialKind.TAILSCALE_API_TOKEN, "tskey-client-kABC1234567-xyz", "wrong_kind"),
         (CredentialKind.HEADSCALE_API_KEY, "two words", "whitespace"),
         (CredentialKind.HEADSCALE_API_KEY, "   ", "empty"),
+        (CredentialKind.HEADSCALE_API_KEY, "k" * 4097, "too_long"),
     ],
 )
 def test_an_auth_key_is_never_accepted_as_an_api_credential(tmp_path, kind, value, reason):
@@ -822,16 +824,22 @@ def test_secret_files_are_created_owner_only(tmp_path):
     assert Path(target).read_text() == "x"
 
 
-def test_clear_all_data_removes_every_api_credential_and_migrated_legacy_secret(tmp_path, monkeypatch):
-    """Preferences → Clear all data must not leave any credential behind."""
-    from big_remote_play import paths
-    from big_remote_play.private_network.legacy import migrate_legacy_secrets
+def _wipe(monkeypatch, backend):
     from big_remote_play.ui import preferences
     import big_remote_play.utils.secret_store as secret_store
 
+    monkeypatch.setattr(secret_store, "default_backend_factory", lambda: backend)
+    preferences.PreferencesWindow._wipe_keyring_secrets(SimpleNamespace())
+
+
+def test_clear_all_data_removes_every_api_credential_and_migrated_legacy_secret(tmp_path, monkeypatch):
+    """Preferences → Clear all data must not leave any credential behind, also
+    when the files that name them are damaged."""
+    from big_remote_play import paths
+    from big_remote_play.private_network.legacy import migrate_legacy_secrets
+
     monkeypatch.setitem(paths.__dict__, "CONFIG_DIR", tmp_path)
     backend = InMemorySecretBackend()
-    monkeypatch.setattr(secret_store, "default_backend_factory", lambda: backend)
     store = CredentialStore(SecretStore(backend))
     store.save(CredentialKind.ZEROTIER_API_TOKEN, FAKE_ZT_TOKEN)
     store.save(CredentialKind.TAILSCALE_API_TOKEN, FAKE_TS_TOKEN)
@@ -840,10 +848,23 @@ def test_clear_all_data_removes_every_api_credential_and_migrated_legacy_secret(
     legacy.write_text(json.dumps({"history": [{"id": 1, "vpn": "headscale", "auth_key": "OLDSECRET"}]}))
     migrate_legacy_secrets(SecretStore(backend), legacy.parent)
     assert len(backend._values) == 4
+    store.metadata_file.write_text("{damaged")
+    legacy.write_text("{damaged")
 
-    preferences.PreferencesWindow._wipe_keyring_secrets(SimpleNamespace())
+    _wipe(monkeypatch, backend)
 
     assert backend._values == {}
+
+
+def test_clear_all_data_without_keyring(monkeypatch):
+    class NoKeyring(InMemorySecretBackend):
+        def lookup(self, key):
+            raise SecretStoreUnavailable("no service")
+
+        def clear_all(self):
+            raise SecretStoreUnavailable("no service")
+
+    _wipe(monkeypatch, NoKeyring())
 
 
 @pytest.mark.parametrize("control,expected", [("https://vpn.example.test", ProviderId.HEADSCALE), ("https://controlplane.tailscale.com", ProviderId.TAILSCALE)])

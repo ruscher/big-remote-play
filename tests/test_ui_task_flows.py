@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from pathlib import Path
 import json
+import threading
 from types import SimpleNamespace
 from unittest.mock import Mock
 import xml.etree.ElementTree as ET
@@ -547,6 +548,78 @@ def test_backup_round_trips_and_refuses_a_crafted_archive(ui, tmp_path, monkeypa
     assert not (paths.CONFIG_DIR.parent / "escaped").exists()
     window.close()
     drain()
+
+
+@pytest.fixture
+def preferences(ui, monkeypatch):
+    """Preferences over a running window, with every dialog answered by a list."""
+    from big_remote_play.ui.preferences import PreferencesWindow
+
+    window = PreferencesWindow(transient_for=ui, config=ui.config)
+    window.present()
+    drain()
+    errors: list[str] = []
+    quits: list[bool] = []
+    monkeypatch.setattr(window, "_show_error", lambda _heading, body: errors.append(body))
+    monkeypatch.setattr(window, "get_application", lambda: SimpleNamespace(quit=lambda: quits.append(True)))
+    yield SimpleNamespace(window=window, errors=errors, quits=quits)
+    window._storage_busy = False
+    window.close()
+    drain()
+
+
+def test_preferences_stay_open_during_restore(preferences, monkeypatch, tmp_path):
+    release = threading.Event()
+    monkeypatch.setattr(preferences.window, "_restore_backup", lambda _path: release.wait(5))
+    preferences.window._start_restore(tmp_path / "backup.tar.gz")
+    preferences.window.close()
+    drain()
+    assert preferences.window.get_visible()
+    assert not preferences.quits
+    release.set()
+    assert _wait_for(lambda: preferences.quits)
+
+
+def test_share_edit_keeps_restored_settings(ui, preferences, monkeypatch, tmp_path):
+    restored = '{"host": {"bandwidth_mbps": 77}}'
+    monkeypatch.setattr(preferences.window, "_restore_backup", lambda _path: Path(ui.config.config_file).write_text(restored))
+    ui.host_view.bandwidth_row.set_value(33)
+    preferences.window._start_restore(tmp_path / "backup.tar.gz")
+    ui.host_view.bandwidth_row.set_value(44)
+    assert _wait_for(lambda: preferences.quits)
+    _wait_for(lambda: False, timeout=1)  # longer than the delay before an edit is saved
+    ui._shutdown_resources()
+    assert Path(ui.config.config_file).read_text() == restored
+
+
+def test_pages_save_after_failed_restore(ui, preferences, monkeypatch, tmp_path):
+    def fail(_path):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(preferences.window, "_restore_backup", fail)
+    preferences.window._start_restore(tmp_path / "backup.tar.gz")
+    assert _wait_for(lambda: preferences.errors)
+    assert not preferences.quits
+    ui.host_view.bandwidth_row.set_value(44)
+    assert _wait_for(lambda: json.loads(Path(ui.config.config_file).read_text())["host"].get("bandwidth_mbps") == 44)
+
+
+def test_locked_keyring_stops_clear_everything(preferences, monkeypatch):
+    from big_remote_play.utils import secret_store
+
+    class Locked(secret_store.InMemorySecretBackend):
+        def clear_all(self):
+            raise secret_store.SecretStoreUnavailable("locked")
+
+    monkeypatch.setattr(secret_store, "default_backend_factory", Locked)
+    paths.CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+    kept = paths.CONFIG_DIR / "history.json"
+    kept.write_text("{}")
+    preferences.window._perform_clear_all()
+    assert _wait_for(lambda: preferences.errors)
+    assert kept.exists()
+    assert not preferences.quits
+    assert "keyring" in preferences.errors[0]
 
 
 def test_failed_settings_save_reported_once(ui, monkeypatch):

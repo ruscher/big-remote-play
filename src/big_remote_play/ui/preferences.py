@@ -18,6 +18,7 @@ from big_remote_play import __version__
 import big_remote_play.utils.logger as logger
 from big_remote_play.utils.backup_restore import BackupManager, BackupValidationError
 from big_remote_play.utils.i18n import _
+from big_remote_play.utils.secret_store import SecretStoreUnavailable
 from big_remote_play import paths
 from .components import action_row
 
@@ -41,6 +42,8 @@ class PreferencesWindow(Adw.Window):
 
             self.config = Config()
 
+        self._storage_busy = False
+        self.connect("close-request", lambda *_args: self._storage_busy)
         self.setup_ui()
 
     def setup_ui(self):
@@ -94,23 +97,31 @@ class PreferencesWindow(Adw.Window):
 
         return BackupManager(paths.CONFIG_DIR, paths.SUNSHINE_CONFIG_DIR, MoonlightConfigManager().config_file, app_version=__version__)
 
-    def _run_storage_task(self, operation, *, progress: str, success: str, error_heading: str, on_success=None) -> None:
-        """Run filesystem work away from GTK and marshal the result back."""
+    def _run_storage_task(self, operation, *, progress: str, error_heading: str, success: str = "", on_success=None) -> None:
+        """Run filesystem work away from GTK and marshal the result back.
+
+        The window stays open until the result is in: a task that ended
+        without it could neither report an error nor close the application.
+        """
+        self._storage_busy = True
         self._preferences_page.set_sensitive(False)
         self.add_toast(Adw.Toast.new(progress))
 
         def finish(error):
+            self._storage_busy = False
             self._preferences_page.set_sensitive(True)
             if error is not None:
                 _log.error("Storage operation failed: %s", error)
                 body = str(error)
                 if isinstance(error, BackupValidationError):
                     body = _("Choose a file created by “Create a backup”.")
+                elif isinstance(error, SecretStoreUnavailable):
+                    body = _("The system keyring is locked or unavailable. Unlock it and try again.")
                 self._show_error(error_heading, body)
+            elif on_success is not None:
+                on_success()
             else:
                 self.add_toast(Adw.Toast.new(success))
-                if on_success is not None:
-                    on_success()
             return False
 
         def work():
@@ -122,6 +133,28 @@ class PreferencesWindow(Adw.Window):
             GLib.idle_add(finish, error)
 
         threading.Thread(target=work, daemon=True).start()
+
+    def _replace_stored_data(self, operation, *, progress: str, error_heading: str) -> None:
+        """Run a task that replaces the saved files, then close the application.
+
+        Its pages hold the older values: they save nothing from here on, or
+        until the task fails and the application stays open.
+        """
+        application = self.get_application()
+        main_window = self.get_transient_for()
+        hold = getattr(main_window, "hold_settings", None)
+        if hold is not None:
+            hold(True)
+
+        def replace() -> None:
+            try:
+                operation()
+            except Exception:
+                if hold is not None:
+                    GLib.idle_add(hold, False)
+                raise
+
+        self._run_storage_task(replace, progress=progress, error_heading=error_heading, on_success=application.quit if application is not None else self.close)
 
     def on_create_backup_clicked(self) -> None:
         dialog = Gtk.FileDialog(title=_("Create a backup"), initial_name=f"big-remote-play-{datetime.now():%Y-%m-%d}.tar.gz")
@@ -163,7 +196,7 @@ class PreferencesWindow(Adw.Window):
     def _confirm_restore(self, archive_path: Path) -> None:
         confirm = Adw.AlertDialog(
             heading=_("Replace the current settings?"),
-            body=_("Replace the current settings with a saved file"),
+            body=_("The settings in the file you chose take the place of the current ones. Big Remote Play closes when it finishes; open it again to use them."),
         )
         confirm.add_response("cancel", _("Cancel"))
         confirm.add_response("restore", _("Restore"))
@@ -177,20 +210,7 @@ class PreferencesWindow(Adw.Window):
         self._backup_manager().restore(archive_path)
 
     def _start_restore(self, archive_path: Path) -> None:
-        def close_after_restore() -> None:
-            application = self.get_application()
-            if application is not None:
-                application.quit()
-            else:
-                self.close()
-
-        self._run_storage_task(
-            lambda: self._restore_backup(archive_path),
-            progress=_("Restore a backup"),
-            success=_("Settings restored! Restart the application to apply all changes."),
-            error_heading=_("Could not restore the backup"),
-            on_success=close_after_restore,
-        )
+        self._replace_stored_data(lambda: self._restore_backup(archive_path), progress=_("Restore a backup"), error_heading=_("Could not restore the backup"))
 
     def _show_error(self, heading: str, body: str) -> None:
         dialog = Adw.AlertDialog(heading=heading, body=body)
@@ -291,52 +311,28 @@ class PreferencesWindow(Adw.Window):
         dialog1.present(self)
 
     def _wipe_keyring_secrets(self):
-        """Clear all app secrets from the Secret Service before files are deleted.
+        """Clear every secret of this app from the Secret Service (worker thread).
 
-        Must run BEFORE the config dir is removed, because the history file holds
-        the keyring references for per-network auth keys.
+        A keyring that is there but locked or refusing raises
+        ``SecretStoreUnavailable``; without any keyring there is nothing to clear.
         """
-        from big_remote_play.private_network.credentials import CredentialStore
-        from big_remote_play.private_network.legacy import clear_migrated_secrets
-        from big_remote_play.utils.secret_store import SecretStore, SecretStoreUnavailable
-        from big_remote_play.utils.sunshine_credentials import SUNSHINE_PASSWORD_KEY
-        from big_remote_play.ui.private_network_view import _load_history, _clear_history_secrets
+        from big_remote_play.utils.secret_store import SecretStore, retry_keyring
+        from big_remote_play.utils.sunshine_credentials import keyring_absent
 
+        retry_keyring()
         store = SecretStore()
-        try:
-            store.clear(SUNSHINE_PASSWORD_KEY)
-            # Every API credential (ZeroTier, Tailscale, Headscale per server) and
-            # the values moved out of older plain-text history files.
-            CredentialStore(store).remove_all()
-            clear_migrated_secrets(store)
-        except SecretStoreUnavailable:
-            pass
-        try:
-            for entry in _load_history():
-                _clear_history_secrets(entry)
-        except Exception as exc:
-            _log.error(f"Error clearing history secrets: {exc}")
+        if keyring_absent(store):
+            _log.info("No system keyring: no saved secret to clear from it.")
+            return
+        store.clear_all()
 
     def _perform_clear_all(self):
-        def close_after_clear() -> None:
-            app = self.get_application()
-            if app:
-                app.quit()
-            else:
-                self.close()
-
-        self._run_storage_task(
-            self._clear_all_data,
-            progress=_("Clear Everything"),
-            success=_("Clear Everything"),
-            error_heading=_("Error Clearing"),
-            on_success=close_after_clear,
-        )
+        self._replace_stored_data(self._clear_all_data, progress=_("Clear Everything"), error_heading=_("Error Clearing"))
 
     def _clear_all_data(self) -> None:
         try:
-            # 0. Keyring secrets (Sunshine password, ZeroTier token, per-network
-            #    auth keys) — before the files that reference them are removed.
+            # 0. Keyring secrets first: a keyring that refuses stops everything
+            #    while the files are still there.
             self._wipe_keyring_secrets()
 
             # Moonlight owns its paired hosts and client identity. Clear only

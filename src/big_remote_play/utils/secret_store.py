@@ -140,6 +140,8 @@ class SecretBackend(Protocol):
 
     def clear(self, key: SecretKey) -> bool: ...
 
+    def clear_all(self) -> bool: ...
+
 
 class LibsecretBackend:
     """libsecret backend loaded lazily so tests can run without a session bus."""
@@ -200,12 +202,29 @@ class LibsecretBackend:
         except Exception as exc:
             raise SecretStoreUnavailable("Cannot read credentials from the system keyring") from exc
 
-    def clear(self, key: SecretKey) -> bool:
+    def _clear(self, attributes: dict[str, str]) -> bool:
         secret = self._require_secret()
         try:
-            return bool(secret.password_clear_sync(self._schema, key.attributes, None))
+            search = secret.password_search_sync
+            every, unlock = secret.SearchFlags.ALL, secret.SearchFlags.UNLOCK
+            removed = bool(secret.password_clear_sync(self._schema, attributes, None))
+            # libsecret skips locked items and reports no error for them.
+            left = search(self._schema, attributes, every, None)
+            if left:
+                search(self._schema, attributes, every | unlock, None)
+                removed = bool(secret.password_clear_sync(self._schema, attributes, None)) or removed
+                left = search(self._schema, attributes, every, None)
         except Exception as exc:
             raise SecretStoreUnavailable("Cannot remove credentials from the system keyring") from exc
+        if left:
+            raise SecretStoreUnavailable("The system keyring is locked and kept its credentials")
+        return removed
+
+    def clear(self, key: SecretKey) -> bool:
+        return self._clear(key.attributes)
+
+    def clear_all(self) -> bool:
+        return self._clear({})  # every item saved with this program's schema, and no other
 
 
 class InMemorySecretBackend:
@@ -225,6 +244,11 @@ class InMemorySecretBackend:
 
     def clear(self, key: SecretKey) -> bool:
         return self._values.pop((key.provider, key.kind, key.identifier), None) is not None
+
+    def clear_all(self) -> bool:
+        removed = bool(self._values)
+        self._values.clear()
+        return removed
 
 
 def _default_backend() -> SecretBackend:
@@ -264,6 +288,10 @@ class SecretStore:
 
     def clear(self, key: SecretKey) -> bool:
         return _bounded(lambda: self._backend.clear(key), self._timeout)
+
+    def clear_all(self) -> bool:
+        """Remove every secret this program saved, also those no file names any more."""
+        return _bounded(self._backend.clear_all, self._timeout)
 
 
 def new_secret_id() -> str:

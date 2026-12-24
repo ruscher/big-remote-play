@@ -95,31 +95,3 @@ def migrate_legacy_secrets(store: SecretStore | None = None, directory: Path | N
     if moved or fixed:
         _log.info("Legacy private-network files secured: %d secrets moved to the keyring, %d files made owner-only", moved, fixed)
     return MigrationReport(files, moved, kept, fixed)
-
-
-def clear_migrated_secrets(store: SecretStore | None = None, directory: Path | None = None) -> int:
-    """Remove the keyring items created by :func:`migrate_legacy_secrets`.
-
-    Their identifiers are derived from the (sanitized) legacy files, which keep
-    every entry, so they can be recomputed without searching the keyring.
-    """
-    base = directory or (paths.CONFIG_DIR / "private_network")
-    secrets = store or SecretStore()
-    cleared = 0
-    for name in LEGACY_FILES:
-        try:
-            payload = json.loads((base / name).read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            continue
-        entries = payload.get("history") if isinstance(payload, dict) else None
-        for index, entry in enumerate(entries if isinstance(entries, list) else []):
-            if not isinstance(entry, dict):
-                continue
-            provider = str(entry.get("vpn") or "private-network")
-            identifier = f"{name}:{entry.get('id', index)}"
-            for field in LEGACY_SECRET_FIELDS:
-                try:
-                    cleared += int(bool(secrets.clear(SecretKey(provider, f"legacy_{field}", identifier))))
-                except SecretStoreUnavailable:
-                    return cleared
-    return cleared
