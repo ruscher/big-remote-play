@@ -255,7 +255,10 @@ class HeadscaleWizard:
                 callback()
             return False
 
-        return lambda: GLib.idle_add(run) and None
+        def schedule() -> None:
+            GLib.idle_add(run)
+
+        return schedule
 
     # ── page frame ─────────────────────────────────────────────────────────
     def _page(self, tag: str, title: str, heading: str, body: str, *widgets: Gtk.Widget, step: str = "") -> Adw.NavigationPage:
