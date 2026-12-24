@@ -22,6 +22,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Gtk, GLib, Adw  # type: ignore
 from big_remote_play.utils.i18n import _
+from big_remote_play.utils.sunshine_credentials import SunshineCredentials
 from big_remote_play.utils.connection_health import (
     SAMPLE_INTERVAL_SECONDS,
     ConnectionInfo,
@@ -376,6 +377,8 @@ class PerformanceMonitor(Gtk.Box):
     Replaces old text box.
     """
 
+    credentials: SunshineCredentials | None = None
+
     def __init__(self, sunshine=None):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self.sunshine = sunshine
@@ -579,10 +582,8 @@ class PerformanceMonitor(Gtk.Box):
             return self.hostname_cache[ip]
 
     def _sunshine_auth(self) -> tuple[str, str] | None:
-        """Worker thread only: Sunshine admin credentials from the keyring, or None."""
-        from big_remote_play.utils.sunshine_credentials import load_sunshine_credentials
-
-        return load_sunshine_credentials()
+        """Worker thread only: the credentials the Share window uses, or None."""
+        return self.credentials.get() if self.credentials is not None else None
 
     def _prompt_disconnect(self, session_id, ip):
         """Offers a gentle app close vs a forceful IP eviction."""
