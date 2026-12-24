@@ -195,6 +195,34 @@ def test_api_access_saves_to_keyring_clears_the_field_and_never_shows_the_secret
     window.close()
 
 
+@pytest.mark.parametrize("keyring", [True, False], ids=["keyring", "file"])
+def test_saved_message_names_key_location(tmp_path, monkeypatch, keyring):
+    from big_remote_play import paths
+    from big_remote_play.ui.api_access_dialog import ApiAccessDialog
+    from big_remote_play.utils import secret_store
+
+    class Absent(InMemorySecretBackend):
+        def _refuse(self, *_args):
+            raise secret_store.SecretStoreUnavailable("no keyring")
+
+        lookup = store = clear = _refuse
+
+    monkeypatch.setitem(paths.__dict__, "CONFIG_DIR", tmp_path)
+    service = FakeService()
+    if not keyring:
+        service.credentials = CredentialStore(SecretStore(Absent()))
+    toasts = []
+    window = Adw.ApplicationWindow()
+    window.present()
+    dialog = ApiAccessDialog(window, service, show_toast=toasts.append)
+    dialog.present()
+    dialog.zt_token.set_text("a" * 32)
+    dialog._save(CredentialKind.ZEROTIER_API_TOKEN, dialog.zt_token)
+    assert wait_for(lambda: bool(toasts))
+    assert ("file" in toasts[0]) is not keyring
+    window.close()
+
+
 def test_api_access_refuses_an_auth_key_and_explains_the_difference():
     from big_remote_play.ui.api_access_dialog import ApiAccessDialog
 

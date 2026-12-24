@@ -15,12 +15,13 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gtk  # type: ignore
 
-from big_remote_play.private_network.credentials import CredentialError, CredentialInfo, CredentialKind
+from big_remote_play.private_network.credentials import CredentialError, CredentialInfo, CredentialKind, CredentialsUnreadable
 from big_remote_play.private_network.http import ApiResult, normalize_base_url
 from big_remote_play.private_network.service import PrivateNetworkService
 from big_remote_play.private_network.tailscale_api import valid_tags
 from big_remote_play.utils.i18n import _
 from big_remote_play.utils.secret_store import SecretStoreUnavailable
+from big_remote_play.utils.sunshine_credentials import LOCATION_FILE
 from big_remote_play.utils.uri import open_uri
 
 from .components import content_dialog, content_page, note
@@ -248,7 +249,8 @@ class ApiAccessDialog:
         self.worker.submit(load, self._apply, failed=self._keyring_failed)
 
     def _keyring_failed(self, error: BaseException) -> None:
-        message = _("The system keyring is locked or unavailable. Unlock it and try again.") if isinstance(error, SecretStoreUnavailable) else _("The saved credentials could not be read.")
+        locked = isinstance(error, SecretStoreUnavailable) and not isinstance(error, CredentialsUnreadable)
+        message = _("The system keyring is locked or unavailable. Unlock it and try again.") if locked else _("The saved credentials could not be read.")
         for kind in (CredentialKind.ZEROTIER_API_TOKEN, CredentialKind.TAILSCALE_API_TOKEN, CredentialKind.HEADSCALE_API_KEY):
             status, form, (save, test, replace, remove) = self._widgets(kind)
             status.replace([message_row(message, "", "dialog-warning-symbolic")])
@@ -284,6 +286,12 @@ class ApiAccessDialog:
         return message_row(_("Configured"), details, "brp-emblem-ok-symbolic")
 
     # ── actions ────────────────────────────────────────────────────────────
+    @staticmethod
+    def _saved_message(info: CredentialInfo) -> str:
+        if info.location == LOCATION_FILE:
+            return _("Kept in a file only your user can read, because no system keyring is available.")
+        return _("Saved in the system keyring")
+
     def _finish_save(self, entries: list[Adw.EntryRow], message: str) -> None:
         for entry in entries:
             if isinstance(entry, Adw.PasswordEntryRow):
@@ -295,14 +303,14 @@ class ApiAccessDialog:
     def _save_failed(self, error: BaseException) -> None:
         if isinstance(error, CredentialError):
             self.show_toast(credential_error_message(error))
-        elif isinstance(error, SecretStoreUnavailable):
+        elif isinstance(error, SecretStoreUnavailable) and not isinstance(error, CredentialsUnreadable):
             self.show_toast(_("The system keyring is locked or unavailable. Nothing was saved."))
         else:
             self.show_toast(_("The credential could not be saved."))
 
     def _save(self, kind: CredentialKind, entry: Adw.EntryRow, *, scope: str = "default") -> None:
         value = entry.get_text()
-        self.worker.submit(lambda: self.service.credentials.save(kind, value, scope=scope), lambda _info: self._finish_save([entry], _("Saved in the system keyring")), failed=self._save_failed)
+        self.worker.submit(lambda: self.service.credentials.save(kind, value, scope=scope), lambda info: self._finish_save([entry], self._saved_message(info)), failed=self._save_failed)
 
     def _save_tailscale(self) -> None:
         if self.ts_kind.get_selected() == 0:
@@ -315,12 +323,13 @@ class ApiAccessDialog:
             self.show_toast(_("Tags look like tag:name, using lowercase letters, digits and hyphens."))
             return
 
-        def save():
-            self.service.credentials.save(CredentialKind.TAILSCALE_OAUTH_CLIENT, secret, client_id=client_id, tags=tags)
+        def save() -> CredentialInfo:
+            info = self.service.credentials.save(CredentialKind.TAILSCALE_OAUTH_CLIENT, secret, client_id=client_id, tags=tags)
             # One Tailscale credential at a time keeps it obvious which is used.
             self.service.credentials.remove(CredentialKind.TAILSCALE_API_TOKEN)
+            return info
 
-        self.worker.submit(save, lambda _value: self._finish_save([self.ts_client_secret], _("Saved in the system keyring")), failed=self._save_failed)
+        self.worker.submit(save, lambda info: self._finish_save([self.ts_client_secret], self._saved_message(info)), failed=self._save_failed)
 
     def _save_headscale(self) -> None:
         try:
