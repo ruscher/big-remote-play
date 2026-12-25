@@ -11,7 +11,6 @@ if [ -f /usr/bin/gettext.sh ]; then
     . /usr/bin/gettext.sh
 else
     gettext() { printf '%s' "$1"; }
-    eval_gettext() { printf '%s' "$1"; }
 fi
 
 dry_run=false
@@ -33,9 +32,11 @@ printf '%s: %s\n' "$(gettext 'UDP ports')" "${udp_ports[*]}"
 if $dry_run; then exit 0; fi
 
 if command -v firewall-cmd &>/dev/null && firewall-cmd --state &>/dev/null; then
-    for port in "${tcp_ports[@]}"; do firewall-cmd --permanent --add-port="${port}/tcp"; done
-    for port in "${udp_ports[@]}"; do firewall-cmd --permanent --add-port="${port}/udp"; done
-    firewall-cmd --reload
+    # Permanent and running rules, without --reload: it would drop every rule
+    # that was added only to the running firewall.
+    rules=("${tcp_ports[@]/%//tcp}" "${udp_ports[@]/%//udp}")
+    firewall-cmd --permanent "${rules[@]/#/--add-port=}"
+    firewall-cmd "${rules[@]/#/--add-port=}"
 elif command -v ufw &>/dev/null; then
     for port in "${tcp_ports[@]}"; do ufw allow "${port}/tcp"; done
     for port in "${udp_ports[@]}"; do ufw allow "${port}/udp"; done
@@ -58,5 +59,6 @@ else
         done
     done
     if ! $found; then printf '%s\n' "$(gettext 'No supported firewall tool was found.')" >&2; exit 1; fi
+    printf '%s\n' "$(gettext 'These rules last until this computer restarts.')"
 fi
 printf '%s\n' "$(gettext 'Firewall configuration finished.')"
