@@ -122,9 +122,13 @@ _ANSWER = "BRP_SHARING 1"
 _NAME_LIMIT = 64
 
 
+def clean_name(name: str) -> str:
+    """A computer's name without control characters, and short."""
+    return "".join(ch for ch in name if ch.isprintable())[:_NAME_LIMIT]
+
+
 def answer_for(name: str, port: int) -> bytes:
-    clean = "".join(ch for ch in name if ch.isprintable())[:_NAME_LIMIT]
-    return f"{_ANSWER} {int(port)} {clean}".encode()
+    return f"{_ANSWER} {int(port)} {clean_name(name)}".encode()
 
 
 def parse_answer(data: bytes) -> tuple[int, str] | None:
@@ -139,8 +143,7 @@ def parse_answer(data: bytes) -> tuple[int, str] | None:
         return None
     if not 1 <= port <= 65535:
         return None
-    name = "".join(ch for ch in (parts[1] if len(parts) > 1 else "") if ch.isprintable())[:_NAME_LIMIT]
-    return port, name
+    return port, clean_name(parts[1] if len(parts) > 1 else "")
 
 
 def ask_who_shares(area: SearchArea, *, timeout: float = 2.0, cancel: threading.Event | None = None) -> dict[str, tuple[int, str]]:

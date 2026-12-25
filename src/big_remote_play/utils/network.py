@@ -2,8 +2,10 @@
 Network host discovery
 """
 
+import re
 import socket
 import subprocess
+import time
 from typing import List, Dict
 from big_remote_play.utils.i18n import _
 
@@ -23,6 +25,20 @@ _VIRTUAL_IFACE_PREFIXES = (
     "vmnet",
     "lo",
 )
+
+
+# Who is asked for a search code: the whole network, over IPv4 and then IPv6.
+_PIN_TARGETS = ((socket.AF_INET, "<broadcast>"), (socket.AF_INET6, "ff02::1"))
+# A sharing computer answers its port at once; versions without that answer stay silent.
+_PORT_ANSWER_SECONDS = 1.0
+
+_AVAHI_ESCAPE_RE = re.compile(rb"\\([01]\d\d|2[0-4]\d|25[0-5]|.)", re.DOTALL)
+
+
+def _avahi_name(text: str) -> str:
+    """A name as people wrote it: ``avahi-browse -p`` prints most bytes as ``\\DDD``."""
+    raw = _AVAHI_ESCAPE_RE.sub(lambda match: bytes([int(match[1])]) if len(match[1]) == 3 else match[1], text.encode())
+    return "".join(character for character in raw.decode("utf-8", errors="replace") if character.isprintable())
 
 
 def _is_virtual_iface(iface: str) -> bool:
@@ -157,8 +173,8 @@ class NetworkDiscovery:
         for line in output.split("\n"):
             p = line.split(";")
             if len(p) >= 9 and p[0] == "=":
-                service_name = p[3]
-                hostname = p[6]
+                service_name = _avahi_name(p[3])
+                hostname = _avahi_name(p[6])
                 ip = p[7]
                 interface = p[1]
                 try:
@@ -290,45 +306,56 @@ class NetworkDiscovery:
             pass
         return ""
 
-    def resolve_pin(self, pin: str, timeout: int = 3) -> str:
-        if not pin or len(pin) != BRP_DISCOVERY_CODE_LENGTH:
-            return ""
+    def resolve_pin(self, pin: str, timeout: float = 3) -> dict | None:
+        """The computer that shows this search code: its address, name and port."""
+        if len(pin) != BRP_DISCOVERY_CODE_LENGTH:
+            return None
         import threading
 
-        results = {"v4": None, "v6": None}
+        answers: dict[int, dict | None] = {}
 
-        def try_v4():
+        def ask(family: int, destination: str) -> None:
             try:
-                with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
-                    s.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
-                    s.settimeout(timeout)
-                    s.sendto(f"WHO_HAS_PIN {pin}".encode(), ("<broadcast>", 48011))
-                    data, addr = s.recvfrom(1024)
-                    if data.decode().startswith("I_HAVE_PIN"):
-                        results["v4"] = addr[0]
-            except Exception:
-                pass
+                answers[family] = self._ask_for_pin(family, destination, pin, timeout)
+            except OSError:
+                pass  # nobody answered, or this computer has no such network
 
-        def try_v6():
-            try:
-                # ff02::1 is all-nodes link-local multicast
-                with socket.socket(socket.AF_INET6, socket.SOCK_DGRAM) as s:
-                    s.settimeout(timeout)
-                    s.sendto(f"WHO_HAS_PIN {pin}".encode(), ("ff02::1", 48011))
-                    data, addr = s.recvfrom(1024)
-                    if data.decode().startswith("I_HAVE_PIN"):
-                        results["v6"] = addr[0]
-            except Exception:
-                pass
+        threads = [threading.Thread(target=ask, args=target, daemon=True) for target in _PIN_TARGETS]
+        for thread in threads:
+            thread.start()
+        for thread, (family, _destination) in zip(threads, _PIN_TARGETS):
+            thread.join(timeout + _PORT_ANSWER_SECONDS)
+            if found := answers.get(family):
+                return found
+        return None
 
-        t1 = threading.Thread(target=try_v4)
-        t2 = threading.Thread(target=try_v6)
-        t1.start()
-        t2.start()
-        t1.join(timeout)
-        t2.join(timeout)
+    @staticmethod
+    def _ask_for_pin(family: int, destination: str, pin: str, timeout: float) -> dict | None:
+        from big_remote_play.private_network.discovery import DISCOVERY_PORT, QUESTION, clean_name, parse_answer
 
-        return results["v4"] or results["v6"] or ""
+        with socket.socket(family, socket.SOCK_DGRAM) as sock:
+            if family == socket.AF_INET:
+                sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+            sock.settimeout(timeout)
+            sock.sendto(f"WHO_HAS_PIN {pin}".encode(), (destination, DISCOVERY_PORT))
+            data, sender = sock.recvfrom(1024)
+            text = data.decode("utf-8", errors="replace")
+            if not text.startswith("I_HAVE_PIN"):
+                return None
+            name, port = clean_name(text.removeprefix("I_HAVE_PIN").strip()), 47989
+            sock.sendto(QUESTION.encode(), sender)
+            deadline = time.monotonic() + _PORT_ANSWER_SECONDS
+            while (left := deadline - time.monotonic()) > 0:
+                sock.settimeout(left)
+                try:
+                    data, other = sock.recvfrom(1024)
+                except TimeoutError:
+                    break
+                answer = parse_answer(data) if other == sender else None
+                if answer is not None:
+                    port, name = answer[0], answer[1] or name
+                    break
+            return {"ip": sender[0], "hostname": name or _("Host"), "port": port}
 
     def start_pin_listener(self, pin: str, name: str, port: int = 47989):
         """Answer, while sharing, the PIN question and the private-network search.
@@ -408,8 +435,4 @@ class NetworkDiscovery:
 
 def resolve_pin_to_ip(pin: str) -> dict | None:
     """Helper for GuestView to resolve PIN to IP info"""
-    discovery = NetworkDiscovery()
-    ip = discovery.resolve_pin(pin)
-    if ip:
-        return {"ip": ip, "hostname": _("Host"), "port": 47989}
-    return None
+    return NetworkDiscovery().resolve_pin(pin)
