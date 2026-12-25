@@ -597,6 +597,9 @@ class VPNAccountManager:
     ) -> TailscaleConnection:
         """Join the tailnet and report whether the daemon really connected.
 
+        A failed command is never a connection: the daemon can still be running
+        the network this computer was on before.
+
         The sign-in URL is handed to ``on_auth_url`` so the caller opens it in
         the user's session: the CLI may run privileged, and a browser started
         from a root process never reaches the desktop. With ``add_account`` the
@@ -638,13 +641,13 @@ class VPNAccountManager:
 
         output = result.stdout
         state = self.tailscale_backend_state()
-        if add_account and state not in {"Running", "NeedsLogin", "NeedsMachineAuth"}:
+        if add_account and result.returncode == 0 and state not in {"Running", "NeedsLogin", "NeedsMachineAuth"}:
             # `login` authenticates the new profile; `up` is still what connects.
             up = tailscale_connect_argv(self.system_check.tailscale_cmd(), timeout=timeout)
             result = self._join(up, server, on_auth_url=on_auth_url, on_output=on_output)[0]
             output += "\n" + result.stdout
             state = self.tailscale_backend_state()
-        connected = state == "Running" and not _up_refusal(result.stdout)
+        connected = result.returncode == 0 and state == "Running"
         return TailscaleConnection(connected, backend_state=state, auth_url=auth_url, detail=output.strip()[-500:], other_network=bool(_up_refusal(result.stdout)))
 
     def _service_argv(self, action: str, unit: str) -> list[str]:

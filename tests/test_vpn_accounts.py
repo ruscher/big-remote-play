@@ -336,7 +336,7 @@ def test_connect_reads_no_permission_problem_in_a_sign_in_page(tmp_path, returnc
         tmp_path, [(0, ""), (0, json.dumps({"BackendState": "Running"}))], [(["To authenticate, visit:", "", f"\t{page}", "https://login.tailscale.com/a/401"], returncode)]
     )
     opened: list[str] = []
-    assert mgr.connect_tailscale(on_auth_url=opened.append).connected
+    assert mgr.connect_tailscale(on_auth_url=opened.append).connected is (returncode == 0)
     assert opened == [page] and len(attempts) == 1
     assert not any(call[0][0] == "pkexec" for call in runner.calls)
 
@@ -417,6 +417,22 @@ def test_settings_of_one_network_are_not_taken_to_another(tmp_path, server, cont
     result = mgr.connect_tailscale(login_server=server)
     assert len(attempts) == 1
     assert result.other_network and not result.connected
+
+
+@pytest.mark.parametrize("state", ["Running", "Stopped"])
+@pytest.mark.parametrize(
+    "server,add_account,answer",
+    [
+        ("", True, (["Error executing command as another user: Request dismissed"], 126)),
+        ("https://hs.example.test", False, (["can't change --login-server without --force-reauth"], 1)),
+    ],
+    ids=["password cancelled", "other server refused"],
+)
+def test_the_network_already_on_is_not_the_one_that_failed(tmp_path, state, server, add_account, answer):
+    mgr, _runner, attempts = connecting_manager(tmp_path, [(0, ""), (0, json.dumps({"BackendState": state})), (0, json.dumps({"BackendState": "Running"}))], [answer, ["Success."]])
+    result = mgr.connect_tailscale(login_server=server, add_account=add_account)
+    assert not result.connected and result.backend_state == state
+    assert len(attempts) == 1  # `up` would only turn the old network on
 
 
 INJECTED = [

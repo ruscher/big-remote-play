@@ -483,6 +483,18 @@ def test_a_server_set_up_here_uses_the_usual_port(ui, tmp_path):
     assert wiz.progress.server_url == f"https://{DOMAIN}"
 
 
+def test_another_headscale_network_is_not_the_one_just_joined(ui, tmp_path, monkeypatch):
+    wiz = wizard(ui, tmp_path)
+    wiz.service._statuses[P.HEADSCALE] = ProviderStatus(P.HEADSCALE, S.CONNECTED, self_device=PeerDevice("game-pc", ("100.64.0.1",), is_self=True))
+    monkeypatch.setattr(wiz.service.manager, "connect_tailscale", lambda **_kwargs: TailscaleConnection(False, "Running"))
+    wiz.progress = SetupProgress(mode="another_server", domain=DOMAIN, address_kind="domain")
+    wiz._push(wiz._this_computer_page())
+    wiz.key_entry.set_text("hskey-auth-abcdef123456")
+    press(ui, "Use this key")
+    assert wait(lambda: "This computer could not join." in texts(visible(ui)))
+    assert not wiz.progress.is_done("this_computer")
+
+
 def test_a_new_domain_does_not_keep_the_port_of_another_server(ui, tmp_path):
     wiz = wizard(ui, tmp_path)
     other = SetupProgress(mode="another_server", domain="old.example.test", address_kind="domain", port=8443)

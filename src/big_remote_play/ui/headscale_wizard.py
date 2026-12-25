@@ -1536,7 +1536,7 @@ class HeadscaleWizard:
                         manager.set_tailscale_metadata(selected.profile_id, provider="headscale", login_server=server)
                 except Exception:
                     pass
-            return service.status(ProviderId.HEADSCALE).connected
+            return connection.connected and service.status(ProviderId.HEADSCALE).connected
 
         def done(connected: bool) -> None:
             if connected:
