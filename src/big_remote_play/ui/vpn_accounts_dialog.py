@@ -14,9 +14,9 @@ from gi.repository import Adw, GLib, Gtk  # type: ignore
 
 from big_remote_play.utils.i18n import _
 from big_remote_play.utils.icons import create_icon_widget
-from big_remote_play.utils.vpn_accounts import TailscaleProfile, VPNAccountManager, ZeroTierNetwork
+from big_remote_play.utils.vpn_accounts import TailscaleProfile, TailscaleProfiles, VPNAccountManager, ZeroTierNetwork, ZeroTierNetworks
 from .components import content_dialog, content_page, name_icon_button
-from .network_common import push_page
+from .network_common import RowGroup, Worker, ask_name, loading_row, message_row, push_page, unreadable_rows
 
 
 class VPNAccountsDialog:
@@ -43,14 +43,15 @@ class VPNAccountsDialog:
         self.on_add_headscale = on_add_headscale
         self.on_join_zerotier = on_join_zerotier
         self.show_toast = show_toast
-        self._generation = 0
+        self._reader = Worker()
+        self._closed = False
 
         self.content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=20)
-        self.tailscale_group = Adw.PreferencesGroup(
+        self.tailscale_group = RowGroup(
             title=_("Tailscale and Headscale accounts"),
             description=_("Only one of these accounts can be active at a time on this computer."),
         )
-        self.zerotier_group = Adw.PreferencesGroup(
+        self.zerotier_group = RowGroup(
             title=_("ZeroTier networks"),
             description=_("ZeroTier can keep several networks connected at the same time."),
         )
@@ -86,7 +87,8 @@ class VPNAccountsDialog:
             self.dialog.close()
 
     def _on_closed(self, *_args) -> None:
-        self._generation += 1
+        self._closed = True
+        self._reader.close()
 
     @staticmethod
     def _action_row(title: str, subtitle: str, icon: str, callback: Callable[[], None]) -> Adw.ActionRow:
@@ -109,44 +111,23 @@ class VPNAccountsDialog:
         self.on_join_zerotier()
 
     def refresh(self, *, privileged_zerotier: bool = False) -> None:
-        self._generation += 1
-        generation = self._generation
-        self._replace_group_with_loading(self.tailscale_group, _("Loading accounts…"))
-        self._replace_group_with_loading(self.zerotier_group, _("Loading networks…"))
+        self.tailscale_group.replace([loading_row(_("Loading accounts…"))])
+        self.zerotier_group.replace([loading_row(_("Loading networks…"))])
+        self._reader.submit(
+            lambda: (self.manager.list_tailscale_profiles(), self.manager.list_zerotier_networks(allow_privileged=privileged_zerotier)),
+            lambda found: self._show(*found),
+            failed=self._show_unreadable,
+        )
 
-        def load() -> None:
-            profiles = self.manager.list_tailscale_profiles()
-            networks = self.manager.list_zerotier_networks(allow_privileged=privileged_zerotier)
-            GLib.idle_add(self._apply_results, generation, profiles, networks)
+    def _show_unreadable(self, error: BaseException) -> None:
+        self.tailscale_group.replace(unreadable_rows(_("The accounts could not be read."), str(error), self.refresh))
+        self.zerotier_group.replace(unreadable_rows(_("The networks could not be read."), str(error), self.refresh))
 
-        threading.Thread(target=load, daemon=True).start()
+    def _show(self, profiles: TailscaleProfiles, networks: ZeroTierNetworks) -> None:
+        self.tailscale_group.replace(self._tailscale_rows(profiles))
+        self.zerotier_group.replace(self._zerotier_rows(networks))
 
-    @staticmethod
-    def _clear_group(group: Adw.PreferencesGroup) -> None:
-        rows = getattr(group, "_brp_rows", [])
-        for row in rows:
-            group.remove(row)
-        group._brp_rows = []
-
-    def _append(self, group: Adw.PreferencesGroup, row: Gtk.Widget) -> None:
-        group.add(row)
-        rows = getattr(group, "_brp_rows", [])
-        rows.append(row)
-        group._brp_rows = rows
-
-    def _replace_group_with_loading(self, group: Adw.PreferencesGroup, label: str) -> None:
-        self._clear_group(group)
-        row = Adw.ActionRow(title=label)
-        spinner = Gtk.Spinner(spinning=True, valign=Gtk.Align.CENTER)
-        row.add_prefix(spinner)
-        self._append(group, row)
-
-    def _apply_results(self, generation, profiles, networks) -> bool:
-        if generation != self._generation:
-            return False
-        self._clear_group(self.tailscale_group)
-        self._clear_group(self.zerotier_group)
-
+    def _tailscale_rows(self, profiles: TailscaleProfiles) -> list[Gtk.Widget]:
         if profiles.needs_permission:
             row = Adw.ActionRow(
                 title=_("Permission is needed to see your Tailscale accounts"),
@@ -157,23 +138,22 @@ class VPNAccountsDialog:
             button.connect("clicked", lambda _button: self._grant_tailscale())
             row.add_suffix(button)
             row.set_activatable_widget(button)
-            self._append(self.tailscale_group, row)
-        elif not profiles.profiles:
-            subtitle = profiles.error or _("No saved Tailscale or Headscale account was found on this computer.")
-            self._append(self.tailscale_group, Adw.ActionRow(title=_("No account found"), subtitle=subtitle, use_markup=False))
-        else:
-            for profile in profiles.profiles:
-                self._append(self.tailscale_group, self._tailscale_row(profile, profiles.switching_supported))
-            if not profiles.switching_supported and len(profiles.profiles) == 1:
-                self._append(
-                    self.tailscale_group,
-                    Adw.ActionRow(
-                        title=_("Account switching is unavailable"),
-                        subtitle=_("This Tailscale version can show the active account, but cannot list or switch saved accounts."),
-                        use_markup=False,
-                    ),
+            return [row]
+        if profiles.error and not profiles.profiles:
+            return unreadable_rows(_("The accounts could not be read."), profiles.error, self.refresh)
+        if not profiles.profiles:
+            return [message_row(_("No account found"), _("No saved Tailscale or Headscale account was found on this computer."))]
+        rows: list[Gtk.Widget] = [self._tailscale_row(profile, profiles.switching_supported) for profile in profiles.profiles]
+        if not profiles.switching_supported and len(profiles.profiles) == 1:
+            rows.append(
+                message_row(
+                    _("Account switching is unavailable"),
+                    _("This Tailscale version can show the active account, but cannot list or switch saved accounts."),
                 )
+            )
+        return rows
 
+    def _zerotier_rows(self, networks: ZeroTierNetworks) -> list[Gtk.Widget]:
         if networks.needs_privilege:
             row = Adw.ActionRow(
                 title=_("Permission is required to list ZeroTier networks"),
@@ -184,14 +164,12 @@ class VPNAccountsDialog:
             button.connect("clicked", lambda _button: self.refresh(privileged_zerotier=True))
             row.add_suffix(button)
             row.set_activatable_widget(button)
-            self._append(self.zerotier_group, row)
-        elif not networks.networks:
-            subtitle = networks.error or _("This computer has not joined a ZeroTier network yet.")
-            self._append(self.zerotier_group, Adw.ActionRow(title=_("No network found"), subtitle=subtitle, use_markup=False))
-        else:
-            for network in networks.networks:
-                self._append(self.zerotier_group, self._zerotier_row(network))
-        return False
+            return [row]
+        if networks.error and not networks.networks:
+            return unreadable_rows(_("The networks could not be read."), networks.error, self.refresh)
+        if not networks.networks:
+            return [message_row(_("No network found"), _("This computer has not joined a ZeroTier network yet."))]
+        return [self._zerotier_row(network) for network in networks.networks]
 
     def _tailscale_row(self, profile: TailscaleProfile, switching_supported: bool) -> Adw.ActionRow:
         provider = "Headscale" if profile.provider == "headscale" else "Tailscale"
@@ -206,6 +184,7 @@ class VPNAccountsDialog:
             row.add_suffix(badge)
         elif switching_supported:
             switch = Gtk.Button(label=_("Switch"), valign=Gtk.Align.CENTER)
+            switch.update_property([Gtk.AccessibleProperty.LABEL], [_("Switch to {name}").format(name=profile.display_name)])
             switch.connect("clicked", lambda _button, item=profile: self._run_profile_switch(item))
             row.add_suffix(switch)
 
@@ -313,41 +292,31 @@ class VPNAccountsDialog:
 
     def _operation_finished(self, success: bool, success_message: str, detail: str) -> bool:
         self.show_toast(success_message if success else (_("Operation failed: {error}").format(error=detail.strip() or _("Unknown error"))))
-        self.refresh()
+        if not self._closed:
+            self.refresh()
         return False
 
     def _rename_tailscale(self, profile: TailscaleProfile) -> None:
-        self._rename_dialog(
+        self._rename(
             _("Rename account locally"),
             profile.display_name,
             lambda value: self.manager.set_tailscale_metadata(profile.profile_id, friendly_name=value),
         )
 
     def _rename_zerotier(self, network: ZeroTierNetwork) -> None:
-        self._rename_dialog(
+        self._rename(
             _("Rename network locally"),
             network.display_name,
             lambda value: self.manager.set_zerotier_name(network.network_id, value),
         )
 
-    def _rename_dialog(self, title: str, current: str, save: Callable[[str], None]) -> None:
-        entry = Adw.EntryRow(title=_("Name shown in Big Remote Play"))
-        entry.set_text(current)
-        group = Adw.PreferencesGroup()
-        group.add(entry)
-        dialog = content_dialog(title, group, description=_("This changes only the name shown by Big Remote Play."), width=440, height=360)
-        button = Gtk.Button(label=_("Save"), halign=Gtk.Align.CENTER)
-        button.add_css_class("suggested-action")
-        group.add(button)
-
-        def on_save(_button) -> None:
+    def _rename(self, heading: str, current: str, save: Callable[[str], object]) -> None:
+        def store(name: str) -> None:
             try:
-                save(entry.get_text())
+                save(name)
             except OSError:
                 self.show_toast(_("Could not save the change."))
                 return
-            dialog.close()
             self.refresh()
 
-        button.connect("clicked", on_save)
-        dialog.present(self.parent)
+        ask_name(self.parent, heading, _("This changes only the name shown by Big Remote Play."), current, store)

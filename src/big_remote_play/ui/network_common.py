@@ -322,6 +322,19 @@ def message_row(title: str, subtitle: str = "", icon: str = "brp-dialog-informat
     return row
 
 
+def unreadable_rows(title: str, detail: str, retry: Callable[[], object]) -> list[Gtk.Widget]:
+    """A list that could not be read: said as such, with Try again and the program's own words."""
+    row = message_row(title, "", "dialog-warning-symbolic")
+    button = Gtk.Button(label=_("Try again"), valign=Gtk.Align.CENTER)
+    button.connect("clicked", lambda _button: retry())
+    row.add_suffix(button)
+    details = Adw.ExpanderRow(title=_("Technical details"), use_markup=False)
+    line = Adw.ActionRow(title=redact(detail) or _("No details reported."), use_markup=False, title_selectable=True)
+    line.set_title_lines(0)
+    details.add_row(line)
+    return [row, details]
+
+
 class RowGroup(Adw.PreferencesGroup):
     """A preferences group whose dynamic rows can be replaced safely."""
 
@@ -364,7 +377,9 @@ def push_page(navigation: Adw.NavigationView, page: Adw.NavigationPage, *, on_cl
     return page
 
 
-def confirm(parent: Gtk.Widget, heading: str, body: str, action_label: str, on_confirm: Callable[[], object], *, destructive: bool = True) -> Adw.AlertDialog:
+def confirm(
+    parent: Gtk.Widget, heading: str, body: str, action_label: str, on_confirm: Callable[[], object], *, destructive: bool = True, on_cancel: Callable[[], object] = lambda: None
+) -> Adw.AlertDialog:
     dialog = Adw.AlertDialog(heading=heading, body=body)
     dialog.set_body_use_markup(False)
     dialog.add_response("cancel", _("Cancel"))
@@ -372,7 +387,24 @@ def confirm(parent: Gtk.Widget, heading: str, body: str, action_label: str, on_c
     dialog.set_response_appearance("confirm", Adw.ResponseAppearance.DESTRUCTIVE if destructive else Adw.ResponseAppearance.SUGGESTED)
     dialog.set_default_response("cancel")
     dialog.set_close_response("cancel")
-    dialog.connect("response", lambda _dialog, response: on_confirm() if response == "confirm" else None)
+    dialog.connect("response", lambda _dialog, response: on_confirm() if response == "confirm" else on_cancel())
+    dialog.present(parent)
+    return dialog
+
+
+def ask_name(parent: Gtk.Widget, heading: str, body: str, current: str, save: Callable[[str], object]) -> Adw.AlertDialog:
+    """Ask for a new name; Enter saves it."""
+    dialog = Adw.AlertDialog(heading=heading, body=body)
+    dialog.set_body_use_markup(False)
+    entry = Gtk.Entry(text=current, activates_default=True)
+    entry.update_property([Gtk.AccessibleProperty.LABEL], [_("Name")])
+    dialog.set_extra_child(entry)
+    dialog.add_response("cancel", _("Cancel"))
+    dialog.add_response("save", _("Save"))
+    dialog.set_response_appearance("save", Adw.ResponseAppearance.SUGGESTED)
+    dialog.set_default_response("save")
+    dialog.set_close_response("cancel")
+    dialog.connect("response", lambda _dialog, response: save(entry.get_text()) if response == "save" else None)
     dialog.present(parent)
     return dialog
 

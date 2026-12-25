@@ -338,6 +338,51 @@ def set_row_icon(row: Adw.ActionRow | Adw.ExpanderRow, name: str) -> None:
         set_icon(image, name)
 
 
+class WrapRow(Adw.PreferencesRow):
+    """A row whose controls go under its text when the window is narrow.
+
+    ``Adw.ActionRow`` keeps its suffixes on the line of the title, which
+    leaves the title a letter wide beside a badge and two buttons.
+    """
+
+    __gtype_name__ = "BrpWrapRow"
+
+    def __init__(self, title: str, subtitle: str, prefix: Gtk.Widget, controls: list[Gtk.Widget], *, opens: bool = False) -> None:
+        super().__init__(title=title, use_markup=False, activatable=opens)
+        header = Gtk.Box()
+        header.add_css_class("header")
+        prefix.set_valign(Gtk.Align.CENTER)
+        header.append(prefix)
+        texts = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True, valign=Gtk.Align.CENTER)
+        texts.add_css_class("title")
+        self._subtitle = Gtk.Label(label=subtitle, visible=bool(subtitle))
+        self._subtitle.add_css_class("subtitle")
+        for label in (Gtk.Label(label=title), self._subtitle):
+            label.set_wrap(True)
+            label.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
+            label.set_xalign(0)
+            label.set_max_width_chars(28)  # the room it asks for before the controls move under it
+            texts.append(label)
+        lines = Adw.WrapBox(child_spacing=12, line_spacing=6, hexpand=True, margin_top=6, margin_bottom=6)
+        lines.append(texts)
+        for control in controls:
+            control.set_valign(Gtk.Align.CENTER)
+            lines.append(control)
+        header.append(lines)
+        if opens:
+            header.append(Gtk.Image(icon_name="go-next-symbolic", accessible_role=Gtk.AccessibleRole.PRESENTATION))
+        self.set_child(header)
+        self.update_property([Gtk.AccessibleProperty.LABEL, Gtk.AccessibleProperty.DESCRIPTION], [title, subtitle])
+
+    def get_subtitle(self) -> str:
+        return self._subtitle.get_label()
+
+    def set_subtitle(self, subtitle: str) -> None:
+        self._subtitle.set_label(subtitle)
+        self._subtitle.set_visible(bool(subtitle))
+        self.update_property([Gtk.AccessibleProperty.DESCRIPTION], [subtitle])
+
+
 def content_page(title: str, content: Gtk.Widget, *, description: str = "", tag: str = "") -> Adw.NavigationPage:
     """The content of :func:`content_dialog` as a page of a navigation view."""
     body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16)

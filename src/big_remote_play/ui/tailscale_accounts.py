@@ -9,6 +9,7 @@ permission once instead of showing the CLI's "use sudo" advice.
 from __future__ import annotations
 
 from collections.abc import Callable
+import logging
 import threading
 
 import gi
@@ -18,9 +19,15 @@ gi.require_version("Adw", "1")
 
 from gi.repository import Adw, GLib, Gtk  # type: ignore
 
+from big_remote_play.private_network.redaction import redact
 from big_remote_play.utils.i18n import _
 from big_remote_play.utils.icons import create_icon_widget
 from big_remote_play.utils.vpn_accounts import TailscaleProfile, TailscaleProfiles, VPNAccountManager
+
+from .network_common import loading_row, message_row, unreadable_rows
+
+
+_log = logging.getLogger("big-remoteplay")
 
 
 class TailscaleAccountsGroup(Adw.PreferencesGroup):
@@ -29,7 +36,8 @@ class TailscaleAccountsGroup(Adw.PreferencesGroup):
         self._manager_factory = manager_factory
         self._on_changed = on_changed
         self._show_toast = show_toast
-        self._generation = 0
+        self._generation = 0  # of the list being read
+        self._closed = False
         self._rows: list[Gtk.Widget] = []
         self._busy = False
         self.another_row = Adw.ActionRow(
@@ -49,7 +57,7 @@ class TailscaleAccountsGroup(Adw.PreferencesGroup):
     def refresh(self) -> None:
         self._generation += 1
         generation = self._generation
-        self._replace([self._message_row(_("Loading accounts…"), "")])
+        self._replace([loading_row(_("Loading accounts…"))])
 
         def load() -> None:
             try:
@@ -61,33 +69,29 @@ class TailscaleAccountsGroup(Adw.PreferencesGroup):
         threading.Thread(target=load, daemon=True).start()
 
     def close(self) -> None:
+        self._closed = True
         self._generation += 1
 
     def _show(self, generation: int, profiles: TailscaleProfiles) -> bool:
         if generation != self._generation:
             return False
         if profiles.needs_permission:
-            row = self._message_row(_("Permission is needed to see your Tailscale accounts"), _("Allow it once. Your password is requested; afterwards Tailscale works without it."))
+            row = message_row(_("Permission is needed to see your Tailscale accounts"), _("Allow it once. Your password is requested; afterwards Tailscale works without it."))
             button = Gtk.Button(label=_("Allow"), valign=Gtk.Align.CENTER)
             button.add_css_class("suggested-action")
             button.connect("clicked", lambda _button: self._run(lambda manager: manager.grant_tailscale_operator(), _("Tailscale works without your password now")))
             row.add_suffix(button)
             row.set_activatable_widget(button)
             self._replace([row])
+        elif profiles.error and not profiles.profiles:
+            self._replace(unreadable_rows(_("The accounts could not be read."), profiles.error, self.refresh))
         elif not profiles.profiles:
-            self._replace([self._message_row(_("No account found"), _("No saved Tailscale or Headscale account was found on this computer."))])
+            self._replace([message_row(_("No account found"), _("No saved Tailscale or Headscale account was found on this computer."))])
         else:
             self._replace([self._profile_row(profile, profiles.switching_supported) for profile in profiles.profiles])
         return False
 
     # -- rows --------------------------------------------------------------
-
-    @staticmethod
-    def _message_row(title: str, subtitle: str) -> Adw.ActionRow:
-        row = Adw.ActionRow(title=title, subtitle=subtitle, use_markup=False)
-        row.set_title_lines(0)
-        row.set_subtitle_lines(0)
-        return row
 
     def _profile_row(self, profile: TailscaleProfile, switching_supported: bool) -> Adw.ActionRow:
         signed_in = bool(profile.account or profile.tailnet)
@@ -131,7 +135,6 @@ class TailscaleAccountsGroup(Adw.PreferencesGroup):
             return
         self._busy = True
         self.set_sensitive(False)
-        generation = self._generation
 
         def work() -> None:
             try:
@@ -140,19 +143,18 @@ class TailscaleAccountsGroup(Adw.PreferencesGroup):
                 detail = (getattr(result, "stderr", "") or getattr(result, "stdout", "") or "").strip()
             except Exception as error:
                 ok, detail = False, str(error)
-            GLib.idle_add(self._finished, generation, ok, done_text, detail)
+            GLib.idle_add(self._finished, ok, done_text, detail)
 
         threading.Thread(target=work, daemon=True).start()
 
-    def _finished(self, generation: int, ok: bool, done_text: str, detail: str) -> bool:
+    def _finished(self, ok: bool, done_text: str, detail: str) -> bool:
         self._busy = False
         self.set_sensitive(True)
-        if generation != self._generation:
+        if not ok:
+            _log.warning("Tailscale refused the change: %s", redact(detail))
+        self._show_toast(done_text if ok else _("Tailscale did not accept the change. Try again."))
+        if self._closed:
             return False
-        if ok and done_text:
-            self._show_toast(done_text)
-        elif not ok:
-            self._show_toast(_("Tailscale did not accept the change. Try again."))
         self.refresh()
         self._on_changed()
         return False

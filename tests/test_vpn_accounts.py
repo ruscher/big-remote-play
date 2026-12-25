@@ -611,3 +611,24 @@ def test_account_removed_despite_unreadable_names(tmp_path):
     path.chmod(0)
     manager = VPNAccountManager(metadata_file=path, runner=lambda _argv, **_kwargs: CommandResult(0))
     assert manager.remove_tailscale_profile("1ab3").returncode == 0
+
+
+def test_a_cancelled_sign_in_starts_no_later_step(monkeypatch, tmp_path):
+    """Denied, the sign-in would ask for the administrator password and try again."""
+    mgr, runner, attempts = connecting_manager(tmp_path, [(0, ""), (0, json.dumps({"BackendState": "NeedsLogin"}))], [(["Access denied: prefs write access denied"], 1)])
+    stopped = []
+    monkeypatch.setattr(FakeProcess, "terminate", lambda process: stopped.append(process), raising=False)
+    result = mgr.connect_tailscale(on_output=lambda _line: mgr.cancel_sign_in())
+    assert stopped and len(attempts) == 1 and not result.connected
+    assert not any(call[0][0] == "pkexec" for call in runner.calls)
+
+
+@pytest.mark.parametrize("error", [FileNotFoundError("tailscale"), PermissionError("tailscale")])
+def test_only_a_missing_client_has_no_accounts(tmp_path, error):
+    def runner(_argv, timeout=15):
+        raise error
+
+    mgr = VPNAccountManager(FakeSystemCheck(), runner=runner, metadata_file=tmp_path / "accounts.json")
+    missing = isinstance(error, FileNotFoundError)
+    assert bool(mgr.list_tailscale_profiles().error) is not missing
+    assert bool(mgr.list_zerotier_networks().error) is not missing

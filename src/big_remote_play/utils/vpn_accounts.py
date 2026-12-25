@@ -214,6 +214,8 @@ class TailscaleConnection:
     detail: str = ""
     # The client keeps settings of the network it was on, and would take them to this one.
     other_network: bool = False
+    # This user may not control the client, and the permission was not given.
+    denied: bool = False
 
     @property
     def awaiting_approval(self) -> bool:
@@ -224,6 +226,10 @@ class TailscaleConnection:
     def awaiting_authentication(self) -> bool:
         """An auth URL was shown but the sign-in was never completed."""
         return not self.connected and not self.awaiting_approval and bool(self.auth_url)
+
+
+# As a shell says it: the program is not on this computer.
+_NOT_INSTALLED = 127
 
 
 def _default_runner(argv: Sequence[str], *, timeout: float = 15.0) -> CommandResult:
@@ -355,12 +361,16 @@ class VPNAccountManager:
         # ``tailscale up`` prints the sign-in URL long before it exits, so it is
         # streamed instead of captured like the other short-lived commands.
         self._popen = popen or subprocess.Popen
+        self._signing_in: subprocess.Popen | None = None
+        self._sign_in_cancelled = False
 
     def _run(self, argv: Sequence[str], *, timeout: float = 15.0) -> CommandResult:
         try:
             result = self._runner(list(argv), timeout=timeout)
+        except FileNotFoundError as error:
+            return CommandResult(_NOT_INSTALLED, "", str(error))
         except (OSError, subprocess.SubprocessError) as error:
-            return CommandResult(127, "", str(error))
+            return CommandResult(1, "", str(error))
         if isinstance(result, CommandResult):
             return result
         return CommandResult(int(getattr(result, "returncode", 1)), str(getattr(result, "stdout", "") or ""), str(getattr(result, "stderr", "") or ""))
@@ -440,6 +450,8 @@ class VPNAccountManager:
         metadata = self._metadata()["tailscale_profiles"]
         command = [*self.system_check.tailscale_cmd(), "switch", "--list", "--json"]
         result = self._run(command, timeout=15)
+        if result.returncode == _NOT_INSTALLED:
+            return TailscaleProfiles((), switching_supported=False)
         if result.returncode != 0 and self._permission_error(result):
             return TailscaleProfiles((), switching_supported=True, needs_permission=True)
         if result.returncode == 0:
@@ -623,7 +635,7 @@ class VPNAccountManager:
             else:
                 argv = tailscale_connect_argv(self.system_check.tailscale_cmd(), login_server=server, auth_key_path=key_path, timeout=timeout, add_account=add_account)
             result, auth_url = self._join(argv, server, on_auth_url=on_auth_url, on_output=on_output)
-            if self._permission_error(result):
+            if self._permission_error(result) and not self._sign_in_cancelled:
                 # Documented remedy: make this user the tailscaled operator once,
                 # instead of running every future command through pkexec.
                 operator = self._run(["pkexec", "/usr/bin/tailscale", "set", f"--operator={getpass.getuser()}"], timeout=120)
@@ -648,7 +660,23 @@ class VPNAccountManager:
             output += "\n" + result.stdout
             state = self.tailscale_backend_state()
         connected = result.returncode == 0 and state == "Running"
-        return TailscaleConnection(connected, backend_state=state, auth_url=auth_url, detail=output.strip()[-500:], other_network=bool(_up_refusal(result.stdout)))
+        return TailscaleConnection(
+            connected, backend_state=state, auth_url=auth_url, detail=output.strip()[-500:], other_network=bool(_up_refusal(result.stdout)), denied=self._permission_error(result)
+        )
+
+    def cancel_sign_in(self) -> None:
+        """End :meth:`connect_tailscale` from another thread; no later step of it starts.
+
+        A sign-in running as administrator is not this user's to stop: it ends
+        by itself when its own wait for the browser is over.
+        """
+        self._sign_in_cancelled = True
+        process = self._signing_in
+        if process is not None:
+            try:
+                process.terminate()
+            except PermissionError:
+                pass
 
     def _service_argv(self, action: str, unit: str) -> list[str]:
         """The privileged command for one daemon: the narrow helper when installed.
@@ -724,10 +752,15 @@ class VPNAccountManager:
 
     def _stream(self, argv: Sequence[str], *, on_auth_url: Callable[[str], None] | None, on_output: Callable[[str], None] | None) -> tuple[CommandResult, str]:
         """Run a command, forwarding each line and the first sign-in URL."""
+        if self._sign_in_cancelled:
+            return CommandResult(130, "cancelled"), ""
         try:
             process = self._popen(list(argv), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
         except (OSError, subprocess.SubprocessError) as error:
             return CommandResult(127, str(error)), ""
+        self._signing_in = process
+        if self._sign_in_cancelled:  # cancelled while it was being started
+            self.cancel_sign_in()
         collected: list[str] = []
         auth_url = heading = ""
         stream = getattr(process, "stdout", None)
@@ -787,6 +820,8 @@ class VPNAccountManager:
 
     def list_zerotier_networks(self, *, allow_privileged: bool = False) -> ZeroTierNetworks:
         result, needs_privilege = self._run_zerotier(["-j", "listnetworks"], timeout=20, allow_privileged=allow_privileged)
+        if result.returncode == _NOT_INSTALLED:
+            return ZeroTierNetworks(())
         if result.returncode != 0:
             return ZeroTierNetworks((), needs_privilege=needs_privilege, error=(result.stderr or result.stdout).strip())
         try:
