@@ -164,6 +164,8 @@ def test_the_option_turned_on_while_sharing_stops_opens_nothing_after(host, stop
 
 
 def test_the_window_closed_while_sharing_stops_leaves_no_port_open(host, stopping, monkeypatch):
+    host.upnp_row.set_active(False)
+    host.upnp_row.set_active(True)  # changed its mind; sharing still stops
     monkeypatch.setattr(host, "_closed", True)
     stopping.stopped.set()
     deadline = time.monotonic() + 5
