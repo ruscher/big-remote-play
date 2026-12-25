@@ -115,8 +115,8 @@ def default_user_name() -> str:
     return name if valid_user_name(name) else DEFAULT_USER
 
 
-def _label(text: str, *classes: str) -> Gtk.Label:
-    label = Gtk.Label(label=text, xalign=0, wrap=True)
+def _label(text: str, *classes: str, role: Gtk.AccessibleRole = Gtk.AccessibleRole.LABEL) -> Gtk.Label:
+    label = Gtk.Label(label=text, xalign=0, wrap=True, accessible_role=role)
     label.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
     for css in classes:
         label.add_css_class(css)
@@ -287,9 +287,7 @@ class HeadscaleWizard:
             steps = self.progress.steps
             caption = _label(_("Step {number} of {total} · {name}").format(number=steps.index(step) + 1, total=len(steps), name=step_name(step)), "dim-label", "caption-heading")
             box.append(caption)
-        heading_label = _label(heading, "title-2")
-        heading_label.set_accessible_role(Gtk.AccessibleRole.HEADING)
-        box.append(heading_label)
+        box.append(_label(heading, "title-2", role=Gtk.AccessibleRole.HEADING))
         if body:
             box.append(_label(body, "dim-label"))
         for widget in widgets:
@@ -1832,8 +1830,7 @@ class StepGuide(Gtk.Box):
         self.on_show = on_show or (lambda _index: None)
         self.index = 0
         self.counter = _label("", "dim-label", "caption-heading")
-        self.text = _label("", "title-4")
-        self.text.set_accessible_role(Gtk.AccessibleRole.HEADING)
+        self.text = _label("", "title-4", role=Gtk.AccessibleRole.HEADING)
         self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, vhomogeneous=False)
         for number, (_text, widgets) in enumerate(steps):
             box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)

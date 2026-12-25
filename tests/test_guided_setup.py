@@ -140,6 +140,16 @@ def test_a_found_connection_fits_a_narrow_window(ui):
     assert minimum <= 360
 
 
+def test_the_search_is_the_only_live_region(ui):
+    Gtk.Box.set_accessible_role(Gtk.AccessibleRole.GENERIC)
+    start(ui, HubService([ZT_CONNECTED]))
+    choose(ui, "Share my game")
+    choose(ui, "Somewhere else")
+    assert wait_for(lambda: bool(buttons(ui, "Use this connection")))
+    assert ui.guided_setup._result.get_accessible_role() is Gtk.AccessibleRole.STATUS
+    assert Gtk.Box().get_accessible_role() is Gtk.AccessibleRole.GENERIC
+
+
 def test_internet_without_any_connection_asks_how_with_a_recommendation(ui):
     start(ui, HubService())
     choose(ui, "Connect to another computer")

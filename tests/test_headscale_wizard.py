@@ -251,6 +251,19 @@ def test_an_existing_domain_on_cloudflare_goes_straight_to_the_record(ui, tmp_pa
     assert wiz.progress.server_url == f"https://{DOMAIN}"  # nothing to type again
 
 
+def test_a_heading_names_one_label(ui, tmp_path):
+    """A role set on a built widget applies to its whole class, so it is given at construction."""
+    from big_remote_play.ui.headscale_wizard import StepGuide
+
+    Gtk.Label.set_accessible_role(Gtk.AccessibleRole.LABEL)
+    wiz = wizard(ui, tmp_path)
+    page = wiz._domain_entry_page()
+    guide = StepGuide([("Open the page", [])])
+    headings = [label.get_label() for label in walk(page) if type(label) is Gtk.Label and label.get_accessible_role() is Gtk.AccessibleRole.HEADING]
+    assert len(headings) == 1 and guide.text.get_accessible_role() is Gtk.AccessibleRole.HEADING
+    assert Gtk.Label(label="plain").get_accessible_role() is Gtk.AccessibleRole.LABEL
+
+
 def test_dns_choices_are_named_once(ui, tmp_path):
     wiz = wizard(ui, tmp_path)
     wiz._push(wiz._domain_entry_page())

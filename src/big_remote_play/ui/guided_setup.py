@@ -190,8 +190,7 @@ class GuidedSetup:
 
     # ── looking at what this computer already has ─────────────────────────
     def detect(self) -> None:
-        self._result = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16)
-        self._result.set_accessible_role(Gtk.AccessibleRole.STATUS)
+        self._result = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16, accessible_role=Gtk.AccessibleRole.STATUS)
         spinner_row = Gtk.Box(spacing=12)
         spinner_row.append(Adw.Spinner())
         spinner_row.append(Gtk.Label(label=_("Looking for a connection on this computer…"), xalign=0, wrap=True))

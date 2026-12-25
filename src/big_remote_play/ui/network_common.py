@@ -431,9 +431,8 @@ def qr_code(text: str, *, size: int = 220, description: str = "") -> Gtk.Widget:
                     cr.rectangle(left + (x + quiet) * scale, top + (y + quiet) * scale, scale + 0.5, scale + 0.5)
         cr.fill()
 
-    area = Gtk.DrawingArea(content_width=size, content_height=size, halign=Gtk.Align.CENTER)
+    area = Gtk.DrawingArea(content_width=size, content_height=size, halign=Gtk.Align.CENTER, accessible_role=Gtk.AccessibleRole.IMG)
     area.set_draw_func(draw)
-    area.set_accessible_role(Gtk.AccessibleRole.IMG)
     area.update_property([Gtk.AccessibleProperty.LABEL], [description or _("QR code")])
     area._brp_qr_text = text
     return area
