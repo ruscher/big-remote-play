@@ -138,7 +138,7 @@ class FakeService(service_module.OfflinePrivateNetworkService):
     def status(self, provider):
         return self._statuses.get(provider, ProviderStatus(provider, ConnectionState.DISCONNECTED))
 
-    def overview(self):
+    def overview(self, reading=None):
         return [self.status(provider) for provider in ProviderId]
 
     def capabilities(self, provider):
