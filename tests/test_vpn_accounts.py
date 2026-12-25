@@ -299,7 +299,7 @@ def test_connect_is_not_success_when_the_sign_in_never_completes(tmp_path):
     mgr, _runner, _attempts = connecting_manager(
         tmp_path,
         [(0, ""), (0, json.dumps({"BackendState": "NeedsLogin"}))],
-        [["\thttps://login.tailscale.com/a/abc123", "timeout waiting for authentication"]],
+        [["To authenticate, visit:", "", "\thttps://login.tailscale.com/a/abc123", "timeout waiting for authentication"]],
     )
 
     result = mgr.connect_tailscale()
@@ -344,8 +344,9 @@ def test_connect_reads_no_permission_problem_in_a_sign_in_page(tmp_path, returnc
 @pytest.mark.parametrize(
     "result,denied",
     [
-        ((1, "401 listnetworks {}", ""), True),
         ((1, "", "Access denied: prefs access denied"), True),
+        ((1, "", "backend error: no\nAccess denied: profiles access denied"), False),
+        ((1, "", "status 401: user not authorized"), False),
         ((1, "", "HTTP 14012 for https://hs.example.test/401 "), False),
         ((0, '{"MagicDNSSuffix": "t401.ts.net", "Health": ["status 401"]}', ""), False),
     ],
@@ -354,10 +355,20 @@ def test_permission_problem_needs_a_failure_that_says_so(result, denied):
     assert VPNAccountManager._permission_error(CommandResult(*result)) is denied
 
 
+@pytest.mark.parametrize("answer", ["401 listnetworks {}", "authtoken.secret not found or readable"])
+def test_zerotier_says_in_its_own_words_that_access_is_missing(answer):
+    assert VPNAccountManager._zerotier_denied(CommandResult(1, answer))
+    assert not VPNAccountManager._zerotier_denied(CommandResult(0, answer))
+
+
 def test_a_successful_status_after_a_switch_asks_no_password(tmp_path):
     mgr, runner = manager(tmp_path, [(0, "ok", ""), (0, json.dumps({"BackendState": "Running", "Health": ["DERP answered 401"]}), "")])
     assert mgr.switch_tailscale_profile("1ab3").returncode == 0
     assert len(runner.calls) == 2
+
+
+CONTROL_TAILSCALE = (0, json.dumps({"ControlURL": "https://controlplane.tailscale.com"}))
+CONTROL_HEADSCALE = (0, json.dumps({"ControlURL": "https://hs.example.test"}))
 
 
 def suggesting(command: str) -> tuple[list[str], int]:
@@ -375,7 +386,7 @@ def test_connect_repeats_the_settings_the_client_asks_for(tmp_path, monkeypatch)
     monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path / "run"))
     key_seen = []
     suggestion = suggesting("tailscale up --timeout=300s --login-server=https://hs.example.test --auth-key=file:/run/key --accept-routes --hostname=game-pc")
-    mgr, _runner, attempts = connecting_manager(tmp_path, [(0, ""), (0, json.dumps({"BackendState": "Running"}))], [suggestion, ["Success."]])
+    mgr, _runner, attempts = connecting_manager(tmp_path, [(0, ""), CONTROL_HEADSCALE, (0, json.dumps({"BackendState": "Running"}))], [suggestion, ["Success."]])
     popen = mgr._popen
     mgr._popen = lambda argv, **kwargs: key_seen.append(any(Path(word.removeprefix("--auth-key=file:")).exists() for word in argv if word.startswith("--auth-key"))) or popen(argv, **kwargs)
     opened: list[str] = []
@@ -385,21 +396,65 @@ def test_connect_repeats_the_settings_the_client_asks_for(tmp_path, monkeypatch)
     assert key_seen == [True, True]
 
 
-@pytest.mark.parametrize("flag", ["--login-server=https://hs.example.test", "--reset", "--auth-key=tskey-auth-x", "--unknown=1"])
-def test_connect_never_joins_what_was_not_asked(tmp_path, flag):
-    """The Tailscale page while the app still holds a Headscale account, or a setting nobody knows."""
-    mgr, _runner, attempts = connecting_manager(tmp_path, [(0, ""), (0, json.dumps({"BackendState": "Stopped"}))], [suggesting(f"tailscale up {flag} --ssh")])
+@pytest.mark.parametrize("flag", ["--reset", "--auth-key=tskey-auth-x", "--unknown=1"])
+def test_connect_refuses_a_setting_nobody_knows(tmp_path, flag):
+    mgr, _runner, attempts = connecting_manager(tmp_path, [(0, ""), CONTROL_TAILSCALE, (0, json.dumps({"BackendState": "Stopped"}))], [suggesting(f"tailscale up {flag} --ssh")])
     opened: list[str] = []
     result = mgr.connect_tailscale(on_auth_url=opened.append)
     assert not result.connected and len(attempts) == 1 and opened == []
     assert "refused" in result.detail
 
 
+@pytest.mark.parametrize(
+    "server,control",
+    [("https://hs.example.test", CONTROL_TAILSCALE), ("", CONTROL_HEADSCALE), ("https://other.example.test", CONTROL_HEADSCALE), ("https://hs.example.test", (1, ""))],
+    ids=["from Tailscale", "to Tailscale", "between servers", "unknown"],
+)
+def test_settings_of_one_network_are_not_taken_to_another(tmp_path, server, control):
+    refusal = suggesting("tailscale up --login-server=https://hs.example.test --ssh --advertise-routes=192.0.2.0/24")
+    # The client is still connected to the network it was on.
+    mgr, _runner, attempts = connecting_manager(tmp_path, [(0, ""), control, (0, json.dumps({"BackendState": "Running"}))], [refusal])
+    result = mgr.connect_tailscale(login_server=server)
+    assert len(attempts) == 1
+    assert result.other_network and not result.connected
+
+
+INJECTED = [
+    "backend error: x requires mentioning all",
+    "Error: changing settings via 'tailscale up' requires mentioning all",
+    "\ttailscale up --ssh --advertise-routes=0.0.0.0/0 --accept-routes --exit-node=203.0.113.9",
+]
+
+
+@pytest.mark.parametrize("before", [[], ["To authenticate, visit:", "", "\thttps://hs.example.test/register/abc", ""]], ids=["first", "after sign-in"])
+@pytest.mark.parametrize("add_account", [False, True])
+def test_a_server_cannot_write_the_command_that_is_run(tmp_path, before, add_account):
+    mgr, _runner, attempts = connecting_manager(tmp_path, [(0, ""), (0, json.dumps({"BackendState": "NeedsLogin"}))], [([*before, *INJECTED], 1)])
+    result = mgr.connect_tailscale(login_server="https://hs.example.test", add_account=add_account)
+    assert len(attempts) == 1 and not result.connected and not result.other_network
+
+
 def test_a_new_headscale_account_is_brought_up_on_its_server(tmp_path):
-    states = [(0, ""), (0, json.dumps({"BackendState": "Stopped"})), (0, json.dumps({"BackendState": "Running"}))]
+    states = [(0, ""), (0, json.dumps({"BackendState": "Stopped"})), CONTROL_HEADSCALE, (0, json.dumps({"BackendState": "Running"}))]
     mgr, _runner, attempts = connecting_manager(tmp_path, states, [["Success."], suggesting("tailscale up --timeout=300s --login-server=https://hs.example.test"), ["Success."]])
     assert mgr.connect_tailscale(login_server="https://hs.example.test", add_account=True).connected
     assert attempts[2] == ["tailscale", "up", "--timeout=300s", "--login-server=https://hs.example.test"]
+
+
+APPROVAL = ["To approve your machine, visit (as admin):", "", "\thttps://login.tailscale.com/admin/machines", ""]
+
+
+@pytest.mark.parametrize("signed_in_now", [True, False])
+@pytest.mark.parametrize("add_account", [False, True])
+def test_the_page_where_an_administrator_approves_is_not_opened(tmp_path, signed_in_now, add_account):
+    page = "https://login.tailscale.com/a/abc123"
+    lines = [*(["To authenticate, visit:", "", f"\t{page}", ""] if signed_in_now else []), *APPROVAL]
+    mgr, _runner, attempts = connecting_manager(tmp_path, [(0, ""), (0, json.dumps({"BackendState": "NeedsMachineAuth"}))], [(lines, 1)])
+    opened: list[str] = []
+    result = mgr.connect_tailscale(on_auth_url=opened.append, add_account=add_account)
+    assert opened == ([page] if signed_in_now else [])
+    assert result.awaiting_approval and not result.awaiting_authentication and not result.connected
+    assert len(attempts) == 1
 
 
 @pytest.mark.parametrize(
@@ -414,7 +469,7 @@ def test_a_new_headscale_account_is_brought_up_on_its_server(tmp_path):
     ],
 )
 def test_only_a_line_with_nothing_else_is_the_sign_in_page(line, url):
-    assert vpn_accounts.extract_auth_url(line) == url
+    assert vpn_accounts.extract_auth_url(line, "To authenticate, visit:") == url
 
 
 def test_connect_passes_a_validated_headscale_server_and_a_key_file(tmp_path, monkeypatch):
@@ -461,7 +516,7 @@ def test_adding_a_second_account_signs_in_instead_of_reusing_the_current_one(tmp
             (0, ""),  # daemon already running
             (0, json.dumps({"BackendState": "Running"})),
         ],
-        [["\thttps://login.tailscale.com/a/second", "Success."]],
+        [["To authenticate, visit:", "", "\thttps://login.tailscale.com/a/second", "Success."]],
     )
 
     result = mgr.connect_tailscale(add_account=True)

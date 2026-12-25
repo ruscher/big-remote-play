@@ -151,13 +151,39 @@ def test_turn_on_accepts_the_suggestion_that_repeats_our_timeout():
     assert runner.calls[1] == ["tailscale", "up", "--timeout=30s", "--login-server=https://hs.example.test"]
 
 
-def test_suggested_settings_parser():
-    assert suggested_up_settings("\ttailscale up --timeout=30s --ssh") == ["--ssh"]
-    assert suggested_up_settings("\ttailscale up --timeout=30s; --ssh") is None
-    assert suggested_up_settings("\ttailscale up --timeout=x --ssh") is None
-    assert suggested_up_settings("no suggestion here") == []
-    assert suggested_up_settings("\ttailscale up --ssh --hostname=game-pc") == ["--ssh", "--hostname=game-pc"]
-    assert suggested_up_settings("\ttailscale up --hostname='unterminated") is None
+@pytest.mark.parametrize(
+    "command,settings",
+    [
+        ("tailscale up --timeout=30s --ssh", ["--ssh"]),
+        ("tailscale up --timeout=30s; --ssh", None),
+        ("tailscale up --timeout=x --ssh", None),
+        ("no suggestion here", []),
+        ("tailscale up --ssh --hostname=game-pc", ["--ssh", "--hostname=game-pc"]),
+        ("tailscale up --hostname='unterminated", None),
+    ],
+)
+def test_suggested_settings_parser(command, settings):
+    assert suggested_up_settings(NON_DEFAULT.replace("tailscale up --login-server=https://hs.example.test --operator=player", command)) == settings
+
+
+VERSIONS = 'Warning: client version "1.102.0" != tailscaled server version "1.100.0"\n'
+
+
+@pytest.mark.parametrize(
+    "output,run",
+    [
+        (VERSIONS + NON_DEFAULT, True),
+        ("backend error: denied\n" + NON_DEFAULT, False),
+        (VERSIONS + "backend error: denied\n" + NON_DEFAULT, False),
+        (NON_DEFAULT + "backend error: denied\n", False),
+        ("x requires mentioning all\n\ttailscale up --ssh\n", False),
+        ("Success.\n" + NON_DEFAULT, False),
+    ],
+)
+def test_turn_on_trusts_only_the_clients_own_refusal(output, run):
+    runner = Scripted(CommandResult(1, "", output), CommandResult(0))
+    manager(runner).resume_tailscale()
+    assert len([call for call in runner.calls if call[1] == "up"]) == (2 if run else 1)
 
 
 class ServiceClock:

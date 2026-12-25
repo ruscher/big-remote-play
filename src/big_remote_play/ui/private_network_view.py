@@ -16,7 +16,7 @@ from big_remote_play.private_network.redaction import redact
 from big_remote_play.utils.secure_io import read_json_object, secure_write_text
 from big_remote_play.utils.secret_store import SecretKey, SecretStore, SecretStoreUnavailable
 from big_remote_play.utils.uri import open_uri
-from big_remote_play.utils.vpn_accounts import VPNAccountManager, valid_zerotier_network_id
+from big_remote_play.utils.vpn_accounts import APPROVAL_LINE, VPNAccountManager, valid_zerotier_network_id
 from .components import content_dialog, content_page, action_row, boxed_rows, intro, note, name_icon_button
 from .network_common import WindowNavigator, copy_row, in_stack, push_page
 
@@ -853,7 +853,10 @@ class ConnectPage(Adw.Bin):
     def _report_connect_output(self, line: str) -> bool:
         self._c_phase = max(getattr(self, "_c_phase", 0.05), 0.3)
         self._c_log.append(line)
-        self._c_progress.update(self._c_phase, redact(line)[:80])
+        if line == APPROVAL_LINE:
+            self._c_progress.update(self._c_phase, _("The network owner still needs to approve this computer."))
+        elif not line.startswith("https://"):  # the page of the line above it, kept in the log
+            self._c_progress.update(self._c_phase, redact(line)[:80])
         return False
 
     def _c_done(self, success, connection=None):
@@ -913,8 +916,13 @@ class ConnectPage(Adw.Bin):
             # A pending browser sign-in is not a failure of this PC's setup, and
             # telling people to "try again" when they simply have not finished
             # signing in sends them round the same loop.
-            awaiting = connection is not None and connection.awaiting_authentication
-            message = _("Sign-in was not completed in the browser.") if awaiting else _("Connection failed")
+            message = _("Connection failed")
+            if connection is not None and connection.awaiting_approval:
+                message = _("The network owner still needs to approve this computer.")
+            elif connection is not None and connection.awaiting_authentication:
+                message = _("Sign-in was not completed in the browser.")
+            elif connection is not None and connection.other_network:
+                message = _("This computer keeps settings of the network it was on. To join this one, choose “{action}”.").format(action=_("Use another account"))
             self._return_to_game.set_visible(False)
             self._c_progress.update(0, message)
             self._c_lbl.set_label(_("Try again"))

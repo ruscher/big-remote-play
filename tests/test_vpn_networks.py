@@ -64,6 +64,34 @@ def test_join_reports_success_only_when_the_daemon_is_connected(monkeypatch):
     assert connection.awaiting_authentication
 
 
+@pytest.mark.parametrize(
+    "connection,expected",
+    [
+        (TailscaleConnection(False, "NeedsMachineAuth", auth_url="https://login.tailscale.com/a/abc"), "The network owner still needs to approve this computer."),
+        (TailscaleConnection(False, "NeedsLogin", auth_url="https://login.tailscale.com/a/abc"), "Sign-in was not completed in the browser."),
+        (TailscaleConnection(False, "Running", other_network=True), "Use another account"),
+        (TailscaleConnection(False, "Stopped"), "Connection failed"),
+    ],
+    ids=["approval", "sign-in", "other network", "failure"],
+)
+def test_a_join_that_did_not_end_connected_says_why(monkeypatch, connection, expected):
+    monkeypatch.setattr(pnv, "_load_history", lambda: [])
+    said = []
+    page = pnv.ConnectPage("tailscale", _window(show_toast=said.append))
+    page._c_done(False, connection)
+    assert len(said) == 1 and expected in said[0]
+
+
+def test_waiting_for_approval_stays_on_screen(monkeypatch):
+    monkeypatch.setattr(pnv, "_load_history", lambda: [])
+    page = pnv.ConnectPage("tailscale", _window())
+    said = []
+    monkeypatch.setattr(page._c_progress, "update", lambda _fraction, text: said.append(text))
+    for line in ("To approve your machine, visit (as admin):", "https://login.tailscale.com/admin/machines"):
+        page._report_connect_output(line)
+    assert said == ["The network owner still needs to approve this computer."]
+
+
 def test_resolution_regex_accepts_and_rejects():
     from big_remote_play.ui.guest_view import GuestView
 
