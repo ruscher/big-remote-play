@@ -3,6 +3,8 @@
 import stat
 from pathlib import Path
 
+import pytest
+
 from big_remote_play import paths
 from big_remote_play.utils.secure_io import read_json_object, secure_write_text
 
@@ -64,3 +66,16 @@ def test_deeply_nested_json_set_aside(tmp_path: Path) -> None:
     path.write_text("[" * 200_000)
     assert read_json_object(path) is None
     assert [item.name.startswith("config.json.corrupt-") for item in tmp_path.iterdir()] == [True]
+
+
+def test_failed_write_leaves_nothing_behind(tmp_path: Path, monkeypatch) -> None:
+    target = tmp_path / "secret"
+    target.write_text("old", encoding="utf-8")
+
+    def full(*_args) -> None:
+        raise OSError("disk full")
+
+    monkeypatch.setattr("big_remote_play.utils.secure_io.os.replace", full)
+    with pytest.raises(OSError, match="disk full"):
+        secure_write_text(str(target), "new")
+    assert [item.name for item in tmp_path.iterdir()] == ["secret"] and target.read_text(encoding="utf-8") == "old"

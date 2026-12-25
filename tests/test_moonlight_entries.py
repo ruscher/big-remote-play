@@ -129,3 +129,14 @@ def test_sync_while_sharing_uses_sunshine_and_finds_moved_positions(tmp_path):
     change, _skipped = library.sync_entries(wanted[:1])
     assert change.ok and len(sunshine.api_deletes) == 3
     assert [app["name"] for app in sunshine.read_apps_file()] == ["Desktop", "My Emulator", "Desktop Low"]
+
+
+def test_both_sunshine_features_are_needed(tmp_path: Path):
+    for name in (b"output-name", b"max-bitrate"):
+        half = tmp_path / name.decode()
+        half.write_bytes(b"\x7fELF\x00" + name + b"\x00")
+        assert not sunshine_supports_app_overrides(half)
+
+
+def test_a_global_command_that_is_no_object_is_not_rewritten():
+    assert stream_display_prep(json.dumps(["notify-send hi", json.loads(HELPER)[0]]), "DP-2") == ([], False)
