@@ -5,9 +5,10 @@ from __future__ import annotations
 import pytest
 
 from big_remote_play import paths
-from big_remote_play.private_network.credentials import CredentialStore
+from big_remote_play.private_network.credentials import CredentialKind, CredentialStore
 from big_remote_play.private_network.devices import DevicePreferences
 from big_remote_play.utils.config import Config
+from big_remote_play.utils.secret_store import InMemorySecretBackend, SecretStore, SecretStoreUnavailable
 from big_remote_play.utils.vpn_accounts import VPNAccountManager, _load_metadata, _save_metadata
 
 
@@ -58,6 +59,22 @@ def test_an_unreadable_file_is_left_where_it_is(tmp_path):
         path.chmod(0o600)
 
 
+class _NoKeyring(InMemorySecretBackend):
+    def store(self, key, value, label):
+        raise SecretStoreUnavailable("no service")
+
+    def lookup(self, key):
+        raise SecretStoreUnavailable("no service")
+
+
+def _save_credential(path):
+    CredentialStore(SecretStore(InMemorySecretBackend()), metadata_file=path).save(CredentialKind.ZEROTIER_API_TOKEN, "FAKE-token-value")
+
+
+def _save_secret(path):
+    CredentialStore(SecretStore(_NoKeyring()), metadata_file=path.with_name("credentials.json"), secrets_file=path).save(CredentialKind.ZEROTIER_API_TOKEN, "FAKE-token-value")
+
+
 def _save_network(path, monkeypatch):
     from big_remote_play.ui import private_network_view
 
@@ -67,6 +84,8 @@ def _save_network(path, monkeypatch):
 
 WRITERS = {
     "accounts.json": lambda path, _patch: VPNAccountManager(metadata_file=path).set_zerotier_name("a" * 16, "Game night"),
+    "credentials.json": lambda path, _patch: _save_credential(path),
+    "secrets.json": lambda path, _patch: _save_secret(path),
     "devices.json": lambda path, _patch: DevicePreferences(path).rename("100.64.0.2", "Living room"),
     "history.json": _save_network,
 }
@@ -77,7 +96,7 @@ def test_unreadable_file_refuses_next_save(tmp_path, monkeypatch, name):
     path = tmp_path / name
     path.write_text('{"kept": "by the person"}')
     path.chmod(0)
-    with pytest.raises(OSError):
+    with pytest.raises((OSError, SecretStoreUnavailable)):
         WRITERS[name](path, monkeypatch)
     path.chmod(0o600)
     assert path.read_text() == '{"kept": "by the person"}'

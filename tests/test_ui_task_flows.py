@@ -639,6 +639,11 @@ def test_failed_settings_save_reported_once(ui, monkeypatch):
     assert ui.config.get("theme") == "dark"
 
 
+def test_monitor_uses_session_password(ui, monkeypatch):
+    monkeypatch.setattr(ui.host_view.credentials, "get", lambda: ("admin", "session-only"))
+    assert ui.host_view.perf_monitor._sunshine_auth() == ("admin", "session-only")
+
+
 def test_background_discovery_keeps_the_chosen_computer(ui, monkeypatch):
     guest = ui.guest_view
     hosts = [{"name": "one", "ip": "10.0.0.1", "port": 47989}, {"name": "two", "ip": "10.0.0.2", "port": 47989}]
