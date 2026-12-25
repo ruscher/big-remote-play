@@ -22,6 +22,18 @@ if os.environ.get("DISPLAY"):
 import pytest  # noqa: E402
 
 
+def pytest_sessionstart(session):
+    """Refuse a run without a display: GTK 4 crashes at its first widget, or finds the developer's desktop by itself."""
+    import gi
+
+    gi.require_version("Gtk", "4.0")
+    from gi.repository import Gdk, Gtk
+
+    Gtk.init_check()
+    if not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")) or Gdk.Display.get_default() is None:
+        pytest.exit("The tests need a display: run make test, which starts one with xvfb-run.", returncode=pytest.ExitCode.USAGE_ERROR)
+
+
 @pytest.fixture(autouse=True)
 def _isolated_user_config(tmp_path_factory, monkeypatch):
     """No test may read, migrate or delete the developer's real settings.

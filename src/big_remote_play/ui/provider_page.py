@@ -905,7 +905,7 @@ class ProviderPage(Adw.NavigationPage):
             lambda: self._background(lambda service: service.stop(self.provider), _("{name} is off").format(name=name), _("{name} could not be stopped.").format(name=name)),
         )
 
-    def confirm_remove(self, device: ProviderDevice) -> None:
+    def confirm_remove(self, device: ProviderDevice) -> Adw.AlertDialog:
         dialog = Adw.AlertDialog(heading=_("Remove {name}?").format(name=device.name), body=_("It will need to be added again before it can connect."))
         dialog.set_body_use_markup(False)
         dialog.add_response("cancel", _("Cancel"))

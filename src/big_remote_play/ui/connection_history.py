@@ -30,7 +30,7 @@ _log = logging.getLogger("big-remoteplay")
 def weekday_label(day) -> str:
     """The day's short name in the person's language (GLib follows the locale)."""
     stamp = GLib.DateTime.new_local(day.year, day.month, day.day, 12, 0, 0)
-    return stamp.format("%a") if stamp is not None else day.isoformat()
+    return (stamp.format("%a") if stamp is not None else None) or day.isoformat()
 
 
 def last_connection_text(timestamp: float | None, now: float | None = None) -> str:
@@ -61,17 +61,8 @@ class DayBars(Gtk.DrawingArea):
 
     def _colors(self) -> tuple[Gdk.RGBA, Gdk.RGBA]:
         foreground = self.get_color()
-        accent: Gdk.RGBA | None = None
         manager = Adw.StyleManager.get_default()
-        getter = getattr(manager, "get_accent_color_rgba", None)
-        if callable(getter):
-            try:
-                accent = getter()
-            except Exception:  # an older libadwaita: the foreground still draws
-                accent = None
-        if accent is None or manager.get_high_contrast():
-            accent = foreground
-        return foreground, accent
+        return foreground, foreground if manager.get_high_contrast() else manager.get_accent_color_rgba()
 
     def _draw(self, _area, cr, width: int, height: int) -> None:
         summary = self.summary
