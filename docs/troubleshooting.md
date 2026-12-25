@@ -216,7 +216,7 @@ Sunshine gives each controller of the connecting computer a virtual controller o
 - **The other computer's controller is here**: Sunshine created it, and names it. If the game still ignores it, see the next item or check that the game window is in front: many games read a controller only while their window is active.
 - **No controller has arrived from the other computer** (20 seconds after the connection began): the other computer sent none. Connect the controller there before starting, and keep Moonlight's window in front; Moonlight sends only controllers it recognises.
 - **Sunshine could not create the controller**: restart the game PC once after installing or updating Sunshine, then connect again.
-- **Controllers are turned off**: turn on **Enable Gamepad Input** in **Share → Support → Advanced server settings**.
+- **Controllers are turned off**: turn on **Enable Gamepad Input** in **Share → Preferences → Advanced server settings**.
 
 It also says when something on the game PC keeps the controller out of the game:
 

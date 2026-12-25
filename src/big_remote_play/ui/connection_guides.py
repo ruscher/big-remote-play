@@ -196,13 +196,13 @@ def build_internet_check_dialog(facts_loader=None, firewall_loader=None, *, as_p
     upnp = _section(
         _("UPnP"),
         _(
-            "When enabled in Share → Advanced, the router tries to open the needed ports automatically when sharing starts. It is off by default, may be refused by the router and does not prove that access from outside works."
+            "When enabled in Share → Preferences → Network and access, the router tries to open the needed ports automatically when sharing starts. It is off by default, may be refused by the router and does not prove that access from outside works."
         ),
     )
     firewall = _section(
         _("Firewall on this computer"),
         _(
-            "Over a private network the streaming ports must be allowed on the VPN interface. Share → Advanced can add rules for the streaming ports only, after you confirm; the administration panel stays closed."
+            "Over a private network the streaming ports must be allowed on the VPN interface. Share → Preferences → Network and access can add rules for the streaming ports only, after you confirm; the administration panel stays closed."
         ),
     )
 

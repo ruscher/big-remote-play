@@ -43,6 +43,8 @@ _SOURCE_KEYS = ("desktop", "game_window", "steam", "lutris", "custom")
 # Versions before Game Window saved only the row position.
 _LEGACY_SOURCE_BY_INDEX = {0: "desktop", 1: "steam", 2: "lutris", 3: "custom"}
 _LAUNCH_PLATFORMS = {"steam": "Steam", "lutris": "Lutris"}
+# Choices shown in Share as sunshine.conf has them, over what config.json saved.
+_READ_FROM_SUNSHINE = ("address_family", "origin_web_ui_allowed", "hevc_mode", "av1_mode", "fec_percentage", "nvenc_preset", "max_bitrate")
 # One symbolic icon per source, recoloured with the theme like every row icon.
 _SOURCE_ICONS = {
     "desktop": "brp-view-fullscreen-symbolic",
@@ -168,7 +170,7 @@ def controller_connection_text(report, now=None) -> tuple[str, str] | None:
     if report.disabled:
         return (
             _("Controllers are turned off"),
-            _("Sunshine's settings do not accept controllers from the other computer. Turn on “Enable Gamepad Input” in Share → Support → Advanced server settings."),
+            _("Sunshine's settings do not accept controllers from the other computer. Turn on “Enable Gamepad Input” in Share → Preferences → Advanced server settings."),
         )
     connection = report.connection
     if connection is None:
@@ -265,13 +267,18 @@ class HostView(Gtk.Box):
         if self.sunshine.is_running():
             self.is_hosting = True
 
+        self.detected_games: dict[str, list[dict]] = {}  # by platform; missing until looked for
+        self._games_worker = Worker()
+        self._game_key = ""  # the chosen game (Game.key), also while it is not in the list
+        self._game_position: int | None = None
+        self._listed_games: list[dict | None] = []  # what each line of the list is
+        self._showing_games = False
         self._kms_connectors: dict[str, str] = {}
         self.available_monitors = self.detect_monitors()
         self.available_gpus = self.detect_gpus()
         self.setup_ui()
 
         self.game_detector = GameDetector()
-        self.detected_games = {"Steam": [], "Lutris": []}
         self._steam_names: dict[str, str] | None = None
         self._auto_signature = ""
         self._hdr_outputs: set[str] = set()
@@ -617,13 +624,6 @@ class HostView(Gtk.Box):
         game_group.set_title(_("What to share"))
         game_group.set_description(_("Sharing the whole screen also shows notifications and other open windows."))
 
-        reset_btn = Gtk.Button()
-        reset_btn.set_child(create_icon_widget("brp-edit-undo-symbolic", size=16))
-        reset_btn.add_css_class("flat")
-        name_icon_button(reset_btn, _("Reset to Defaults"))
-        reset_btn.connect("clicked", self.on_reset_clicked)
-        self.settings_reset_button = reset_btn
-
         self.game_mode_row = Adw.ComboRow()
         self.game_mode_row.set_title(_("Source"))
         self.game_mode_row.set_use_subtitle(True)
@@ -649,7 +649,9 @@ class HostView(Gtk.Box):
         self.game_list_row.set_subtitle(_("Choose game from list"))
         self.game_list_model = Gtk.StringList()
         self.game_list_row.set_model(self.game_list_model)
+        self.game_list_row.connect("notify::selected", self._on_game_selected)
         self.platform_games_expander.add_row(self.game_list_row)
+        self.platform_games_expander.connect("map", self._look_for_games)
         game_group.add(self.platform_games_expander)
 
         self.custom_app_expander = Adw.ExpanderRow()
@@ -947,7 +949,7 @@ class HostView(Gtk.Box):
 
         self.webui_anyone_row = Adw.SwitchRow()
         self.webui_anyone_row.set_title(_("Allow internet access to administration"))
-        self.webui_anyone_row.set_subtitle(_("Keep off for normal play. If enabled together with UPnP, Sunshine may also open the administration port on the router."))
+        self.webui_anyone_row.set_subtitle(_("Keep off for normal play. From outside your network it is reached only if you forward its port on the router yourself."))
         self.webui_anyone_row.set_active(False)
         self.advanced_group.add(self.webui_anyone_row)
 
@@ -1412,7 +1414,6 @@ class HostView(Gtk.Box):
 
         # 🔊 Sound
         audio_group.set_title(_("Sound"))
-        audio_group.set_header_suffix(self.settings_reset_button)
         config_page.append(audio_group)
 
         # 🖱 Mouse, keyboard and controllers
@@ -1472,6 +1473,7 @@ class HostView(Gtk.Box):
         advanced_links = Adw.PreferencesGroup(title=_("Advanced"), description=_("Expert Sunshine settings that are rarely needed."))
         _add_management_button(advanced_links, _("Advanced server settings"), _("Codecs, network, capture and recovery tools"), "brp-preferences-symbolic", self.open_advanced_settings)
         _add_management_button(advanced_links, _("Server control panel"), _("Advanced settings in your browser (Sunshine)"), "brp-host-symbolic", self.open_sunshine_config)
+        _add_management_button(advanced_links, _("Reset to Defaults"), _("Every choice of these preferences goes back to automatic"), "brp-edit-undo-symbolic", self.on_reset_clicked)
         config_page.append(advanced_links)
         self.view_stack.add_titled_with_icon(config_page, "config", _("Preferences"), "brp-preferences-symbolic")
 
@@ -4381,7 +4383,11 @@ class HostView(Gtk.Box):
             )
             reachable_address = ""
         if blocked:
-            rows.append(message_row(_("This computer's firewall blocks some game ports"), _("Allow them in Share → Advanced, or the router's forward stops here."), "dialog-warning-symbolic"))
+            rows.append(
+                message_row(
+                    _("This computer's firewall blocks some game ports"), _("Allow them in Share → Preferences → Network and access, or the router's forward stops here."), "dialog-warning-symbolic"
+                )
+            )
         if reachable_address:
             moonlight = copy_row(_("Address for Moonlight"), reachable_address, icon="brp-address-symbolic", toast=self.show_toast)
             # TRANSLATORS: {address} is this computer's internet address.
@@ -4754,11 +4760,8 @@ class HostView(Gtk.Box):
         """Read the selected game/app into a launch descriptor, or None (nothing to launch)."""
         source = self._source()
         if source in _LAUNCH_PLATFORMS:
-            platform = _LAUNCH_PLATFORMS[source]
-            idx = self.game_list_row.get_selected()
-            games = self.detected_games.get(platform, [])
-            if idx != Gtk.INVALID_LIST_POSITION and 0 <= idx < len(games):
-                game = games[idx]
+            game = self._selected_game()
+            if game is not None:
                 if source == "steam":
                     # The detected launcher (native or Flatpak Steam), without the game URL.
                     launcher = list(game.get("argv") or ["steam", ""])[:-1] or ["steam"]
@@ -4769,6 +4772,10 @@ class HostView(Gtk.Box):
             if name and cmd:
                 return {"type": "custom", "cmd": cmd, "name": name}
         return None
+
+    def _selected_gpu(self) -> dict:
+        index = self.gpu_row.get_selected()
+        return self.available_gpus[index] if 0 <= index < len(self.available_gpus) else {"encoder": "auto", "adapter": "auto"}
 
     def _encoding_settings(self) -> dict:
         """One mapping for saved settings and the worker's startup snapshot."""
@@ -4791,8 +4798,7 @@ class HostView(Gtk.Box):
         from big_remote_play.ui.sunshine_preferences import current_connected_clients, current_web_ui_origin, web_ui_origin
 
         bw_mbps = self.bandwidth_row.get_value()
-        index = self.gpu_row.get_selected()
-        gpu = self.available_gpus[index] if 0 <= index < len(self.available_gpus) else {"encoder": "auto", "adapter": "auto"}
+        gpu = self._selected_gpu()
         config = {
             **self._encoding_settings(),
             # None removes the option so Sunshine performs normal automatic
@@ -5264,14 +5270,14 @@ class HostView(Gtk.Box):
         if not message:
             message = _("Check logs for details.")
 
-        body = _("Sunshine failed to start.\n\nError: {error}\n\nIf this is a dependency issue (missing libraries), try the 'Fix Dependencies' button.").format(error=message)
+        body = _("Sunshine failed to start.\n\nError: {error}\n\nSupport checks this computer and says what to fix.").format(error=message)
 
         dialog = Adw.AlertDialog(heading=_("Server Failed to Start"), body=body)
         dialog.add_response("cancel", _("Close"))
         dialog.add_response("logs", _("View Logs"))
-        dialog.add_response("fix", _("Fix Dependencies"))
+        dialog.add_response("support", _("Open Support"))
 
-        dialog.set_response_appearance("fix", Adw.ResponseAppearance.SUGGESTED)
+        dialog.set_response_appearance("support", Adw.ResponseAppearance.SUGGESTED)
 
         def on_response(d, r):
             if r == "logs":
@@ -5280,8 +5286,8 @@ class HostView(Gtk.Box):
                     open_path(self, log_path)
                 except Exception:
                     pass
-            elif r == "fix":
-                self.open_advanced_settings()
+            elif r == "support":
+                self.view_stack.set_visible_child_name("support")
 
         dialog.connect("response", on_response)
         dialog.present(self)
@@ -5864,22 +5870,52 @@ class HostView(Gtk.Box):
         self._sync_quality_controls()
 
     def populate_game_list(self, plat):
-        if plat not in self.detected_games:
-            return
-        if not self.detected_games[plat]:
-            if plat == "Steam":
-                self.detected_games["Steam"] = self.game_detector.detect_steam()
-            elif plat == "Lutris":
-                self.detected_games["Lutris"] = self.game_detector.detect_lutris()
-        games = self.detected_games[plat]
-        new_model = Gtk.StringList()
-        if not games:
-            # TRANSLATORS: {platform} is Steam or Lutris.
-            new_model.append(_("No games found in {platform}").format(platform=plat))
+        """Show the games found earlier, and look for ones installed or removed since."""
+        self._show_games(plat)
+        find = {"Steam": self.game_detector.detect_steam, "Lutris": self.game_detector.detect_lutris}[plat]
+
+        def found(games: list[dict]) -> None:
+            if games != self.detected_games.get(plat):
+                self.detected_games[plat] = games
+                self._show_games(plat)
+
+        self._games_worker.submit(find, found)
+
+    def _show_games(self, plat: str) -> None:
+        games = self.detected_games.get(plat)
+        if games and self._game_position is not None:
+            if 0 <= self._game_position < len(games):
+                self._game_key = games[self._game_position]["key"]
+            self._game_position = None
+            self._schedule_save_host_settings()
+        chosen = next((index for index, game in enumerate(games or ()) if game["key"] == self._game_key), None)
+        self._listed_games = list(games or ())
+        if chosen is None:
+            self._listed_games.insert(0, None)  # the row always has something selected
+        if games:
+            nothing = _("Choose game from list")
         else:
-            for game in games:
-                new_model.append(game["name"])
-        self.game_list_row.set_model(new_model)
+            # TRANSLATORS: {platform} is Steam or Lutris.
+            nothing = _("Checking…") if games is None else _("No games found in {platform}").format(platform=plat)
+        self._showing_games = True  # not a choice of the person
+        self.game_list_row.set_model(Gtk.StringList.new([nothing if game is None else game["name"] for game in self._listed_games]))
+        self.game_list_row.set_selected(chosen or 0)
+        self._showing_games = False
+
+    def _selected_game(self) -> dict | None:
+        index = self.game_list_row.get_selected()
+        return self._listed_games[index] if index < len(self._listed_games) else None
+
+    def _on_game_selected(self, *_args) -> None:
+        game = self._selected_game()
+        if not self._showing_games and game is not None:
+            self._game_key, self._game_position = game["key"], None
+            self._schedule_save_host_settings()
+
+    def _look_for_games(self, *_args) -> None:
+        """Overview is shown again: a game may have been installed since."""
+        if not self.loading_settings and self._source() in _LAUNCH_PLATFORMS:
+            self.populate_game_list(_LAUNCH_PLATFORMS[self._source()])
 
     def save_host_settings(self, *_args):
         if getattr(self, "loading_settings", False):
@@ -5887,13 +5923,9 @@ class HostView(Gtk.Box):
         h = self.config.get("host", {})
         if not isinstance(h, dict):
             h = {}
-        # No selection yields INVALID_LIST_POSITION (4294967295); persist 0 so it
-        # round-trips through set_selected() cleanly on the next load.
-        game_list_idx = self.game_list_row.get_selected()
-        if game_list_idx == Gtk.INVALID_LIST_POSITION:
-            game_list_idx = 0
         monitor_idx = self.monitor_row.get_selected()
         monitor_output_name = self.available_monitors[monitor_idx][1] if 0 <= monitor_idx < len(self.available_monitors) else "auto"
+        gpu = self._selected_gpu()
         source = self._source()
         legacy_index = {value: key for key, value in _LEGACY_SOURCE_BY_INDEX.items()}
         h.update(
@@ -5903,7 +5935,6 @@ class HostView(Gtk.Box):
                 "mode_idx": legacy_index.get(source, 0),
                 "game_window_identity": self._game_window_identity,
                 "game_window_all": self.game_window_all_row.get_active(),
-                "game_list_idx": game_list_idx,
                 "custom_name": self.custom_name_entry.get_text(),
                 "custom_cmd": self.custom_cmd_entry.get_text(),
                 # New Separate Settings
@@ -5913,7 +5944,8 @@ class HostView(Gtk.Box):
                 "bandwidth_mbps": self.bandwidth_row.get_value(),
                 "monitor_idx": self.monitor_row.get_selected(),
                 "monitor_output_name": monitor_output_name,
-                "gpu_idx": self.gpu_row.get_selected(),
+                "gpu_encoder": gpu["encoder"],
+                "gpu_adapter": gpu["adapter"],
                 "platform_idx": self.platform_row.get_selected(),
                 "audio_play_on_host": self.audio_play_here_row.get_active(),
                 "audio_game_only": self.audio_game_only_row.get_active(),
@@ -5934,6 +5966,11 @@ class HostView(Gtk.Box):
                 **self.touch_controls.values(),
             }
         )
+
+        h.pop("gpu_idx", None)
+        if self._game_position is None:
+            h["game_key"] = self._game_key
+            h.pop("game_list_idx", None)
 
         self.config.set("host", h)
 
@@ -5962,8 +5999,8 @@ class HostView(Gtk.Box):
                 "gamepad": self._gamepad_type(),
                 **self._encoding_settings(),
             }
-            if not scm.update(sunshine_settings) and scm.load_error:
-                self.show_toast(_("Sunshine's settings file could not be read, so it was left as it is. Check its permissions or contents."))
+            if not scm.update(sunshine_settings):
+                self._tell_sunshine_settings_not_saved(scm.load_error)
 
         except Exception as e:
             _log.error(f"Error syncing to Sunshine config: {e}")
@@ -5975,24 +6012,35 @@ class HostView(Gtk.Box):
         index = value if isinstance(value, int) and not isinstance(value, bool) and 0 <= value < count else fallback
         row.set_selected(index if index < count else Gtk.INVALID_LIST_POSITION)
 
+    def _select_saved_gpu(self, saved: dict) -> None:
+        encoder, adapter = saved.get("gpu_encoder"), saved.get("gpu_adapter")
+        if not isinstance(encoder, str) or not isinstance(adapter, str):
+            self._select_saved_index(self.gpu_row, saved.get("gpu_idx", 0))  # as older versions saved it
+            return
+        index = next((index for index, gpu in enumerate(self.available_gpus) if (gpu["encoder"], gpu["adapter"]) == (encoder, adapter)), None)
+        if index is None:
+            index = len(self.available_gpus)
+            name = encoder.upper() if adapter == "auto" else f"{encoder.upper()} ({Path(adapter).name})"
+            label = _("Unavailable: {device}").format(device=name)
+            self.available_gpus.append({"label": label, "encoder": encoder, "adapter": adapter})
+            self.gpu_row.get_model().append(label)
+        self.gpu_row.set_selected(index)
+
     def load_settings(self):
         self.loading_settings = True
         try:
             # Sync from Sunshine Config first
             try:
                 from big_remote_play.ui.sunshine_preferences import SunshineConfigManager
-                from big_remote_play.utils.sunshine_conf import is_on
 
                 scm = SunshineConfigManager()
 
-                # Update Host Config based on Sunshine Config (Source of Truth for these fields)
+                # Sunshine's file decides these (_READ_FROM_SUNSHINE): Advanced server settings writes them too.
                 h = self.config.get("host", {})
                 if not isinstance(h, dict):
                     h = {}
-                h["upnp"] = is_on(scm.get("upnp", "disabled"))
                 h["ipv6"] = scm.get("address_family", "ipv4") == "both"
                 h["webui_anyone"] = scm.get("origin_web_ui_allowed", "lan") == "wan"
-                h["audio"] = is_on(scm.get("stream_audio", "enabled"))
 
                 # Reverse Map Codecs
                 # 1 disables advertising; 0 means automatic capability detection.
@@ -6035,15 +6083,13 @@ class HostView(Gtk.Box):
             # Only a game identity is kept, never a window id from another session.
             self._game_window_identity = identity if isinstance(identity, str) and len(identity) <= 200 else ""
             self.game_window_all_row.set_active(h.get("game_window_all") is True)
+            key, position = h.get("game_key"), h.get("game_list_idx")
+            self._game_key = key if isinstance(key, str) else ""
+            # Older versions saved the game by its position in the list.
+            self._game_position = position if key is None and source in _LAUNCH_PLATFORMS and isinstance(position, int) else None
             self._select_source(source)
-            # Restore game list selection after populating
             if source in _LAUNCH_PLATFORMS:
                 self.populate_game_list(_LAUNCH_PLATFORMS[source])
-                game_list_idx = h.get("game_list_idx", 0)
-                model = self.game_list_row.get_model()
-                count = model.get_n_items() if model is not None else 0
-                if isinstance(game_list_idx, int) and 0 <= game_list_idx < count:
-                    self.game_list_row.set_selected(game_list_idx)
             self.custom_name_entry.set_text(h.get("custom_name", ""))
             self.custom_cmd_entry.set_text(h.get("custom_cmd", ""))
 
@@ -6079,7 +6125,7 @@ class HostView(Gtk.Box):
                 # Older versions only stored the list position. The next save
                 # migrates it to the connector name, which survives reordering.
                 self._select_saved_index(self.monitor_row, h.get("monitor_idx", 0))
-            self._select_saved_index(self.gpu_row, h.get("gpu_idx", 0))
+            self._select_saved_gpu(h)
             self._select_saved_index(self.platform_row, h.get("platform_idx", 0))
 
             # Audio Mode
@@ -6118,6 +6164,12 @@ class HostView(Gtk.Box):
         finally:
             self.loading_settings = False
 
+    def _tell_sunshine_settings_not_saved(self, unreadable: str) -> None:
+        if unreadable:
+            self.show_toast(_("Sunshine's settings file could not be read, so it was left as it is. Check its permissions or contents."))
+        else:
+            self.show_toast(_("Could not save the server configuration."))
+
     def connect_settings_signals(self):
         for r in [self.upnp_row, self.ipv6_row, self.webui_anyone_row, self.codecs_row, self.wifi_row, self.audio_play_here_row, self.audio_game_only_row, self.hdr_sdr_row, self.game_window_all_row]:
             r.connect("notify::active", self._schedule_save_host_settings)
@@ -6126,7 +6178,6 @@ class HostView(Gtk.Box):
 
         for r in [
             self.game_mode_row,
-            self.game_list_row,
             self.monitor_row,
             self.gpu_row,
             self.platform_row,
@@ -6179,7 +6230,10 @@ class HostView(Gtk.Box):
         return False
 
     def on_reset_clicked(self, button):
-        diag = Adw.AlertDialog(heading=_("Restore Defaults"), body=_("Do you want to restore default settings?"))
+        diag = Adw.AlertDialog(
+            heading=_("Restore Defaults"),
+            body=_("What to share, picture, sound, controls, network and administration access go back to their defaults. Paired devices, the game library and the Sunshine password stay."),
+        )
         diag.add_response("cancel", _("Cancel"))
         diag.add_response("reset", _("Restore"))
         diag.set_response_appearance("reset", Adw.ResponseAppearance.DESTRUCTIVE)
@@ -6194,8 +6248,15 @@ class HostView(Gtk.Box):
         diag.present(self)
 
     def reset_to_defaults(self):
+        from big_remote_play.ui.sunshine_preferences import SunshineConfigManager
+
+        scm = SunshineConfigManager()
+        if not scm.update(dict.fromkeys(_READ_FROM_SUNSHINE)):
+            self._tell_sunshine_settings_not_saved(scm.load_error)
+            return
         self.config.set("host", self.config.default_config()["host"])
         self.load_settings()
+        self._apply_auto_quality(force=True)
         self.show_toast(_("Settings Restored"))
 
     def cleanup(self):
@@ -6241,6 +6302,7 @@ class HostView(Gtk.Box):
             self._history_sessions.clear()
         self._launch_cancelled.set()
         self._follow_worker.close()
+        self._games_worker.close()
         self._stop_router_renewal()
         stop_pin_listener = self.stop_pin_listener
         if callable(stop_pin_listener):
