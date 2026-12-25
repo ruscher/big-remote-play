@@ -179,8 +179,9 @@ class SunshineHost:
         self.cert_fp_file = self.config_dir / "sunshine_cert.sha256"
         self.process = None
         self.pid = None
-        # Fingerprint of a certificate Sunshine answered with and that is not trusted.
+        # Fingerprint of the certificate Sunshine answered the last request with, when it is not trusted.
         self.refused_certificate = ""
+        self.refused_is_foreign = False  # and whether this user's Sunshine keeps another one in its folder
 
     def _config_value(self, key: str, default: str) -> str:
         """An option as Sunshine reads it: it takes the file's bytes as they are, UTF-8 or not."""
@@ -569,12 +570,13 @@ class SunshineHost:
             pinned = ""
         except (OSError, ValueError) as exc:
             _log.error("The trusted Sunshine certificate cannot be read: %s", exc)
-            self.refused_certificate = fingerprint
+            self.refused_certificate, self.refused_is_foreign = fingerprint, False
             return False
         trusted = pinned == fingerprint
         if not trusted:
             own = self._own_certificate_fingerprint()
             trusted = (own == fingerprint if own else not pinned) and self.trust_certificate(fingerprint)
+            self.refused_is_foreign = bool(own)
         if trusted:
             self.refused_certificate = ""
         elif self.refused_certificate != fingerprint:
@@ -609,6 +611,7 @@ class SunshineHost:
                 return conn
         except OSError as exc:
             _log.error("Sunshine API request failed: %s", exc)
+            self.refused_certificate = ""  # the program that showed it may be gone
         conn.close()
         return None
 

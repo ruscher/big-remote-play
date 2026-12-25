@@ -112,6 +112,15 @@ def test_a_changed_certificate_receives_no_password(sunshine):
     assert not client.certificate_refused()
 
 
+def test_a_program_that_is_gone_is_not_offered_for_trust(sunshine, certificates):
+    client, serve = sunshine
+    _keep_own_certificate(certificates)
+    serve("other")
+    assert client.certificate_refused() and client.refused_is_foreign
+    (client.config_dir / "sunshine.conf").write_text("port = 1100\n")  # nobody answers there
+    assert not client.certificate_refused() and client.refused_certificate == ""
+
+
 def test_a_reinstalled_sunshine_is_trusted_by_its_own_file(sunshine, certificates):
     client, serve = sunshine
     client.trust_certificate("a" * 64)
@@ -160,7 +169,7 @@ def test_share_and_support_offer_to_trust_the_new_certificate(sharing, monkeypat
     sharing.sunshine.refused_certificate = "b" * 64
     monkeypatch.setattr(sharing.sunshine, "pending_pairings", lambda auth=None: (None, 0))
     check(sharing)
-    title, _detail, action = health_checks.certificate_changed_texts()
+    title, _detail, action = health_checks.certificate_changed_texts(False)
     assert sharing.sunshine_password_row.get_visible() and sharing.sunshine_password_row.get_title() == title
     assert sharing.sunshine_password_button.get_title() == action
 
@@ -171,6 +180,19 @@ def test_share_and_support_offer_to_trust_the_new_certificate(sharing, monkeypat
     sharing.sunshine_password_button.emit("activated")
     assert asked[0][0] == action
     assert not sharing.sunshine.cert_fp_file.exists()  # nothing changes before the answer
+    shown = ["c" * 64, "b" * 64]  # a third one appeared while the question was open
+
+    def ask_again():
+        sharing.sunshine.refused_certificate = shown.pop(0)
+        return True
+
+    said = []
+    monkeypatch.setattr(sharing, "show_toast", said.append)
+    monkeypatch.setattr(sharing.sunshine, "certificate_refused", ask_again)
+    asked[0][1]()
+    assert wait_for(lambda: said == [title])
+    assert not sharing.sunshine.cert_fp_file.exists()
+
     monkeypatch.setattr(sharing.sunshine, "pending_pairings", lambda auth=None: ([], 200))
     asked[0][1]()
     assert wait_for(lambda: not sharing.sunshine_password_row.get_visible())
@@ -178,3 +200,13 @@ def test_share_and_support_offer_to_trust_the_new_certificate(sharing, monkeypat
 
     row = {item.key: item for item in health_checks.checks(health_checks.Facts(sunshine_running=True, certificate_refused=True))}["certificate"]
     assert row.needs_attention and row.action in sharing.support_center._actions
+
+
+def test_another_certificate_than_the_persons_own_is_no_sign_of_a_reinstall():
+    def told(foreign: bool) -> set[str]:
+        facts = health_checks.Facts(sunshine_running=True, certificate_refused=True, certificate_foreign=foreign)
+        row = {item.key: item for item in health_checks.checks(facts)}["certificate"]
+        assert row.action == health_checks.ACTION_TRUST_CERTIFICATE
+        return {row.detail, *row.steps}
+
+    assert len(told(True) - told(False)) == 2  # what happened, and when to trust it

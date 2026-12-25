@@ -379,6 +379,10 @@ class SunshineSettings:
 
         self._worker.submit(SystemCheck().check_sunshine_runtime, show, keep_previous=True)
 
+    def _refused(self) -> str:
+        """Why nothing was sent to the Sunshine that answers, or ``""``."""
+        return _("Sunshine's certificate changed, so nothing was sent to it. See Check this computer in Support.") if self.sunshine.refused_certificate else ""
+
     def _api_auth(self) -> tuple[str, str] | None:
         """Worker thread only: reads the keyring (bounded)."""
         return load_sunshine_credentials(conf_path=self.config.config_file)
@@ -423,7 +427,7 @@ class SunshineSettings:
         def apply() -> str:
             auth = self._api_auth()
             if not self.sunshine.save_config(settings, auth=auth):
-                return _("Failed to apply settings (check credentials).")
+                return self._refused() or _("Failed to apply settings (check credentials).")
             if not self.sunshine.restart_via_api(auth=auth):
                 return _("The settings are saved, but Sunshine did not restart. They apply the next time it starts.")
             return _("Settings applied; server restarting.")
@@ -438,7 +442,7 @@ class SunshineSettings:
             if cfg is None:
                 self._toast(btn, _("Sunshine is not running."))
             elif not cfg:
-                self._toast(btn, _("Could not read server configuration."))
+                self._toast(btn, self._refused() or _("Could not read server configuration."))
             elif self.config.update({key: value for key, value in cfg.items() if key not in ("status", "platform", "version")}):
                 self._toast(btn, _("Configuration reloaded. Reopen preferences to see updated values."))
             else:

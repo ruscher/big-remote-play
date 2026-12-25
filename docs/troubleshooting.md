@@ -43,7 +43,7 @@ The request dialog needs Sunshine's password to read the waiting devices. On a f
 
 ## Share says “Sunshine's certificate changed”
 
-Sunshine proves who it is with a certificate, and Big Remote Play sends Sunshine's password only to the one it knows. A new certificate is accepted by itself when it is the one in your own Sunshine folder (`~/.config/sunshine/credentials/cacert.pem`, or the `cert` option), as after a reinstall. When that file cannot confirm it, devices cannot be approved until you choose **Trust the new certificate** in **Needs attention** or in **Support → Check this computer**. Do it only if you reinstalled or reset Sunshine: otherwise another program, or another person logged in to this computer, may be answering in its place.
+Sunshine proves who it is with a certificate, and Big Remote Play sends Sunshine's password only to the one it knows. A new certificate is accepted by itself when it is the one in your own Sunshine folder (`~/.config/sunshine/credentials/cacert.pem`, or the `cert` option), as after a reinstall. When that file cannot confirm it, devices cannot be approved until you choose **Trust the new certificate** in **Needs attention** or in **Support → Check this computer**. Do it only if you reinstalled or reset Sunshine, or if your Sunshine keeps its files in another folder: otherwise another program, or another person logged in to this computer, may be answering in its place.
 
 ## Connection history is empty
 

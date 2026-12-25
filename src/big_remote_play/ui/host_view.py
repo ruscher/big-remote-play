@@ -2243,6 +2243,7 @@ class HostView(Gtk.Box):
 
     def _trust_new_certificate(self) -> None:
         """Ask, then talk to the Sunshine that shows the new certificate."""
+        from big_remote_play.host.health_checks import certificate_changed_texts, certificate_trust_condition
         from .network_common import confirm
 
         fingerprint = self.sunshine.refused_certificate
@@ -2250,9 +2251,19 @@ class HostView(Gtk.Box):
             self._schedule_support_check()
             return
 
-        def trusted(saved: bool) -> None:
-            if not saved:
-                self.show_toast(_("Could not save the server configuration."))
+        title, _detail, action = certificate_changed_texts(self.sunshine.refused_is_foreign)
+
+        def trust() -> str:
+            """Worker: why the certificate was not trusted, or ""."""
+            if not self.sunshine.certificate_refused():
+                return ""  # nobody shows it any more, or it is trusted by now
+            if self.sunshine.refused_certificate != fingerprint:
+                return title  # to yet another one, which the person has not seen
+            return "" if self.sunshine.trust_certificate(fingerprint) else _("Could not save the server configuration.")
+
+        def done(problem: str) -> None:
+            if problem:
+                self.show_toast(problem)
                 return
             self._show_password_needed("")
             self._check_pairing_busy()
@@ -2261,9 +2272,9 @@ class HostView(Gtk.Box):
         confirm(
             self,
             _("Trust the new certificate?"),
-            _("Do this only if you reinstalled or reset Sunshine. From then on, Sunshine's password is sent to the program that shows this certificate."),
-            _("Trust the new certificate"),
-            lambda: self._credentials_worker.submit(lambda: self.sunshine.trust_certificate(fingerprint), trusted, keep_previous=True),
+            certificate_trust_condition(self.sunshine.refused_is_foreign) + " " + _("From then on, Sunshine's password is sent to the program that shows this certificate."),
+            action,
+            lambda: self._credentials_worker.submit(trust, done, keep_previous=True),
         )
 
     def _password_state(self) -> str:
@@ -2286,7 +2297,7 @@ class HostView(Gtk.Box):
         from big_remote_play.host.health_checks import certificate_changed_texts
 
         texts = {
-            "certificate": certificate_changed_texts(),
+            "certificate": certificate_changed_texts(self.sunshine.refused_is_foreign),
             "missing": (
                 _("Sunshine's password is needed to approve devices"),
                 _("Enter it now, so a device is approved the moment you type its code. Otherwise Moonlight on the device may give up while you type it."),

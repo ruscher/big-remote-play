@@ -266,3 +266,14 @@ def test_a_closed_sheet_leaves_no_memory_behind(conf):
         del settings, dialog
     wait_for(lambda: gc.collect() is not None and not any(reference() for reference in opened))
     window.destroy()
+
+
+def test_a_refused_certificate_is_not_called_a_wrong_password(page, server, monkeypatch):
+    server.saves = False
+    press(page, "Apply to Running Server")
+    press(page, "Reload from Running Server")
+    monkeypatch.setattr(sunshine_preferences.SunshineHost, "refused_certificate", property(lambda _self: "b" * 64, lambda _self, _value: None), raising=False)
+    press(page, "Apply to Running Server")
+    press(page, "Reload from Running Server")
+    said = page.messages()
+    assert said[2] == said[3] and said[2] not in said[:2]
