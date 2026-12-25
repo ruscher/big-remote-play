@@ -47,8 +47,8 @@ class PinResult(NamedTuple):
 
 
 # Sunshine config web server. 127.0.0.1 avoids IPv6 (::1) quirks when Sunshine
-# binds 0.0.0.0. TLS uses a self-signed cert verified via trust-on-first-use
-# fingerprint pinning (see _api_request), not a CA chain.
+# binds 0.0.0.0, and a name would be decided by /etc/hosts. The self-signed
+# certificate is checked by its fingerprint (see _trust_fingerprint).
 API_HOST = "127.0.0.1"
 API_PORT = 47990
 
@@ -142,6 +142,16 @@ STARTUP_PROBE_INTERVAL = 0.1
 # Sunshine's output is kept across starts, up to this size.
 LOG_LIMIT = 5 * 1024 * 1024
 
+# Sunshine's own files, with the names it uses when an option is not set.
+DATA_FILES = {
+    "file_apps": "apps.json",
+    "file_state": "sunshine_state.json",
+    "log_path": "sunshine.log",
+    "pkey": "credentials/cakey.pem",
+    "cert": "credentials/cacert.pem",
+}
+_PEM_CERTIFICATE = re.compile(r"-----BEGIN CERTIFICATE-----.+?-----END CERTIFICATE-----", re.DOTALL)
+
 PIN_CHOOSE = 300
 # Seconds Sunshine may take to answer a PIN (it waits for the device's check).
 PIN_ANSWER_TIMEOUT = 20.0
@@ -165,10 +175,12 @@ class SunshineHost:
     def __init__(self, cdir: Path | None = None):
         self.config_dir = cdir or paths.SUNSHINE_CONFIG_DIR
         self.config_dir.mkdir(parents=True, exist_ok=True)
-        # TOFU store for Sunshine's self-signed API certificate fingerprint.
+        # Fingerprint of the certificate that is trusted as Sunshine's.
         self.cert_fp_file = self.config_dir / "sunshine_cert.sha256"
         self.process = None
         self.pid = None
+        # Fingerprint of a certificate Sunshine answered with and that is not trusted.
+        self.refused_certificate = ""
 
     def _config_value(self, key: str, default: str) -> str:
         """An option as Sunshine reads it: it takes the file's bytes as they are, UTF-8 or not."""
@@ -226,10 +238,17 @@ class SunshineHost:
         root = os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
         return Path(root) / "sunshine"
 
+    def data_file(self, option: str) -> Path:
+        """The file Sunshine uses for one of :data:`DATA_FILES` or ``credentials_file``."""
+        name = self._config_value(option, "")
+        if not name and option == "credentials_file":
+            return self.data_file("file_state")
+        file = Path(name or DATA_FILES[option]).expanduser()
+        return file if file.is_absolute() else self.sunshine_data_dir() / file
+
     def apps_file(self) -> Path:
         """The app library Sunshine really serves."""
-        app_file = Path(self._config_value("file_apps", "apps.json")).expanduser()
-        return app_file if app_file.is_absolute() else self.sunshine_data_dir() / app_file
+        return self.data_file("file_apps")
 
     def ensure_desktop_app(self) -> bool:
         """Add Desktop without erasing the user's apps, environment or path."""
@@ -519,45 +538,90 @@ class SunshineHost:
             _log.error("Error configuring Sunshine: %s", e)
             return False
 
-    def _trust_fingerprint(self, fingerprint: str) -> bool:
-        """Trust-on-first-use check for Sunshine's self-signed API cert.
+    def _own_certificate_fingerprint(self) -> str:
+        """Of the certificate this user's Sunshine keeps in its own file; ``""`` when it cannot be read."""
+        try:
+            certificate = _PEM_CERTIFICATE.search(self.data_file("cert").read_text(encoding="ascii"))
+            return _cert_fingerprint(ssl.PEM_cert_to_DER_cert(certificate.group())) if certificate else ""
+        except (OSError, ValueError):
+            return ""
 
-        First contact pins the fingerprint (0600 file); later connections must
-        match exactly. A mismatch means the cert changed (Sunshine reinstall) or
-        a local process is impersonating the API: refuse rather than trust blindly.
+    def _trust_fingerprint(self, fingerprint: str) -> bool:
+        """Whether the certificate Sunshine answered with is the one of this user's Sunshine.
+
+        It is when it is pinned already (0600 file) or equals the one in
+        Sunshine's own file, which is then pinned: a reinstalled Sunshine makes
+        a new one. Only without that file is the first certificate seen
+        trusted. Anything else may be another program on Sunshine's port and
+        is refused until the person trusts it (:meth:`trust_certificate`).
         """
         try:
-            if self.cert_fp_file.exists():
-                return self.cert_fp_file.read_text().strip() == fingerprint
-            secure_write_text(str(self.cert_fp_file), fingerprint)
-            return True
-        except Exception as exc:
-            _log.error("Certificate trust error: %s", exc)
+            pinned = self.cert_fp_file.read_text(encoding="ascii").strip()
+        except FileNotFoundError:
+            pinned = ""
+        except (OSError, ValueError) as exc:
+            _log.error("The trusted Sunshine certificate cannot be read: %s", exc)
+            self.refused_certificate = fingerprint
             return False
+        trusted = pinned == fingerprint
+        if not trusted:
+            own = self._own_certificate_fingerprint()
+            trusted = (own == fingerprint if own else not pinned) and self.trust_certificate(fingerprint)
+        if trusted:
+            self.refused_certificate = ""
+        elif self.refused_certificate != fingerprint:
+            _log.warning("Sunshine answered with a certificate that is not trusted; nothing was sent to it.")
+            self.refused_certificate = fingerprint
+        return trusted
 
-    def _api_request(self, method: str, path: str, payload: dict | None = None, auth: tuple[str, str] | None = None, timeout: float = 5.0) -> tuple[int, bytes]:
-        """Calls the Sunshine config API over TLS with TOFU cert pinning.
+    def trust_certificate(self, fingerprint: str) -> bool:
+        """Remember this certificate as Sunshine's; False when it could not be saved."""
+        try:
+            secure_write_text(str(self.cert_fp_file), fingerprint)
+        except OSError as exc:
+            _log.error("The trusted Sunshine certificate cannot be saved: %s", exc)
+            return False
+        if self.refused_certificate == fingerprint:
+            self.refused_certificate = ""
+        return True
 
-        Returns (status_code, body_bytes). status 0 means the connection failed
-        or the certificate fingerprint did not match the pinned value.
-        """
+    def _connect(self, timeout: float) -> http.client.HTTPSConnection | None:
+        """A connection to Sunshine's API with its certificate checked, or ``None``; nothing was sent yet."""
         ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
         ctx.check_hostname = False
         # Self-signed cert: skip CA validation; we verify by pinned fingerprint.
         ctx.verify_mode = ssl.CERT_NONE
-        try:
-            # Some Sunshine builds negotiate legacy TLS renegotiation.
-            ctx.options |= 0x4  # ssl.OP_LEGACY_SERVER_CONNECT
-        except Exception:
-            pass
-
+        # Some Sunshine builds negotiate legacy TLS renegotiation.
+        ctx.options |= 0x4  # ssl.OP_LEGACY_SERVER_CONNECT, which Python names from 3.12 on
         conn = http.client.HTTPSConnection(API_HOST, self.api_port, context=ctx, timeout=timeout)
         try:
             conn.connect()
             cert_der = conn.sock.getpeercert(binary_form=True)
-            if not cert_der or not self._trust_fingerprint(_cert_fingerprint(cert_der)):
-                return 0, b""
+            if cert_der and self._trust_fingerprint(_cert_fingerprint(cert_der)):
+                return conn
+        except OSError as exc:
+            _log.error("Sunshine API request failed: %s", exc)
+        conn.close()
+        return None
 
+    def certificate_refused(self) -> bool:
+        """Ask Sunshine for its certificate only, no request: whether it is one nobody trusted (worker thread)."""
+        conn = self._connect(5.0)
+        if conn is None:
+            return bool(self.refused_certificate)
+        conn.close()
+        return False
+
+    def _api_request(self, method: str, path: str, payload: dict | None = None, auth: tuple[str, str] | None = None, timeout: float = 5.0) -> tuple[int, bytes]:
+        """Calls the Sunshine config API over TLS, once its certificate is trusted.
+
+        Returns (status_code, body_bytes). status 0 means the connection failed
+        or the certificate was refused (:attr:`refused_certificate`).
+        """
+        conn = self._connect(timeout)
+        if conn is None:
+            return 0, b""
+        try:
             headers = {"Content-Type": "application/json"}
             if auth:
                 username, password = auth

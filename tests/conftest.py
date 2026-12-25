@@ -97,6 +97,7 @@ def _isolated_user_config(tmp_path_factory, monkeypatch):
     monkeypatch.setattr(SunshineHost, "running_app_id", lambda self, timeout=2.0: None)
     # Its administration API answers nothing unless a test captures the call.
     monkeypatch.setattr(SunshineHost, "_api_request", lambda self, method, path, payload=None, auth=None, timeout=5.0: (0, b""))
+    monkeypatch.setattr(SunshineHost, "_connect", lambda self, timeout: None)
     # Nor the developer's own controllers and device permissions.
     from big_remote_play.host import controllers
 

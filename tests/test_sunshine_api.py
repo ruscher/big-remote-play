@@ -1,4 +1,4 @@
-"""Sunshine config-API client: request shape, response parsing, TOFU cert pinning.
+"""Sunshine config-API client: request shape, response parsing, certificate pinning.
 
 Hermetic: the network call (`_api_request`) is captured, never executed. Assertions
 target request structure and booleans (locale-independent), not translated prose.
@@ -35,7 +35,7 @@ def _capture(host, status, body=b""):
     return calls
 
 
-# --- fingerprint + TOFU ---------------------------------------------------
+# --- certificate fingerprint ---------------------------------------------------
 
 
 def test_cert_fingerprint_is_sha256_hex() -> None:

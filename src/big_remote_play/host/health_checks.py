@@ -27,6 +27,7 @@ ACTION_FIX_POINTER = "fix_pointer"
 ACTION_SAVE_KEYRING = "save_keyring"
 ACTION_RETRY_KEYRING = "retry_keyring"
 ACTION_ENTER_PASSWORD = "enter_password"
+ACTION_TRUST_CERTIFICATE = "trust_certificate"
 ACTION_INSTALL = "install"  # Sunshine
 ACTION_INSTALL_RECEIVER = "install_receiver"  # Moonlight
 ACTION_TEST_AUDIO = "test_audio"
@@ -62,6 +63,7 @@ class Check:
 class Facts:
     sunshine_installed: bool = False
     sunshine_running: bool = False
+    certificate_refused: bool = False  # Sunshine answered with one nobody trusted
     moonlight_installed: bool = False
     session: str = ""
     desktop: str = ""
@@ -111,6 +113,7 @@ def gather_facts(*, sunshine, credentials_status, configured_capture: str = "", 
     return Facts(
         sunshine_installed=bool(sunshine_executable()),
         sunshine_running=running,
+        certificate_refused=running and sunshine.certificate_refused(),
         moonlight_installed=moonlight_installed(),
         session=session,
         desktop=desktop,
@@ -238,6 +241,35 @@ def _keyring_check(facts: Facts) -> Check:
     )
 
 
+def certificate_changed_texts() -> tuple[str, str, str]:
+    """Title, what it means and the action, in the same words on Share and in Support."""
+    return (
+        _("Sunshine's certificate changed"),
+        _("Big Remote Play stopped talking to Sunshine, so devices cannot be approved here. This happens after Sunshine was reinstalled or reset."),
+        _("Trust the new certificate"),
+    )
+
+
+def _certificate_check() -> Check:
+    title, detail, action = certificate_changed_texts()
+    return Check(
+        "certificate",
+        PROBLEM,
+        title,
+        detail,
+        ACTION_TRUST_CERTIFICATE,
+        action,
+        _(
+            "Sunshine shows a certificate that tells it apart from any other program on this computer. Big Remote Play remembers it and sends Sunshine's password to no other. The certificate shown now is a different one."
+        ),
+        (
+            _("If you reinstalled or reset Sunshine, press Trust the new certificate."),
+            _("If you did not, do not trust it: another program, or another person using this computer, may be answering instead of your Sunshine."),
+            _check_again(),
+        ),
+    )
+
+
 def checks(facts: Facts) -> list[Check]:
     rows: list[Check] = []
     if not facts.sunshine_installed:
@@ -280,6 +312,9 @@ def checks(facts: Facts) -> list[Check]:
                 (_("Press Start sharing."), _("Then press Check again to complete the checks that need sharing.")),
             )
         )
+
+    if facts.certificate_refused:
+        rows.append(_certificate_check())
 
     if facts.moonlight_installed:
         rows.append(
@@ -503,6 +538,7 @@ def facts_without_secrets(facts: Facts) -> dict[str, object]:
     return {
         "sunshine_installed": facts.sunshine_installed,
         "sunshine_running": facts.sunshine_running,
+        "sunshine_certificate_refused": facts.certificate_refused,
         "moonlight_installed": facts.moonlight_installed,
         "session": facts.session,
         "desktop": facts.desktop,

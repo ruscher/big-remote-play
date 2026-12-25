@@ -41,6 +41,10 @@ The installation runs through Pamac (or pacman with PolicyKit where Pamac is abs
 
 The request dialog needs Sunshine's password to read the waiting devices. On a first Sunshine without any user, Big Remote Play creates the user `sunshine` with a random password and keeps it in the keyring. Otherwise, when **Needs attention** shows **Sunshine's password is needed to approve devices**, choose **Enter Sunshine password** once; when it shows **The system keyring did not answer**, unlock the keyring (KWallet or GNOME Keyring) and choose **Try the keyring again**. With an older Sunshine that does not list waiting devices, type the PIN in **Pair a new device** on **Overview**. Requests expire after two minutes: start pairing again on the other device. **Support → Common problems → The PIN does not appear** shows the current state. See [pairing requests](pairing-requests.md).
 
+## Share says “Sunshine's certificate changed”
+
+Sunshine proves who it is with a certificate, and Big Remote Play sends Sunshine's password only to the one it knows. A new certificate is accepted by itself when it is the one in your own Sunshine folder (`~/.config/sunshine/credentials/cacert.pem`, or the `cert` option), as after a reinstall. When that file cannot confirm it, devices cannot be approved until you choose **Trust the new certificate** in **Needs attention** or in **Support → Check this computer**. Do it only if you reinstalled or reset Sunshine: otherwise another program, or another person logged in to this computer, may be answering in its place.
+
 ## Connection history is empty
 
 **Support → Connection history** fills in as devices play here: a session appears when it ends (shorter than five seconds is not kept). The live chart above it, **Latency in the last 3 minutes**, draws only ping replies; Windows, phones and TVs often do not answer ping, and the chart then says so — the game is not affected. See [connection history](connection-status.md#connection-history-share).

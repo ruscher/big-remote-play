@@ -1093,7 +1093,7 @@ class HostView(Gtk.Box):
         pin_group.add(self.sunshine_password_row)
         self.sunshine_password_button = Adw.ButtonRow(title=_("Enter Sunshine password"))
         self.sunshine_password_button.add_css_class("suggested-action")
-        self.sunshine_password_button.connect("activated", lambda _row: self.open_sunshine_credentials_dialog())
+        self.sunshine_password_button.connect("activated", lambda _row: self._trust_new_certificate() if self._password_need == "certificate" else self.open_sunshine_credentials_dialog())
         pin_group.add(self.sunshine_password_button)
         self.keyring_retry_row = Adw.ButtonRow(title=_("Try the keyring again"))
         self.keyring_retry_row.update_property([Gtk.AccessibleProperty.DESCRIPTION], [_("Read the saved password again after unlocking the system keyring")])
@@ -1443,6 +1443,7 @@ class HostView(Gtk.Box):
                 health_checks.ACTION_SAVE_KEYRING: self._persist_credentials,
                 health_checks.ACTION_RETRY_KEYRING: self._retry_keyring,
                 health_checks.ACTION_ENTER_PASSWORD: lambda: self.open_sunshine_credentials_dialog(),
+                health_checks.ACTION_TRUST_CERTIFICATE: self._trust_new_certificate,
                 health_checks.ACTION_TEST_AUDIO: lambda: (self.view_stack.set_visible_child_name("config"), self.on_test_audio_clicked(self.audio_test_button)),
                 health_checks.ACTION_OPEN_LOG: lambda: self.open_logs_dialog(None),
                 health_checks.ACTION_PAIR: lambda: (self.view_stack.set_visible_child_name("overview"), self.pair_entry.grab_focus()),
@@ -2216,6 +2217,8 @@ class HostView(Gtk.Box):
                 ),
                 "",
             )
+        elif getattr(self, "_password_need", "") == "certificate":
+            text, kind = _("Requests appear here once Sunshine's new certificate is trusted (see Needs attention)."), "dim-label"
         elif getattr(self, "_password_need", ""):
             # Without a working password Sunshine's waiting devices cannot be
             # read, so "waiting for a device" would be a guess.
@@ -2238,10 +2241,37 @@ class HostView(Gtk.Box):
         self._pair_busy_checking = False
         self._check_pairing_busy()
 
+    def _trust_new_certificate(self) -> None:
+        """Ask, then talk to the Sunshine that shows the new certificate."""
+        from .network_common import confirm
+
+        fingerprint = self.sunshine.refused_certificate
+        if not fingerprint:
+            self._schedule_support_check()
+            return
+
+        def trusted(saved: bool) -> None:
+            if not saved:
+                self.show_toast(_("Could not save the server configuration."))
+                return
+            self._show_password_needed("")
+            self._check_pairing_busy()
+            self._schedule_support_check()
+
+        confirm(
+            self,
+            _("Trust the new certificate?"),
+            _("Do this only if you reinstalled or reset Sunshine. From then on, Sunshine's password is sent to the program that shows this certificate."),
+            _("Trust the new certificate"),
+            lambda: self._credentials_worker.submit(lambda: self.sunshine.trust_certificate(fingerprint), trusted, keep_previous=True),
+        )
+
     def _password_state(self) -> str:
         """Worker or GTK thread: why no password can be used now (memory only)."""
         from big_remote_play.utils.sunshine_credentials import KEYRING_UNRESPONSIVE
 
+        if self.sunshine.refused_certificate:
+            return "certificate"
         status = self.credentials.status()
         if status.rejected:
             return "rejected"
@@ -2252,8 +2282,11 @@ class HostView(Gtk.Box):
         return "missing"
 
     def _show_password_needed(self, state: str) -> None:
-        """``""`` (nothing to ask), ``missing``, ``rejected``, ``create`` or ``locked``."""
+        """``""`` (nothing to ask), ``missing``, ``rejected``, ``create``, ``locked`` or ``certificate``."""
+        from big_remote_play.host.health_checks import certificate_changed_texts
+
         texts = {
+            "certificate": certificate_changed_texts(),
             "missing": (
                 _("Sunshine's password is needed to approve devices"),
                 _("Enter it now, so a device is approved the moment you type its code. Otherwise Moonlight on the device may give up while you type it."),
@@ -2654,7 +2687,7 @@ class HostView(Gtk.Box):
             if self.sunshine.discard_abandoned_pairings(credentials):
                 pending, status = self.sunshine.pending_pairings(credentials)
         if status != 200 or pending is None:
-            return app_id, "", None, {}
+            return app_id, "certificate" if self.sunshine.refused_certificate else "", None, {}
         pending = list(pending)
         from big_remote_play.host.pairing_requests import friendly_name
 
