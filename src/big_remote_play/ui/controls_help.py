@@ -196,7 +196,7 @@ def _phone_guide() -> Gtk.Widget:
 def controls_help_dialog() -> Adw.Dialog:
     dialog = Adw.Dialog(title=_("Shortcuts & Instructions"))
     dialog.add_css_class("brp-dialog")
-    dialog.set_content_width(620)
+    dialog.set_content_width(860)
     dialog.set_content_height(680)
     dialog.set_size_request(320, 300)
     stack = Adw.ViewStack()
@@ -220,8 +220,8 @@ def controls_help_dialog() -> Adw.Dialog:
     toolbar = Adw.ToolbarView(content=stack)
     toolbar.add_top_bar(header)
     toolbar.add_bottom_bar(bottom)
-    # Narrow windows move the tabs to the bottom bar.
-    breakpoint = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 560sp"))
+    # Where the longest translation of the five titles would be cut, the tabs move to the bottom bar.
+    breakpoint = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 820sp"))
     breakpoint.add_setter(header, "title-widget", Adw.WindowTitle(title=_("Shortcuts & Instructions")))
     breakpoint.add_setter(bottom, "reveal", True)
     dialog.add_breakpoint(breakpoint)
