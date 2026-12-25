@@ -81,7 +81,7 @@ simply starts over.
 | Secure connection (HTTPS) | a TLS handshake with a certificate valid for the name succeeded |
 | Headscale | `GET /health` answered `{"status":"pass"}` (this computer: and the network and API key were created and the key works) |
 | This computer | `tailscale status` reports the Headscale profile connected |
-| Add another device | Headscale lists at least one other device |
+| Add another device | a device was approved here, or another device of the network is online |
 
 **Next** does not skip a check. Where a page has no check (a choice), it does
 not mark anything. The marks of an address are dropped when another one is
@@ -460,7 +460,8 @@ found* with it, because `USERNAME` is a placeholder.
 On the other computer: 1. install Big Remote Play (or the Tailscale app on a
 phone), 2. open Connect your devices, 3. choose Headscale → Set up → Another
 server, 4. use this server, with **Copy address**. **Check for the other
-device** marks the step once Headscale lists another device. **Finish** returns
+device** marks the step once another device is online. It says when the other
+devices are all offline, and when the list could not be read. **Finish** returns
 to the Headscale page, which now shows the connection.
 
 ### A phone or tablet

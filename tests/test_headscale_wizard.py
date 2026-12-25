@@ -776,8 +776,30 @@ def test_joining_headscale_while_tailscale_is_on_asks_first(ui, tmp_path, monkey
     assert wait(lambda: bool(wiz.service.manager.joins))
 
 
+def on_network(*peers):
+    return ProviderStatus(P.HEADSCALE, S.CONNECTED, self_device=PeerDevice("game-pc", ("100.64.0.1",), is_self=True), peers=peers)
+
+
+@pytest.mark.parametrize(
+    ("status", "said", "marked"),
+    [
+        (on_network(PeerDevice("pixel-8", ("100.64.0.2",), online=True)), "Your other device is connected", True),
+        (on_network(PeerDevice("pixel-8", ("100.64.0.2",), online=False)), "The other device is offline", False),
+        (ProviderStatus(P.HEADSCALE, S.ERROR), "The device list could not be read.", False),
+        (ProviderStatus(P.HEADSCALE, S.DISCONNECTED), "The device list could not be read.", False),
+    ],
+    ids=["online", "offline", "unread", "not connected"],
+)
+def test_only_an_online_device_finishes_the_step(ui, tmp_path, status, said, marked):
+    wiz = approval_page(ui, tmp_path)
+    wiz.service._statuses[P.HEADSCALE] = status
+    press(ui, "Check for the other device")
+    assert wait(lambda: said in texts(visible(ui)))
+    assert wiz.progress.is_done("another_device") is marked
+
+
 def test_another_device_gets_the_address_and_a_short_lived_key(ui, tmp_path):
-    wiz = wizard(ui, tmp_path)
+    wiz = wizard(ui, tmp_path, service=WizardService([on_network()]))
     wiz.progress = SetupProgress(mode="another_server", domain=DOMAIN, address_kind="domain", user="player")
     wiz.service.credentials.save(CredentialKind.HEADSCALE_API_KEY, "hskey-api-REMOTEKEY", scope=f"https://{DOMAIN}")
     wiz._push(wiz._another_device_page())
@@ -1151,7 +1173,7 @@ def test_a_failed_check_always_has_a_way_out(ui, tmp_path):
 
 
 def approval_page(ui, tmp_path):
-    wiz = wizard(ui, tmp_path)
+    wiz = wizard(ui, tmp_path, service=WizardService([on_network()]))
     wiz.progress = SetupProgress(mode="another_server", domain=DOMAIN, address_kind="domain", user="player")
     wiz.service.credentials.save(CredentialKind.HEADSCALE_API_KEY, "hskey-api-REMOTEKEY", scope=f"https://{DOMAIN}")
     wiz._push(wiz._another_device_page())

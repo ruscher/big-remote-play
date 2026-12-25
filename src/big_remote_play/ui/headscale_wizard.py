@@ -53,7 +53,7 @@ from big_remote_play.private_network.headscale_server import (
     web_ports_in_use,
 )
 from big_remote_play.private_network.http import ApiErrorKind, ApiResult
-from big_remote_play.private_network.models import ProviderId
+from big_remote_play.private_network.models import ProviderId, ProviderStatus
 from big_remote_play.utils.i18n import _
 from big_remote_play.utils.uri import open_uri
 
@@ -1828,17 +1828,19 @@ class HeadscaleWizard:
         self.worker.submit(work, done, failed=lambda _error: done(""), keep_previous=True)
 
     def _check_devices(self) -> None:
-        def work():
-            return len(self.service_factory().status(ProviderId.HEADSCALE).peers)
-
-        def done(count: int) -> None:
-            if count > 0:
+        def show(status: ProviderStatus | None) -> None:
+            if status is None or not status.connected:
+                row = message_row(_("The device list could not be read."), _("Check that this computer is connected to your Headscale network, then try again."), "dialog-warning-symbolic")
+            elif status.online_peers:
                 self._mark("another_device")
-                self._replace(self.device_status, _group("", "", message_row(_("Your other device is connected"), "", "brp-emblem-ok-symbolic")))
+                row = message_row(_("Your other device is connected"), "", "brp-emblem-ok-symbolic")
+            elif status.peers:
+                row = message_row(_("The other device is offline"), _("It joined this network before. Turn on Tailscale on it, then check again."), "brp-network-offline-symbolic")
             else:
-                self._replace(self.device_status, _group("", "", message_row(_("No other device yet"), _("It appears here once it joins."), "brp-network-idle-symbolic")))
+                row = message_row(_("No other device yet"), _("It appears here once it joins."), "brp-network-idle-symbolic")
+            self._replace(self.device_status, _group("", "", row))
 
-        self.worker.submit(work, done, failed=lambda _error: done(0), keep_previous=True)
+        self.worker.submit(lambda: self.service_factory().status(ProviderId.HEADSCALE), show, failed=lambda _error: show(None), keep_previous=True)
 
     def finish(self) -> None:
         """Back to the Headscale page, which now shows the connection."""
