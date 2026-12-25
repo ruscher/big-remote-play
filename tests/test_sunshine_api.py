@@ -309,8 +309,14 @@ def test_list_clients_parses_named_certs(host) -> None:
     assert clients == [{"name": "phone", "uuid": "u1", "enabled": True}]
 
 
-def test_list_clients_empty_on_error(host) -> None:
-    _capture(host, 0)
+@pytest.mark.parametrize("status, body", [(0, b""), (401, b""), (200, b""), (200, b"<html>"), (200, b"[]"), (200, b'{"status": false}')])
+def test_a_list_sunshine_did_not_give_is_not_an_empty_one(host, status, body) -> None:
+    _capture(host, status, body)
+    assert host.list_clients() is None
+
+
+def test_no_paired_device_is_an_empty_list(host) -> None:
+    _capture(host, 200, b'{"status": true, "named_certs": []}')
     assert host.list_clients() == []
 
 

@@ -3026,6 +3026,7 @@ class HostView(Gtk.Box):
                 self._credentials_need_keyring = False
                 self._show_password_needed("")
                 self._report_credentials_saved(kept, wanted=remember)
+                self._refresh_paired_devices()
                 if then is not None:
                     then((user, password))
             elif outcome == 401:
@@ -3747,9 +3748,24 @@ class HostView(Gtk.Box):
         row.set_activatable_widget(manage_button)
         self._add_paired_devices_overview_row(row)
 
-    def _populate_paired_devices_overview(self, clients: list[dict[str, object]]) -> bool:
+    def _unreadable_devices_row(self) -> Adw.ActionRow:
+        row = Adw.ActionRow(title=_("The paired devices could not be read"), subtitle=_("Sunshine did not answer, or it does not accept the saved password."), use_markup=False)
+        row.set_title_lines(0)
+        row.set_subtitle_lines(0)
+        set_row_icon(row, "dialog-warning-symbolic")
+        button = Gtk.Button(label=_("Enter password"), valign=Gtk.Align.CENTER)
+        button.connect("clicked", lambda _button: self.open_sunshine_credentials_dialog())
+        row.add_suffix(button)
+        return row
+
+    def _populate_paired_devices_overview(self, clients: list[dict[str, object]] | None) -> bool:
+        if not self.is_hosting:
+            return False
         self._clear_paired_devices_overview()
 
+        if clients is None:
+            self._add_paired_devices_overview_row(self._unreadable_devices_row())
+            return False
         if not clients:
             row = Adw.ActionRow(
                 title=_("No paired devices yet"),
@@ -3762,7 +3778,7 @@ class HostView(Gtk.Box):
         for client in clients[:3]:
             name = str(client.get("name") or _("Unknown device"))
             enabled = bool(client.get("enabled", True))
-            row = Adw.ActionRow(title=name, subtitle=_("Can connect without a new PIN") if enabled else _("Blocked until enabled again"))
+            row = Adw.ActionRow(title=name, subtitle=_("Can connect without a new PIN") if enabled else _("Blocked until enabled again"), use_markup=False)
             set_row_icon(row, "brp-computer-symbolic")
 
             status = Gtk.Label(label=_("Allowed") if enabled else _("Blocked"))
@@ -5253,7 +5269,7 @@ class HostView(Gtk.Box):
 
     def _refresh_paired_devices(self) -> None:
         has_dialog = getattr(self, "_devices_dialog_group", None) is not None
-        has_overview = getattr(self, "paired_devices_overview_group", None) is not None
+        has_overview = self.is_hosting and getattr(self, "paired_devices_overview_group", None) is not None
         if not has_dialog and not has_overview:
             return
         import threading
@@ -5272,7 +5288,7 @@ class HostView(Gtk.Box):
 
         threading.Thread(target=work, daemon=True).start()
 
-    def _populate_paired_devices(self, clients: list[dict[str, object]]) -> bool:
+    def _populate_paired_devices(self, clients: list[dict[str, object]] | None) -> bool:
         group = getattr(self, "_devices_dialog_group", None)
         if group is None:
             return False
@@ -5281,7 +5297,7 @@ class HostView(Gtk.Box):
         self._device_rows = []
 
         if not clients:
-            empty = Adw.ActionRow(title=_("No paired devices"))
+            empty = Adw.ActionRow(title=_("No paired devices")) if clients is not None else self._unreadable_devices_row()
             group.add(empty)
             self._device_rows.append(empty)
             return False
@@ -5319,10 +5335,7 @@ class HostView(Gtk.Box):
 
         def work():
             auth = self._get_sunshine_creds()  # worker: may wait for the keyring
-            if self.sunshine.set_client_enabled(uuid, enabled, auth=auth):
-                GLib.idle_add(self._after_device_change, True)
-            else:
-                GLib.idle_add(self.show_toast, _("Failed to update device"))
+            GLib.idle_add(self._after_device_change, self.sunshine.set_client_enabled(uuid, enabled, auth=auth))
 
         threading.Thread(target=work, daemon=True).start()
 

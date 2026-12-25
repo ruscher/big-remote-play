@@ -838,20 +838,20 @@ class SunshineHost:
         detail = (res.stderr or res.stdout or "").strip()
         return False, _("Reset failed: {error}").format(error=detail[:200]) if detail else _("Reset failed")
 
-    def list_clients(self, auth: tuple[str, str] | None = None) -> list:
-        """Lists paired devices (GET /api/clients/list).
+    def list_clients(self, auth: tuple[str, str] | None = None) -> list[dict[str, object]] | None:
+        """Lists paired devices (GET /api/clients/list); None when Sunshine did not give the list.
 
         Each entry exposes name, uuid and enabled. Note: these are paired
         clients, not live stream sessions (Sunshine exposes no session API).
         """
         status, data = self._api_request("GET", "/api/clients/list", auth=auth)
-        if status != 200 or not data:
-            return []
+        if status != 200:
+            return None
         try:
-            obj = json.loads(data)
-        except Exception:
-            return []
-        return obj.get("named_certs", []) if isinstance(obj, dict) else []
+            clients = json.loads(data).get("named_certs")
+        except (AttributeError, ValueError):
+            return None
+        return [client for client in clients if isinstance(client, dict)] if isinstance(clients, list) else None
 
     def unpair_client(self, uuid: str, auth: tuple[str, str] | None = None) -> bool:
         """Removes a single paired device (POST /api/clients/unpair)."""
