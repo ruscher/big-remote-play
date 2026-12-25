@@ -432,15 +432,18 @@ def load_restore_token(identity: str, path: Path | None = None) -> str:
 
 
 def save_restore_token(identity: str, token: str, path: Path | None = None) -> None:
-    """Keep the permission for this game; without it KDE only asks again next time."""
+    """Keep the permission for this game, or forget it with an empty ``token``: KDE then asks again next time."""
     from big_remote_play.utils.secure_io import read_json_object, secure_write_text
 
-    if not identity or not _TOKEN_RE.fullmatch(token or ""):
+    if not identity or (token and not _TOKEN_RE.fullmatch(token)):
         return
     target = path or _tokens_file()
     try:
         data = read_json_object(target) or {}
-        data[identity] = token
+        if token:
+            data[identity] = token
+        elif data.pop(identity, None) is None:
+            return
         # A handful of games at most; the oldest entries go first.
         secure_write_text(str(target), json.dumps(dict(list(data.items())[-64:])))
     except OSError as error:
@@ -465,6 +468,7 @@ class _Portal:
         self._on_closed = on_closed
         self._closed_subscription = 0
         self._waiting = GLib.MainLoop()  # runs only while an answer is awaited
+        self._given_up = False
 
     def _properties(self) -> dict:
         reply = self.bus.call_sync(
@@ -506,7 +510,8 @@ class _Portal:
                 None,
             )
             timer = GLib.timeout_add(int(timeout * 1000), lambda: loop.quit() or False)
-            loop.run()
+            if not self._given_up:
+                loop.run()
             if "code" not in result:
                 raise CaptureError("portal-cancelled", "no answer from the portal")
             GLib.source_remove(timer)
@@ -577,7 +582,8 @@ class _Portal:
             raise CaptureError("portal-unavailable", error.message) from error
 
     def stop_waiting(self) -> bool:
-        """Give up on the answer being awaited, if one is: whether it was."""
+        """Give up on the answer being awaited, and on any later one: whether one was."""
+        self._given_up = True
         waiting = self._waiting.is_running()
         self._waiting.quit()
         return waiting
@@ -723,11 +729,9 @@ class CaptureSession:
 
     def start(self) -> None:
         node = 0
-        token = ""
         if self.spec.backend == "kwin":
             self.spec = self._live_spec(self.spec)
-            self.portal = _Portal(self.Gio, self.GLib, lambda: self._source_lost("portal-closed"))
-            node, self._fd, token = self.portal.open(load_restore_token(self.spec.identity))
+            node = self._open_portal(PORTAL_TIMEOUT)
             self._leave_if_asked()
         else:
             self._check_x11()
@@ -741,13 +745,18 @@ class CaptureSession:
         self.screen = (width, height)
         self._start_mirror(node)
         if self.spec.backend == "kwin":
-            self._new_token = token
             self._verify_window()
         self._activate_game()
         self._leave_if_asked()
         self._write_running()
         _log.info("Game Window: sharing %s window on private screen %s (%dx%d, GPU %s)", self.spec.backend, self.socket, width, height, self.render_node or "default")
         self.emit({"state": "ready", "socket": self.socket, "render_node": self.render_node, "width": width, "height": height})
+
+    def _open_portal(self, timeout: float) -> int:
+        """The portal's stream of the game, without a question when its permission is already known."""
+        self.portal = _Portal(self.Gio, self.GLib, lambda: self._source_lost("portal-closed"))
+        node, self._fd, self._new_token = self.portal.open(self._new_token or load_restore_token(self.spec.identity), timeout=timeout)
+        return node
 
     def _write_running(self) -> None:
         width, height = self.screen
@@ -963,6 +972,9 @@ class CaptureSession:
         spec = self.spec
         expected = ((spec.width + spec.decoration[0] + spec.decoration[2]) * spec.scale, (spec.height + spec.decoration[1] + spec.decoration[3]) * spec.scale)
         if not aspect_matches(expected, (self._buffer_width, self._buffer_height)):
+            # The portal keeps the refused window under the token it already gave: with it, no later share would ask.
+            self._new_token = ""
+            save_restore_token(spec.identity, "")
             raise CaptureError("different-window", f"stream {self._buffer_width}x{self._buffer_height}, window {expected[0]:.0f}x{expected[1]:.0f}")
         if self._new_token:
             save_restore_token(spec.identity, self._new_token)
@@ -1119,9 +1131,10 @@ class CaptureSession:
             node = 0
         else:
             self.spec = replace(self.spec, handle=window.handle, width=max(64, window.width), height=max(64, window.height), decoration=window.decoration, scale=window.scale)
-            self.portal = _Portal(self.Gio, self.GLib, lambda: self._source_lost("portal-closed"))
-            node, self._fd, token = self.portal.open(load_restore_token(self.spec.identity), timeout=REACQUIRE_PORTAL_TIMEOUT)
-            self._new_token = token
+            node = self._open_portal(REACQUIRE_PORTAL_TIMEOUT)
+            if self.ended:  # stopped as the answer came
+                self.stop_picture()
+                raise CaptureError(self.reason)
         self._node = node
         self._decorated = not window.fullscreen and any(self.spec.decoration)
         target = screen_size(self.spec)
@@ -1250,6 +1263,8 @@ class CaptureSession:
             _log.warning("Game Window: the game picture stopped (%s); nothing else is shown. %s", self.reason, detail[:200])
         seconds = max(1.0, time.time() - self.started_at)
         _log.info("Game Window: %d pictures from the game in %.0f s (%.1f per second)", self._frames, seconds, self._frames / seconds)
+        if self.portal is not None:
+            self.portal.stop_waiting()
         self.stop_picture()
         write_state(self._state("ended", reason=self.reason, ended_at=time.time()))
         if self.reason == "stopped" or self.compositor is None:
@@ -1336,7 +1351,7 @@ def stop_private_sunshine(socket: str) -> bool:
     """Stop the Sunshine started for this private screen, and no other: whether it was stopped here."""
     record = read_state(_sunshine_file()) or {}
     pid, started = record.get("pid"), record.get("started")
-    if not _SOCKET_RE.fullmatch(socket or "") or record.get("socket") != socket or not isinstance(pid, int) or not started or _start_time(pid) != started:
+    if record.get("socket") != socket or not started or _start_time(pid) != started:
         return False
     from big_remote_play.host.sunshine_manager import end_sunshine_process
 

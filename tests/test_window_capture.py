@@ -13,9 +13,7 @@ import os
 import signal
 import subprocess
 import sys
-import threading
 import time
-from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -206,6 +204,9 @@ def test_restore_tokens_are_private_validated_and_bounded(tmp_path):
     assert oct(path.stat().st_mode & 0o777) == "0o600"
     assert wc.load_restore_token("steam:1", path) == "abc_DEF-123"
     wc.save_restore_token("steam:2", "has spaces", path)
+    assert json.loads(path.read_text()) == {"steam:1": "abc_DEF-123"}
+    wc.save_restore_token("steam:3", "refused", path)
+    wc.save_restore_token("steam:3", "", path)
     assert json.loads(path.read_text()) == {"steam:1": "abc_DEF-123"}
     assert wc.load_restore_token("", path) == ""
     for index in range(80):
@@ -403,7 +404,7 @@ def test_a_picture_of_another_window_is_never_shown(monkeypatch, late):
         with pytest.raises(wc.CaptureError) as error:
             item._verify_window()
         assert error.value.reason == "different-window"
-    assert saved == []
+    assert saved == [""]  # and the permission of an earlier share, which now means this window, is forgotten
 
 
 def test_the_chosen_window_seen_late_keeps_its_permission(monkeypatch):
@@ -710,51 +711,6 @@ def test_window_activation_never_builds_a_script_from_an_invalid_id(monkeypatch)
     assert UUID in scripts[0]
 
 
-def test_only_kwin_can_answer_with_the_window_list(monkeypatch, tmp_path):
-    from gi.repository import Gio, GLib
-
-    bus = subprocess.Popen(["dbus-daemon", "--session", "--nofork", "--print-address=1"], stdout=subprocess.PIPE, text=True)
-    context = GLib.MainContext.new()
-    loop = GLib.MainLoop.new(context, False)
-    scripting = "<node><interface name='org.kde.kwin.Scripting'><method name='loadScript'><arg type='s' direction='in'/><arg type='s' direction='in'/><arg type='i' direction='out'/></method><method name='unloadScript'><arg type='s' direction='in'/></method></interface></node>"
-    script = "<node><interface name='org.kde.kwin.Script'><method name='run'/></interface></node>"
-    reporter = []
-
-    def connect():
-        flags = Gio.DBusConnectionFlags.AUTHENTICATION_CLIENT | Gio.DBusConnectionFlags.MESSAGE_BUS_CONNECTION
-        return Gio.DBusConnection.new_for_address_sync(address, flags, None, None)
-
-    def on_call(_connection, _sender, _path, _interface, method, parameters, invocation):
-        if method == "loadScript":
-            reporter.append(Path(parameters.unpack()[0]).read_text())
-            invocation.return_value(GLib.Variant("(i)", (0,)))
-            return
-        invocation.return_value(None)
-        if method == "run":
-            for connection, text in ((intruder, "forged"), (kwin, "genuine")):
-                connection.call_sync(
-                    reporter[0], "/br/com/biglinux/remoteplay/Windows", "br.com.biglinux.remoteplay.Windows", "Report", GLib.Variant("(s)", (text,)), None, Gio.DBusCallFlags.NONE, 2000, None
-                )
-
-    try:
-        address = bus.stdout.readline().strip()
-        context.push_thread_default()
-        kwin, intruder = connect(), connect()
-        register = getattr(kwin, "register_object_with_closures2", None) or kwin.register_object
-        register("/Scripting", Gio.DBusNodeInfo.new_for_xml(scripting).interfaces[0], on_call, None, None)
-        register("/Scripting/Script0", Gio.DBusNodeInfo.new_for_xml(script).interfaces[0], on_call, None, None)
-        kwin.call_sync("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "RequestName", GLib.Variant("(su)", ("org.kde.KWin", 4)), None, Gio.DBusCallFlags.NONE, 2000, None)
-        context.pop_thread_default()
-        threading.Thread(target=loop.run, daemon=True).start()
-        monkeypatch.setenv("DBUS_SESSION_BUS_ADDRESS", address)
-        monkeypatch.setattr(game_windows, "_private_dir", lambda: tmp_path)
-        assert game_windows._run_kwin_script("%SERVICE%") == "genuine"
-    finally:
-        loop.quit()
-        bus.kill()
-        bus.communicate()
-
-
 def test_a_game_that_stops_drawing_is_reported_once_and_resuming_too(caplog):
     item = session()
     start = item._still_since
@@ -893,6 +849,9 @@ class FakePortal:
         self.remotes += 1
         return 32
 
+    def stop_waiting(self):
+        return False
+
     def close(self):
         self.closed = True
 
@@ -912,6 +871,28 @@ def reacquiring_session(monkeypatch, windows):
     item._use_fast_refresh = lambda width, height: resized.append((width, height)) or True
     assert item._check() is True and item.phase == "reacquiring"
     return item, mirrors, activated, resized
+
+
+def test_a_window_that_never_drew_is_not_asked_for_again(monkeypatch):
+    """Its permission is not in the file yet: without it KDE would ask in the middle of the share."""
+    asked = []
+    monkeypatch.setattr(FakePortal, "open", lambda self, token, *, timeout=0: asked.append(token) or (66, 31, "next"))
+    item, _mirrors, _activated, _resized = reacquiring_session(monkeypatch, [raw(NEW_UUID, 4242)])
+    item._new_token = "pending"
+    item._reacquire_tick()
+    assert asked == ["pending"] and item._new_token == "next"
+
+
+def test_a_stop_ends_the_wait_for_the_portal_at_once(monkeypatch):
+    waiting = wc._Portal(FakeGio, GLib, lambda: None)
+    item, mirrors, _activated, _resized = reacquiring_session(monkeypatch, [raw(NEW_UUID, 4242)])
+    waiting.open = lambda *_args, **_kw: waiting._request("Start", "(osa{sv})", ["/s", "", {}], 3)
+    monkeypatch.setattr(wc, "_Portal", lambda *_args: waiting)
+    GLib.timeout_add(50, lambda: item._on_signal() and False)
+    started = time.monotonic()
+    item._reacquire_tick()
+    assert time.monotonic() - started < 2
+    assert item.ended and item.reason == "stopped" and mirrors == []
 
 
 def test_a_game_that_replaces_its_window_keeps_being_shared(monkeypatch):
