@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from big_remote_play import paths
@@ -155,3 +157,41 @@ def test_unsaved_settings_last_until_saved(monkeypatch):
     assert other_page.set("network_advanced_mode", True) is True
     saved = Config()
     assert (saved.get("theme"), saved.get("last_page"), saved.get("network_advanced_mode")) == ("gamer", "host", True)
+
+
+def test_unreadable_setup_progress_stays(tmp_path):
+    from big_remote_play.private_network.headscale_server import SetupProgress, SetupStore
+
+    path = tmp_path / "headscale-setup.json"
+    SetupStore(path).save(SetupProgress(mode="this_computer").mark("server"))
+    kept = path.read_text()
+    path.chmod(0)
+    wizard = SetupStore(path)
+    assert wizard.load() == SetupProgress()
+    path.chmod(0o600)  # readable again: what the wizard holds still never saw it
+    with pytest.raises(OSError):
+        wizard.save(SetupProgress(mode="another_server"))
+    assert path.read_text() == kept
+    wizard.clear()  # started again by the person
+    wizard.save(SetupProgress(mode="another_server"))
+
+
+def test_damaged_setup_progress_set_aside(tmp_path):
+    from big_remote_play.private_network.headscale_server import SetupStore
+
+    path = tmp_path / "headscale-setup.json"
+    path.write_text('{"mode": "this_computer"')
+    store = SetupStore(path)
+    store.save(replace(store.load(), mode="another_server"))
+    assert len(_aside(tmp_path, path.name)) == 1
+
+
+def test_unreadable_found_computers_stay(tmp_path):
+    from big_remote_play.private_network.discovery import FoundStore
+
+    path = tmp_path / "found.json"
+    path.write_text("{}")
+    path.chmod(0)
+    with pytest.raises(OSError):
+        FoundStore(path).forget("8056c2e21c000001", "10.0.0.3")
+    assert path.exists()

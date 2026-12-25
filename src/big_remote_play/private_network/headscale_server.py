@@ -28,7 +28,7 @@ import time
 import urllib.parse
 
 from big_remote_play.utils.script_protocol import parse_script_line
-from big_remote_play.utils.secure_io import secure_write_text
+from big_remote_play.utils.secure_io import read_json_object, secure_write_text
 
 from .diagnostics import tcp_outcome, valid_host
 from .dns_check import normalize_domain
@@ -442,6 +442,7 @@ class SetupStore:
 
     def __init__(self, path: Path | None = None) -> None:
         self._path = path
+        self._load_error: OSError | None = None
 
     @property
     def path(self) -> Path:
@@ -452,11 +453,11 @@ class SetupStore:
         return Path(paths.CONFIG_DIR) / "headscale-setup.json"
 
     def load(self) -> SetupProgress:
+        self._load_error = None
         try:
-            payload = json.loads(self.path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            return SetupProgress()
-        if not isinstance(payload, dict):
+            payload = read_json_object(self.path) or {}
+        except OSError as error:
+            self._load_error = error
             return SetupProgress()
         values = {key: value for key, value in payload.items() if key in _FIELDS}
         try:
@@ -468,11 +469,15 @@ class SetupStore:
         return replace(progress, nameservers=tuple(str(name) for name in progress.nameservers or ()), done=done, has_domain=has_domain)
 
     def save(self, progress: SetupProgress) -> None:
+        """``OSError`` also after the saved progress could not be read: it stays as it is."""
+        if self._load_error is not None:
+            raise self._load_error
         payload = asdict(progress)
         payload["nameservers"] = list(progress.nameservers)
         secure_write_text(str(self.path), json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n")
 
     def clear(self) -> None:
+        self._load_error = None
         try:
             self.path.unlink()
         except FileNotFoundError:
