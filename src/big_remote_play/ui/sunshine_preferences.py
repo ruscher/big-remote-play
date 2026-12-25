@@ -11,10 +11,10 @@ from pathlib import Path
 import os
 
 from big_remote_play import paths
+from big_remote_play.utils import sunshine_conf
 from big_remote_play.utils.i18n import _
 from big_remote_play.utils.icons import create_icon_widget
 from .components import sidebar_dialog
-from big_remote_play.utils.secure_io import secure_write_text
 from big_remote_play.utils.sunshine_credentials import LEGACY_SECRET_KEYS, load_sunshine_credentials
 from html import unescape
 from big_remote_play.utils.system_check import SystemCheck
@@ -85,20 +85,11 @@ class SunshineConfigManager:
         # An unreadable file is never taken as empty: saving would replace it
         # with only the keys this page knows, losing the user's own.
         self.load_error = ""
-        if self.config_file.exists():
-            try:
-                with open(self.config_file, "r") as f:
-                    for line in f:
-                        line = line.strip()
-                        if not line or line.startswith("#"):
-                            continue
-                        if "=" in line:
-                            parts = line.split("=", 1)
-                            if len(parts) == 2:
-                                self.config[parts[0].strip()] = parts[1].strip()
-            except Exception as e:
-                self.load_error = str(e)
-                _log.error(f"Error loading Sunshine config: {e}")
+        try:
+            self.config = sunshine_conf.values(sunshine_conf.read(self.config_file))
+        except OSError as e:
+            self.load_error = str(e)
+            _log.error("Error loading Sunshine config: %s", e)
 
     def save(self) -> bool:
         """Write the settings; the previous file is kept as ``sunshine.conf.previous``."""
@@ -106,16 +97,15 @@ class SunshineConfigManager:
             _log.error("Sunshine config not saved: %s could not be read (%s)", self.config_file, self.load_error)
             return False
         try:
-            settings = {key: value for key, value in self.config.items() if key not in LEGACY_SECRET_KEYS}
-            body = "".join(f"{key} = {value}\n" for key, value in settings.items())
-            if self.config_file.exists():
-                previous = self.config_file.read_text(encoding="utf-8")
-                if previous != body:
-                    secure_write_text(str(self.config_file) + ".previous", previous)
-            secure_write_text(str(self.config_file), body)
+            changes: dict[str, str | None] = dict.fromkeys(sunshine_conf.values(sunshine_conf.read(self.config_file)))
+            changes.update(self.config)
+            for key in LEGACY_SECRET_KEYS:
+                # Moved to the keyring by SunshineCredentials, which removes them there.
+                changes.pop(key, None)
+            sunshine_conf.update(self.config_file, changes)
             return True
-        except Exception as e:
-            _log.error(f"Error saving Sunshine config: {e}")
+        except OSError as e:
+            _log.error("Error saving Sunshine config: %s", e)
             return False
 
     def get(self, key, default=None):

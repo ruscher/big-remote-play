@@ -24,11 +24,11 @@ import logging
 from pathlib import Path
 import threading
 
-import errno
 import json
 import os
 
 from big_remote_play import paths
+from big_remote_play.utils import sunshine_conf
 from big_remote_play.utils.secret_store import SecretKey, SecretServiceMissing, SecretStore, SecretStoreTimeout, SecretStoreUnavailable, retry_keyring
 from big_remote_play.utils.secure_io import secure_write_text
 
@@ -93,20 +93,10 @@ def clear_local_credentials(path: Path) -> None:
         pass
 
 
-def _read_lines(conf_path: Path) -> list[str]:
-    if not conf_path.exists():
-        return []
-    # A read failure is not an empty configuration. Propagate it rather than
-    # silently rewriting the user's existing server settings from scratch.
-    try:
-        return conf_path.read_text(encoding="utf-8").splitlines(keepends=True)
-    except UnicodeDecodeError as error:
-        raise OSError(errno.EILSEQ, "not UTF-8 text", str(conf_path)) from error
-
-
-def _parse_config(lines: list[str]) -> dict[str, str]:
+def _parse_config(text: str) -> dict[str, str]:
+    """The options as Big Remote Play wrote them: a ``#`` in a saved password is part of it."""
     config: dict[str, str] = {}
-    for line in lines:
+    for line in text.splitlines():
         if "=" not in line:
             continue
         key, value = line.split("=", 1)
@@ -130,31 +120,8 @@ def _legacy_credentials(config: dict[str, str]) -> tuple[str, str] | None:
 
 
 def _rewrite_config(conf_path: Path, updates: dict[str, str], removed_keys: set[str]) -> None:
-    lines = _read_lines(conf_path)
-    final_lines: list[str] = []
-    written: set[str] = set()
-
-    for line in lines:
-        if "=" not in line:
-            final_lines.append(line)
-            continue
-
-        key = line.split("=", 1)[0].strip()
-        if key in removed_keys:
-            continue
-        if key in updates:
-            final_lines.append(f"{key} = {updates[key]}\n")
-            written.add(key)
-            continue
-        final_lines.append(line)
-
-    if final_lines and not final_lines[-1].endswith("\n"):
-        final_lines[-1] += "\n"
-    for key, value in updates.items():
-        if key not in written:
-            final_lines.append(f"{key} = {value}\n")
-
-    secure_write_text(str(conf_path), "".join(final_lines))
+    changes = {**updates, **dict.fromkeys(removed_keys)}
+    secure_write_text(str(conf_path), sunshine_conf.edit(sunshine_conf.read(conf_path), changes))
 
 
 def save_sunshine_credentials(
@@ -210,7 +177,7 @@ def load_sunshine_credentials(
     if local is not None:
         return local
     path = conf_path or default_sunshine_conf_path()
-    config = _parse_config(_read_lines(path))
+    config = _parse_config(sunshine_conf.read(path))
     user = config.get("sunshine_user", "").strip()
     store = secret_store or SecretStore()
 
@@ -245,7 +212,7 @@ def ensure_sunshine_api_config(*, conf_path: Path | None = None, secret_store: S
     path = conf_path or default_sunshine_conf_path()
     if not path.exists():
         return
-    if not LEGACY_SECRET_KEYS.intersection(_parse_config(_read_lines(path))):
+    if not LEGACY_SECRET_KEYS.intersection(_parse_config(sunshine_conf.read(path))):
         return
     load_sunshine_credentials(conf_path=path, secret_store=secret_store, migrate_legacy=True)
 
@@ -347,7 +314,7 @@ class SunshineCredentials:
             store = self._store_factory()
             path = self._conf_path()
             try:
-                config = _parse_config(_read_lines(path))
+                config = _parse_config(sunshine_conf.read(path))
             except OSError as error:
                 # An unreadable sunshine.conf is an error, never an empty file.
                 _log.warning("Cannot read Sunshine's configuration: %s", type(error).__name__)

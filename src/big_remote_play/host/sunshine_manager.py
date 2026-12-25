@@ -14,6 +14,7 @@ from collections.abc import Callable
 from typing import NamedTuple
 from big_remote_play import paths
 from big_remote_play.integration_contracts import sunshine_web_ui_port
+from big_remote_play.utils import sunshine_conf
 from big_remote_play.utils.i18n import _
 from big_remote_play.utils.secure_io import secure_write_text
 
@@ -123,16 +124,11 @@ class SunshineHost:
         self.pid = None
 
     def _config_value(self, key: str, default: str) -> str:
+        """An option as Sunshine reads it: it takes the file's bytes as they are, UTF-8 or not."""
         try:
-            for line in (self.config_dir / "sunshine.conf").read_text().splitlines():
-                if line.lstrip().startswith("#") or "=" not in line:
-                    continue
-                name, value = line.split("=", 1)
-                if name.strip() == key:
-                    return value.strip()
+            return sunshine_conf.values(sunshine_conf.read(self.config_dir / "sunshine.conf", errors="surrogateescape")).get(key, default)
         except OSError:
-            pass
-        return default
+            return default
 
     @property
     def api_port(self) -> int:
@@ -485,66 +481,34 @@ class SunshineHost:
             return False
 
     def configure(self, settings: dict) -> bool:
-        """
-        Configures Sunshine
+        """Set these options in ``sunshine.conf`` (``None`` removes one); every other line stays.
 
-        Args:
-            settings: Dictionary with settings
+        False when the file could not be written. An ``OSError`` with words for
+        the person when the existing file cannot be read: it is left as it is.
         """
+        config_file = self.config_dir / "sunshine.conf"
         try:
-            config_file = self.config_dir / "sunshine.conf"
-
-            # Load existing config
-            current_config = {}
-            previous_text = None
-            if config_file.exists():
-                try:
-                    previous_text = config_file.read_text()
-                    with open(config_file, "r") as f:
-                        for line in f:
-                            line = line.strip()
-                            if not line or line.startswith("#"):
-                                continue
-                            if "=" in line:
-                                parts = line.split("=", 1)
-                                if len(parts) == 2:
-                                    current_config[parts[0].strip()] = parts[1].strip()
-                except Exception as e:
-                    _log.error(f"Error reading existing config: {e}")
-                    return False
-
-            settings = dict(settings)
+            current = sunshine_conf.values(sunshine_conf.read(config_file))
+        except OSError as error:
+            _log.error("Error reading Sunshine's configuration: %s", error)
+            raise OSError(_("Sunshine's settings file could not be read, so it was left as it is. Check its permissions or contents.")) from error
+        try:
+            # Options emitted by older Big Remote Play versions, ignored by Sunshine.
+            changes: dict[str, str | None] = dict.fromkeys(
+                ("platform", "wayland.display", "fps", "bitrate", "videocodec", "webserver", "enable_api_endpoints", "audio", "log_level", "min_bitrate", "apps_file")
+            )
+            changes.update((key, None if value is None else str(value)) for key, value in settings.items() if key != "brp_stream_display")
             if "brp_stream_display" in settings:
                 # Our prep command replaces only our own entry.
                 from big_remote_play.host.stream_display import merge_prep_commands
 
-                settings["global_prep_cmd"] = merge_prep_commands(current_config.get("global_prep_cmd"), settings.pop("brp_stream_display"))
-
-            # Update with new settings
-            for k, v in settings.items():
-                if v is None:
-                    # Remove key if value is None
-                    if k in current_config:
-                        del current_config[k]
-                else:
-                    current_config[k] = str(v)
-
+                changes["global_prep_cmd"] = merge_prep_commands(current.get("global_prep_cmd"), settings["brp_stream_display"])
             # Sunshine's documented key is file_apps; leave an explicit path intact.
-            current_config.setdefault("file_apps", current_config.pop("apps_file", "apps.json"))
-            # Options emitted by older Big Remote Play versions, ignored by Sunshine.
-            for key in ("platform", "wayland.display", "fps", "bitrate", "videocodec", "webserver", "enable_api_endpoints", "audio", "log_level", "min_bitrate"):
-                current_config.pop(key, None)
-
-            # Save merged config, keeping the previous version beside it.
-            text = "".join(f"{key} = {value}\n" for key, value in current_config.items())
-            if previous_text is not None and previous_text != text:
-                secure_write_text(str(self.config_dir / "sunshine.conf.previous"), previous_text)
-            secure_write_text(str(config_file), text)
-
+            changes.setdefault("file_apps", current.get("file_apps", current.get("apps_file", "apps.json")))
+            sunshine_conf.update(config_file, changes)
             return True
-
-        except Exception as e:
-            _log.error(f"Error configuring Sunshine: {e}")
+        except OSError as e:
+            _log.error("Error configuring Sunshine: %s", e)
             return False
 
     def _trust_fingerprint(self, fingerprint: str) -> bool:
