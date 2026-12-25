@@ -19,8 +19,9 @@ REDACTED = "[REDACTED]"
 _NAME = r"(?:auth[_-]?key|api[_-]?key|password|passwd|secret|token)"
 # A quoted value may miss its last quote where the text was cut.
 _VALUE = r"(?:\"[^\"]*\"|'[^']*'|\"[^\"\n]+|'[^'\n]+|[^\s&\"',;]+)"
-# ``use --auth-key to add a computer``: a short word of plain letters is prose.
-_NOT_PROSE = r"(?!(?-i:[A-Za-z][a-z]{0,15})[.:!?)]*(?:[\s&\"',;]|$))"
+# ``use --auth-key to add a computer``: only the words a sentence goes on with are prose.
+_PROSE = r"(?:to|and|or|is|in|with|for|from|if|when|on|as|at|the|a|an|was|must|cannot|can|requires?|needs?|instead|options?|flags?|values?)"
+_NOT_PROSE = rf"(?!{_PROSE}?[.,:;!?)]*(?:\s|$))"
 # A ``file:`` reference names a path, not the secret, and is kept.
 _NOT_KEPT = r"(?![\"']?file:)"
 

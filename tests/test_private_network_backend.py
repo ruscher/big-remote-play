@@ -88,6 +88,23 @@ def test_redaction_removes_every_known_credential_shape(text):
     assert "SECRET" not in redact(text)
 
 
+@pytest.mark.parametrize(
+    "text,hidden",
+    [
+        ("--password hunter", "hunter"),
+        ("--token Secret", "Secret"),
+        ("--authkey abcdefghijklmnop", "abcdefghijklmnop"),
+        ("--auth-key hunter --reset", "hunter"),
+        ("--password hunter.", "hunter"),
+        ("--password to-the-moon", "moon"),
+        ("--password in$ecure", "ecure"),
+        ("--password !bang", "bang"),
+    ],
+)
+def test_redaction_hides_a_password_that_looks_like_a_word(text, hidden):
+    assert hidden not in redact(text)
+
+
 def test_redaction_keeps_file_references_and_ordinary_text():
     assert redact("--auth-key=file:/run/user/1000/key") == "--auth-key=file:/run/user/1000/key"
     for text in (
@@ -99,12 +116,16 @@ def test_redaction_keeps_file_references_and_ordinary_text():
         "--auth-key --reset",
         "use --auth-key to add a computer",
         "Create one, then pass it with --auth-key. Or sign in.",
+        "Create one (see --auth-key ) or sign in.",
+        "--auth-key and --login-server",
+        "--auth-key option is needed",
+        "What --auth-key is, and what it needs",
     ):
         assert redact(text) == text
     assert redact_values("value abcdef123 here", ["abcdef123"]) == "value [REDACTED] here"
 
 
-@pytest.mark.parametrize("run", ["-", "--", "a-", "--auth-key ", "token=", "token='", "'token': ", "authorization ", "a://", "tskey-a"])
+@pytest.mark.parametrize("run", ["-", "--", "a-", "--auth-key ", "--auth-key to ", "--auth-key to.", "token=", "token='", "'token': ", "authorization ", "a://", "tskey-a"])
 def test_redaction_of_a_long_run_stays_fast(run):
     started = time.monotonic()
     redact(run * (16_000 // len(run)))
