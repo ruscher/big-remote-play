@@ -250,6 +250,42 @@ def api_access_page(service):
     return window, access
 
 
+@pytest.mark.parametrize("own_server", ["", "https://own.example.test"], ids=["no server here", "another server here"])
+def test_a_key_for_any_headscale_server_is_shown(monkeypatch, own_server):
+    """The key just saved is the one to test, replace and remove, whatever server this computer uses."""
+    service = FakeService()
+    service.headscale_server = lambda reading=None: own_server
+    if own_server:
+        service.credentials.save(CredentialKind.HEADSCALE_API_KEY, "hskey-api-OWNSERVER1234", scope=own_server)
+    window, access = api_access_page(service)
+    access.hs_server.set_text("https://vpn.example.test")
+    access.hs_key.set_text("hskey-api-EXAMPLE12345")
+    access.hs_buttons[0].emit("clicked")
+    assert wait_for(lambda: "https://vpn.example.test" in texts(access.hs_status))
+    _save, test, replace, remove = access.hs_buttons
+    assert test.get_visible() and replace.get_visible() and remove.get_visible()
+    tested = []
+    monkeypatch.setattr(service, "test_credential", lambda kind, scope="default": tested.append(scope) or ApiResult(True, 200))
+    test.emit("clicked")
+    assert wait_for(lambda: "Connection works" in texts(access.hs_status))
+    assert tested == ["https://vpn.example.test"]
+    monkeypatch.setattr("big_remote_play.ui.api_access_dialog.confirm", lambda _parent, _heading, _body, _label, run: run())
+    remove.emit("clicked")
+    assert wait_for(lambda: service.credentials.scopes(CredentialKind.HEADSCALE_API_KEY) == ([own_server] if own_server else []))
+    assert wait_for(lambda: (own_server or "Not configured") in texts(access.hs_status))
+    assert not own_server or access.hs_server.get_text() == own_server
+    window.close()
+
+
+def test_a_key_kept_for_another_server_is_found_again():
+    service = FakeService()
+    service.headscale_server = lambda reading=None: ""
+    service.credentials.save(CredentialKind.HEADSCALE_API_KEY, "hskey-api-EXAMPLE12345", scope="https://vpn.example.test")
+    window, access = api_access_page(service)
+    assert "https://vpn.example.test" in texts(access.hs_status) and access.hs_buttons[3].get_visible()
+    window.close()
+
+
 def test_saved_credentials_fit_a_narrow_window():
     service = FakeService()
     service.headscale_server = lambda reading=None: "https://vpn.example.test"

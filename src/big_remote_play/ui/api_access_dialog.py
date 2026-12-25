@@ -235,6 +235,8 @@ class ApiAccessDialog:
         for kind in (CredentialKind.ZEROTIER_API_TOKEN, CredentialKind.TAILSCALE_API_TOKEN, CredentialKind.HEADSCALE_API_KEY):
             self._widgets(kind)[0].replace([loading_row(_("Checking the keyring…"))])
 
+        shown = self._headscale_scope
+
         def load():
             server = self.service.headscale_server()
             scope = ""
@@ -244,11 +246,14 @@ class ApiAccessDialog:
                 except ValueError:
                     scope = ""
             store = self.service.credentials
+            # The key just saved or shown, then this computer's server, then a key kept for any other server.
+            scopes = [shown, scope, *store.scopes(CredentialKind.HEADSCALE_API_KEY)]
+            headscale = next((info for item in dict.fromkeys(scopes) if item and (info := store.info(CredentialKind.HEADSCALE_API_KEY, item))), None)
             return {
                 "zerotier": store.info(CredentialKind.ZEROTIER_API_TOKEN),
                 "tailscale": store.info(CredentialKind.TAILSCALE_API_TOKEN) or store.info(CredentialKind.TAILSCALE_OAUTH_CLIENT),
-                "headscale": store.info(CredentialKind.HEADSCALE_API_KEY, scope) if scope else None,
-                "headscale_scope": scope or next(iter(store.scopes(CredentialKind.HEADSCALE_API_KEY)), ""),
+                "headscale": headscale,
+                "headscale_scope": headscale.scope if headscale is not None else scope,
             }
 
         self.worker.submit(load, self._apply, failed=self._keyring_failed)
@@ -263,9 +268,10 @@ class ApiAccessDialog:
             form.set_visible(False)
 
     def _apply(self, infos: dict) -> None:
-        self._headscale_scope = infos.get("headscale_scope") or ""
-        if self._headscale_scope and not self.hs_server.get_text():
-            self.hs_server.set_text(self._headscale_scope)
+        scope = infos["headscale_scope"]
+        if scope and self.hs_server.get_text() in ("", self._headscale_scope):  # what the person typed stays
+            self.hs_server.set_text(scope)
+        self._headscale_scope = scope
         for kind, info in ((CredentialKind.ZEROTIER_API_TOKEN, infos["zerotier"]), (CredentialKind.TAILSCALE_API_TOKEN, infos["tailscale"]), (CredentialKind.HEADSCALE_API_KEY, infos["headscale"])):
             status, _form, (save, test, replace, remove) = self._widgets(kind)
             for button in (save, test, replace, remove):
@@ -296,6 +302,11 @@ class ApiAccessDialog:
             return _("Kept in a file only your user can read, because no system keyring is available.")
         return _("Saved in the system keyring")
 
+    def _saved(self, entry: Adw.EntryRow, info: CredentialInfo) -> None:
+        if info.kind is CredentialKind.HEADSCALE_API_KEY:
+            self._headscale_scope = info.scope
+        self._finish_save([entry], self._saved_message(info))
+
     def _finish_save(self, entries: list[Adw.EntryRow], message: str) -> None:
         for entry in entries:
             if isinstance(entry, Adw.PasswordEntryRow):
@@ -314,7 +325,7 @@ class ApiAccessDialog:
 
     def _save(self, kind: CredentialKind, entry: Adw.EntryRow, *, scope: str = "default") -> None:
         value = entry.get_text()
-        self.worker.submit(lambda: self.service.credentials.save(kind, value, scope=scope), lambda info: self._finish_save([entry], self._saved_message(info)), failed=self._save_failed)
+        self.worker.submit(lambda: self.service.credentials.save(kind, value, scope=scope), lambda info: self._saved(entry, info), failed=self._save_failed)
 
     def _save_tailscale(self) -> None:
         if self.ts_kind.get_selected() == 0:
@@ -333,7 +344,7 @@ class ApiAccessDialog:
             self.service.credentials.remove(CredentialKind.TAILSCALE_API_TOKEN)
             return info
 
-        self.worker.submit(save, lambda info: self._finish_save([self.ts_client_secret], self._saved_message(info)), failed=self._save_failed)
+        self.worker.submit(save, lambda info: self._saved(self.ts_client_secret, info), failed=self._save_failed)
 
     def _save_headscale(self) -> None:
         try:
