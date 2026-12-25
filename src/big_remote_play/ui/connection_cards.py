@@ -97,7 +97,7 @@ class QualityBadge(Gtk.Box):
         self.add_css_class("brp-quality-badge")
         self._icon = create_icon_widget("brp-media-record-symbolic", size=10)
         self.append(self._icon)
-        self.label = Gtk.Label(xalign=0)
+        self.label = Gtk.Label(xalign=0, wrap=True)
         self.label.add_css_class("caption-heading")
         self.append(self.label)
         self.set(Health(Quality.MEASURING))

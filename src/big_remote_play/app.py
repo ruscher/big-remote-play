@@ -5,6 +5,7 @@ import sys, os, gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Gtk, Adw, Gio, Gdk, GLib  # type: ignore
+from big_remote_play.ui import garbage
 from big_remote_play.ui.main_window import MainWindow
 from big_remote_play.utils.config import Config
 from big_remote_play.utils.logger import Logger
@@ -41,6 +42,7 @@ class BigRemotePlayApp(Adw.Application):
 
     def do_startup(self):
         Adw.Application.do_startup(self)
+        garbage.collect_on_this_thread()
         self.setup_icon()
         self.setup_actions()
         self.setup_theme()

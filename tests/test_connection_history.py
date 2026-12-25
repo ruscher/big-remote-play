@@ -119,7 +119,7 @@ def test_the_file_is_private_and_holds_no_address(tmp_path):
 gi = pytest.importorskip("gi")
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, GLib  # noqa: E402
+from gi.repository import Adw, GLib, Gtk  # noqa: E402
 
 from test_ui_task_flows import ui as _ui_fixture  # noqa: E402
 
@@ -155,6 +155,22 @@ def test_the_chart_draws_every_case_in_both_themes(ui, tmp_path, sessions, schem
         assert any(pixels)  # something was drawn: at least the baseline and labels
     finally:
         Adw.StyleManager.get_default().set_color_scheme(Adw.ColorScheme.DEFAULT)
+
+
+def test_large_text_gets_its_own_room_beside_the_bars(ui):
+    from big_remote_play.ui.connection_history import BARS_HEIGHT, DayBars
+
+    settings = Gtk.Settings.get_default()
+    dpi = settings.props.gtk_xft_dpi
+    chart = DayBars()
+    ui.set_content(chart)
+    try:
+        for scale in (1, 1.5):
+            settings.props.gtk_xft_dpi = int(96 * 1024 * scale)
+            assert wait_for(lambda: chart.get_content_height() == BARS_HEIGHT + 2 * chart._band())
+            assert chart._band() >= chart.create_pango_layout("Ag").get_pixel_size()[1] + 3
+    finally:
+        settings.props.gtk_xft_dpi = dpi
 
 
 def test_the_chart_is_described_in_words(ui, tmp_path):
@@ -221,13 +237,9 @@ def test_the_live_latency_chart_says_why_it_has_no_line(ui):
     from big_remote_play.utils.connection_health import ConnectionInfo, Health, Quality
 
     monitor = ui.host_view.perf_monitor
-    monitor.update_timer_active = True
-    try:
-        monitor.update_connections([ConnectionInfo("Phone", "10.0.0.5", health=Health(Quality.NO_RESPONSE))])
-        assert "does not answer pings" in monitor.chart._message
-        monitor.update_connections([])
-        assert "Nobody is playing" in monitor.chart._message
-        pixels = draw(monitor.chart, 300, 160)
-        assert any(pixels) and not monitor.chart._draw_failed
-    finally:
-        monitor.update_timer_active = False
+    monitor.update_connections([ConnectionInfo("Phone", "10.0.0.5", health=Health(Quality.NO_RESPONSE))])
+    assert "does not answer pings" in monitor.chart._message
+    monitor.update_connections([])
+    assert "Nobody is playing" in monitor.chart._message
+    pixels = draw(monitor.chart, 300, 160)
+    assert any(pixels) and not monitor.chart._draw_failed

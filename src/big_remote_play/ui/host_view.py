@@ -557,7 +557,7 @@ class HostView(Gtk.Box):
 
         from .performance_monitor import PerformanceMonitor
 
-        self.perf_monitor = PerformanceMonitor(sunshine=self.sunshine, credentials=self.credentials)
+        self.perf_monitor = PerformanceMonitor(sunshine=self.sunshine, credentials=self.credentials, notify=self.show_toast, on_unpaired=self._refresh_paired_devices)
         self.perf_monitor.set_visible(True)
         self.perf_monitor.set_connection_status("Localhost", _("Sunshine Offline"), False)
 
@@ -1093,7 +1093,7 @@ class HostView(Gtk.Box):
         pin_group.add(self.sunshine_password_row)
         self.sunshine_password_button = Adw.ButtonRow(title=_("Enter Sunshine password"))
         self.sunshine_password_button.add_css_class("suggested-action")
-        self.sunshine_password_button.connect("activated", lambda _row: self.open_sunshine_credentials_dialog())
+        self.sunshine_password_button.connect("activated", lambda _row: self._trust_new_certificate() if self._password_need == "certificate" else self.open_sunshine_credentials_dialog())
         pin_group.add(self.sunshine_password_button)
         self.keyring_retry_row = Adw.ButtonRow(title=_("Try the keyring again"))
         self.keyring_retry_row.update_property([Gtk.AccessibleProperty.DESCRIPTION], [_("Read the saved password again after unlocking the system keyring")])
@@ -1142,11 +1142,7 @@ class HostView(Gtk.Box):
         pin_group.add(self.cursor_row)
         self.cursor_row.set_visible(False)
         # Sunshine runs but found no capture or encoder: nobody would get a picture.
-        self.picture_row = Adw.ActionRow(
-            title=_("The picture could not start"),
-            subtitle=_("Sunshine found no way to capture or encode the screen. Restart sharing and answer the desktop's screen-sharing questions right away."),
-            use_markup=False,
-        )
+        self.picture_row = Adw.ActionRow(use_markup=False)
         self.picture_row.set_title_lines(0)
         self.picture_row.set_subtitle_lines(0)
         set_row_icon(self.picture_row, "dialog-warning-symbolic")
@@ -1443,6 +1439,7 @@ class HostView(Gtk.Box):
                 health_checks.ACTION_SAVE_KEYRING: self._persist_credentials,
                 health_checks.ACTION_RETRY_KEYRING: self._retry_keyring,
                 health_checks.ACTION_ENTER_PASSWORD: lambda: self.open_sunshine_credentials_dialog(),
+                health_checks.ACTION_TRUST_CERTIFICATE: self._trust_new_certificate,
                 health_checks.ACTION_TEST_AUDIO: lambda: (self.view_stack.set_visible_child_name("config"), self.on_test_audio_clicked(self.audio_test_button)),
                 health_checks.ACTION_OPEN_LOG: lambda: self.open_logs_dialog(None),
                 health_checks.ACTION_PAIR: lambda: (self.view_stack.set_visible_child_name("overview"), self.pair_entry.grab_focus()),
@@ -1821,7 +1818,6 @@ class HostView(Gtk.Box):
         self._capture_watch_id = None
         _log.warning("Game Window: capture ended (%s); stopping the server", reason)
         heading, body = self._capture_stop_text(reason)
-        self._game_window_session = None
         self.stop_hosting()
         self.show_error_dialog(heading, body)
         return False
@@ -2216,6 +2212,8 @@ class HostView(Gtk.Box):
                 ),
                 "",
             )
+        elif getattr(self, "_password_need", "") == "certificate":
+            text, kind = _("Requests appear here once Sunshine's new certificate is trusted (see Needs attention)."), "dim-label"
         elif getattr(self, "_password_need", ""):
             # Without a working password Sunshine's waiting devices cannot be
             # read, so "waiting for a device" would be a guess.
@@ -2238,10 +2236,48 @@ class HostView(Gtk.Box):
         self._pair_busy_checking = False
         self._check_pairing_busy()
 
+    def _trust_new_certificate(self) -> None:
+        """Ask, then talk to the Sunshine that shows the new certificate."""
+        from big_remote_play.host.health_checks import certificate_changed_texts, certificate_trust_condition
+        from .network_common import confirm
+
+        fingerprint = self.sunshine.refused_certificate
+        if not fingerprint:
+            self._schedule_support_check()
+            return
+
+        title, _detail, action = certificate_changed_texts(self.sunshine.refused_is_foreign)
+
+        def trust() -> str:
+            """Worker: why the certificate was not trusted, or ""."""
+            if not self.sunshine.certificate_refused():
+                return ""  # nobody shows it any more, or it is trusted by now
+            if self.sunshine.refused_certificate != fingerprint:
+                return title  # to yet another one, which the person has not seen
+            return "" if self.sunshine.trust_certificate(fingerprint) else _("Could not save the server configuration.")
+
+        def done(problem: str) -> None:
+            if problem:
+                self.show_toast(problem)
+                return
+            self._show_password_needed("")
+            self._check_pairing_busy()
+            self._schedule_support_check()
+
+        confirm(
+            self,
+            _("Trust the new certificate?"),
+            certificate_trust_condition(self.sunshine.refused_is_foreign) + " " + _("From then on, Sunshine's password is sent to the program that shows this certificate."),
+            action,
+            lambda: self._credentials_worker.submit(trust, done, keep_previous=True),
+        )
+
     def _password_state(self) -> str:
         """Worker or GTK thread: why no password can be used now (memory only)."""
         from big_remote_play.utils.sunshine_credentials import KEYRING_UNRESPONSIVE
 
+        if self.sunshine.refused_certificate:
+            return "certificate"
         status = self.credentials.status()
         if status.rejected:
             return "rejected"
@@ -2252,8 +2288,11 @@ class HostView(Gtk.Box):
         return "missing"
 
     def _show_password_needed(self, state: str) -> None:
-        """``""`` (nothing to ask), ``missing``, ``rejected``, ``create`` or ``locked``."""
+        """``""`` (nothing to ask), ``missing``, ``rejected``, ``create``, ``locked`` or ``certificate``."""
+        from big_remote_play.host.health_checks import certificate_changed_texts
+
         texts = {
+            "certificate": certificate_changed_texts(self.sunshine.refused_is_foreign),
             "missing": (
                 _("Sunshine's password is needed to approve devices"),
                 _("Enter it now, so a device is approved the moment you type its code. Otherwise Moonlight on the device may give up while you type it."),
@@ -2408,14 +2447,12 @@ class HostView(Gtk.Box):
                 self.cursor_row.set_subtitle(_("Sunshine reports that it cannot capture the pointer. Support → Common problems explains what to try."))
         self.cursor_fix_button.set_visible(lost and report is not None and bool(report.recommended))
         self.cursor_row.set_visible(lost)
-        if report is not None and report.import_failed:
-            self.picture_row.set_subtitle(
-                _(
-                    "This graphics card cannot pass the shared picture to its video encoder, so the other device sees a black screen. In Preferences → Image and capture, turn off automatic settings and choose Software (CPU) as the graphics card, then restart sharing."
-                )
-            )
-        elif report is not None and report.no_picture:
-            self.picture_row.set_subtitle(_("Sunshine found no way to capture or encode the screen. Restart sharing and answer the desktop's screen-sharing questions right away."))
+        if report is not None and report.no_picture:
+            from big_remote_play.host.health_checks import no_picture_texts
+
+            title, detail = no_picture_texts(report.import_failed)
+            self.picture_row.set_title(title)
+            self.picture_row.set_subtitle(detail)
         self.picture_row.set_visible(bool(report is not None and report.no_picture and self.is_hosting))
         self._sync_attention_group()
 
@@ -2654,7 +2691,7 @@ class HostView(Gtk.Box):
             if self.sunshine.discard_abandoned_pairings(credentials):
                 pending, status = self.sunshine.pending_pairings(credentials)
         if status != 200 or pending is None:
-            return app_id, "", None, {}
+            return app_id, "certificate" if self.sunshine.refused_certificate else "", None, {}
         pending = list(pending)
         from big_remote_play.host.pairing_requests import friendly_name
 
@@ -3994,7 +4031,7 @@ class HostView(Gtk.Box):
             self._render_stream_audio()
         if self.is_hosting:
             self.session_summary_row.set_subtitle(self._describe_session())
-            self.perf_monitor.set_connection_status("Sunshine", _("Active - Waiting for Connections"), True)
+            self.perf_monitor.set_connection_status("", _("Active - Waiting for Connections"), True)
             self.perf_monitor.start_monitoring()
 
             # Button State: Hosting -> Stop
@@ -4093,10 +4130,7 @@ class HostView(Gtk.Box):
 
     # ── without a VPN: the router's game ports ───────────────────────────
     def _sunshine_base_port(self) -> int:
-        try:
-            return int(self.sunshine._config_value("port", "47989"))
-        except ValueError:
-            return 47989
+        return self.sunshine.base_port
 
     def _sync_router_ports(self) -> None:
         """GTK thread: open (and keep renewing) or close the router's game ports."""
@@ -4735,7 +4769,10 @@ class HostView(Gtk.Box):
             if self._closed:
                 return
             if self.sunshine.is_running():
-                self.sunshine.stop()
+                if not self.sunshine.stop():
+                    # This start took nothing yet that it would have to give back.
+                    GLib.idle_add(self._on_hosting_error, _("{name} could not be stopped.").format(name="Sunshine"), self.sunshine.is_running())
+                    return
                 time.sleep(1)
 
             from big_remote_play.utils.network import NetworkDiscovery
@@ -4812,9 +4849,9 @@ class HostView(Gtk.Box):
                 _log.warning("Moonlight entries not updated: %s", exc)
             success, msg = self.sunshine.start(wayland_display=wayland_display) if wayland_display else self.sunshine.start()
             if self._closed:
-                if success:
-                    self.sunshine.stop()
-                self._rollback_start()
+                # One that does not stop is shared on without this window, as after any close.
+                if not success or self.sunshine.stop():
+                    self._rollback_start()
                 return
             if not success:
                 self._rollback_start()
@@ -4886,7 +4923,7 @@ class HostView(Gtk.Box):
             self.overview_status_label.set_label(_("Preparing the game window. If your system asks, choose the same game and select Share."))
         return False
 
-    def _on_hosting_error(self, message: str) -> bool:
+    def _on_hosting_error(self, message: str, sunshine_running: bool = False) -> bool:
         if self._closed:
             return False
         self.sharing_transition = None  # announced by sync_ui_state() below
@@ -4894,7 +4931,7 @@ class HostView(Gtk.Box):
         if hasattr(self, "overview_start_button"):
             self.overview_start_button.set_sensitive(True)
         self.show_error_dialog(_("Error"), message)
-        self.is_hosting = False
+        self.is_hosting = sunshine_running  # devices still reach one that did not stop
         self.sync_ui_state()
         return False
 
@@ -5001,39 +5038,40 @@ class HostView(Gtk.Box):
         self.loading_bar.pulse()
         self._set_sharing_transition(TRANSITION_STOPPING)
 
-        # Main-thread teardown: kill launched games, stop the GLib timers, drop
-        # the PIN listener. The blocking audio-restore + server stop go to a worker.
+        # Main-thread teardown: kill launched games, stop the GLib timers.
+        # The blocking audio-restore + server stop go to a worker.
         self._stop_game_direct()
         self._stop_audio_watch()
         self._stop_capture_watch()
-        self._game_window_session = None
         # Before Sunshine stops: the other device's keys are released while it can still see them.
         self.input_priority.sync(hosting=False, source=self._source())
         # No one can be playing now: the on-screen controller lets go of every button.
         self.touch_controls.on_connections(0)
 
-        if hasattr(self, "stop_pin_listener") and self.stop_pin_listener:
-            try:
-                self.stop_pin_listener()
-            except Exception:
-                pass
-            self.stop_pin_listener = None
-
         threading.Thread(target=self._run_stop_hosting, daemon=True).start()
 
     def _run_stop_hosting(self) -> None:
         self._close_router_ports()
-        session, self.audio_session = self.audio_session, None
+        session = self.audio_session
         if session is not None:
             try:
                 # Who plays into Sunshine's outputs, to reconnect after they go.
                 session.remember_feeders()
             except Exception as exc:
                 _log.warning("Could not read the audio links: %s", exc)
+        stopped = False
         try:
-            self.sunshine.stop()
+            stopped = self.sunshine.stop()
         except Exception as exc:
             _log.error("Error stopping Sunshine: %s", exc)
+        if not stopped:
+            # It still needs its private screen, its audio and the search listener; the next stop ends them.
+            GLib.idle_add(self._on_hosting_stopped, False)
+            return
+        self.audio_session = None
+        listener, self.stop_pin_listener = self.stop_pin_listener, None
+        if callable(listener):
+            listener()
         try:
             # After Sunshine: its private game screen may go only once it stopped.
             from big_remote_play.host import window_capture
@@ -5060,15 +5098,23 @@ class HostView(Gtk.Box):
                 session.end(sunshine_stopped=not self.sunshine.is_running())
             except Exception as exc:
                 _log.error("Error restoring audio: %s", exc)
-        GLib.idle_add(self._on_hosting_stopped)
+        GLib.idle_add(self._on_hosting_stopped, True)
 
-    def _on_hosting_stopped(self) -> bool:
-        self.is_hosting = False
+    def _on_hosting_stopped(self, stopped: bool) -> bool:
+        self.is_hosting = not stopped  # devices still reach a Sunshine that stayed
         self.sharing_transition = None  # announced by sync_ui_state() below
+        if stopped:
+            self._game_window_session = None
         self.sync_ui_state()
         self.loading_bar.set_visible(False)
         if hasattr(self, "overview_start_button"):
             self.overview_start_button.set_sensitive(True)
+        if not stopped:
+            self._restart_after_stop = False
+            if not self._closed:
+                self._watch_again()
+            self.show_toast(_("{name} could not be stopped.").format(name="Sunshine"))
+            return False
         if getattr(self, "_restart_after_stop", False) and not self._closed:
             # A restart the person confirmed (a new capture method).
             self._restart_after_stop = False
@@ -5076,6 +5122,16 @@ class HostView(Gtk.Box):
             return False
         self.show_toast(_("Sharing stopped"))
         return False
+
+    def _watch_again(self) -> None:
+        """Sharing goes on after a failed stop: so does what :meth:`stop_hosting` ended before it."""
+        from big_remote_play.host import window_capture
+
+        self._start_audio_watch()
+        # A helper that is gone was already told, and was the reason for the stop.
+        if self._game_window_session is not None and window_capture.helper_running():
+            self._watch_capture()
+        self.input_priority.sync(hosting=True, source=self._source())
 
     def get_ip_addresses(self):
         ipv4 = ipv6 = "None"
@@ -5582,7 +5638,7 @@ class HostView(Gtk.Box):
         """Full Sunshine server tuning + library fix, opened from the task itself."""
         from big_remote_play.ui.sunshine_preferences import SunshineSettings
 
-        SunshineSettings(main_config=self.config).build_dialog().present(self)
+        SunshineSettings().build_dialog().present(self)
 
     def open_password_dialog(self, _widget):
         # A form belongs in an adaptive sheet, not in a confirmation dialog.
@@ -5691,7 +5747,9 @@ class HostView(Gtk.Box):
             if ok:
                 self._save_sunshine_creds(new_user, new_password)
                 if self.sunshine.is_running():
-                    self.sunshine.restart()
+                    restarted, problem = self.sunshine.restart()
+                    if not restarted:
+                        message = problem or message
             GLib.idle_add(self.show_toast, message)
             GLib.idle_add(self._show_credentials_state)
 
@@ -5838,6 +5896,7 @@ class HostView(Gtk.Box):
             # Sync from Sunshine Config first
             try:
                 from big_remote_play.ui.sunshine_preferences import SunshineConfigManager
+                from big_remote_play.utils.sunshine_conf import is_on
 
                 scm = SunshineConfigManager()
 
@@ -5845,10 +5904,10 @@ class HostView(Gtk.Box):
                 h = self.config.get("host", {})
                 if not isinstance(h, dict):
                     h = {}
-                h["upnp"] = scm.get("upnp", "disabled") == "enabled"
+                h["upnp"] = is_on(scm.get("upnp", "disabled"))
                 h["ipv6"] = scm.get("address_family", "ipv4") == "both"
                 h["webui_anyone"] = scm.get("origin_web_ui_allowed", "lan") == "wan"
-                h["audio"] = scm.get("stream_audio", "enabled").lower() in ("true", "enabled", "1")
+                h["audio"] = is_on(scm.get("stream_audio", "enabled"))
 
                 # Reverse Map Codecs
                 # 1 disables advertising; 0 means automatic capability detection.

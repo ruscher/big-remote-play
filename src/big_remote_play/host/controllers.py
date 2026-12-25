@@ -88,7 +88,8 @@ def controllers_disabled(conf_text: str) -> bool:
     return False
 
 
-def _tail(path: Path) -> str:
+def tail(path: Path) -> str:
+    """The end of Sunshine's log, whatever its size."""
     with open(path, "rb") as handle:
         handle.seek(0, os.SEEK_END)
         handle.seek(max(0, handle.tell() - SUNSHINE_LOG_TAIL))
@@ -137,7 +138,7 @@ def controller_report(
 
         sunshine_dir = paths.SUNSHINE_CONFIG_DIR
     try:
-        connection = connection_controllers(_tail(sunshine_dir / "sunshine.log"))
+        connection = connection_controllers(tail(sunshine_dir / "sunshine.log"))
     except OSError:
         connection = None
     try:

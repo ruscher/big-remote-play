@@ -11,6 +11,7 @@ from pathlib import Path
 import stat
 import subprocess
 import threading
+from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
@@ -150,6 +151,7 @@ def test_invalid_game_library_is_left_untouched(tmp_path, body, monkeypatch):
     file = tmp_path / "sunshine" / "apps.json"
     file.write_text(body)
     assert not host.ensure_desktop_app()
+    assert not host.edit_apps_file(lambda _apps: True)
     assert file.read_text() == body
 
 
@@ -299,7 +301,7 @@ def test_restore_refuses_existing_symlink_parent(tmp_path, monkeypatch, mooncfg)
 
 
 def test_unreadable_sunshine_credentials_config_is_not_rewritten(tmp_path, monkeypatch):
-    from big_remote_play.utils.sunshine_credentials import _rewrite_config
+    from big_remote_play.utils.sunshine_credentials import save_sunshine_credentials
 
     conf = tmp_path / "sunshine.conf"
     conf.write_text("port = 50000\n")
@@ -312,7 +314,7 @@ def test_unreadable_sunshine_credentials_config_is_not_rewritten(tmp_path, monke
 
     monkeypatch.setattr(Path, "read_text", fail)
     with pytest.raises(PermissionError):
-        _rewrite_config(conf, {"sunshine_user": "user"}, set())
+        save_sunshine_credentials("user", "secret", conf_path=conf, secret_store=SimpleNamespace(store=lambda *_args, **_kwargs: None))
     assert conf.read_bytes() == b"port = 50000\n"
 
 

@@ -8,6 +8,7 @@ from __future__ import annotations
 from pathlib import Path
 import json
 import threading
+import time
 from types import SimpleNamespace
 from unittest.mock import Mock
 import xml.etree.ElementTree as ET
@@ -1015,6 +1016,16 @@ def test_sunshine_without_a_systemd_unit_is_driven_by_its_own_manager(ui, monkey
     drain()
     started.assert_called_once()
 
+    monkeypatch.setattr(SunshineHost, "stop", lambda self: False)
+    said = []
+    monkeypatch.setattr(ui, "show_toast", said.append)
+    ui._run_sunshine_action("stop", Gtk.Window())
+    deadline = time.monotonic() + 5
+    while not said and time.monotonic() < deadline:
+        drain()
+        time.sleep(0.005)
+    assert said == ["Sunshine could not be stopped."]
+
 
 # ── Game Window ─────────────────────────────────────────────────────────────
 
@@ -1254,8 +1265,9 @@ def test_closed_game_stops_sharing_and_never_falls_back_to_the_desktop(ui, monke
     assert host._check_capture() is False
     assert stops == [True] and starts == []
     assert dialogs[0][0] == "The game window closed"
-    assert host._game_window_session is None
-    host.is_hosting = False
+    monkeypatch.setattr(host, "show_toast", lambda _message: None)
+    host._on_hosting_stopped(True)
+    assert not host.is_hosting and host._game_window_session is None
 
 
 def test_game_window_session_is_described_by_the_game(ui):

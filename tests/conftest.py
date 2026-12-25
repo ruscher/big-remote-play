@@ -35,6 +35,18 @@ def pytest_sessionstart(session):
 
 
 @pytest.fixture(autouse=True)
+def _garbage_on_the_gtk_thread():
+    """As in the program: a worker that allocates must not destroy widgets."""
+    import gc
+
+    from big_remote_play.ui import garbage
+
+    gc.disable()
+    yield
+    garbage.collect_when_due()
+
+
+@pytest.fixture(autouse=True)
 def _isolated_user_config(tmp_path_factory, monkeypatch):
     """No test may read, migrate or delete the developer's real settings.
 
@@ -89,11 +101,15 @@ def _isolated_user_config(tmp_path_factory, monkeypatch):
     monkeypatch.setattr(router_ports, "_run", _no_router)
     monkeypatch.setattr(router_ports, "_fetch", _no_fetch)
     # Nor a Sunshine that may be running on the developer machine.
+    from big_remote_play.host import sunshine_manager
     from big_remote_play.host.sunshine_manager import SunshineHost
 
+    monkeypatch.setattr(sunshine_manager, "_own_sunshine_pids", lambda: [])
+    monkeypatch.setattr(SunshineHost, "_api_is_reachable", lambda self: False)
     monkeypatch.setattr(SunshineHost, "running_app_id", lambda self, timeout=2.0: None)
     # Its administration API answers nothing unless a test captures the call.
     monkeypatch.setattr(SunshineHost, "_api_request", lambda self, method, path, payload=None, auth=None, timeout=5.0: (0, b""))
+    monkeypatch.setattr(SunshineHost, "_connect", lambda self, timeout: None)
     # Nor the developer's own controllers and device permissions.
     from big_remote_play.host import controllers
 

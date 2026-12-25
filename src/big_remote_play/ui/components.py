@@ -272,7 +272,9 @@ def sidebar_dialog(title: str, pages: list[tuple[str, str, Gtk.Widget]], *, widt
         if split.get_collapsed():
             split.set_show_content(True)
 
-    categories.connect("row-selected", on_selected)
+    # The handler holds the widgets around the list, which would keep a closed dialog alive.
+    selected = categories.connect("row-selected", on_selected)
+    dialog.connect("closed", lambda _dialog: categories.disconnect(selected))
 
     for name, icon, child in pages:
         scroll = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True, child=child)

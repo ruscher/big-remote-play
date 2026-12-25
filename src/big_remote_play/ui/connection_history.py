@@ -27,6 +27,9 @@ from .network_common import Worker, confirm
 _log = logging.getLogger("big-remoteplay")
 
 
+BARS_HEIGHT = 106
+
+
 def weekday_label(day) -> str:
     """The day's short name in the person's language (GLib follows the locale)."""
     stamp = GLib.DateTime.new_local(day.year, day.month, day.day, 12, 0, 0)
@@ -48,10 +51,17 @@ class DayBars(Gtk.DrawingArea):
         super().__init__()
         self.summary: HistorySummary | None = None
         self._failed = False
-        self.set_content_height(150)
         self.set_hexpand(True)
         self.set_draw_func(self._draw)
         self.set_accessible_role(Gtk.AccessibleRole.IMG)
+
+    def do_css_changed(self, change) -> None:
+        Gtk.DrawingArea.do_css_changed(self, change)
+        self.set_content_height(BARS_HEIGHT + 2 * self._band())  # the font, or its size, may be another one
+
+    def _band(self) -> int:
+        """The height that a line of text takes above and below the bars."""
+        return self.create_pango_layout("0").get_pixel_size()[1] + 6
 
     def show_summary(self, summary: HistorySummary) -> None:
         self.summary = summary
@@ -70,9 +80,8 @@ class DayBars(Gtk.DrawingArea):
             return
         try:
             foreground, accent = self._colors()
-            layout_height = 18
-            top, bottom = 20, layout_height + 6
-            chart = max(1, height - top - bottom)
+            top = self._band()
+            chart = max(1, height - 2 * top)
             count = len(summary.days)
             slot = width / count
             bar = max(6.0, min(36.0, slot * 0.55))
@@ -90,8 +99,8 @@ class DayBars(Gtk.DrawingArea):
                     cr.set_source_rgba(accent.red, accent.green, accent.blue, 0.9)
                     _rounded_top(cr, center - bar / 2, top + chart - value, bar, value, min(6.0, bar / 2))
                     cr.fill()
-                self._text(cr, str(item.sessions), center, top + chart - value - 4, foreground, alpha=0.9 if item.sessions else 0.45, above=True)
-                self._text(cr, weekday_label(item.day), center, height - 4, foreground, alpha=0.75)
+                self._text(cr, str(item.sessions), center, top + chart - value - 3, slot, foreground, alpha=0.9 if item.sessions else 0.45)
+                self._text(cr, weekday_label(item.day), center, height - 3, slot, foreground, alpha=0.75)
             self._failed = False
         except Exception:
             # Logged once; the same numbers stay readable as labels beside it.
@@ -99,12 +108,13 @@ class DayBars(Gtk.DrawingArea):
                 _log.exception("Could not draw the connection history chart")
             self._failed = True
 
-    def _text(self, cr, text: str, center: float, baseline: float, color, *, alpha: float = 1.0, above: bool = False) -> None:
+    def _text(self, cr, text: str, center: float, bottom: float, width: float, color, *, alpha: float) -> None:
         layout = self.create_pango_layout(text)
         layout.set_ellipsize(Pango.EllipsizeMode.END)
-        _ink, logical = layout.get_pixel_extents()
+        layout.set_width(int(width * Pango.SCALE))
+        layout.set_alignment(Pango.Alignment.CENTER)
         cr.set_source_rgba(color.red, color.green, color.blue, alpha)
-        cr.move_to(center - logical.width / 2, baseline - logical.height)
+        cr.move_to(center - width / 2, bottom - layout.get_pixel_size()[1])
         from gi.repository import PangoCairo  # type: ignore
 
         PangoCairo.show_layout(cr, layout)

@@ -1530,8 +1530,7 @@ class MainWindow(Adw.ApplicationWindow):
         def work() -> None:
             server = SunshineHost()
             if action == "stop":
-                server.stop()
-                ok, detail = True, None
+                ok, detail = server.stop(), _("{name} could not be stopped.").format(name="Sunshine")
             elif action == "restart":
                 ok, detail = server.restart()
             else:
@@ -1659,10 +1658,10 @@ class MainWindow(Adw.ApplicationWindow):
                 if action == "start":
                     cmd = [bin_name]
                 elif action == "stop":
-                    cmd = ["pkill", "-x", bin_name]
+                    cmd = ["pkill", "-u", str(os.getuid()), "-x", bin_name]
                 elif action == "restart":
                     try:
-                        subprocess.run(["pkill", "-x", bin_name], check=False, timeout=10)
+                        subprocess.run(["pkill", "-u", str(os.getuid()), "-x", bin_name], check=False, timeout=10)
                     except Exception:
                         pass
                     cmd = [bin_name]

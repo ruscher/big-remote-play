@@ -313,7 +313,6 @@ def test_connect_shows_one_compact_card_while_playing(ui):
 
 def test_share_lists_devices_connected_now_apart_from_paired_ones(ui):
     host = ui.host_view
-    host.perf_monitor.update_timer_active = True
     host.perf_monitor.update_connections(
         [
             ConnectionInfo("Notebook", "100.64.0.2", Transport.ZEROTIER, Health(Quality.EXCELLENT, 12.0, 1.0, 0.0, 6)),
@@ -326,7 +325,6 @@ def test_share_lists_devices_connected_now_apart_from_paired_ones(ui):
     assert host.connected_devices_group is not host.paired_devices_overview_group
     host.perf_monitor.update_connections([])
     assert "No one is playing yet" in texts(host.connected_devices_group)
-    host.perf_monitor.update_timer_active = False
 
 
 # ── Play over the internet: the connection in use ────────────────────────

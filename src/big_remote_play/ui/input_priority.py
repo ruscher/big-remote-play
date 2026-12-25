@@ -53,7 +53,7 @@ class HostInputPriority:
         self._loading = False
         self._hosting = False
         self._source = ""
-        self.state = "off"  # off | starting | guest | host | unavailable
+        self.state = "off"  # off | starting | guest | host | shared (local use, but the guest could not be paused) | unavailable
         self.reason = ""
         self._remote_devices = -1
         self._last_osd = 0.0
@@ -200,6 +200,9 @@ class HostInputPriority:
             _log.info("Host input priority: ready (%d Sunshine input device(s), %d local)", self._remote_devices, int(message.get("local") or 0))
         elif event == "devices":
             self._remote_devices = int(message.get("remote") or 0)
+        elif event == "paused" and message.get("free"):
+            self.state = "shared"
+            _log.warning("Host input priority: %s Sunshine input device(s) held by another program, not paused", message.get("free"))
         elif event == "paused":
             self.state = "host"
             _log.info("Host input priority: local input detected; guest keyboard/mouse suspended for %d s", self.delay)
@@ -262,6 +265,9 @@ class HostInputPriority:
                 "Guests get the mouse and keyboard back {count} seconds after you stop using them.",
                 self.delay,
             ).format(count=self.delay)
+        elif self.state == "shared":
+            title = _("Guests can still use the mouse and keyboard")
+            subtitle = _("Another program on this PC, such as a key remapper, holds them, so they can't be paused.")
         elif self.state == "guest" and self._remote_devices == 0:
             title, subtitle = _("Host has priority"), _("Waiting for Sunshine's mouse and keyboard…")
         elif self.state == "guest":

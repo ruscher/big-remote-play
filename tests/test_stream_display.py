@@ -7,13 +7,14 @@ an SDR secondary screen.
 
 from __future__ import annotations
 
+import copy
 import json
 import stat
 import subprocess
 
 from big_remote_play.host.sunshine_manager import SunshineHost
 from big_remote_play.host.sunshine_sessions import read_video
-from big_remote_play.host.stream_display import MARKER, Request, StreamDisplay, main, merge_prep_commands, parse_outputs, plan_session, prep_command
+from big_remote_play.host.stream_display import MARKER, Request, StreamDisplay, main, merge_prep_commands, parse_outputs, plan_session, prep_command, read_client_report
 
 from test_ui_task_flows import ui as _ui_fixture  # the hermetic window fixture
 
@@ -100,31 +101,50 @@ def test_the_client_request_is_read_from_sunshines_environment():
 
 
 class Kscreen:
-    def __init__(self):
+    """kscreen-doctor on Plasma: it exits 0 whether or not the change was applied."""
+
+    def __init__(self, **screen):
         self.calls: list[list[str]] = []
-        self.fail = False
+        self.payload = copy.deepcopy(KSCREEN)
+        self.screen.update(screen)
+        self.refuse: set[str] = set()  # settings KWin does not apply
+
+    @property
+    def screen(self):
+        return self.payload["outputs"][0]
+
+    @property
+    def state(self):
+        return self.screen["currentModeId"], self.screen["hdr"], self.screen["wcg"]
 
     def __call__(self, argv):
         self.calls.append(argv)
         if argv[1:] == ["-j"]:
-            return subprocess.CompletedProcess(argv, 0, json.dumps(KSCREEN), "")
-        return subprocess.CompletedProcess(argv, 1 if self.fail else 0, "", "boom" if self.fail else "")
+            return subprocess.CompletedProcess(argv, 0, json.dumps(self.payload), "")
+        changes = [argument.split(".")[1:] for argument in argv[1:]]
+        outputs = {output["name"]: output for output in self.payload["outputs"]}
+        known = all(name in outputs and (prop != "mode" or value in {mode["id"] for mode in outputs[name]["modes"]}) for name, prop, value in changes)
+        for name, prop, value in changes if known else []:
+            if prop not in self.refuse:
+                outputs[name].update({"currentModeId": value} if prop == "mode" else {prop: value == "enable"})
+        return subprocess.CompletedProcess(argv, 0, "", "" if known else "Unable to parse arguments")
 
 
 def test_prepare_then_restore_puts_the_screen_back(tmp_path):
     runner = Kscreen()
     display = StreamDisplay(runner=runner, state=tmp_path / "state.json", tool="kscreen-doctor")
     display.prepare(Request(hdr=False), target="DP-1", sdr_for_sdr_clients=True)
-    assert runner.calls[-1] == ["kscreen-doctor", "output.DP-1.hdr.disable", "output.DP-1.wcg.disable"]
+    assert ["kscreen-doctor", "output.DP-1.hdr.disable", "output.DP-1.wcg.disable"] in runner.calls
+    assert runner.state == ("89", False, False)
     assert stat.S_IMODE((tmp_path / "state.json").stat().st_mode) == 0o600
     assert display.restore() is True
-    assert runner.calls[-1] == ["kscreen-doctor", "output.DP-1.hdr.enable", "output.DP-1.wcg.enable"]
+    assert runner.state == ("89", True, True)
     assert not (tmp_path / "state.json").exists()
     assert display.restore() is False  # nothing left to undo
 
 
 def test_a_session_that_was_never_undone_is_restored_before_the_next(tmp_path):
-    runner = Kscreen()
+    runner = Kscreen(hdr=False)
     state = tmp_path / "state.json"
     state.write_text(json.dumps({"undo": ["output.DP-1.hdr.enable"]}))
     StreamDisplay(runner=runner, state=state, tool="kscreen-doctor").prepare(Request(hdr=True), target="DP-1", sdr_for_sdr_clients=True)
@@ -132,11 +152,11 @@ def test_a_session_that_was_never_undone_is_restored_before_the_next(tmp_path):
 
 
 def test_a_tampered_state_file_runs_nothing(tmp_path):
-    runner = Kscreen()
+    runner = Kscreen(hdr=False)
     state = tmp_path / "state.json"
-    state.write_text(json.dumps({"undo": ["--help", "output.DP-1;rm.x.y", "output.DP-1.hdr.enable"]}))
+    state.write_text(json.dumps({"undo": ["--help", "output.DP-1;rm.x.y", "output.DP-1.primary.1", "output.DP-1.hdr.enable"]}))
     StreamDisplay(runner=runner, state=state, tool="kscreen-doctor").restore()
-    assert runner.calls == [["kscreen-doctor", "output.DP-1.hdr.enable"]]
+    assert [call for call in runner.calls if call[1:] != ["-j"]] == [["kscreen-doctor", "output.DP-1.hdr.enable"]]
 
 
 def test_without_kscreen_doctor_nothing_happens(tmp_path):
@@ -356,3 +376,68 @@ def test_the_report_names_the_streamed_screen_without_kscreen_doctor(tmp_path) -
     display.prepare(request, target="DP-2", sdr_for_sdr_clients=True, report=report_path)
     report = stream_display.read_client_report(report_path)
     assert report is not None and report.screen == "DP-2" and report.width == 2400
+
+
+def test_a_failed_restore_keeps_the_persons_mode(tmp_path):
+    runner = Kscreen(currentModeId="95", hdr=False)
+    state = tmp_path / "state.json"
+    display = StreamDisplay(runner=runner, state=state, tool="kscreen-doctor")
+    # Left by a killed session: the person's own mode and HDR.
+    state.write_text(json.dumps({"undo": ["output.DP-1.mode.92", "output.DP-1.hdr.enable"]}))
+    runner.refuse = {"mode", "hdr"}
+    assert display.restore() is False
+    display.prepare(Request(hdr=True, width=3440, height=1440, fps=160), target="DP-1", sdr_for_sdr_clients=False, resolution="client", report=tmp_path / "client.json")
+    runner.refuse = set()
+    assert display.restore() is True
+    assert runner.state == ("92", True, True)
+
+
+def test_only_what_came_back_is_forgotten(tmp_path):
+    runner = Kscreen(currentModeId="95", hdr=False, wcg=False)
+    state = tmp_path / "state.json"
+    undo = ["output.DP-1.mode.92", "output.DP-1.hdr.enable", "output.DP-1.wcg.enable", "output.HDMI-9.hdr.enable"]
+    state.write_text(json.dumps({"undo": undo}))
+    runner.refuse = {"wcg"}
+    assert StreamDisplay(runner=runner, state=state, tool="kscreen-doctor").restore() is False
+    assert runner.state == ("92", True, False)  # an unplugged screen does not keep the others changed
+    assert json.loads(state.read_text())["undo"] == undo[2:]
+
+
+def test_the_report_tells_the_screen_as_it_is(tmp_path):
+    runner = Kscreen()
+    runner.refuse = {"hdr"}
+    path = tmp_path / "client.json"
+    display = StreamDisplay(runner=runner, state=tmp_path / "state.json", tool="kscreen-doctor")
+    display.prepare(Request(width=1920, height=1080, fps=60), target="DP-1", sdr_for_sdr_clients=True, resolution="client", report=path)
+    report = read_client_report(path)
+    assert report is not None and (report.screen_width, report.screen_height, report.screen_hdr) == (1920, 1080, True)
+
+
+def test_nothing_is_forgotten_without_kscreen_doctor(tmp_path):
+    state = tmp_path / "state.json"
+    state.write_text(json.dumps({"undo": ["output.DP-1.hdr.enable"]}))
+    assert StreamDisplay(runner=Kscreen(), state=state, tool="").restore() is False
+    assert state.exists()
+
+
+def test_a_tool_that_hangs_still_records_the_request(tmp_path):
+    def hangs(argv):
+        if argv[1:] == ["-j"]:
+            return subprocess.CompletedProcess(argv, 0, json.dumps(KSCREEN), "")
+        raise subprocess.TimeoutExpired(argv, 5)
+
+    report = tmp_path / "client.json"
+    StreamDisplay(runner=hangs, state=tmp_path / "state.json", tool="kscreen-doctor").prepare(
+        Request(width=1920, height=1080, fps=60), target="DP-1", sdr_for_sdr_clients=True, resolution="client", report=report
+    )
+    written = json.loads(report.read_text())
+    assert (written["screen_width"], written["screen_height"], written["screen_hdr"]) == (3440, 1440, True)  # nothing changed
+
+
+def test_an_odd_mode_id_is_never_an_argument():
+    screen = {"name": "DP-1", "enabled": True, "currentModeId": "1", "modes": [{"id": "5 --help", "size": {"width": 1920, "height": 1080}, "refreshRate": 60}]}
+    assert parse_outputs({"outputs": [screen]})[0].modes == ()
+
+
+def test_a_prep_command_that_is_no_list_is_left_alone():
+    assert merge_prep_commands('{"do": "mine"}', prep_command(target="DP-1", sdr_for_sdr_clients=True)) == '{"do": "mine"}'

@@ -19,6 +19,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 import time
 
+from big_remote_play.host.connection_notices import clean_name
 from big_remote_play.host.sunshine_manager import PendingPairing
 from big_remote_play.utils.i18n import _
 
@@ -49,13 +50,13 @@ class TrackerEvents:
 
 def friendly_name(item: PendingPairing, resolve: Callable[[str], str] | None = None) -> str:
     """The device's own name when it has one, else what the network calls it."""
-    name = (item.name or "").strip()
+    name = clean_name(item.name)
     if name.lower() not in _PLACEHOLDER_NAMES:
         return name
     address = (item.address or "").split("%", 1)[0].removeprefix("::ffff:")
     if resolve is not None and address:
         try:
-            resolved = resolve(address)
+            resolved = clean_name(resolve(address))
         except Exception:  # a name is a nicety; the address is still shown
             resolved = ""
         if resolved:
@@ -72,7 +73,7 @@ class RequestTracker:
     timeout: float = REQUEST_TIMEOUT_SECONDS
     clock: Callable[[], float] = time.monotonic
     requests: dict[str, PairRequest] = field(default_factory=dict)
-    # Requests answered here. Sunshine keeps listing a request while the
+    # Requests answered here or expired. Sunshine keeps listing a request while the
     # device checks the PIN (about ten seconds for a wrong one); it must not
     # come back as a new request meanwhile. Pairing ids are never reused.
     answered: set[str] = field(default_factory=set)
@@ -96,7 +97,7 @@ class RequestTracker:
             del self.requests[request.pairing_id]
         expired = [request for request in self.requests.values() if request.remaining(now, self.timeout) <= 0]
         for request in expired:
-            del self.requests[request.pairing_id]
+            self.forget(request.pairing_id)  # listed by Sunshine until its cancellation ends
         return TrackerEvents(tuple(new), tuple(gone), tuple(expired))
 
     def forget(self, pairing_id: str) -> None:

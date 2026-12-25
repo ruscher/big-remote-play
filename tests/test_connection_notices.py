@@ -102,10 +102,7 @@ def test_the_monitor_marks_a_session_without_a_found_name(ui, monkeypatch):
     monkeypatch.setattr(monitor, "_session_details", lambda session, newest: ("", ()))
     monkeypatch.setattr(monitor, "_transport", lambda address, now: Transport.LOCAL)
     monkeypatch.setattr(monitor_module, "ping_once", lambda address: None)
-    while not monitor._data_queue.empty():
-        monitor._data_queue.get_nowait()
-    monitor._fetch_and_process_data()
-    named, unnamed = monitor._data_queue.get_nowait()
+    named, unnamed = monitor._measure()
     assert named.name_known and named.device_name == "Living Room TV"
     assert not unnamed.name_known and unnamed.device_name  # still labelled on screen
     assert [notice.device_name for notice in ConnectionNotices().update([named, unnamed])] == ["Living Room TV", ""]

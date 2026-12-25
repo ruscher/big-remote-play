@@ -1,4 +1,4 @@
-"""Sunshine config-API client: request shape, response parsing, TOFU cert pinning.
+"""Sunshine config-API client: request shape, response parsing, certificate pinning.
 
 Hermetic: the network call (`_api_request`) is captured, never executed. Assertions
 target request structure and booleans (locale-independent), not translated prose.
@@ -12,8 +12,9 @@ import stat
 
 import pytest
 
-from big_remote_play.host.sunshine_manager import SunshineHost, _cert_fingerprint
+from big_remote_play.host.sunshine_manager import SunshineHost, _cert_fingerprint, _own_sunshine_pids
 
+REAL_OWN_SUNSHINE_PIDS = _own_sunshine_pids  # conftest replaces it: no test may reach the developer's Sunshine
 REAL_RUNNING_APP_ID = SunshineHost.running_app_id  # conftest replaces it with an offline stub
 
 
@@ -34,7 +35,7 @@ def _capture(host, status, body=b""):
     return calls
 
 
-# --- fingerprint + TOFU ---------------------------------------------------
+# --- certificate fingerprint ---------------------------------------------------
 
 
 def test_cert_fingerprint_is_sha256_hex() -> None:
@@ -126,6 +127,13 @@ def test_send_pin_explains_when_no_computer_is_waiting(host) -> None:
     result = host.send_pin("1234")
     assert not result.ok and result.status == PIN_NONE_WAITING
     assert [call["method"] for call in calls] == ["GET"]
+
+
+def test_a_waiting_device_with_a_malformed_id_is_not_offered(host) -> None:
+    waiting = [{"id": "../x", "name": "A"}, {"id": PAIRING_ID, "name": "B"}, {"name": "C"}, "D"]
+    _routes(host, {"GET": (200, json.dumps(waiting).encode())})
+    pending, status = host.pending_pairings(("admin", "pw"))
+    assert status == 200 and [item.name for item in pending or []] == ["B"]
 
 
 def test_send_pin_refuses_a_malformed_pairing_id(host) -> None:
@@ -244,6 +252,21 @@ def test_reset_credentials_reports_failure(host, monkeypatch) -> None:
     ok, msg = host.reset_credentials("admin", "newpass")
     assert ok is False
     assert "boom" in msg
+
+
+@pytest.mark.parametrize("failure", ["timeout", "missing"])
+def test_a_failed_reset_never_shows_the_password(host, monkeypatch, failure) -> None:
+    import big_remote_play.host.sunshine_manager as sm
+
+    monkeypatch.setattr(shutil, "which", lambda _n: "/usr/bin/sunshine")
+
+    def fail(argv, **_kwargs):
+        raise sm.subprocess.TimeoutExpired(argv, 15) if failure == "timeout" else FileNotFoundError(2, "No such file or directory", argv[0])
+
+    monkeypatch.setattr(sm.subprocess, "run", fail)
+    ok, msg = host.reset_credentials("admin", "new-secret")
+    assert ok is False and msg
+    assert "new-secret" not in msg
 
 
 def test_reset_credentials_requires_nonempty(host, monkeypatch) -> None:
@@ -482,6 +505,7 @@ def test_an_exited_sunshine_nobody_collected_does_not_block_a_new_start(tmp_path
             time.sleep(0.02)
         assert sunshine_manager._is_zombie(child.pid)
         monkeypatch.setattr(sunshine_manager, "_process_name", lambda pid: "sunshine")
+        monkeypatch.setattr(sunshine_manager, "_own_sunshine_pids", REAL_OWN_SUNSHINE_PIDS)
         monkeypatch.setattr(sunshine_manager.subprocess, "run", lambda *a, **k: SimpleNamespace(returncode=0, stdout=f"{child.pid}\n"))
         host = SunshineHost(tmp_path)
         (tmp_path / "sunshine.pid").write_text(str(child.pid))
@@ -529,7 +553,7 @@ def test_start_does_not_inject_the_game_vulkan_layer_into_sunshine(tmp_path, mon
     captured = {}
     monkeypatch.setenv("ENABLE_VKBASALT", "1")
     monkeypatch.setattr(host, "is_running", lambda: False)
-    monkeypatch.setattr(host, "_api_is_reachable", lambda: True)
+    monkeypatch.setattr(host, "_api_is_reachable", lambda: bool(captured))  # answers once started
     monkeypatch.setattr(shutil, "which", lambda _name: "/usr/bin/sunshine")
 
     def popen(argv, **kwargs):
@@ -545,6 +569,24 @@ def test_start_does_not_inject_the_game_vulkan_layer_into_sunshine(tmp_path, mon
         assert os.environ["ENABLE_VKBASALT"] == "1"  # games keep the user's environment
     finally:
         host.log_file.close()
+
+
+def test_a_large_log_is_replaced_before_a_start(tmp_path, monkeypatch):
+    from big_remote_play.host import sunshine_manager
+
+    log = tmp_path / "sunshine.log"
+    monkeypatch.setattr(sunshine_manager, "LOG_LIMIT", 100)
+    monkeypatch.setattr(sunshine_manager, "sunshine_executable", lambda: "/usr/bin/sunshine")
+    monkeypatch.setattr(sunshine_manager.subprocess, "Popen", lambda *a, **k: _RunningSunshine())
+    host = SunshineHost(tmp_path)
+    monkeypatch.setattr(host, "_wait_for_startup", lambda: None)
+    for size, kept in ((100, 100), (101, 0)):
+        log.write_text("x" * size)
+        assert host.start()[0]
+        host.log_file.close()
+        host.process = None
+        (tmp_path / "sunshine.pid").unlink()
+        assert log.stat().st_size == kept
 
 
 def test_start_reports_a_crash_that_happens_before_the_api_is_ready(tmp_path, monkeypatch):

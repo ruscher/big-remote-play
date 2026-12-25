@@ -126,12 +126,14 @@ class TouchControls:
     # ── widgets ────────────────────────────────────────────────────────────
     def _build(self) -> None:
         self.mode_group = Adw.PreferencesGroup(description=_("How fingers on a phone or tablet control this computer. Moonlight's settings on the phone are not changed."))
-        self.mode_row = Adw.ComboRow(title=_("What touch does"), use_markup=False)
+        self.mode_row = Adw.ComboRow(title=_("What touch does"), use_markup=False, use_subtitle=True)
         self.mode_row.set_model(Gtk.StringList.new([mode_label(mode) for mode in backend.MODES]))
-        self.mode_row.set_subtitle_lines(0)
         set_row_icon(self.mode_row, "brp-phone-symbolic")
         self.mode_row.connect("notify::selected", self._on_mode)
         self.mode_group.add(self.mode_row)
+        self.mode_text = Gtk.Label(xalign=0, wrap=True, margin_top=6, margin_bottom=6, margin_start=12, margin_end=12)
+        self.mode_text.add_css_class("dim-label")
+        self.mode_group.add(self.mode_text)
 
         self.controller_group = Adw.PreferencesGroup(title=_("On-screen controller"), description=_("Big WM Virtual Keyboard draws it on the shared screen; games see an ordinary controller."))
         self.open_row = Adw.SwitchRow(title=_("Open when a device starts playing"), use_markup=False)
@@ -234,7 +236,8 @@ class TouchControls:
             text += " " + _("On this desktop, which does not accept touch: {mode}.").format(mode=mode_label(effective))
         if backend.keyboard_with_controller(effective, ignores_touch=self.ignores_touch):
             text += " " + _("The keyboard opens beside the controller; touching anywhere else moves the pointer.")
-        self.mode_row.set_subtitle(text)
+        self.mode_text.set_label(text)
+        self.mode_row.update_property([Gtk.AccessibleProperty.DESCRIPTION], [text])
         self.open_row.set_visible(backend.uses_controller(effective))
 
     # ── checks ─────────────────────────────────────────────────────────────
