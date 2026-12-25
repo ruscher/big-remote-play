@@ -251,6 +251,89 @@ def test_an_unreadable_state_is_said_once_and_in_its_place(ui, monkeypatch):
     assert wait(lambda: service.reads > read)
 
 
+def test_an_unreadable_state_does_not_stay_connected(ui):
+    service = Service([TS_CONNECTED])
+    page = open_page(ui, service)
+    assert wait(page.ready.get_visible)
+
+    def broken(_provider):
+        raise RuntimeError("no")
+
+    service.status = broken
+    page.refresh()
+    assert wait(lambda: "could not be read" in page.connection_row.get_title())
+    assert "Connected" not in texts(page.badge_slot) and not page.ready.get_visible()
+
+
+def test_the_regular_reading_leaves_the_focus_on_a_button(ui):
+    page = open_page(ui, Service([TS_CONNECTED]))
+    assert wait(page.ready.get_visible)
+    button = page.ready_buttons.get_first_child().get_child()
+    button.grab_focus()
+    page._apply_status(page.status)
+    assert ui.get_focus() is button and button.get_root() is ui
+
+
+def test_two_actions_at_once_are_both_answered(ui, monkeypatch):
+    toasts: list[str] = []
+    monkeypatch.setattr(ui, "show_toast", toasts.append)
+    page = open_page(ui, Service([TS_CONNECTED]))
+    go_on = threading.Event()
+    page._action_worker.submit(lambda: go_on.wait(5), lambda _value: toasts.append("first"), keep_previous=True)
+    page._background(lambda _service: True, "second", "refused")
+    assert wait(lambda: "second" in toasts)
+    go_on.set()
+    assert wait(lambda: "first" in toasts)
+
+
+def test_the_focus_returns_after_the_connection_action(ui, monkeypatch):
+    monkeypatch.setattr(ui, "show_toast", lambda _text: None)
+    page = open_page(ui, Service([TS_CONNECTED]))
+    ui.present()
+    assert wait(page.connection_button.get_mapped)
+    page._set_busy(True)
+    ui.set_focus(None)
+    page._set_busy(False)
+    assert page.connection_button.has_focus()
+
+
+def test_a_server_removed_with_its_record_left_is_told(ui, monkeypatch):
+    import big_remote_play.ui.network_common as common
+    from big_remote_play.private_network.headscale_server import HelperResult, LocalServer, SetupStore
+
+    def read_only(_store):
+        raise OSError("read-only file system")
+
+    monkeypatch.setattr(common, "confirm", lambda parent, heading, body, action, run: run())
+    monkeypatch.setattr(LocalServer, "run", lambda self, command: HelperResult(True, "ok"))
+    monkeypatch.setattr(SetupStore, "clear", read_only)
+    toasts: list[str] = []
+    monkeypatch.setattr(ui, "show_toast", toasts.append)
+    open_page(ui, Service([ProviderStatus(P.HEADSCALE, S.CONNECTED)]), "headscale")._confirm_unconfigure()
+    assert wait(lambda: toasts)
+    assert toasts == ["The server setup could not be removed."]
+
+
+@pytest.mark.parametrize("approved", [True, False])
+def test_a_new_network_says_when_this_computer_waits_for_approval(ui, monkeypatch, approved):
+    from big_remote_play.ui import provider_page
+
+    monkeypatch.setattr(provider_page.time, "sleep", lambda _seconds: None)
+    toasts: list[str] = []
+    monkeypatch.setattr(ui, "show_toast", toasts.append)
+    central = SimpleNamespace(
+        create_network=lambda name, _subnet: (SimpleNamespace(network_id="8056c2e21c0000aa", name=name), ApiResult(True, 200)),
+        set_authorized=lambda *_args: ApiResult(approved, 200 if approved else 403),
+        list_members=lambda _network_id: ([], ApiResult(True, 200)),
+    )
+    service = Service([ZT_CONNECTED], central=central)
+    service.join_zerotier = lambda _network: CommandResult(0)
+    service.manager = SimpleNamespace(zerotier_info=lambda: SimpleNamespace(address="aaaaaaaaaa"), set_zerotier_name=lambda *_args: None)
+    open_page(ui, service, "zerotier")._run_create("Games")
+    assert wait(lambda: toasts)
+    assert ("still needs approval" in toasts[0]) is not approved
+
+
 def test_a_network_created_but_not_joined_offers_to_join_it(ui, monkeypatch):
     code = "8056c2e21c0000aa"
     dialogs, toasts = [], []
