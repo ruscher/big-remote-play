@@ -7,6 +7,7 @@ Addresses are documentation addresses (RFC 5737).
 
 from __future__ import annotations
 
+from dataclasses import replace
 import threading
 from types import SimpleNamespace
 
@@ -447,6 +448,48 @@ def test_a_healthy_server_then_this_computer_joins_with_a_one_time_key(ui, tmp_p
     assert FakeApi.created == [(f"https://{DOMAIN}", "1", 1)]  # one hour, not an admin key
     assert wiz.progress.is_done("this_computer")
     assert wiz.service.manager.metadata[1]["provider"] == "headscale"
+
+
+PROXY = "104.16.1.1"  # inside Cloudflare's published ranges
+
+
+@pytest.mark.parametrize(("resolved", "public"), [((PROXY,), dns_check.RecordCheck("missing")), (("127.0.0.1",), dns_check.RecordCheck("proxied", (PROXY,)))], ids=["seen here", "hosts file"])
+def test_a_proxied_server_is_not_ready(ui, tmp_path, resolved, public):
+    """The server check passes through Cloudflare's proxy, but Tailscale clients do not."""
+    wiz = wizard(ui, tmp_path, check_server=lambda address, host: replace(HEALTHY, resolved=resolved), record=lambda name, expected, rtype: public)
+    wiz.choose_another_server()
+    wiz.remote_entry.set_text(DOMAIN)
+    press(ui, "Check server")
+    assert wait(lambda: "orange cloud" in texts(visible(ui)))
+    assert set(wiz.progress.done) == {"domain"}
+    assert not buttons(visible(ui), "Next") and buttons(visible(ui), "Check again")
+    wiz.deps.check_server = lambda address, host: replace(HEALTHY, resolved=(VPS,))
+    wiz.deps.record = lambda name, expected, rtype: dns_check.RecordCheck("wrong", (VPS,))
+    press(ui, "Check again")
+    assert wait(lambda: bool(buttons(visible(ui), "Next")))
+    assert wiz.progress.is_done("dns") and wiz.progress.is_done("headscale")
+
+
+def test_an_unread_public_record_is_not_marked(ui, tmp_path):
+    wiz = wizard(ui, tmp_path, check_server=lambda address, host: replace(HEALTHY, resolved=("192.168.1.20",)), record=lambda name, expected, rtype: dns_check.RecordCheck("error"))
+    wiz.choose_another_server()
+    wiz.remote_entry.set_text(DOMAIN)
+    press(ui, "Check server")
+    assert wait(lambda: bool(buttons(visible(ui), "Next")))
+    assert wiz.progress.is_done("headscale") and not wiz.progress.is_done("dns")
+
+
+def test_marks_belong_to_the_address_checked(ui, tmp_path):
+    wiz = wizard(ui, tmp_path)
+    wiz.choose_another_server()
+    wiz.remote_entry.set_text(DOMAIN)
+    press(ui, "Check server")
+    assert wait(lambda: wiz.progress.is_done("headscale"))
+    wiz.deps.check_server = lambda address, host: NOT_THERE
+    wiz.remote_entry.set_text("other.example.net")
+    press(ui, "Check server")
+    assert wait(lambda: "is not reachable" in texts(visible(ui)))
+    assert wiz.progress.domain == "other.example.net" and wiz.progress.done == {}
 
 
 def test_a_server_on_another_port_keeps_it(ui, tmp_path):

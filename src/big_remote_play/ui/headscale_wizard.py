@@ -1150,6 +1150,10 @@ class HeadscaleWizard:
         self._replace(self.remote_status, _group("", "", loading_row(_("Checking the server…"))))
 
         def work():
+            check, here = look()
+            return check, here, self._name_is_proxied(address.host, check) if check.healthy and not address.is_ip else False
+
+        def look():
             check = self.deps.check_server(address.url, "")
             if check.healthy or check.problem in ("invalid", "dns"):
                 return check, False
@@ -1163,6 +1167,20 @@ class HeadscaleWizard:
 
         self.worker.submit(work, lambda result: self._show_remote(address, *result), failed=lambda _error: self._show_remote(address, ServerCheck(address, problem="error")))
 
+    def _name_is_proxied(self, host: str, check: ServerCheck) -> bool | None:
+        """Does ``host`` lead to Cloudflare's proxy? It passes the server check, but not Tailscale clients.
+
+        Blocking; ``None`` when the public record could not be read.
+        """
+        addresses: Sequence[str] = check.resolved
+        if not any(public_address.address_kind(item) == "public" for item in addresses):
+            # /etc/hosts or a home router answered with its own address; other devices follow the public record.
+            record = self.deps.record(host, "", "A")
+            if record.state == "error":
+                return None
+            addresses = record.found
+        return any(dns_check.is_cloudflare_proxy(item) for item in addresses)
+
     def _addresses_of_this_computer(self) -> set[str]:
         try:
             report = self.deps.detect(False)
@@ -1172,7 +1190,7 @@ class HeadscaleWizard:
             return set()
         return {value for value in (report.ipv4, report.ipv6, *report.local_ipv4, *report.local_ipv6) if value}
 
-    def _show_remote(self, address, check: ServerCheck, here: bool = False) -> None:
+    def _show_remote(self, address, check: ServerCheck, here: bool = False, proxied: bool | None = None) -> None:
         self.last_check = check
         rows: list[Gtk.Widget] = []
         for value, title in (
@@ -1187,8 +1205,11 @@ class HeadscaleWizard:
             icon = {"ok": "brp-emblem-ok-symbolic", "failed": "dialog-warning-symbolic"}.get(value, "brp-media-record-symbolic")
             rows.append(message_row(title, word, icon))
         widgets: list[Gtk.Widget] = []
+        progress = self.progress
+        if address.host != (progress.domain or progress.server_ip):  # what was checked belongs to the earlier address
+            progress = progress.unmark("server", "domain", "dns", "https", "headscale")
         progress = replace(
-            self.progress,
+            progress,
             mode="another_server",
             address_kind="ip" if address.is_ip else "domain",
             domain="" if address.is_ip else address.host,
@@ -1197,11 +1218,19 @@ class HeadscaleWizard:
         )
         if address.is_ip:
             progress = replace(progress, server_ip=address.host)
-        self._save(progress)
-        if check.healthy:
-            steps = ["server", "https", "headscale"] + ([] if address.is_ip else ["domain", "dns"])
+        version = _("Headscale {version}").format(version=check.version) if check.version else ""
+        if check.healthy and proxied:
+            self._save(progress.unmark("server", "dns", "https", "headscale").mark("domain"))
+            fix = _("Click the orange cloud in Cloudflare so it turns gray (DNS only).") + "\n" + _("This can take a little while.")
+            rows.append(message_row(_("Cloudflare's proxy is on for this record."), fix, "dialog-warning-symbolic"))
+            widgets.append(_group(_("Server found"), version, *rows))
+            widgets.append(_actions(_button(_("Check again"), self.check_remote, suggested=True), _button(_("Use a different address"), self._different_address)))
+        elif check.healthy:
+            self._save(progress)
+            steps = ["server", "https", "headscale"]
+            if not address.is_ip:
+                steps += ["domain"] if proxied is None else ["domain", "dns"]
             self._mark(*steps)
-            version = _("Headscale {version}").format(version=check.version) if check.version else ""
             widgets.append(_group(_("Server found"), version, *rows))
             if here:
                 widgets.append(
@@ -1222,6 +1251,7 @@ class HeadscaleWizard:
             on_next = (lambda: self._point_names_and_continue(host, pin=pin)) if pin or earlier else (lambda: self._push(self._this_computer_page()))
             widgets.append(_actions(_button(_("Next"), on_next, suggested=True)))
         else:
+            self._save(progress)
             sentence, detail = server_problem_words(check)
             widgets.append(_group(sentence, detail, *rows))
             buttons = []

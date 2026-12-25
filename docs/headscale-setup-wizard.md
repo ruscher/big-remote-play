@@ -76,15 +76,16 @@ simply starts over.
 | Step | Marked when |
 |---|---|
 | Server | this computer: a public IPv4 was found and accepted · another server: the server check passed |
-| Domain | the zone exists in DNS, and for Cloudflare its nameservers are Cloudflare's (or the two the person pasted) |
-| DNS | the `A` record points at the expected address and only there, is not proxied, and no `AAAA` points elsewhere |
+| Domain | the zone exists in DNS, and for Cloudflare its nameservers are Cloudflare's (or the two the person pasted) · another server: the name led to the server that answered |
+| DNS | the `A` record points at the expected address and only there, is not proxied, and no `AAAA` points elsewhere · another server: the name led to the server that answered, and not through Cloudflare's proxy |
 | Secure connection (HTTPS) | a TLS handshake with a certificate valid for the name succeeded |
 | Headscale | `GET /health` answered `{"status":"pass"}` (this computer: and the network and API key were created and the key works) |
 | This computer | `tailscale status` reports the Headscale profile connected |
 | Add another device | Headscale lists at least one other device |
 
 **Next** does not skip a check. Where a page has no check (a choice), it does
-not mark anything.
+not mark anything. The marks of an address are dropped when another one is
+checked on **Another server**.
 
 ## Public IP detection
 
@@ -343,6 +344,12 @@ check. **Check server** (`check_server`) reports, in this order:
 | Secure connection (HTTPS) | *The server's secure certificate is not valid.* / *A secure connection could not be made.* | verify message (expired, hostname mismatch, self-signed) |
 | Headscale answers | *Something answers there, but it is not a Headscale server.* | HTTP status of `/health` |
 
+A server behind Cloudflare's proxy passes all four, but Tailscale clients cannot
+use it. When the name leads to one of Cloudflare's published proxy addresses, the
+page says so and offers **Check again** instead of **Next**. When this computer
+sees only a local address for the name (`/etc/hosts`, a home router), the public
+`A` record is read for this; if it cannot be read, *DNS* stays unmarked.
+
 When the check fails and the name leads to **this computer** (its public
 address or a local one), for example Headscale in a container here, it is
 checked again through 127.0.0.1 with the same name and certificate. Routers
@@ -523,6 +530,8 @@ detail in an expander, for example *tcp 203.0.113.10:443: refused*.
   - no password; router and CGNAT help;
   - server problems in words; invalid address; guided setup with the address filled in;
   - healthy server then joining with a one-time key; keys not swappable; owner approval command;
+  - a server behind Cloudflare's proxy is not ready; marks belong to the address checked;
+  - a refused API key leaving the saved one; one attempt to join at a time, answered beside its button;
   - switching from Tailscale asks first; another device and its short-lived key;
   - resume after restart; start over; no check mark without a check;
   - returning to the server check after setting up its domain; Advanced Test connection.
