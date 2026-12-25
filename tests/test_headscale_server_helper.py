@@ -263,7 +263,7 @@ def test_refused_caddy_reload_leaves_it_alone(computer):
     assert computer.unit_states() == {"active-caddy"}
 
 
-def test_saved_site_stays_out_of_conf_d(computer):
+def test_saved_site_stays_outside(computer):
     """The Caddyfile may import every file there, and the copy would answer for the same address."""
     assert computer.run(HELPER, "configure", HOST).returncode == 0
     (computer._bin / "caddy").write_text("#!/usr/bin/bash\nprintf '%s\\n' /etc/caddy/conf.d/* /etc/caddy/conf.d/.[!.]* >/state/seen\n")

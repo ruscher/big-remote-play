@@ -609,7 +609,7 @@ def test_failed_unpin_keeps_the_steps(ui, tmp_path, monkeypatch):
     dialog.force_close()
 
 
-def test_busy_helper_is_named_on_start_over(ui, tmp_path, monkeypatch):
+def test_start_over_names_busy_helper(ui, tmp_path, monkeypatch):
     import big_remote_play.ui.network_common as common
 
     monkeypatch.setattr(common, "confirm", lambda parent, heading, body, action, run: run())
