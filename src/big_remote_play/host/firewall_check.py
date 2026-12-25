@@ -218,10 +218,10 @@ def _firewalld_ports(runner: Runner, zone: str) -> str | None:
     return " ".join(ports)
 
 
-def _has_rich_rules(runner: Runner, zone: str) -> bool:
-    """Whether the zone has rules this check does not judge (or they cannot be read)."""
+def _rich_rules_may_allow(runner: Runner, zone: str) -> bool:
+    """Whether the zone has accepting rules, which this check does not judge (or they cannot be read)."""
     rules = _run(runner, ["firewall-cmd", f"--zone={zone}", "--list-rich-rules"])
-    return rules is None or rules.returncode != 0 or bool(rules.stdout.strip())
+    return rules is None or rules.returncode != 0 or re.search(r"\baccept\b", rules.stdout) is not None
 
 
 def _firewalld_zone_allows(zone_ports: str, target: str, port: int, proto: str) -> bool:
@@ -289,7 +289,7 @@ def check_firewall(
                 return FirewallReport("unknown", True)
             zone_target = target.stdout.strip() if target is not None and target.returncode == 0 else ("ACCEPT" if zone == "trusted" else "")
             closed = [f"{port}/{proto}" for port, proto in ports if not _firewalld_zone_allows(zone_ports, zone_target, port, proto)]
-            if closed and _has_rich_rules(runner, zone):
+            if closed and _rich_rules_may_allow(runner, zone):
                 return FirewallReport("unknown", True)
             if closed:
                 entries = blocked.setdefault(network.kind, [])
