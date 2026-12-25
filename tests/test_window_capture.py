@@ -62,6 +62,12 @@ def test_spec_round_trips_and_cleans_free_text():
     assert wc.Spec.from_mapping(parsed.to_mapping()) == parsed
 
 
+def test_a_program_name_with_a_space_identifies_its_game():
+    assert wc.Spec.from_mapping(spec(identity="exe:hollow knight.exe")).identity == "exe:hollow knight.exe"
+    for refused in ("exe:a/b", "exe:a\tb", "exe:a\nb", "exe:", "other:x"):
+        assert wc.Spec.from_mapping(spec(identity=refused)).identity == ""
+
+
 def test_private_screen_matches_the_game_in_device_pixels():
     assert wc.screen_size(wc.Spec.from_mapping(spec(width=1280, height=720, scale=1.5))) == (1920, 1080)
     # Encoders need even sizes.
