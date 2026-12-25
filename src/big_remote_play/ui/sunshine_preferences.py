@@ -2,13 +2,12 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Gtk, Gdk, Adw, GLib  # type: ignore
+from gi.repository import Gtk, Adw, GLib  # type: ignore
 import logging
 
 _log = logging.getLogger("big-remoteplay")
 
 from pathlib import Path
-import os
 
 from big_remote_play import paths
 from big_remote_play.utils import sunshine_conf
@@ -161,7 +160,6 @@ class SunshineSettings:
             (_("NVIDIA NVENC"), "brp-quality-symbolic", _("NVIDIA Encoder"), lambda group: self._add_options(group, self.get_nvenc_options())),
             (_("Intel QuickSync"), "brp-quality-symbolic", _("Intel Encoder"), lambda group: self._add_options(group, self.get_qsv_options())),
             (_("AMD AMF"), "brp-quality-symbolic", _("AMD Encoder"), lambda group: self._add_options(group, self.get_amf_options())),
-            (_("VideoToolbox"), "brp-quality-symbolic", _("Apple Encoder"), lambda group: self._add_options(group, self.get_vt_options())),
             (_("VA-API"), "brp-quality-symbolic", _("VA-API Encoder (Linux)"), lambda group: self._add_options(group, self.get_vaapi_options())),
             (_("Software"), "brp-quality-symbolic", _("CPU Encoding"), lambda group: self._add_options(group, self.get_software_options())),
         )
@@ -208,12 +206,6 @@ class SunshineSettings:
                     self.main_config.set("host", h)
 
             row.connect("notify::active", on_switch_change)
-
-        elif type_ == "password":
-            row = Adw.PasswordEntryRow(use_markup=False)
-            row.set_title(label)
-            row.set_text(str(current_val))
-            row.connect("changed", lambda w: self.config.set(key, w.get_text()))
 
         elif type_ == "entry":
             row = Adw.EntryRow(use_markup=False)
@@ -514,36 +506,6 @@ class SunshineSettings:
             ("high_resolution_scrolling", _("High Resolution Scrolling"), "switch", "true", None, _("Pass through high resolution scroll events from Moonlight clients")),
         ]
 
-    def get_monitors(self):
-        monitors = []
-        is_wayland = os.environ.get("XDG_SESSION_TYPE") == "wayland"
-        from big_remote_play.utils.monitor_names import connector_edids, gdk_monitor_label
-
-        edids = connector_edids()
-        try:
-            display = Gdk.Display.get_default()
-            if display:
-                monitor_list = display.get_monitors()
-                for i in range(monitor_list.get_n_items()):
-                    monitor = monitor_list.get_item(i)
-                    if monitor is None:
-                        continue
-                    name = monitor.get_connector()
-                    if name:
-                        label = gdk_monitor_label(monitor, edids) or _("Monitor / Display")
-
-                        # Value logic: Wayland uses 0, 1, 2... | X11 uses HDMI-A-1, etc.
-                        val = str(i) if is_wayland else name
-                        full_label = f"{label} ({name})"
-                        monitors.append((full_label, val))
-        except Exception as e:
-            _log.error(f"Error getting monitors: {e}")
-
-        if not monitors:
-            return [("auto", _("Auto / Primary"))]
-
-        return monitors
-
     def get_av_options(self):
         # Capture, sink and bitrate have one owner: the sharing page. Offering
         # them here too silently lost edits on the next start/save.
@@ -657,20 +619,6 @@ class SunshineSettings:
                 [("auto", _("Automatic")), ("cabac", "CABAC"), ("cavlc", "CAVLC")],
                 _("Allows you to select the entropy encoding to prioritize quality or encoding speed. H.264 only."),
             ),
-        ]
-
-    def get_vt_options(self):
-        return [
-            ("vt_coder", _("VideoToolbox Coder"), "combo", "auto", [("auto", _("Automatic")), ("cabac", "CABAC"), ("cavlc", "CAVLC")], _("Entropy coding mode")),
-            (
-                "vt_software",
-                _("VideoToolbox Software Encoding"),
-                "combo",
-                "auto",
-                [("auto", _("Automatic")), ("disabled", _("Disabled")), ("allowed", _("Allowed")), ("forced", _("Forced"))],
-                _("Allow fallback to software encoding"),
-            ),
-            ("vt_realtime", _("VideoToolbox Realtime Encoding"), "switch", "true", None, _("Realtime encoding priority")),
         ]
 
     def get_vaapi_options(self):
