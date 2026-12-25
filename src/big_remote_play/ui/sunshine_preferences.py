@@ -568,14 +568,6 @@ class SunshineSettings:
                 None,
                 _("Some devices may not support Constant Bit Rate. For those devices, QP is used instead. Higher value means more compression, but less quality."),
             ),
-            (
-                "capture",
-                _("Force a Specific Capture Method"),
-                "combo",
-                "auto",
-                [("auto", _("Autodetect (Recommended)")), ("nvfbc", "NvFBC"), ("wlr", "wlroots"), ("kms", "KMS"), ("x11", "X11"), ("portal", "XDG Desktop Portal")],
-                _("In automatic mode, Sunshine uses the first method that works. NvFBC requires patched NVIDIA drivers."),
-            ),
         ]
 
     def get_nvenc_options(self):
