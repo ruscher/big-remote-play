@@ -64,6 +64,9 @@ COMPOSITOR_TIMEOUT = 15.0
 WATCH_INTERVAL_MS = 1000
 STALL_SECONDS = 5
 STOP_GRACE = 5.0
+# The helper ends its private screen (up to STOP_GRACE) and closes the portal before it exits.
+HELPER_STOP_GRACE = STOP_GRACE + 5.0
+STOP_SIGNALS = (signal.SIGTERM, signal.SIGINT, signal.SIGHUP)
 HOLD_SECONDS = 8  # the empty private screen waits this long for the application to stop Sunshine
 # A game that replaces its window (fullscreen, a new mode) gets this long to show the new one.
 REACQUIRE_SECONDS = 15.0
@@ -108,6 +111,10 @@ class CaptureError(RuntimeError):
 
 
 # ── the spec ──────────────────────────────────────────────────────────────
+
+
+class _StopAsked(BaseException):
+    """Someone asked the helper to stop while it was starting. Not an ``Exception``: no "best effort" step may swallow it."""
 
 
 @dataclass(frozen=True)
@@ -457,6 +464,7 @@ class _Portal:
         self.session = ""
         self._on_closed = on_closed
         self._closed_subscription = 0
+        self._waiting = GLib.MainLoop()  # runs only while an answer is awaited
 
     def _properties(self) -> dict:
         reply = self.bus.call_sync(
@@ -477,7 +485,7 @@ class _Portal:
         token = "brp" + secrets.token_hex(6)
         path = f"/org/freedesktop/portal/desktop/request/{self.sender}/{token}"
         result: dict[str, object] = {}
-        loop = GLib.MainLoop()
+        loop = self._waiting
 
         def on_response(_connection, _sender, _path, _interface, _signal, parameters) -> None:
             result["code"], result["results"] = parameters.unpack()
@@ -567,6 +575,12 @@ class _Portal:
             return fds.get(reply.unpack()[0])
         except GLib.Error as error:
             raise CaptureError("portal-unavailable", error.message) from error
+
+    def stop_waiting(self) -> bool:
+        """Give up on the answer being awaited, if one is: whether it was."""
+        waiting = self._waiting.is_running()
+        self._waiting.quit()
+        return waiting
 
     def close(self) -> None:
         if self._closed_subscription:
@@ -661,6 +675,7 @@ class CaptureSession:
         self.pipeline = None
         self._offscreen = None  # X11 without a compositing manager: this window's own off-screen picture
         self.ended = False
+        self.stop_asked = False
         self.reason = "stopped"
         self.started_at = time.time()
         self._decorated = True
@@ -692,6 +707,18 @@ class CaptureSession:
 
     # -- start ------------------------------------------------------------
 
+    def interrupt_start(self) -> None:
+        """In a signal handler while :meth:`start` runs: leave it as soon as possible."""
+        self.stop_asked = True
+        # GLib prints an exception raised inside a callback and goes on, so the
+        # wait for the portal's answer is ended instead.
+        if self.portal is None or not self.portal.stop_waiting():
+            raise _StopAsked
+
+    def _leave_if_asked(self) -> None:
+        if self.stop_asked:
+            raise _StopAsked
+
     def start(self) -> None:
         node = 0
         token = ""
@@ -699,6 +726,7 @@ class CaptureSession:
             self.spec = self._live_spec(self.spec)
             self.portal = _Portal(self.Gio, self.GLib, lambda: self._source_lost("portal-closed"))
             node, self._fd, token = self.portal.open(load_restore_token(self.spec.identity))
+            self._leave_if_asked()
         else:
             self._check_x11()
         self._node = node
@@ -715,6 +743,7 @@ class CaptureSession:
             if token:
                 save_restore_token(self.spec.identity, token)
         self._activate_game()
+        self._leave_if_asked()
         self._write_running()
         _log.info("Game Window: sharing %s window on private screen %s (%dx%d, GPU %s)", self.spec.backend, self.socket, width, height, self.render_node or "default")
         self.emit({"state": "ready", "socket": self.socket, "render_node": self.render_node, "width": width, "height": height})
@@ -910,6 +939,7 @@ class CaptureSession:
         context = self.GLib.MainContext.default()
         while not self._buffer_width and time.monotonic() < deadline and not self.ended:
             context.iteration(False)
+            self._leave_if_asked()
             time.sleep(0.02)
         if self.ended:
             raise CaptureError(self.reason)
@@ -1100,7 +1130,7 @@ class CaptureSession:
             add_signal = GLibUnix.signal_add
         except (ImportError, ValueError, AttributeError):
             add_signal = GLib.unix_signal_add  # GLib < 2.80
-        for signum in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        for signum in STOP_SIGNALS:
             add_signal(GLib.PRIORITY_HIGH, signum, self._on_signal)
         if not self.ended:
             self.loop.run()
@@ -1295,29 +1325,27 @@ def stop_private_sunshine(socket: str) -> bool:
 
 
 def stop_process_group(pid: int, *, wait: Callable[..., object] | None = None, grace: float = STOP_GRACE) -> None:
-    """End a process group started with ``start_new_session`` (TERM, then KILL)."""
+    """End a process group started with ``start_new_session`` (TERM, then KILL).
+
+    ``wait`` collects the group's leader when it is a child of this process.
+    The others of the group can outlive it, so the group itself is waited for.
+    """
     if pid <= 1:
         return
+    deadline = time.monotonic() + grace
     try:
         os.killpg(pid, signal.SIGTERM)
-    except (ProcessLookupError, PermissionError):
-        return
-    deadline = time.monotonic() + grace
-    while time.monotonic() < deadline:
-        try:
-            if wait is not None:
-                wait(timeout=0.1)
-                return
-            os.killpg(pid, 0)
-        except subprocess.TimeoutExpired:
-            continue
-        except (ProcessLookupError, PermissionError):
-            return
-        time.sleep(0.1)
-    try:
+        while time.monotonic() < deadline:
+            try:
+                if wait is not None:
+                    wait(timeout=0.1)  # an exited leader nobody collected would still answer for its group
+                os.killpg(pid, 0)
+            except subprocess.TimeoutExpired:
+                continue
+            time.sleep(0.1)
         os.killpg(pid, signal.SIGKILL)
     except (ProcessLookupError, PermissionError):
-        pass
+        return
 
 
 def run(stdin=sys.stdin, stdout=sys.stdout) -> int:
@@ -1331,25 +1359,41 @@ def run(stdin=sys.stdin, stdout=sys.stdout) -> int:
         emit({"state": "failed", "reason": getattr(error, "reason", "invalid-spec")})
         return 1
     session = None
+
+    def on_stop(_signum, _frame) -> None:
+        for signum in STOP_SIGNALS:
+            signal.signal(signum, signal.SIG_IGN)  # once: nothing may interrupt the teardown
+        if session is None:
+            raise _StopAsked
+        session.interrupt_start()
+
+    for signum in STOP_SIGNALS:
+        signal.signal(signum, on_stop)
+    failure = ""
     try:
         session = CaptureSession(spec, emit=emit)
         session.start()
+    except _StopAsked:
+        failure = "stopped"
+        _log.info("Game Window: stopped while it was starting")
     except CaptureError as error:
-        if session is not None:
-            session.teardown()
+        failure = "stopped" if session is not None and session.stop_asked else error.reason
         _log.warning("Game Window: could not start (%s) %s", error.reason, error.detail[:200])
-        write_state({"version": 1, "state": "ended", "reason": error.reason, "pid": os.getpid(), "ended_at": time.time()})
-        emit({"state": "failed", "reason": error.reason})
-        return 1
     except Exception as error:  # a broken GStreamer/GLib setup must still clean up
+        failure = "capture-failed"
+        _log.error("Game Window: unexpected failure: %s", error)
+    if failure:
+        for signum in STOP_SIGNALS:
+            signal.signal(signum, signal.SIG_IGN)
         if session is not None:
             session.teardown()
-        _log.error("Game Window: unexpected failure: %s", error)
-        write_state({"version": 1, "state": "ended", "reason": "capture-failed", "pid": os.getpid(), "ended_at": time.time()})
-        emit({"state": "failed", "reason": "capture-failed"})
+        write_state({"version": 1, "state": "ended", "reason": failure, "pid": os.getpid(), "ended_at": time.time()})
+        emit({"state": "failed", "reason": failure})
         return 1
     try:
         session.watch()
+    except _StopAsked:
+        _log.info("Game Window: stopped as soon as it had started")
     finally:
         session.teardown()
         state = read_state()
@@ -1393,7 +1437,7 @@ def start_helper(spec: Spec, *, timeout: float = READY_TIMEOUT, popen: Callable[
     except ValueError:
         message = {}
     if not isinstance(message, dict) or message.get("state") != "ready":
-        stop_process_group(process.pid, wait=process.wait)
+        stop_process_group(process.pid, wait=process.wait, grace=HELPER_STOP_GRACE)
         reason = str(message.get("reason") or "capture-failed") if isinstance(message, dict) else "capture-failed"
         if not line and process.poll() is None:
             reason = "portal-cancelled"
@@ -1401,7 +1445,7 @@ def start_helper(spec: Spec, *, timeout: float = READY_TIMEOUT, popen: Callable[
     socket = str(message.get("socket") or "")
     render_node = str(message.get("render_node") or "")
     if not _SOCKET_RE.fullmatch(socket) or (render_node and not _RENDER_NODE_RE.fullmatch(render_node)):
-        stop_process_group(process.pid, wait=process.wait)
+        stop_process_group(process.pid, wait=process.wait, grace=HELPER_STOP_GRACE)
         raise CaptureError("capture-failed", "unexpected answer")
     return Started(process.pid, socket, render_node, int(message.get("width") or 0), int(message.get("height") or 0)), process
 
@@ -1457,7 +1501,7 @@ def stop_helper(state: Mapping[str, object] | None = None) -> None:
             os.kill(pid, signal.SIGTERM)
         except ProcessLookupError:
             pass
-        deadline = time.monotonic() + STOP_GRACE
+        deadline = time.monotonic() + HELPER_STOP_GRACE
         while time.monotonic() < deadline and _is_helper(pid):
             time.sleep(0.1)
         if _is_helper(pid):

@@ -331,7 +331,7 @@ def session(backend="kwin", **extra):
     item.pipeline = FakePipeline()
     item.portal = None
     item.compositor = FakeCompositor()
-    item.ended = False
+    item.ended = item.stop_asked = False
     item.reason = "stopped"
     item.started_at = time.time()
     item._decorated = True
@@ -549,6 +549,75 @@ def test_left_over_private_screen_is_stopped_only_when_it_is_ours():
             if process.poll() is None:
                 os.killpg(process.pid, signal.SIGKILL)
                 process.wait()
+
+
+def test_a_process_that_outlives_its_leader_is_ended_too():
+    """dbus-run-session goes at once; a private screen that hangs would stay for good."""
+    code = (
+        "import signal, subprocess, sys;"
+        "child = subprocess.Popen([sys.executable, '-c', 'import signal, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); print(1, flush=True); time.sleep(30)'], stdout=subprocess.PIPE);"
+        "child.stdout.readline(); print(child.pid, flush=True); signal.pause()"
+    )
+    leader = subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.PIPE, text=True, start_new_session=True)
+    try:
+        child = int(leader.stdout.readline())
+        wc.stop_process_group(leader.pid, wait=leader.wait, grace=0.5)
+        assert leader.returncode == -signal.SIGTERM
+        deadline = time.monotonic() + 5
+        while wc.Path(f"/proc/{child}").exists() and time.monotonic() < deadline:
+            time.sleep(0.02)
+        assert not wc.Path(f"/proc/{child}").exists()
+    finally:
+        leader.stdout.close()
+        try:
+            os.killpg(leader.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+
+
+STARTING_HELPER = """
+import subprocess, sys, time
+from big_remote_play.host import window_capture as wc
+from test_window_capture import FakeGio
+
+def compositor(self, width, height):
+    self.compositor = subprocess.Popen(["sleep", "60"], start_new_session=True)
+    print("waiting", self.compositor.pid, flush=True)
+    time.sleep(60)
+
+def portal(self, *args, **kwargs):
+    print("waiting", 0, flush=True)
+    return wc._Portal._request(self, "Start", "(osa{sv})", ["/s", "", {}], 60)
+
+wc.CaptureSession._live_spec = lambda self, spec: spec
+wc.CaptureSession._game_family = lambda self: (frozenset(), 0)
+wc.CaptureSession._start_compositor = compositor
+wc.isolated_render_node = lambda **_kw: ""
+wc._Portal.open = portal if sys.argv[1] == "portal" else lambda self, *args, **kwargs: (1, -1, "")
+real_init = wc._Portal.__init__
+wc._Portal.__init__ = lambda self, _gio, GLib, closed: real_init(self, FakeGio, GLib, closed)
+sys.exit(wc.run())
+"""
+
+
+@pytest.mark.parametrize("stage", ["portal", "screen"])
+def test_a_stop_while_starting_leaves_nothing_behind(stage):
+    env = dict(os.environ, PYTHONPATH=os.pathsep.join(path for path in sys.path if path))
+    helper = subprocess.Popen([sys.executable, "-c", STARTING_HELPER, stage], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, env=env)
+    try:
+        helper.stdin.write(json.dumps(spec()) + "\n")
+        helper.stdin.close()
+        _word, screen = helper.stdout.readline().split()
+        time.sleep(0.2)  # the wait itself has begun
+        helper.terminate()
+        assert helper.wait(timeout=10) == 1
+        assert json.loads(helper.stdout.readline()) == {"state": "failed", "reason": "stopped"}
+        assert wc.read_state()["reason"] == "stopped"
+        assert screen == "0" or not wc.Path(f"/proc/{screen}").exists()
+    finally:
+        helper.kill()
+        helper.wait()
+        helper.stdout.close()
 
 
 def test_helper_run_answers_failed_for_a_bad_spec(tmp_path):
