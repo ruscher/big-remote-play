@@ -6,6 +6,7 @@ from collections.abc import Callable
 import json
 import logging
 import threading
+from typing import Any
 
 from big_remote_play import paths
 from big_remote_play.utils.secure_io import read_json_object, secure_write_text
@@ -17,10 +18,12 @@ class Config:
     """Configuration manager"""
 
     _write_lock = threading.RLock()
-    # Called when settings stop reaching the disk, once until they do again.
-    # Shared by every instance; may run on a worker thread.
+    # Shared by every instance: the settings that did not reach the disk, saved
+    # with the next one that does.
+    _unsaved: dict[str, Any] = {}
+    # Called when settings stop reaching the disk, once until they do again;
+    # may run on a worker thread.
     on_save_failed: Callable[[], object] | None = None
-    _save_failing = False
 
     def __init__(self):
         self.config_dir = paths.CONFIG_DIR
@@ -57,6 +60,8 @@ class Config:
         # MainWindow, HostView and GuestView own separate Config instances.
         # Merge this key into the newest file so one page cannot undo another.
         with self._write_lock:
+            failed_now = not self._unsaved
+            self._unsaved[key] = value
             try:
                 saved = read_json_object(self.config_file)
             except OSError as e:
@@ -65,11 +70,11 @@ class Config:
                 self.config[key] = value
                 stored = False
             else:
-                self.config = self.default_config() if saved is None else saved
-                self.config[key] = value
+                self.config = {**(self.default_config() if saved is None else saved), **self._unsaved}
                 stored = self.save()
-            failed_now = not stored and not Config._save_failing
-            Config._save_failing = not stored
+            if stored:
+                self._unsaved.clear()
+                failed_now = False
         if failed_now and Config.on_save_failed is not None:
             Config.on_save_failed()
         return stored
@@ -110,6 +115,7 @@ class Config:
             previous = self.config
             self.config = self.default_config()
             if self.save():
+                self._unsaved.clear()
                 return True
             self.config = previous
             return False

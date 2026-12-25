@@ -116,7 +116,6 @@ def test_unreadable_config_reported_once(monkeypatch):
     config = Config()
     config.set("theme", "dark")
     config.set("last_page", "host")
-    monkeypatch.setattr(Config, "_save_failing", False)
     told = []
     monkeypatch.setattr(Config, "on_save_failed", lambda: told.append(True))
     config.config_file.chmod(0)
@@ -138,3 +137,21 @@ def test_restore_defaults_replaces_unreadable_config():
     config.config_file.chmod(0)
     assert config.reset_defaults()
     assert Config().get("theme") == "auto"
+
+
+def test_unsaved_settings_last_until_saved(monkeypatch):
+    from big_remote_play.utils import config as config_module
+
+    def full(*_args):
+        raise OSError("disk full")
+
+    config, other_page = Config(), Config()
+    config.set("theme", "dark")
+    with monkeypatch.context() as disk:
+        disk.setattr(config_module, "secure_write_text", full)
+        assert config.set("theme", "gamer") is False
+        assert config.set("last_page", "host") is False
+        assert (config.get("theme"), config.get("last_page")) == ("gamer", "host")
+    assert other_page.set("network_advanced_mode", True) is True
+    saved = Config()
+    assert (saved.get("theme"), saved.get("last_page"), saved.get("network_advanced_mode")) == ("gamer", "host", True)

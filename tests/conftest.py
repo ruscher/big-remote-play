@@ -59,6 +59,10 @@ def _isolated_user_config(tmp_path_factory, monkeypatch):
     keyring = secret_store.InMemorySecretBackend()
     monkeypatch.setattr(secret_store, "default_backend_factory", lambda: keyring)
     secret_store.retry_keyring()
+    # Nor settings another test could not save.
+    from big_remote_play.utils.config import Config
+
+    monkeypatch.setattr(Config, "_unsaved", {})
     # Nor the sound server: AudioManager sees no PulseAudio/PipeWire server
     # unless a test passes its own runner, and session state stays temporary.
     from big_remote_play.utils import audio
