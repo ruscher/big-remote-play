@@ -15,7 +15,7 @@ import pytest
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw  # noqa: E402
+from gi.repository import Adw, Gtk  # noqa: E402
 
 from big_remote_play.private_network import dns_check, public_address, service as service_module  # noqa: E402
 from big_remote_play.private_network.credentials import CredentialKind  # noqa: E402
@@ -160,17 +160,16 @@ def visible(ui):
     return ui.network_navigation.get_visible_page()
 
 
+def walk(widget):
+    yield widget
+    child = widget.get_first_child()
+    while child is not None:
+        yield from walk(child)
+        child = child.get_next_sibling()
+
+
 def rows(widget):
-    found, stack = [], [widget]
-    while stack:
-        current = stack.pop()
-        if isinstance(current, Adw.ActionRow):
-            found.append(current)
-        child = current.get_first_child()
-        while child is not None:
-            stack.append(child)
-            child = child.get_next_sibling()
-    return found
+    return [current for current in walk(widget) if isinstance(current, Adw.ActionRow)]
 
 
 def press(ui, label):
@@ -256,6 +255,13 @@ def test_an_existing_domain_on_cloudflare_goes_straight_to_the_record(ui, tmp_pa
     assert wait(lambda: "Domain is ready" in texts(visible(ui)))
     assert wiz.progress.is_done("dns")
     assert wiz.progress.server_url == f"https://{DOMAIN}"  # nothing to type again
+
+
+def test_dns_choices_are_named_once(ui, tmp_path):
+    wiz = wizard(ui, tmp_path)
+    wiz._push(wiz._domain_entry_page())
+    shown = [widget.get_label() for widget in walk(visible(ui)) if type(widget) is Gtk.Label]
+    assert shown.count("Cloudflare") == 1 and shown.count("Other") == 1
 
 
 def test_an_invalid_domain_is_explained(ui, tmp_path):

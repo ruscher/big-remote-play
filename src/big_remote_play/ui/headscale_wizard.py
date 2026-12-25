@@ -513,12 +513,13 @@ class HeadscaleWizard:
         self.domain_entry.set_text(self.progress.domain)
         self.domain_entry.connect("entry-activated", lambda _row: self._submit_domain())
         hint = _label(_("Example: headscale.example.com"), "dim-label", "caption")
-        self.cloudflare_check = Gtk.CheckButton(label=_("Cloudflare"))
-        other = Gtk.CheckButton(label=_("Other"), group=self.cloudflare_check)
+        self.cloudflare_check = Gtk.CheckButton()
+        other = Gtk.CheckButton(group=self.cloudflare_check)
         (other if self.progress.dns_manager == "other" else self.cloudflare_check).set_active(True)
         manager = _group(_("Where do you manage DNS?"), _("DNS is where your domain's records live."))
-        for check in (self.cloudflare_check, other):
-            row = Adw.ActionRow(title=check.get_label() or "", use_markup=False, activatable_widget=check)
+        for check, name in ((self.cloudflare_check, _("Cloudflare")), (other, _("Other"))):
+            check.update_property([Gtk.AccessibleProperty.LABEL], [name])
+            row = Adw.ActionRow(title=name, use_markup=False, activatable_widget=check)
             row.add_prefix(check)
             manager.add(row)
         self.domain_status = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
