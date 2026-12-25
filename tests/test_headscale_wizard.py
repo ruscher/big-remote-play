@@ -715,6 +715,12 @@ def test_changed_network_name_is_said(ui, tmp_path):
     assert wait(lambda: "from example.net to brp.internal" in texts(visible(ui)))
 
 
+def test_kept_firewall_rule_is_said(ui, tmp_path):
+    install_page(ui, tmp_path, local=FakeLocal(firewall=HelperResult(False, "own_rule", {"KEPT_RULES": "deny 80/tcp"})))
+    press(ui, "Set up the server")
+    assert wait(lambda: "The firewall keeps its own rule: deny 80/tcp" in texts(visible(ui)))
+
+
 def test_setup_still_running_is_explained(ui, tmp_path):
     install_page(ui, tmp_path, local=FakeLocal(configure=HelperResult(False, "in_progress")))
     press(ui, "Set up the server")

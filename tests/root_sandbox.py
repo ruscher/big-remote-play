@@ -64,8 +64,12 @@ done </state/listening
 case "$*" in
 status) echo "Status: active" ;;
 "show added") [ ! -f /state/ufw ] || while read -r rule; do echo "ufw $rule"; done </state/ufw ;;
-"delete allow "*) rules="$(/usr/bin/grep -vxF "allow $3" /state/ufw)"; printf '%s\\n' "$rules" >/state/ufw ;;
-"allow "*) echo "$*" >>/state/ufw ;;
+"delete allow "* | "allow "*)
+    # A new rule takes the place of the one for the same port, whatever that one did.
+    [ ! -f /state/ufw ] || rules="$(/usr/bin/grep -vE "^[a-z]+ (log |log-all )?${!#}( |$)" /state/ufw)"
+    [ "$1" = delete ] || rules+=$'\\n'"$*"
+    printf '%s\\n' "${rules-}" >/state/ufw
+    ;;
 esac
 """,
     # /state/permanent and /state/running hold the services and ports allowed.

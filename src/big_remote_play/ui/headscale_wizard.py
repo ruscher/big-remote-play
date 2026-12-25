@@ -964,7 +964,10 @@ class HeadscaleWizard:
                 return "hosts", left, None
             self._later(lambda: (self._phase("configure", "done", self._network_name_words(configured.data)), self._phase("firewall", "working")))()
             opened = self.local.run("firewall")  # the HTTPS check says whether it is reachable
-            self._later(lambda: (self._phase("firewall", "done" if opened.ok else "failed"), self._phase("https", "working")))()
+            kept = opened.data.get("KEPT_RULES", "")
+            # TRANSLATORS: {rules} is a rule as the firewall program ufw writes it, such as "deny 80/tcp".
+            said = _("The firewall keeps its own rule: {rules}").format(rules=kept) if kept else ""
+            self._later(lambda: (self._phase("firewall", "done" if opened.ok else "failed", said), self._phase("https", "working")))()
             deadline = self.deps.clock() + HTTPS_WAIT_SECONDS
             while True:
                 check = self.deps.check_server(url, "127.0.0.1")

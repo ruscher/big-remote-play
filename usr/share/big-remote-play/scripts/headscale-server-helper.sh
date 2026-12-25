@@ -438,8 +438,19 @@ remember_rule() {
 	grep -qxF "$1" "$FIREWALL_MARK" 2>/dev/null || printf '%s\n' "$1" >>"$FIREWALL_MARK"
 }
 
+# The first rule of ufw for a TCP port from any address, without the leading "ufw".
+ufw_rule() {
+	local line
+	while IFS= read -r line; do
+		if matches "$line" "^ufw ((allow|deny|reject|limit)( log| log-all)? $1(/tcp)?( comment .*)?)\$"; then
+			printf '%s' "${BASH_REMATCH[1]}"
+			return
+		fi
+	done < <(ufw show added 2>/dev/null)
+}
+
 cmd_firewall() {
-	local rule added
+	local rule port mine kept=""
 	take_lock
 	if systemctl is-active --quiet firewalld; then
 		for rule in http https; do
@@ -452,12 +463,23 @@ cmd_firewall() {
 		finish ok
 	fi
 	if command -v ufw >/dev/null 2>&1 && LC_ALL=C ufw status 2>/dev/null | grep -q '^Status: active'; then
-		added="$(ufw show added 2>/dev/null)"
-		for rule in 80/tcp 443/tcp; do
-			grep -qxF "ufw allow $rule" <<<"$added" || remember_rule "ufw $rule" || finish error 1
-			ufw allow "$rule" >/dev/null || finish error 1
+		for port in 80 443; do
+			mine="$(ufw_rule "$port")"
+			case "$mine" in
+			"")
+				remember_rule "ufw $port/tcp" || finish error 1
+				ufw allow "$port/tcp" >/dev/null || finish error 1
+				;;
+			allow*) ;;
+			# "ufw allow" would replace what the person decided for this port.
+			*) kept="${kept:+$kept, }$mine" ;;
+			esac
 		done
 		echo "BRP_DATA FIREWALL=ufw"
+		if [ -n "$kept" ]; then
+			echo "BRP_DATA KEPT_RULES=${kept}"
+			finish own_rule 4
+		fi
 		finish ok
 	fi
 	echo "BRP_DATA FIREWALL=none"

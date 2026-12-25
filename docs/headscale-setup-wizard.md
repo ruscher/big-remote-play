@@ -253,7 +253,8 @@ Then it shows Headscale and Caddy with **Installed** or **Not installed**. It re
      waits for `http://127.0.0.1:<port>/health`. A service that does not start
      is named (`RESULT=not_running`, `SERVICE=caddy` or `headscale`).
 2. `firewall`: allows HTTP and HTTPS in firewalld or ufw, when one is active, and
-   remembers which of the two it added.
+   remembers which of the two it added. A `deny`, `reject` or `limit` rule of ufw
+   for one of these ports stays, and the page names it (`RESULT=own_rule`).
 3. HTTPS check, for up to 90 s while Caddy obtains the certificate:
    `check_server(https://<host>, connect_host=127.0.0.1)`. The certificate is
    verified for the *name*, so success also proves that Let's Encrypt reached

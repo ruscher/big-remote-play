@@ -362,6 +362,30 @@ def test_undo_closes_only_opened_ports(computer, tool):
     assert left == {mine}
 
 
+@pytest.mark.parametrize("mine", ["allow 80/tcp comment 'my site'", "allow log 80/tcp", "allow 80"])
+def test_open_ufw_port_keeps_its_rule(computer, mine):
+    (computer.state / "ufw").write_text(mine + "\n")
+    assert markers(computer.run(HELPER, "firewall")) == {"FIREWALL": "ufw", "RESULT": "ok"}
+    assert ufw_rules(computer) == {mine, "allow 443/tcp"}
+    assert markers(computer.run(HELPER, "configure", HOST))["RESULT"] == "ok"
+    assert markers(computer.run(HELPER, "unconfigure")) == {"RESULT": "ok"}
+    assert ufw_rules(computer) == {mine}
+
+
+@pytest.mark.parametrize("mine", ["deny 80/tcp", "limit 80/tcp comment 'slow'", "reject log 80/tcp", "deny 80"])
+def test_other_ufw_rule_is_kept_and_named(computer, mine):
+    """Allowing the port would replace what the person decided about it."""
+    (computer.state / "ufw").write_text(mine + "\nallow from 192.168.1.0/24 to any port 80 proto tcp\n")
+    before = ufw_rules(computer)
+    result = computer.run(HELPER, "firewall")
+    assert (result.returncode, markers(result)["RESULT"], markers(result)["KEPT_RULES"]) == (4, "own_rule", mine)
+    assert ufw_rules(computer) == before | {"allow 443/tcp"}
+
+
+def ufw_rules(box):
+    return set((box.state / "ufw").read_text().splitlines()) - {""}
+
+
 def test_refused_firewall_rule_fails(computer):
     computer.fail("ufw allow 443/tcp")
     result = computer.run(HELPER, "firewall")
