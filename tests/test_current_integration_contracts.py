@@ -184,8 +184,8 @@ def test_pairing_uses_explicit_four_digit_pin_and_process_result(monkeypatch, co
     popen = Mock(return_value=process)
     monkeypatch.setattr(mc.subprocess, "Popen", popen)
     monkeypatch.setattr(mc.secrets, "randbelow", lambda maximum: 7)
+    monkeypatch.setattr(mc, "moonlight_command", lambda: "moonlight-qt")
     client = MoonlightClient()
-    client.moonlight_cmd = "moonlight-qt"
     pins = []
     assert client.pair("192.0.2.10", pins.append, port=50000) is (code == 0)
     assert popen.call_args.args[0] == ["moonlight-qt", "pair", "192.0.2.10:50000", "--pin", "0007"]
@@ -199,8 +199,8 @@ def test_cancelled_pair_never_spawns_a_process(monkeypatch):
 
     popen = Mock()
     monkeypatch.setattr(mc.subprocess, "Popen", popen)
+    monkeypatch.setattr(mc, "moonlight_command", lambda: "moonlight-qt")
     client = MoonlightClient()
-    client.moonlight_cmd = "moonlight-qt"
     event = threading.Event()
     event.set()
     assert not client.pair("192.0.2.10", cancel_event=event)
@@ -215,8 +215,8 @@ def test_stream_does_not_force_remote_app_quit_or_host_audio(monkeypatch):
     process.wait.side_effect = subprocess.TimeoutExpired("moonlight", 1)
     popen = Mock(return_value=process)
     monkeypatch.setattr(mc.subprocess, "Popen", popen)
+    monkeypatch.setattr(mc, "moonlight_command", lambda: "moonlight-qt")
     client = MoonlightClient()
-    client.moonlight_cmd = "moonlight-qt"
     assert client.connect("192.0.2.10", port=50000, play_audio_on_host=False)
     argv = popen.call_args.args[0]
     assert "--quit-after" not in argv and "--audio-on-host" not in argv
@@ -334,6 +334,8 @@ def test_pairing_is_confirmed_by_the_certificate_moonlight_stores(tmp_path, monk
     monkeypatch.setattr(mc, "paired_host_certificate", lambda address: paired_host_certificate(address, [conf]))
 
     class NeverExits:
+        args = ("moonlight",)
+
         def __init__(self, *args, **kwargs):
             self.terminated = False
 
@@ -351,8 +353,8 @@ def test_pairing_is_confirmed_by_the_certificate_moonlight_stores(tmp_path, monk
         kill = terminate
 
     monkeypatch.setattr(mc.subprocess, "Popen", NeverExits)
+    monkeypatch.setattr(mc, "moonlight_command", lambda: "moonlight")
     client = MoonlightClient()
-    client.moonlight_cmd = "moonlight"
 
     def accept_pin(_pin):
         conf.write_text("[hosts]\n1\\hostname=Game-PC\n1\\manualaddress=100.64.0.1\n1\\srvcert=@ByteArray(CERT)\n")
@@ -390,7 +392,7 @@ def test_stream_start_is_read_from_moonlight_protocol_log(monkeypatch, lines, st
             pass
 
     monkeypatch.setattr(mc.subprocess, "Popen", Running)
+    monkeypatch.setattr(mc, "moonlight_command", lambda: "moonlight")
     client = MoonlightClient()
-    client.moonlight_cmd = "moonlight"
     assert client.connect("192.0.2.10")
     assert client.stream_confirmed.wait(1.0) is started

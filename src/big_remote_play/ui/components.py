@@ -9,7 +9,7 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, GObject, Gtk, Pango  # type: ignore
+from gi.repository import Adw, GLib, GObject, Gtk, Pango  # type: ignore
 
 from big_remote_play.utils.i18n import _
 from big_remote_play.utils.icons import create_icon_widget, set_icon
@@ -249,6 +249,16 @@ class ChoiceGroup(Adw.PreferencesGroup):
         return self.props.selected_item
 
 
+def show_split_content(split: Adw.NavigationSplitView) -> None:
+    """Go to the content page. libadwaita 1.10 writes to the view once idle, even after it was freed."""
+
+    def written(_split: Adw.NavigationSplitView) -> bool:
+        return GLib.SOURCE_REMOVE
+
+    split.set_show_content(True)
+    GLib.idle_add(written, split)  # runs after libadwaita's, and keeps the view until then
+
+
 def sidebar_dialog(title: str, pages: list[tuple[str, str, Gtk.Widget]], *, width: int = 900, height: int = 660) -> Adw.Dialog:
     """Dialog with a category sidebar, for settings too long for one page."""
     dialog = Adw.Dialog(title=title)
@@ -270,7 +280,7 @@ def sidebar_dialog(title: str, pages: list[tuple[str, str, Gtk.Widget]], *, widt
         stack.set_visible_child_name(row.brp_category)
         content_title.set_title(row.brp_category)
         if split.get_collapsed():
-            split.set_show_content(True)
+            show_split_content(split)
 
     # The handler holds the widgets around the list, which would keep a closed dialog alive.
     selected = categories.connect("row-selected", on_selected)

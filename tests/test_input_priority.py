@@ -196,6 +196,8 @@ class FakeEvdev(ip.Evdev):
         self.touching: dict[int, set[int]] = {}  # fd → slots with a finger down
         self.unwritable: set[int] = set()
         self.press_during_grab: dict[int, int] = {}  # fd → key pressed right as the grab happens
+        self.touch_during_grab: dict[int, int] = {}  # fd → slot of a finger that lands then
+        self.current_slot = 0
 
     def open(self, node, *, write):
         if node in self.denied:
@@ -210,18 +212,22 @@ class FakeEvdev(ip.Evdev):
         self.calls.append(("close", fd))
 
     def grab(self, fd, on):
+        if on and fd in self.unplugged:
+            raise OSError(errno.ENODEV, "No such device")
         if on and fd in self.taken:
             raise OSError(errno.EBUSY, "Device or resource busy")
         self.calls.append(("grab", fd, on))
         (self.grabbed.add if on else self.grabbed.discard)(fd)
         if on and fd in self.press_during_grab:
             self.held[fd].add(self.press_during_grab.pop(fd))
+        if on and fd in self.touch_during_grab:
+            self.touching.setdefault(fd, set()).add(self.touch_during_grab.pop(fd))
 
     def pressed(self, fd):
         return sorted(self.held[fd])
 
     def fingers(self, fd):
-        return 0, sorted(self.touching.get(fd, ()))
+        return self.current_slot, sorted(self.touching.get(fd, ()))
 
     def lift(self, fd, slot, touched):
         if touched:
@@ -364,6 +370,15 @@ def test_a_device_another_program_holds_is_not_called_paused() -> None:
     assert kernel.grabbed == {session.remote["/dev/input/event26"]}
 
 
+def test_an_unplugged_device_is_not_one_the_guest_still_controls() -> None:
+    session, kernel, messages = session_with([keyboard(), SUNSHINE_KEYBOARD, SUNSHINE_MOUSE])
+    kernel.unplugged = {session.remote["/dev/input/event25"]}
+
+    session.on_local_activity(1.0)
+
+    assert messages[-1] == {"event": "paused", "delay": 5}
+
+
 def test_a_new_device_that_cannot_join_a_pause_is_told() -> None:
     devices = [keyboard(), SUNSHINE_KEYBOARD]
     session, kernel, messages = session_with(devices)
@@ -392,13 +407,21 @@ def test_fingers_are_lifted_before_the_pause_and_before_its_end() -> None:
     session, kernel, _messages = session_with([keyboard(), touchscreen])
     fd = session.remote["/dev/input/event28"]
     kernel.touching[fd] = {0, 2}
+    kernel.current_slot = 2
+    kernel.touch_during_grab[fd] = 4  # lands between reading the state and taking the device
 
     session.on_local_activity(1.0)
-    assert kernel.calls.index(("lift", fd, 0, (0, 2), False)) < kernel.calls.index(("grab", fd, True))
+    assert [call for call in kernel.calls if call[0] in ("lift", "grab")] == [
+        ("lift", fd, 2, (0, 2), False),
+        ("grab", fd, True),
+        ("grab", fd, False),
+        ("lift", fd, 2, (4,), False),
+        ("grab", fd, True),
+    ]
 
     kernel.touching[fd] = {1}  # a finger put down during the pause
     session.on_timeout(100.0)
-    assert kernel.calls[-2:] == [("lift", fd, 0, (1,), True), ("grab", fd, False)]
+    assert kernel.calls[-2:] == [("lift", fd, 2, (1,), True), ("grab", fd, False)]
 
 
 def test_lifting_ends_each_contact_and_restores_the_slot() -> None:

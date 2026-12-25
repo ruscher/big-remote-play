@@ -9,9 +9,11 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import socket
 import ssl
 import struct
 import subprocess
+import threading
 from pathlib import Path
 
 import pytest
@@ -30,6 +32,7 @@ from big_remote_play.private_network.headscale_server import (
     parse_server_address,
     pinned_names,
     preauth_key_kind,
+    valid_user_name,
 )
 from big_remote_play.private_network.models import ConnectionState as S, OverlayNetwork, PeerDevice, ProviderId as P, ProviderStatus
 
@@ -193,6 +196,15 @@ def test_the_second_resolver_answers_when_the_first_is_down():
     assert check.state == "ready" and resolver.asked == ["cloudflare-dns.com", "dns.google"]
 
 
+@pytest.mark.parametrize("code", [2, 5], ids=["SERVFAIL", "REFUSED"])
+def test_resolver_failure_is_no_answer(code):
+    failing = {("h.example.com", kind): {"Status": code} for kind in ("A", "SOA", "NS")}
+    asked = client(failing)
+    assert dns_check.check_record("h.example.com", "8.8.8.8", client=asked).state == "error"
+    assert dns_check.check_nameservers("h.example.com", client=asked).state == "error"
+    assert asked._transport.asked[:2] == ["cloudflare-dns.com", "dns.google"]
+
+
 @pytest.mark.parametrize(
     ("records", "state"),
     [
@@ -228,7 +240,7 @@ def test_domains_typed_by_people_are_cleaned(typed, domain):
     assert dns_check.normalize_domain(typed) == domain
 
 
-@pytest.mark.parametrize("typed", ["", "localhost", "203.0.113.10", "bad domain.com", "-x.example.com", "x.example.123", "a;b.com"])
+@pytest.mark.parametrize("typed", ["", "localhost", "203.0.113.10", "2001:db8::10", "[2001:db8::10]:443", "::ffff:203.0.113.10", "bad domain.com", "-x.example.com", "x.example.123", "a;b.com"])
 def test_invalid_domains_are_refused(typed):
     with pytest.raises(ValueError):
         dns_check.normalize_domain(typed)
@@ -309,6 +321,49 @@ def test_a_server_on_this_computer_is_checked_by_its_name_through_loopback():
     assert seen == ["127.0.0.1"]
 
 
+@pytest.fixture
+def tls_server(tmp_path):
+    """Answers as Headscale, with a certificate for headscale.example.test that nobody vouches for."""
+    certificate, key = tmp_path / "server.pem", tmp_path / "server.key"
+    name = "headscale.example.test"
+    request = ["openssl", "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1", "-nodes", "-days", "2", "-subj", f"/CN={name}", "-addext", f"subjectAltName=DNS:{name}"]
+    subprocess.run([*request, "-keyout", str(key), "-out", str(certificate)], check=True, capture_output=True, timeout=30)
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.load_cert_chain(certificate, key)
+    listener = socket.create_server(("127.0.0.1", 0))
+
+    def serve():
+        while True:
+            try:
+                connection, _address = listener.accept()
+            except OSError:
+                return
+            try:
+                with context.wrap_socket(connection, server_side=True) as secure:
+                    secure.recv(4096)
+                    secure.sendall(b'HTTP/1.1 200 OK\r\nContent-Length: 17\r\nConnection: close\r\n\r\n{"status":"pass"}')
+            except OSError:
+                pass  # refused by the client, as it should
+
+    threading.Thread(target=serve, daemon=True).start()
+    yield certificate, listener.getsockname()[1]
+    listener.close()
+
+
+@pytest.mark.parametrize(
+    ("name", "trusted", "problem"),
+    [("headscale.example.test", False, "tls_invalid"), ("other.example.test", True, "tls_invalid"), ("headscale.example.test", True, "")],
+    ids=["untrusted", "wrong name", "valid"],
+)
+def test_the_certificate_is_verified(tls_server, monkeypatch, name, trusted, problem):
+    certificate, port = tls_server
+    if trusted:
+        monkeypatch.setenv("SSL_CERT_FILE", str(certificate))
+    check = check_server(f"{name}:{port}", connect_host="127.0.0.1", resolve=lambda _host, _port: ["127.0.0.1"])
+    assert (check.problem, check.healthy) == (problem, not problem)
+    assert check.port == "ok"
+
+
 # ── progress ───────────────────────────────────────────────────────────────
 
 
@@ -324,6 +379,28 @@ def test_progress_order_skips_domain_and_dns_for_an_address():
 def test_a_domain_becomes_the_server_address():
     progress = SetupProgress(mode="this_computer", address_kind="domain", domain="headscale.example.com", server_ip=PUBLIC_V4)
     assert progress.server_url == "https://headscale.example.com"
+
+
+@pytest.mark.parametrize(
+    ("where", "url"),
+    [
+        (dict(domain="headscale.example.com"), "https://headscale.example.com:8443"),
+        (dict(server_ip=PUBLIC_V4), f"https://{PUBLIC_V4}:8443"),
+        (dict(server_ip=PUBLIC_V6), f"https://[{PUBLIC_V6}]:8443"),
+        ({}, ""),
+    ],
+)
+def test_the_server_address_keeps_its_port(tmp_path, where, url):
+    store = SetupStore(tmp_path / "headscale-setup.json")
+    store.save(SetupProgress(mode="another_server", port=8443, **where))
+    assert store.load().server_url == url
+
+
+@pytest.mark.parametrize("port", [None, 0, 70000, "8443", True, 8443.5])
+def test_a_saved_port_that_is_none_means_the_usual_one(tmp_path, port):
+    path = tmp_path / "headscale-setup.json"
+    path.write_text(json.dumps({"mode": "another_server", "domain": "headscale.example.com", "port": port}))
+    assert SetupStore(path).load().server_url == "https://headscale.example.com"
 
 
 def test_progress_survives_a_restart_without_any_secret(tmp_path):
@@ -365,6 +442,16 @@ def test_api_keys_and_pre_auth_keys_are_never_confused():
     assert validate_secret(CredentialKind.HEADSCALE_API_KEY, "hskey-api-abc123def456")
 
 
+@pytest.mark.parametrize("name", ["player", "big-remote-play", "a.b_c-1", "9lives", "a" * 63, " player "])
+def test_user_name_accepted(name):
+    assert valid_user_name(name)
+
+
+@pytest.mark.parametrize("name", ["", " ", "-rf", ".hidden", "Player", "joão", "a b", "a;id", "a/b", "$(id)", "a\nb", "a" * 64])
+def test_user_name_refused(name):
+    assert not valid_user_name(name)
+
+
 # ── the PolicyKit helper ───────────────────────────────────────────────────
 
 
@@ -396,6 +483,8 @@ def test_helper_refusals_and_a_missing_install():
     assert refused.result == "not_authorized" and not refused.ok
     conflict = LocalServer(popen=lambda *a, **k: Process(["BRP_DATA RESULT=other_server"], code=4), exists=lambda path: True).run("configure", "headscale.example.com")
     assert conflict.result == "other_server" and not conflict.ok
+    contradiction = LocalServer(popen=lambda *a, **k: Process(["BRP_DATA RESULT=other_server"]), exists=lambda path: True).run("configure", "headscale.example.com")
+    assert contradiction.result == "other_server" and not contradiction.ok  # whatever the exit status says
     assert LocalServer(exists=lambda path: False).run("status").result == "not_available"
     with pytest.raises(ValueError):
         LocalServer().argv("rm", "-rf")

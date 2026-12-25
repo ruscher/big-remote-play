@@ -1,7 +1,13 @@
 """NetworkDiscovery.parse_avahi_output (pure parsing, no network)."""
 
 from pathlib import Path
+import socket
+import threading
 
+import pytest
+
+from big_remote_play.private_network import discovery
+from big_remote_play.utils import network
 from big_remote_play.utils.network import NetworkDiscovery
 
 # avahi-browse -p fields: =;iface;proto;name;type;domain;hostname;ip;port;txt
@@ -16,6 +22,78 @@ def test_parse_ipv4(fake_home: Path) -> None:
     assert hosts[0]["ip"] == "192.168.1.50"
     assert hosts[0]["port"] == 47989
     assert hosts[0]["name"] == "MyHost"
+
+
+# As avahi_escape_label (libavahi-common) writes them: "\\." and "\\\\", then "\\DDD" for every other byte.
+@pytest.mark.parametrize(
+    "escaped,name",
+    [
+        (r"PC\032da\032Sala", "PC da Sala"),
+        (r"Jo\195\163o", "João"),
+        (r"\227\130\178\227\131\188\227\131\160", "ゲーム"),
+        (r"living\.room\032\0591\041", "living.room ;1)"),
+        (r"back\\slash", r"back\slash"),
+        (r"odd\027\091x\999\255", "odd[x999\ufffd"),
+        ("game-pc", "game-pc"),
+    ],
+)
+def test_names_come_without_avahi_escapes(fake_home: Path, escaped: str, name: str) -> None:
+    hosts = NetworkDiscovery().parse_avahi_output(f'=;eth0;IPv4;{escaped};_nvstream._tcp;local;{escaped}.local;192.168.1.50;47989;"x"')
+    assert [(host["name"], host["hostname"]) for host in hosts] == [(name, f"{name}.local")]
+
+
+class Responder:
+    """A computer that shares, on a loopback port of its own; ``~`` marks an answer another program sends."""
+
+    def __init__(self, *answers: bytes | None) -> None:
+        self.questions: list[str] = []
+        self._answers = list(answers)
+        self._socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        self._socket.bind(("127.0.0.1", 0))
+        self._socket.settimeout(5)
+        self.port = self._socket.getsockname()[1]
+        threading.Thread(target=self._serve, daemon=True).start()
+
+    def _serve(self) -> None:
+        with self._socket:
+            try:
+                for answer in self._answers:
+                    question, sender = self._socket.recvfrom(1024)
+                    self.questions.append(question.decode())
+                    for datagram in answer.split(b"|") if answer else ():
+                        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as stranger:
+                            (stranger if datagram.startswith(b"~") else self._socket).sendto(datagram.removeprefix(b"~"), sender)
+            except TimeoutError:
+                pass
+
+
+@pytest.mark.parametrize(
+    "answers,found",
+    [
+        ((b"I_HAVE_PIN living-room", b"BRP_SHARING 1 50000 living-room"), ("living-room", 50000)),
+        ((b"I_HAVE_PIN Sala|I_HAVE_PIN Sala", b"BRP_SHARING 1 50000 Sala"), ("Sala", 50000)),
+        ((b"I_HAVE_PIN Sala", b"~BRP_SHARING 1 6666 evil|BRP_SHARING 1 50000 Sala"), ("Sala", 50000)),
+        ((b"I_HAVE_PIN older version", None), ("older version", 47989)),
+        ((b"I_HAVE_PIN Sala\x1b[2J", b"BRP_SHARING 1 0 x"), ("Sala[2J", 47989)),
+        ((b"I_HAVE_PIN", b"BRP_SHARING 1 50000 "), ("Host", 50000)),
+    ],
+    ids=["with port", "answered twice", "stranger", "older version", "no real port", "no name"],
+)
+def test_search_code_finds_name_and_port(fake_home: Path, monkeypatch, answers, found) -> None:
+    computer = Responder(*answers)
+    monkeypatch.setattr(discovery, "DISCOVERY_PORT", computer.port)
+    monkeypatch.setattr(network, "_PIN_TARGETS", ((socket.AF_INET, "127.0.0.1"),))
+    name, port = found
+    assert network.resolve_pin_to_ip("1234") == {"ip": "127.0.0.1", "hostname": name, "port": port}
+    assert computer.questions == ["WHO_HAS_PIN 1234", discovery.QUESTION]
+
+
+def test_search_code_nobody_has(fake_home: Path, monkeypatch) -> None:
+    computer = Responder(b"SOMETHING else")
+    monkeypatch.setattr(discovery, "DISCOVERY_PORT", computer.port)
+    monkeypatch.setattr(network, "_PIN_TARGETS", ((socket.AF_INET, "127.0.0.1"),))
+    assert network.resolve_pin_to_ip("1234") is None
+    assert network.resolve_pin_to_ip("12") is None
 
 
 def test_parse_ipv6_link_local_gets_scope_id(fake_home: Path) -> None:

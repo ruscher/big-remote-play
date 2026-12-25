@@ -1265,7 +1265,11 @@ class HostView(Gtk.Box):
         self.direct_access_group = RowGroup(title=_("Over the internet without a VPN"))
         self.direct_access_group.set_visible(False)
         self._router_worker = Worker()
-        self._router_ports_open = False
+        # Opening and closing run on different threads, one at a time. ``_router_wanted`` is
+        # read under the lock: an opening asked for before sharing stopped opens nothing after.
+        self._router_lock = threading.Lock()
+        self._router_wanted = False
+        self._router_ports_open: dict[tuple[int, str], float] = {}  # what the router accepted, and until when
         self._router_renew = 0
 
         # Register PIN for updates.
@@ -3026,6 +3030,7 @@ class HostView(Gtk.Box):
                 self._credentials_need_keyring = False
                 self._show_password_needed("")
                 self._report_credentials_saved(kept, wanted=remember)
+                self._refresh_paired_devices()
                 if then is not None:
                     then((user, password))
             elif outcome == 401:
@@ -3747,9 +3752,24 @@ class HostView(Gtk.Box):
         row.set_activatable_widget(manage_button)
         self._add_paired_devices_overview_row(row)
 
-    def _populate_paired_devices_overview(self, clients: list[dict[str, object]]) -> bool:
+    def _unreadable_devices_row(self) -> Adw.ActionRow:
+        row = Adw.ActionRow(title=_("The paired devices could not be read"), subtitle=_("Sunshine did not answer, or it does not accept the saved password."), use_markup=False)
+        row.set_title_lines(0)
+        row.set_subtitle_lines(0)
+        set_row_icon(row, "dialog-warning-symbolic")
+        button = Gtk.Button(label=_("Enter password"), valign=Gtk.Align.CENTER)
+        button.connect("clicked", lambda _button: self.open_sunshine_credentials_dialog())
+        row.add_suffix(button)
+        return row
+
+    def _populate_paired_devices_overview(self, clients: list[dict[str, object]] | None) -> bool:
+        if not self.is_hosting:
+            return False
         self._clear_paired_devices_overview()
 
+        if clients is None:
+            self._add_paired_devices_overview_row(self._unreadable_devices_row())
+            return False
         if not clients:
             row = Adw.ActionRow(
                 title=_("No paired devices yet"),
@@ -3762,7 +3782,7 @@ class HostView(Gtk.Box):
         for client in clients[:3]:
             name = str(client.get("name") or _("Unknown device"))
             enabled = bool(client.get("enabled", True))
-            row = Adw.ActionRow(title=name, subtitle=_("Can connect without a new PIN") if enabled else _("Blocked until enabled again"))
+            row = Adw.ActionRow(title=name, subtitle=_("Can connect without a new PIN") if enabled else _("Blocked until enabled again"), use_markup=False)
             set_row_icon(row, "brp-computer-symbolic")
 
             status = Gtk.Label(label=_("Allowed") if enabled else _("Blocked"))
@@ -4073,9 +4093,7 @@ class HostView(Gtk.Box):
             if hasattr(self, "internet_access_group"):
                 self._internet_worker.cancel()
                 self.internet_access_group.set_visible(False)
-            if hasattr(self, "direct_access_group"):
-                self._stop_router_renewal()
-                self.direct_access_group.set_visible(False)
+            self._sync_router_ports()
             self.pin_code = None
             if hasattr(self, "overview_status_label"):
                 self.overview_status_label.set_label(_("Choose a source, then start sharing."))
@@ -4136,14 +4154,11 @@ class HostView(Gtk.Box):
         """GTK thread: open (and keep renewing) or close the router's game ports."""
         from .network_common import loading_row
 
-        if not hasattr(self, "direct_access_group"):
-            return
-        wanted = self.is_hosting and self.upnp_row.get_active() and self._game_window_session is None
-        if not wanted:
+        self._router_wanted = self.is_hosting and self.upnp_row.get_active() and self._game_window_session is None
+        if not self._router_wanted:
             self._stop_router_renewal()
             self.direct_access_group.set_visible(False)
-            if self._router_ports_open:
-                self._router_worker.submit(self._close_router_ports, lambda _result: None)
+            self._router_worker.submit(self._close_router_ports, self._tell_ports_left_open)
             return
         self.direct_access_group.replace([loading_row(_("Asking the router to open the game ports…"))])
         self.direct_access_group.set_visible(True)
@@ -4166,13 +4181,25 @@ class HostView(Gtk.Box):
             self._router_renew = 0
 
     def _open_router_ports(self):
-        """Worker: forward the game ports, read them back, and gather what decides if it works."""
+        """Worker: forward the game ports, read them back, and gather what decides if it works.
+
+        ``None`` when sharing stopped, or the option was turned off, meanwhile.
+        """
         from big_remote_play.host import router_ports
         from big_remote_play.host.firewall_check import check_firewall
         from big_remote_play.private_network.public_address import cached_public_addresses
 
-        outcome = router_ports.open_ports(router_ports.wanted_ports(self._sunshine_base_port()))
-        self._router_ports_open = bool(outcome.opened)
+        base = self._sunshine_base_port()
+        with self._router_lock:
+            if not self._router_wanted:
+                return None
+            wanted = router_ports.wanted_ports(base)
+            earlier = [port for port in self._router_ports_open if port not in wanted]
+            if earlier:  # Sunshine moved to another port
+                self._close_forwards(earlier)
+            outcome = router_ports.open_ports(wanted)
+            until = time.time() + router_ports.LEASE_SECONDS
+            self._router_ports_open.update(dict.fromkeys((*outcome.asked, *outcome.opened), until))
         public = ""
         try:
             public = cached_public_addresses().ipv4
@@ -4180,7 +4207,7 @@ class HostView(Gtk.Box):
             public = ""
         blocked: tuple[str, ...] = ()
         try:
-            report = check_firewall()
+            report = check_firewall(base)
             blocked = tuple(report.blocked.get("local", ())) if report.blocked else ()
         except Exception:
             blocked = ()
@@ -4201,20 +4228,50 @@ class HostView(Gtk.Box):
         except (OSError, ValueError):
             return ""
 
-    def _close_router_ports(self) -> None:
-        """Worker: remove only the forwards Big Remote Play made for this computer."""
-        if not getattr(self, "_router_ports_open", False):
-            return
+    def _close_router_ports(self) -> tuple[tuple[int, str], ...]:
+        """Worker: remove only the forwards Big Remote Play made for this computer.
+
+        Returns the ports the router may still have open: they stay remembered, so the
+        next time sharing stops tries again.
+        """
+        with self._router_lock:
+            if self._router_wanted or not self._router_ports_open:
+                return ()
+            try:
+                self._close_forwards(list(self._router_ports_open))
+            except Exception as exc:
+                _log.warning("Router ports not removed: %s", exc)
+            return tuple(self._router_ports_open)
+
+    def _close_forwards(self, ports: list[tuple[int, str]]) -> None:
+        """Worker, holding the router lock: close these, and forget those closed or past their time."""
         from big_remote_play.host import router_ports
 
-        try:
-            router_ports.close_ports(router_ports.wanted_ports(self._sunshine_base_port()))
-        except Exception as exc:
-            _log.warning("Router ports not removed: %s", exc)
-        self._router_ports_open = False
+        left = router_ports.close_ports(ports).failed
+        now = time.time()
+        self._router_ports_open = {port: until for port, until in self._router_ports_open.items() if until > now and (port in left or port not in ports)}
+
+    def _tell_ports_left_open(self, ports: tuple[tuple[int, str], ...]) -> bool:
+        if ports and not self._closed:
+            from big_remote_play.host.router_ports import LEASE_SECONDS
+
+            hours = LEASE_SECONDS // 3600
+            # TRANSLATORS: {ports} lists ports such as "TCP 47984, UDP 47998".
+            self.show_toast(
+                ngettext(
+                    "The router did not confirm that it closed {ports}. It closes them by itself within {hours} hour.",
+                    "The router did not confirm that it closed {ports}. It closes them by itself within {hours} hours.",
+                    hours,
+                ).format(ports=self._port_list(ports), hours=hours)
+            )
+        return False
+
+    @staticmethod
+    def _port_list(ports: tuple[tuple[int, str], ...]) -> str:
+        return ", ".join(f"{proto} {port}" for port, proto in ports)
 
     def _show_router_ports(self, result) -> None:
-        if self._closed or not self.is_hosting:
+        if self._closed or not self._router_wanted:
             return
         from .network_common import copy_row, message_row
 
@@ -4235,12 +4292,20 @@ class HostView(Gtk.Box):
             "not_connected": (_("The router is not connected to the internet"), ""),
             "refused": (_("The router did not answer"), _("Try again later.")),
         }
-        if state.problem in problems:
+        if state.problem == "refused" and outcome.asked:
+            rows.append(
+                message_row(
+                    _("The router did not confirm the game ports"),
+                    _("It accepted the request, but does not let this computer list its open ports. Test it from another network, such as the phone on mobile data."),
+                    "dialog-warning-symbolic",
+                )
+            )
+        elif state.problem in problems:
             title, text = problems[state.problem]
             rows.append(message_row(title, text, "dialog-warning-symbolic"))
         elif outcome.failed:
             # TRANSLATORS: {ports} lists ports such as "TCP 47984, UDP 47998".
-            ports = ", ".join(f"{proto} {port}" for port, proto in outcome.failed)
+            ports = self._port_list(outcome.failed)
             rows.append(
                 message_row(
                     _("The router did not open every game port"),
@@ -5043,6 +5108,8 @@ class HostView(Gtk.Box):
         self._stop_game_direct()
         self._stop_audio_watch()
         self._stop_capture_watch()
+        self._stop_router_renewal()
+        self._router_wanted = False
         # Before Sunshine stops: the other device's keys are released while it can still see them.
         self.input_priority.sync(hosting=False, source=self._source())
         # No one can be playing now: the on-screen controller lets go of every button.
@@ -5051,7 +5118,6 @@ class HostView(Gtk.Box):
         threading.Thread(target=self._run_stop_hosting, daemon=True).start()
 
     def _run_stop_hosting(self) -> None:
-        self._close_router_ports()
         session = self.audio_session
         if session is not None:
             try:
@@ -5098,6 +5164,8 @@ class HostView(Gtk.Box):
                 session.end(sunshine_stopped=not self.sunshine.is_running())
             except Exception as exc:
                 _log.error("Error restoring audio: %s", exc)
+        if self._closed:  # otherwise the window closes the router's ports, once it shows the stop
+            self._close_router_ports()
         GLib.idle_add(self._on_hosting_stopped, True)
 
     def _on_hosting_stopped(self, stopped: bool) -> bool:
@@ -5253,7 +5321,7 @@ class HostView(Gtk.Box):
 
     def _refresh_paired_devices(self) -> None:
         has_dialog = getattr(self, "_devices_dialog_group", None) is not None
-        has_overview = getattr(self, "paired_devices_overview_group", None) is not None
+        has_overview = self.is_hosting and getattr(self, "paired_devices_overview_group", None) is not None
         if not has_dialog and not has_overview:
             return
         import threading
@@ -5272,7 +5340,7 @@ class HostView(Gtk.Box):
 
         threading.Thread(target=work, daemon=True).start()
 
-    def _populate_paired_devices(self, clients: list[dict[str, object]]) -> bool:
+    def _populate_paired_devices(self, clients: list[dict[str, object]] | None) -> bool:
         group = getattr(self, "_devices_dialog_group", None)
         if group is None:
             return False
@@ -5281,7 +5349,7 @@ class HostView(Gtk.Box):
         self._device_rows = []
 
         if not clients:
-            empty = Adw.ActionRow(title=_("No paired devices"))
+            empty = Adw.ActionRow(title=_("No paired devices")) if clients is not None else self._unreadable_devices_row()
             group.add(empty)
             self._device_rows.append(empty)
             return False
@@ -5319,10 +5387,7 @@ class HostView(Gtk.Box):
 
         def work():
             auth = self._get_sunshine_creds()  # worker: may wait for the keyring
-            if self.sunshine.set_client_enabled(uuid, enabled, auth=auth):
-                GLib.idle_add(self._after_device_change, True)
-            else:
-                GLib.idle_add(self.show_toast, _("Failed to update device"))
+            GLib.idle_add(self._after_device_change, self.sunshine.set_client_enabled(uuid, enabled, auth=auth))
 
         threading.Thread(target=work, daemon=True).start()
 

@@ -450,6 +450,74 @@ def test_a_healthy_server_then_this_computer_joins_with_a_one_time_key(ui, tmp_p
     assert wiz.service.manager.metadata[1]["provider"] == "headscale"
 
 
+def test_a_server_on_another_port_keeps_it(ui, tmp_path):
+    tested = []
+    wiz = wizard(ui, tmp_path, check_server=lambda address, host: tested.append(address) or HEALTHY)
+    wiz.choose_another_server()
+    wiz.remote_entry.set_text(f"{DOMAIN}:8443")
+    press(ui, "Check server")
+    assert wait(lambda: "Server found" in texts(visible(ui)))
+    press(ui, "Next")
+    origin = f"https://{DOMAIN}:8443"
+    assert origin in texts(visible(ui))
+    wiz.api_entry.set_text("hskey-api-REMOTEKEY")
+    press(ui, "Use the API key")
+    assert wait(lambda: "This computer is connected" in texts(visible(ui)))
+    assert tested == [origin] and FakeApi.tested == [origin]
+    assert [server for server, _key in wiz.service.manager.joins] == [origin]
+    assert wiz.progress.domain == DOMAIN  # the name alone goes to DNS and /etc/hosts
+    assert SetupStore(tmp_path / "setup.json").load().server_url == origin
+
+
+def test_resuming_checks_the_same_port(ui, tmp_path):
+    SetupStore(tmp_path / "setup.json").save(SetupProgress(mode="another_server", domain=DOMAIN, address_kind="domain", port=8443))
+    wiz = wizard(ui, tmp_path)
+    wiz.resume()
+    assert wiz.remote_entry.get_text() == f"https://{DOMAIN}:8443"
+
+
+def test_a_server_set_up_here_uses_the_usual_port(ui, tmp_path):
+    wiz = wizard(ui, tmp_path)
+    wiz.progress = SetupProgress(mode="another_server", domain=DOMAIN, address_kind="domain", port=8443)
+    wiz.choose_this_computer()
+    assert wiz.progress.server_url == f"https://{DOMAIN}"
+
+
+def test_another_headscale_network_is_not_the_one_just_joined(ui, tmp_path, monkeypatch):
+    wiz = wizard(ui, tmp_path)
+    wiz.service._statuses[P.HEADSCALE] = ProviderStatus(P.HEADSCALE, S.CONNECTED, self_device=PeerDevice("game-pc", ("100.64.0.1",), is_self=True))
+    monkeypatch.setattr(wiz.service.manager, "connect_tailscale", lambda **_kwargs: TailscaleConnection(False, "Running"))
+    wiz.progress = SetupProgress(mode="another_server", domain=DOMAIN, address_kind="domain")
+    wiz._push(wiz._this_computer_page())
+    wiz.key_entry.set_text("hskey-auth-abcdef123456")
+    press(ui, "Use this key")
+    assert wait(lambda: "This computer could not join." in texts(visible(ui)))
+    assert not wiz.progress.is_done("this_computer")
+
+
+def test_the_same_domain_confirmed_keeps_its_port(ui, tmp_path):
+    wiz = wizard(ui, tmp_path)
+    wiz.progress = SetupProgress(mode="another_server", domain=DOMAIN, address_kind="domain", port=8443)
+    wiz._push(wiz._domain_entry_page())
+    wiz._submit_domain()
+    assert wiz.progress.server_url == f"https://{DOMAIN}:8443"
+
+
+def test_a_new_domain_does_not_keep_the_port_of_another_server(ui, tmp_path):
+    wiz = wizard(ui, tmp_path)
+    other = SetupProgress(mode="another_server", domain="old.example.test", address_kind="domain", port=8443)
+    wiz.progress = other
+    wiz._push(wiz._domain_entry_page())
+    wiz.domain_entry.set_text(DOMAIN)
+    wiz._submit_domain()
+    assert wiz.progress.server_url == f"https://{DOMAIN}"
+    wiz.progress = other
+    wiz._push(wiz._get_domain_page())
+    wiz.registered_entry.set_text("mydomain.dpdns.org")
+    wiz._digitalplat_to_cloudflare()
+    assert wiz.progress.server_url == "https://headscale.mydomain.dpdns.org"
+
+
 def test_api_and_pre_auth_keys_cannot_be_swapped(ui, tmp_path):
     wiz = wizard(ui, tmp_path)
     wiz.progress = SetupProgress(mode="another_server", domain=DOMAIN, address_kind="domain")

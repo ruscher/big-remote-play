@@ -21,7 +21,7 @@ import random
 import time
 from typing import Any
 
-from .http import ApiErrorKind, ApiResult, JsonHttpClient, Transport, path_segment
+from .http import ApiErrorKind, ApiResult, JsonHttpClient, Transport, json_list, parse_timestamp, path_segment
 
 LEGACY_BASE = "https://api.zerotier.com/api/v1"
 CENTRAL_BASE = "https://central.zerotier.com/api/v2"
@@ -77,32 +77,12 @@ def _pool(subnet: str) -> dict[str, str]:
     return {"ipRangeStart": str(hosts[0]), "ipRangeEnd": str(hosts[-1])}
 
 
-def _items(data: Any, key: str) -> list:
-    """A JSON list, whether returned bare or wrapped as ``{key: [...]}``."""
-    if isinstance(data, list):
-        return data
-    if isinstance(data, dict) and isinstance(data.get(key), list):
-        return data[key]
-    return []
-
-
 def _ms_to_seconds(value: object) -> float | None:
     try:
         number = float(value)  # type: ignore[arg-type]
     except (TypeError, ValueError):
         return None
     return number / 1000.0 if number > 0 else None
-
-
-def _iso_to_seconds(value: object) -> float | None:
-    if not isinstance(value, str) or not value:
-        return None
-    from datetime import datetime
-
-    try:
-        return datetime.fromisoformat(value.replace("Z", "+00:00")).timestamp()
-    except ValueError:
-        return None
 
 
 class ZeroTierCentral:
@@ -160,7 +140,7 @@ class ZeroTierCentral:
         result = self._client(self.flavor).get("/network")
         if not result.ok:
             return [], result
-        return [network for network in (self._network(item) for item in _items(result.data, "networks")) if network is not None], result
+        return [network for network in (self._network(item) for item in json_list(result.data, "networks")) if network is not None], result
 
     def _network(self, item: Any) -> CentralNetwork | None:
         if not isinstance(item, dict):
@@ -199,7 +179,7 @@ class ZeroTierCentral:
         client = self._client(self.flavor)
         if self.flavor == "central":
             groups = client.get("/network-group")
-            group_id = next((str(item.get("id")) for item in _items(groups.data, "networkGroups") if isinstance(item, dict) and item.get("id")), "")
+            group_id = next((str(item.get("id")) for item in json_list(groups.data, "networkGroups") if isinstance(item, dict) and item.get("id")), "")
             if not groups.ok or not group_id:
                 return None, groups if not groups.ok else ApiResult.failure(ApiErrorKind.NOT_FOUND, "no network group")
             body = {"name": clean_name, "description": "Big Remote Play", "config": {"private": True, "v4IpAssignmentPools": [pool], "v4AssignmentMode": {"zt": True}, "routes": route}}
@@ -225,7 +205,7 @@ class ZeroTierCentral:
         result = self._client(self.flavor).get(f"/network/{path_segment(network_id)}/member")
         if not result.ok:
             return [], result
-        members = [member for member in (self._member(item) for item in _items(result.data, "members")) if member is not None]
+        members = [member for member in (self._member(item) for item in json_list(result.data, "members")) if member is not None]
         members.sort(key=lambda member: (member.authorized, member.name.lower()))
         return members, result
 
@@ -243,7 +223,7 @@ class ZeroTierCentral:
                 authorized=status == "authorized",
                 rejected=status == "rejected",
                 ip_assignments=tuple(str(ip) for ip in item.get("ipv4Assignments") or [] if ip),
-                last_seen=_iso_to_seconds(item.get("lastSeenTime")),
+                last_seen=parse_timestamp(item.get("lastSeenTime")),
                 client_version=str(item.get("agentVersion") or ""),
             )
         raw_config = item.get("config")

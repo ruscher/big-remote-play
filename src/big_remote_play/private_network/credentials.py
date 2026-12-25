@@ -81,7 +81,7 @@ class CredentialError(ValueError):
 
     def __init__(self, reason: str) -> None:
         super().__init__(reason)
-        self.reason = reason  # empty | whitespace | too_long | auth_key | wrong_kind
+        self.reason = reason  # empty | whitespace | not_ascii | too_long | auth_key | wrong_kind
 
 
 class CredentialsUnreadable(SecretStoreUnavailable):
@@ -133,6 +133,8 @@ def validate_secret(kind: CredentialKind, secret: str) -> str:
         raise CredentialError("too_long")
     if any(character.isspace() or ord(character) < 32 for character in value):
         raise CredentialError("whitespace")
+    if not value.isascii():  # a curly quote or a dash from a document: no HTTP header can carry it
+        raise CredentialError("not_ascii")
     classified = classify_secret(value)
     if classified == "auth_key":
         # The most common mix-up: an auth key adds a computer; it cannot

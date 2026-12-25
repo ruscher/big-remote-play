@@ -12,13 +12,15 @@ import logging
 import os
 from pathlib import Path
 import stat
+import time
 from types import SimpleNamespace
 
 import pytest
 
 from big_remote_play.integration_contracts import SUNSHINE_DEFAULT_BASE_PORT, sunshine_stream_ports, sunshine_web_ui_port
-from big_remote_play.private_network import diagnostics, tailscale, zerotier
+from big_remote_play.private_network import diagnostics, service as service_module, tailscale, zerotier
 from big_remote_play.private_network.credentials import CredentialError, CredentialKind, CredentialStore, mask_secret
+from big_remote_play.private_network.discovery import FoundStore
 from big_remote_play.private_network.headscale_api import HeadscaleApi, registration_key
 from big_remote_play.private_network.history import SessionHistory
 from big_remote_play.private_network.http import ApiErrorKind, JsonHttpClient
@@ -65,16 +67,69 @@ class Transport:
         "https://x.example/?token=SECRETVALUE&a=1",
         "tailscale up --auth-key tskey-auth-kSECRET1-XYZ",
         "registered with hskey-api-SECRET1.XYZ",
+        "{'Authorization': 'Bearer SECRETVALUE'}",
+        '{"Authorization": "token SECRETVALUE", "Accept": "x"}',
+        "{b'authorization': b'Basic SECRETVALUE'}",
+        "{'token': 'SECRETVALUE'}",
+        '{"newPassword": "SECRET\\"SECRET"}',
+        '{"password": "SECRETVAL',
+        'password="SECRET SECRET"',
+        "newPassword=SECRETVALUE",
+        "tailscale up --auth-key SECRETVALUE --reset",
+        "sunshine --password 9SECRET",
+        "tailscale up --auth-key 'SECRET'",
+        'password="SECRET SECRET cut her',
+        "['tailscale', 'up', '--auth-key', 'SECRETVALUE']",
+        "GET https://user:SECRETVALUE@vpn.example.test/x failed",
+        "GET https://SECRETVALUE@vpn.example.test failed",
     ],
 )
 def test_redaction_removes_every_known_credential_shape(text):
     assert "SECRET" not in redact(text)
 
 
+@pytest.mark.parametrize(
+    "text,hidden",
+    [
+        ("--password hunter", "hunter"),
+        ("--token Secret", "Secret"),
+        ("--authkey abcdefghijklmnop", "abcdefghijklmnop"),
+        ("--auth-key hunter --reset", "hunter"),
+        ("--password hunter.", "hunter"),
+        ("--password to-the-moon", "moon"),
+        ("--password in$ecure", "ecure"),
+        ("--password !bang", "bang"),
+    ],
+)
+def test_redaction_hides_a_password_that_looks_like_a_word(text, hidden):
+    assert hidden not in redact(text)
+
+
 def test_redaction_keeps_file_references_and_ordinary_text():
     assert redact("--auth-key=file:/run/user/1000/key") == "--auth-key=file:/run/user/1000/key"
-    assert redact("Provider: tailscale operation: connect result: timeout") == "Provider: tailscale operation: connect result: timeout"
+    for text in (
+        "--auth-key file:/run/user/1000/key",
+        "--auth-key='file:/run/user/1000/key'",
+        "Provider: tailscale operation: connect result: timeout",
+        "https://vpn.example.test/users/ana@example.test?at=x@y",
+        "https://vpn.example.test:8443 told ana@example.test",
+        "--auth-key --reset",
+        "use --auth-key to add a computer",
+        "Create one, then pass it with --auth-key. Or sign in.",
+        "Create one (see --auth-key ) or sign in.",
+        "--auth-key and --login-server",
+        "--auth-key option is needed",
+        "What --auth-key is, and what it needs",
+    ):
+        assert redact(text) == text
     assert redact_values("value abcdef123 here", ["abcdef123"]) == "value [REDACTED] here"
+
+
+@pytest.mark.parametrize("run", ["-", "--", "a-", "--auth-key ", "--auth-key to ", "--auth-key to.", "token=", "token='", "'token': ", "authorization ", "a://", "tskey-a"])
+def test_redaction_of_a_long_run_stays_fast(run):
+    started = time.monotonic()
+    redact(run * (16_000 // len(run)))
+    assert time.monotonic() - started < 5
 
 
 def test_log_filter_redacts_arguments_and_tracebacks(caplog):
@@ -260,6 +315,23 @@ def test_zerotier_new_central_creates_inside_a_network_group():
     body = json.loads(transport.calls[-1].body)
     assert body["config"]["v4AssignmentMode"] == {"zt": True}
     assert body["config"]["v4IpAssignmentPools"][0]["ipRangeStart"] == "10.147.18.1"
+
+
+def test_zerotier_items_without_a_whole_id_are_skipped():
+    networks = [{"id": "8056c2e21c00000"}, {"id": "8056c2e21c0000011"}, {"name": "x"}, {"id": "8056C2E21C000001"}]
+    members = [{"nodeId": "a1b2c3d4e"}, {"nodeId": "a1b2c3d4e5f"}, {"name": "x"}, {"nodeId": "A1B2C3D4E5"}]
+    central = ZeroTierCentral(FAKE_ZT_TOKEN, flavor="legacy", transport=Transport({("GET", "/member"): (200, members), ("GET", "/network"): (200, networks)}))
+    assert [network.network_id for network in central.list_networks()[0]] == ["8056c2e21c000001"]
+    assert [member.node_id for member in central.list_members("8056c2e21c000001")[0]] == ["a1b2c3d4e5"]
+
+
+def test_zerotier_names_are_sent_printable():
+    transport = Transport({("POST", "/api/v1/network"): (200, {"id": "8056c2e21c000001"}), ("POST", "/api/v1/network/8056c2e21c000001"): (200, {}), ("POST", "/member/a1b2c3d4e5"): (200, {})})
+    central = ZeroTierCentral(FAKE_ZT_TOKEN, flavor="legacy", transport=transport)
+    central.create_network(" Sala\x1b\n\u202e ", "10.147.17.0/24")
+    assert json.loads(transport.calls[-1].body)["config"]["name"] == "Sala"
+    central.rename_member("8056c2e21c000001", "a1b2c3d4e5", "\tpc\x00")
+    assert json.loads(transport.calls[-1].body) == {"name": "pc"}
 
 
 def test_zerotier_members_parse_both_flavors_and_authorize_correctly():
@@ -468,8 +540,40 @@ def test_tailscale_share_machine_and_invite_user_are_different_requests():
 @pytest.mark.parametrize("email", ["", "no-at-sign", "a@b", "<script>@x.test", "a b@example.test"])
 def test_tailscale_invalid_email_is_refused_before_any_request(email):
     transport = Transport({})
-    assert TailscaleApi(api_token=FAKE_TS_TOKEN, transport=transport).invite_user(email)[1].error is ApiErrorKind.BAD_REQUEST
+    api = TailscaleApi(api_token=FAKE_TS_TOKEN, transport=transport)
+    assert api.invite_user(email)[1].error is ApiErrorKind.BAD_REQUEST
+    if email:  # a device can be shared by link alone
+        assert api.share_device("dev123", email=email)[1].error is ApiErrorKind.BAD_REQUEST
     assert transport.calls == []
+
+
+@pytest.mark.parametrize("link", ["http://login.tailscale.com/x", "javascript:alert(1)", "file:///etc/passwd", None])
+def test_tailscale_invite_link_must_be_https(link):
+    transport = Transport({("POST", "/user-invites"): (200, [{"inviteUrl": link}]), ("POST", "/device-invites"): (200, [{"inviteUrl": link}])})
+    api = TailscaleApi(api_token=FAKE_TS_TOKEN, transport=transport)
+    assert api.invite_user("friend@example.test")[0] == "" and api.share_device("dev123")[0] == ""
+
+
+@pytest.mark.parametrize("role,sent", [("member", "member"), ("admin", "admin"), ("owner", "member")])
+def test_tailscale_invite_role(role, sent):
+    transport = Transport({("POST", "/user-invites"): (200, [])})
+    TailscaleApi(api_token=FAKE_TS_TOKEN, transport=transport).invite_user("friend@example.test", role=role)
+    assert json.loads(transport.calls[0].body)[0]["role"] == sent
+
+
+@pytest.mark.parametrize(
+    "url,expected",
+    [
+        ("https://controlplane.tailscale.com", True),
+        ("https://tailscale.com", True),
+        ("https://eviltailscale.com", False),
+        ("https://tailscale.com.example.test", False),
+        ("https://vpn.example.test/tailscale.com", False),
+        ("", False),
+    ],
+)
+def test_tailscale_control_server(url, expected):
+    assert tailscale.is_tailscale_control(url) is expected
 
 
 def test_tailscale_auth_key_is_single_use_preapproved_and_short_lived_by_default():
@@ -555,6 +659,13 @@ def test_headscale_registration_key_is_extracted_from_the_sign_in_url(text, key)
     assert registration_key(text) == key
 
 
+@pytest.mark.parametrize("user,code", [("ana", ""), ("ana", "not a code"), ("", "hskey-authreq-ABCDEFGHIJKLMNOPQRSTUVWX")])
+def test_headscale_approval_without_code_or_user_asks_nothing(user, code):
+    transport = Transport({})
+    assert HeadscaleApi("https://vpn.example.test", "k", transport=transport).register_node(user, code).error is ApiErrorKind.BAD_REQUEST
+    assert transport.calls == []
+
+
 # ── History ───────────────────────────────────────────────────────────────
 
 
@@ -571,6 +682,25 @@ def test_history_records_a_completed_session_with_duration(tmp_path):
     record = store.sessions()[0]
     assert record.duration_seconds == 5700 and record.provider == "tailscale" and record.fps == 60
     assert stat.S_IMODE(store.path.stat().st_mode) == 0o600
+
+
+def test_history_reads_an_unknown_provider_as_the_local_network(tmp_path):
+    store = history(tmp_path, [1_000_000.0])
+    store.path.parent.mkdir()
+    sessions = [{"started_at": 999_999.0, "ended_at": 1_000_000.0, "host_address": "192.0.2.4", "provider": provider} for provider in ("<b>x</b>", "zerotier")]
+    store.path.write_text(json.dumps({"sessions": sessions}))
+    assert [record.provider for record in store.sessions()] == ["lan", "zerotier"]
+
+
+@pytest.mark.parametrize("content", ["[]", "3", "{damaged"])
+def test_history_that_is_no_history_file_stays_as_it_is(tmp_path, content):
+    store = history(tmp_path, [1_000_000.0])
+    store.path.parent.mkdir()
+    store.path.write_text(content)
+    assert store.sessions() == []
+    with pytest.raises(ValueError):
+        store.start(host_name="Desktop", host_address="100.64.0.2", port=47989)
+    assert store.path.read_text() == content
 
 
 def test_history_drops_a_stream_that_failed_immediately(tmp_path):
@@ -767,6 +897,105 @@ def test_capabilities_follow_the_configured_credential(tmp_path):
     assert service.capabilities(ProviderId.TAILSCALE).can_share_machine
 
 
+def test_oauth_client_manages_devices_but_invites_nobody(tmp_path):
+    service = make_service(tmp_path, {})
+    service.credentials.save(CredentialKind.TAILSCALE_OAUTH_CLIENT, "tskey-client-abc-SECRET", client_id="abc")
+    capabilities = service.capabilities(ProviderId.TAILSCALE)
+    assert capabilities.can_manage_devices and capabilities.can_remove_device
+    assert not capabilities.can_invite_user and not capabilities.can_share_machine
+
+
+@pytest.mark.parametrize("control", ["https://VPN.example.test/", "https://vpn.example.test"])
+def test_headscale_key_is_found_however_the_client_writes_the_server(tmp_path, control):
+    service = make_service(tmp_path, {("tailscale", "debug", "prefs"): CommandResult(0, json.dumps({"ControlURL": control}))})
+    service.credentials.save(CredentialKind.HEADSCALE_API_KEY, "hs-api-key-value", scope="https://vpn.example.test")
+    assert service.headscale_server() == "https://vpn.example.test"
+    assert service.capabilities(ProviderId.HEADSCALE).can_manage_devices
+
+
+def counted_service(tmp_path, control: str, recorded: str):
+    answers = scripted(
+        {
+            ("tailscale", "status"): CommandResult(0, ts_status()),
+            ("tailscale", "switch"): CommandResult(0, json.dumps([{"id": "p1", "selected": True}, {"id": "p2"}])),
+            ("tailscale", "debug", "prefs"): CommandResult(0, json.dumps({"ControlURL": control})),
+            ("zerotier-cli", "-j", "listnetworks"): CommandResult(0, ZT_OK),
+            ("zerotier-cli", "-j", "info"): CommandResult(0, json.dumps({"address": "a1b2c3d4e5", "online": True})),
+        }
+    )
+    ran: list[str] = []
+    service = make_service(tmp_path, {})
+    service.found_store = FoundStore(tmp_path / "found.json")
+    service.manager.set_tailscale_metadata("p1", provider=recorded)
+    service.manager.set_tailscale_metadata("p2", provider="headscale", login_server="https://vpn.example.test")
+    service.manager._runner = lambda argv, timeout=15: ran.append(" ".join(argv)) or answers(argv, timeout)
+    return service, ran
+
+
+ONE_READING = ["tailscale debug prefs", "tailscale status --json", "tailscale switch --list --json", "zerotier-cli -j info", "zerotier-cli -j listnetworks"]
+
+
+@pytest.mark.parametrize("control,recorded", [("https://controlplane.tailscale.com", "tailscale"), ("https://vpn.example.test", "headscale")])
+def test_a_refresh_asks_each_client_once(tmp_path, control, recorded):
+    service, ran = counted_service(tmp_path, control, recorded)
+    statuses = service.overview()
+    assert sorted(ran) == ONE_READING
+    assert [(status.provider.value, status.connected) for status in statuses] == [("tailscale", recorded == "tailscale"), ("zerotier", True), ("headscale", recorded == "headscale")]
+    ran.clear()
+    tailscale, _zerotier, headscale = service.card_summaries()
+    assert sorted(ran) == ONE_READING
+    assert tailscale.provider is ProviderId.TAILSCALE and headscale.network == "vpn.example.test"
+
+
+def test_a_corrected_record_is_read_again(tmp_path):
+    service, ran = counted_service(tmp_path, "https://hs.example.test", "tailscale")
+    tailscale, _zerotier, headscale = service.card_summaries()
+    assert headscale.network == "hs.example.test"
+    assert sorted(ran) == sorted([*ONE_READING, "tailscale switch --list --json"])
+
+
+@pytest.mark.parametrize(
+    "answer,problem,remembered",
+    [
+        ((401, b"{}"), "auth", True),
+        ((403, b"{}"), "forbidden", True),
+        ((429, b"{}"), "rate_limited", True),
+        (OSError("no route"), "unavailable", False),
+        (TimeoutError(), "timeout", False),
+        ((503, b"{}"), "unavailable", False),
+    ],
+)
+def test_a_refused_member_list_is_asked_once_a_minute(tmp_path, monkeypatch, answer, problem, remembered):
+    monkeypatch.setattr(service_module, "_zerotier_counts", {})
+    service, _ran = counted_service(tmp_path, "https://controlplane.tailscale.com", "tailscale")
+    asked, now = [], [1000.0]
+
+    def transport(_method, url, headers, _body, _timeout):
+        asked.append(headers.get("Authorization"))
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    service._transport, service._clock = transport, lambda: now[0]
+    service.credentials.save(CredentialKind.ZEROTIER_API_TOKEN, FAKE_ZT_TOKEN)
+    status = service.status(ProviderId.ZEROTIER)
+    assert service._zerotier_card_listing(status, "").problem == problem
+    first = len(asked)
+    now[0] += 30
+    assert service._zerotier_card_listing(status, "").problem == problem
+    if not remembered:
+        assert len(asked) == 2 * first
+        return
+    assert len(asked) == first
+    now[0] += 31
+    service._zerotier_card_listing(status, "")
+    assert len(asked) == 2 * first
+    monkeypatch.setattr("time.time", lambda: 9e9)
+    service.credentials.save(CredentialKind.ZEROTIER_API_TOKEN, "b" * 32)
+    service._zerotier_card_listing(status, "")
+    assert len(asked) == 3 * first
+
+
 # ── contracts and diagnostics ─────────────────────────────────────────────
 
 
@@ -808,6 +1037,16 @@ def test_tailscale_interface_alone_is_not_cgnat():
 @pytest.mark.parametrize("value,ok", [("100.64.0.2", True), ("fd7a::1", True), ("game-pc.tail0.ts.net", True), ("-oProxyCommand", False), ("a b", False), ("x/y", False), ("", False)])
 def test_diagnostics_accept_only_hosts(value, ok):
     assert diagnostics.valid_host(value) is ok
+
+
+@pytest.mark.parametrize("address", ["-oProxyCommand=x", "", "a b", "host/path"])
+def test_diagnostics_connect_only_to_hosts(monkeypatch, address):
+    asked = []
+    monkeypatch.setattr(diagnostics.socket, "create_connection", lambda *args, **_kwargs: asked.append(args))
+    monkeypatch.setattr(diagnostics.http.client.HTTPConnection, "connect", lambda connection: asked.append(connection.host))
+    assert diagnostics.tcp_outcome(address, 47989) == "error"
+    assert diagnostics.probe_sunshine(address) == diagnostics.SunshineProbe(False)
+    assert asked == []
 
 
 @pytest.mark.parametrize("ms,label", [(12, "excellent"), (30, "excellent"), (45, "good"), (120, "high"), (None, "unknown")])

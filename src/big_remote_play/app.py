@@ -26,6 +26,7 @@ class BigRemotePlayApp(Adw.Application):
         paths.migrate_legacy_config_dir()
         self.config = Config()
         self.logger = Logger()
+        self.logger.set_verbose(bool(self.config.get("verbose_logging", False)))
         self.window = None
         self._base_css_provider = None
         self._base_css_display = None

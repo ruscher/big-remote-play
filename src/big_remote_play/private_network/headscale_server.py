@@ -32,6 +32,7 @@ from big_remote_play.utils.secure_io import read_json_object, secure_write_text
 
 from .diagnostics import tcp_outcome, valid_host
 from .dns_check import normalize_domain
+from .http import TimedResponse
 
 HELPER = "/usr/share/big-remote-play/scripts/headscale-server-helper.sh"
 LOCAL_API = "http://127.0.0.1:8080"
@@ -205,7 +206,7 @@ def check_server(
     if 200 <= status < 300:
         try:
             healthy = json.loads(body.decode("utf-8", errors="replace") or "{}").get("status") == "pass"
-        except (ValueError, AttributeError):
+        except (ValueError, AttributeError, RecursionError):
             healthy = False
     if not healthy:
         return ServerCheck(
@@ -216,7 +217,7 @@ def check_server(
         status, body, _cert = (https_get or _https_get)(address, "/version", target)
         if 200 <= status < 300:
             version = str(json.loads(body.decode("utf-8", errors="replace")).get("version") or "")
-    except (OSError, ValueError, AttributeError, http.client.HTTPException, ssl.SSLError):
+    except (OSError, ValueError, AttributeError, RecursionError, http.client.HTTPException, ssl.SSLError):
         version = ""
     if version:
         details.append(f"version: {version}")
@@ -230,6 +231,7 @@ def _resolve(host: str, port: int) -> list[str]:
 def _https_get(address: ServerAddress, path: str, connect_host: str) -> tuple[int, bytes, dict]:
     context = ssl.create_default_context()
     connection = _PinnedHTTPSConnection(address.host, address.port, connect_host=connect_host or address.host, context=context, timeout=TIMEOUT)
+    connection.response_class = TimedResponse
     try:
         connection.request("GET", path, headers={"User-Agent": "BigRemotePlay", "Accept": "application/json"})
         response = connection.getresponse()
@@ -389,6 +391,7 @@ class SetupProgress:
     registrar: str = ""  # "" | digitalplat
     domain: str = ""  # host name of the server, ASCII
     server_ip: str = ""  # where the A record points: this computer's public IPv4 or the server's
+    port: int = 443  # of the server; one set up here always answers on 443
     server_ipv6: str = ""  # optional AAAA, only when IPv6 really reaches this computer
     nameservers: tuple[str, ...] = ()  # the two Cloudflare showed, when the person pasted them
     user: str = ""  # Headscale user that owns this computer
@@ -402,9 +405,7 @@ class SetupProgress:
     @property
     def server_url(self) -> str:
         host = self.domain or self.server_ip
-        if not host:
-            return ""
-        return f"https://[{host}]" if ":" in host else f"https://{host}"
+        return ServerAddress(host, self.port).url if host else ""
 
     @property
     def local_api(self) -> str:
@@ -483,7 +484,8 @@ class SetupStore:
             return SetupProgress()
         done = {str(key): float(value) for key, value in (progress.done or {}).items() if key in STEPS and isinstance(value, (int, float))}
         has_domain = progress.has_domain if isinstance(progress.has_domain, bool) else None
-        return replace(progress, nameservers=tuple(str(name) for name in progress.nameservers or ()), done=done, has_domain=has_domain)
+        port = progress.port if type(progress.port) is int and 1 <= progress.port <= 65535 else 443
+        return replace(progress, nameservers=tuple(str(name) for name in progress.nameservers or ()), done=done, has_domain=has_domain, port=port)
 
     def save(self, progress: SetupProgress) -> None:
         """``OSError`` also after the saved progress could not be read: it stays as it is."""

@@ -85,8 +85,10 @@ class LatencyChart(Gtk.DrawingArea):
             self.queue_draw()
 
     def add(self, latencies: dict[str, float], names: dict[str, str]) -> None:
-        """One measurement: the round trip of each address, and how it is called."""
+        """One measurement: the round trip of each address (none: a gap), and how it is called."""
         self._history.append(dict(latencies))
+        if not any(self._history):
+            self._history.clear()  # the message says why there is no line
         self._names.update(names)
         for address in latencies:
             self._colors.setdefault(address, _LINE_COLORS[len(self._colors) % len(_LINE_COLORS)])
@@ -257,7 +259,7 @@ class PerformanceMonitor(Gtk.Box):
         self._last_sample = 0.0
         self._listeners: list = []
         self.connections: list[ConnectionInfo] = []
-        self._rows: dict[tuple[str, float | None], tuple[Gtk.ListBoxRow, DeviceConnectionCard, Gtk.Button | None]] = {}
+        self._rows: dict[tuple[str, float | None, int], tuple[Gtk.ListBoxRow, DeviceConnectionCard, Gtk.Button | None]] = {}
 
         self._stop: threading.Event | None = None  # of the running worker
         self._measuring = threading.Lock()  # a stopped worker may still be in a ping
@@ -337,6 +339,7 @@ class PerformanceMonitor(Gtk.Box):
             failed = False
             while not stop.wait(delay):
                 delay = POLL_SECONDS
+                peer = self._peer
                 try:
                     infos = self._measure()
                     failed = False
@@ -345,10 +348,10 @@ class PerformanceMonitor(Gtk.Box):
                         _log.exception("Could not measure the connections")
                     failed = True
                     continue
-                GLib.idle_add(self._deliver, stop, infos)
+                GLib.idle_add(self._deliver, stop, peer, infos)
 
-    def _deliver(self, stop: threading.Event, infos: list[ConnectionInfo]) -> bool:
-        if stop is self._stop:  # else from a worker already told to stop
+    def _deliver(self, stop: threading.Event, peer: tuple[str, str, float] | None, infos: list[ConnectionInfo]) -> bool:
+        if stop is self._stop and peer is self._peer:  # else from a stopped worker, or about another computer
             self.update_connections(infos)
         return GLib.SOURCE_REMOVE
 
@@ -410,8 +413,11 @@ class PerformanceMonitor(Gtk.Box):
         dialog.set_close_response("cancel")
         paired: list[str] = []  # the identifier of each device after "No device"
 
-        def show_paired(clients: list[dict]) -> bool:
-            for client in clients:
+        def show_paired(clients: list[dict[str, object]] | None) -> bool:
+            if clients is None:
+                choice.set_subtitle(_("The paired devices could not be read"))
+                choice.set_sensitive(False)
+            for client in clients or []:
                 if client.get("uuid"):
                     paired.append(str(client["uuid"]))
                     names.append(str(client.get("name") or _("Unknown device")))
@@ -433,15 +439,22 @@ class PerformanceMonitor(Gtk.Box):
         self._ending = True
 
         def work() -> None:
-            auth = self._sunshine_auth()  # may wait for the keyring
-            unpaired = not unpair or self.sunshine.unpair_client(unpair, auth=auth)
-            GLib.idle_add(self._game_ended, self.sunshine.close_app(auth=auth), unpaired, bool(unpair))
+            closed, unpaired = False, not unpair
+            try:
+                auth = self._sunshine_auth()  # may wait for the keyring
+                unpaired = unpaired or self.sunshine.unpair_client(unpair, auth=auth)
+                closed = self.sunshine.close_app(auth=auth)
+            except Exception:
+                _log.exception("Could not end the game")
+            GLib.idle_add(self._game_ended, closed, unpaired, bool(unpair))
 
         threading.Thread(target=work, daemon=True).start()
 
     def _game_ended(self, closed: bool, unpaired: bool, asked_to_unpair: bool) -> bool:
         self._ending = False
-        if not closed:
+        if not closed and not unpaired:
+            self._notify(_("Sunshine did not close it, and the pairing was not removed. Try again, or stop sharing and start it again."))
+        elif not closed:
             self._notify(_("Sunshine did not close it. Try again, or stop sharing and start it again."))
         elif not unpaired:
             self._notify(_("The game ended, but the pairing was not removed. Remove it in Paired devices."))
@@ -592,8 +605,8 @@ class PerformanceMonitor(Gtk.Box):
         self.metric_values["fps"].set_label(f"{self._target_fps:.0f} FPS" if self._target_fps > 0 else "—")
         self.metric_values["bandwidth"].set_label(f"{self._target_bw:g} Mbps" if self._target_bw > 0 else _("Unlimited"))
         # Only chart real measurements, never a flat line of targets.
+        self.chart.add(latencies, {info.address: info.device_name for info in infos})
         if latencies:
-            self.chart.add(latencies, {info.address: info.device_name for info in infos})
             self.chart.set_message("")
         elif infos and all(info.health.quality is Quality.NO_RESPONSE for info in infos):
             # Common with Windows and phones: their firewall drops ping. The stream works.
@@ -616,7 +629,11 @@ class PerformanceMonitor(Gtk.Box):
 
     def _update_guest_list(self, infos: list[ConnectionInfo]) -> None:
         """Keep the row of a device that still plays: it may hold the keyboard focus."""
-        shown = {(info.address, info.started_at): info for info in infos}
+        shown: dict[tuple[str, float | None, int], ConnectionInfo] = {}
+        for info in infos:
+            # Two sessions of one address found together start at the same moment.
+            twins = sum(key[:2] == (info.address, info.started_at) for key in shown)
+            shown[(info.address, info.started_at, twins)] = info
         for key in [key for key in self._rows if key not in shown]:
             self._details_list.remove(self._rows.pop(key)[0])
         for key, info in shown.items():

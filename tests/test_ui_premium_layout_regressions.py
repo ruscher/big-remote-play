@@ -66,7 +66,7 @@ def test_adaptive_layout_stacks_content_and_opens_compact_windows_on_content() -
     assert "add_compact_layout_setters(narrow)" in source
     assert 'narrow.add_setter(self.split_view, "collapsed", True)' in source
     assert 'narrow.add_setter(self.home_logo, "pixel-size", 64)' in source
-    assert "self.split_view.set_show_content(True)" in source
+    assert "show_split_content(self.split_view)" in source
     assert 'narrow.add_setter(self.welcome_main_box, "margin-start", 12)' in source
     assert 'narrow.add_setter(self.welcome_main_box, "margin-end", 12)' in source
 
