@@ -5,6 +5,7 @@ import hashlib
 import http.client
 import json
 import re
+import select
 import socket
 import ssl
 import time
@@ -85,6 +86,48 @@ def _is_live_sunshine(pid: int) -> bool:
     return _process_name(pid) == "sunshine" and not _is_zombie(pid)
 
 
+def _own_sunshine_pids() -> list[int]:
+    """This user's running Sunshine processes, never those of someone else logged in here.
+
+    ``pgrep`` also lists exited processes nobody collected (zombies), which
+    must not block a new start.
+    """
+    try:
+        result = subprocess.run(["pgrep", "-u", str(os.getuid()), "-x", "sunshine"], capture_output=True, text=True, timeout=5, check=False)
+    except (OSError, subprocess.SubprocessError):
+        return []
+    if result.returncode != 0:
+        return []
+    return [int(pid) for pid in (result.stdout or "").split() if pid.isdigit() and _is_live_sunshine(int(pid))]
+
+
+def end_sunshine_process(pid: int, grace: float | None = None) -> bool:
+    """End one Sunshine and wait for its exit: TERM, then KILL after ``grace``.
+
+    The kernel's handle for the process is taken before its name is checked,
+    so a signal never reaches another program that got the same PID.
+    """
+    try:
+        handle = os.pidfd_open(pid)
+    except OSError:
+        return not _is_live_sunshine(pid)
+    try:
+        if not _is_live_sunshine(pid):
+            return True
+        for signum, seconds in ((signal.SIGTERM, STOP_GRACE_SECONDS if grace is None else grace), (signal.SIGKILL, 5.0)):
+            signal.pidfd_send_signal(handle, signum)
+            if select.select([handle], [], [], seconds)[0]:
+                return True
+        return False
+    except ProcessLookupError:
+        return True
+    except OSError as error:
+        _log.error("Sunshine (PID %d) could not be stopped: %s", pid, error)
+        return False
+    finally:
+        os.close(handle)
+
+
 # Sunshine restores the default output it switched to its own virtual sink only
 # when it exits normally, so it gets time to finish before being killed.
 STOP_GRACE_SECONDS = 10.0
@@ -151,19 +194,20 @@ class SunshineHost:
 
     def _wait_for_startup(self) -> int | None:
         """Return an early exit code, or None once ready/still starting."""
+        process = self.process  # is_running() in another thread forgets one that exited
+        if process is None:
+            return 1
         deadline = time.monotonic() + STARTUP_PROBE_SECONDS
         while time.monotonic() < deadline:
-            if self.process is None:
-                return 1
-            exit_code = self.process.poll()
+            exit_code = process.poll()
             if exit_code is not None:
                 return exit_code
             if self._api_is_reachable():
                 # Close-to-ready crashes still win over the successful socket
                 # probe when both happen in the same iteration.
-                return self.process.poll()
+                return process.poll()
             time.sleep(STARTUP_PROBE_INTERVAL)
-        return self.process.poll() if self.process is not None else 1
+        return process.poll()
 
     @staticmethod
     def sunshine_data_dir() -> Path:
@@ -251,6 +295,9 @@ class SunshineHost:
         sc = sunshine_executable()
         if not sc:
             return False, _("Sunshine executable not found")
+        if self._api_is_reachable():
+            # No Sunshine of this user runs, so what answers is another program or another person's Sunshine.
+            return False, _("Another program on this computer already uses port {port}, which Sunshine needs. Close it, then start sharing again.").format(port=self.api_port)
         try:
             config_file = self.config_dir / "sunshine.conf"
             # Prepare environment
@@ -288,7 +335,7 @@ class SunshineHost:
             log_path = self.config_dir / "sunshine.log"
             self.log_file = open(log_path, "a")
 
-            self.process = subprocess.Popen(
+            process = self.process = subprocess.Popen(
                 cmd,
                 text=True,
                 stdout=self.log_file,
@@ -298,7 +345,7 @@ class SunshineHost:
                 start_new_session=True,  # Create new group ID
             )
 
-            self.pid = self.process.pid
+            self.pid = process.pid
 
             # Encoder/capture validation may fail a few seconds after exec.
             # Prefer API readiness, otherwise keep watching for a bounded time.
@@ -331,12 +378,8 @@ class SunshineHost:
                 self.pid = None
                 return False, error_detail if error_detail else _("Exit code {code}").format(code=exit_code)
 
-            # Save PID
-            pid_file = self.config_dir / "sunshine.pid"
-            with open(pid_file, "w") as f:
-                f.write(str(self.pid))
-
-            _log.info("Sunshine started (PID: %s)", self.pid)
+            (self.config_dir / "sunshine.pid").write_text(str(process.pid), encoding="utf-8")
+            _log.info("Sunshine started (PID: %s)", process.pid)
             return True, None
 
         except Exception as e:
@@ -344,109 +387,78 @@ class SunshineHost:
             return False, str(e)  # Return tuple (success, error_message)
 
     def stop(self) -> bool:
-        """Stops the Sunshine server this object started.
+        """Stop this user's Sunshine and wait until it has exited; whether one was running and is gone.
 
-        Kills by tracked process group first, then the PID file. Falls back to a
-        name-*exact* pkill ONLY when we hold no handle on the instance, so we
-        never take down an unrelated `sunshine` process the app didn't spawn.
+        The server this object started comes first, then the one of the PID
+        file. Only when neither exists is a Sunshine looked for by its name.
         """
-        if not self.is_running():
+        pids = self._running_pids()
+        if not pids:
             _log.info("Sunshine is not running")
             return False
-
-        killed_tracked = False
-        try:
-            if self.process:
-                try:
-                    pgid = os.getpgid(self.process.pid)
-                    os.killpg(pgid, signal.SIGTERM)
-                    try:
-                        self.process.wait(timeout=STOP_GRACE_SECONDS)
-                    except subprocess.TimeoutExpired:
-                        os.killpg(pgid, signal.SIGKILL)
-                        # Collect the exit status, or the process stays a zombie.
-                        self.process.wait(timeout=5)
-                    killed_tracked = True
-                except Exception:
-                    try:
-                        self.process.terminate()
-                        killed_tracked = True
-                    except Exception:
-                        pass
-            else:
-                pid_file = self.config_dir / "sunshine.pid"
-                if pid_file.exists():
-                    try:
-                        with open(pid_file, "r") as f:
-                            pid = int(f.read().strip())
-                        os.kill(pid, signal.SIGTERM)
-                        killed_tracked = True
-                    except Exception:
-                        pass
-
-            # Name-scoped fallback only when we could not target our own instance.
-            if not killed_tracked:
-                subprocess.run(["pkill", "-x", "sunshine"], stderr=subprocess.DEVNULL, timeout=10)
-
-            # Close log
-            if hasattr(self, "log_file"):
-                try:
-                    self.log_file.close()
-                except Exception:
-                    pass
-                del self.log_file
-
-            pid_file = self.config_dir / "sunshine.pid"
-            if pid_file.exists():
-                pid_file.unlink()
-
-            self.process = None
-            self.pid = None
-            return True
-        except Exception:
-            if not killed_tracked:
-                subprocess.run(["pkill", "-9", "-x", "sunshine"], stderr=subprocess.DEVNULL, timeout=10)
+        process = self.process
+        if process is not None:
+            stopped = self._stop_child(process)
+        else:
+            stopped = all([end_sunshine_process(pid) for pid in pids])
+        if not stopped:
             return False
+        if hasattr(self, "log_file"):
+            self.log_file.close()
+            del self.log_file
+        (self.config_dir / "sunshine.pid").unlink(missing_ok=True)
+        self.process = None
+        self.pid = None
+        return True
+
+    @staticmethod
+    def _stop_child(process: subprocess.Popen) -> bool:
+        """End the server this object started, with its whole process group, and collect it."""
+        for signum, seconds in ((signal.SIGTERM, STOP_GRACE_SECONDS), (signal.SIGKILL, 5.0)):
+            try:
+                os.killpg(process.pid, signum)  # start_new_session made it the group's leader
+                process.wait(timeout=seconds)
+                return True
+            except ProcessLookupError:
+                return process.poll() is not None
+            except subprocess.TimeoutExpired:
+                continue
+            except OSError as error:
+                _log.error("Sunshine could not be stopped: %s", error)
+                return False
+        return False
 
     def restart(self) -> tuple[bool, str | None]:
         """Stop then start the server; returns start()'s (ok, error) result."""
-        self.stop()
+        if self.is_running() and not self.stop() and self.is_running():
+            return False, _("{name} could not be stopped.").format(name="Sunshine")
         return self.start()
 
     def is_running(self) -> bool:
-        """Checks if Sunshine is running"""
-        # Check process directly
-        if self.process and self.process.poll() is None:
-            return True
+        """Whether a Sunshine of this user is running."""
+        return bool(self._running_pids())
 
-        # Check PID file
+    def _running_pids(self) -> list[int]:
+        """The Sunshine this object started, else the one of the PID file, else this user's others."""
+        process = self.process
+        if process is not None:
+            if process.poll() is None:
+                return [process.pid]
+            # It exited: the kernel may give its PID to another program.
+            self.process = None
+            self.pid = None
         pid_file = self.config_dir / "sunshine.pid"
-        if pid_file.exists():
-            try:
-                with open(pid_file, "r") as f:
-                    pid = int(f.read().strip())
-
-                # The PID must still be a Sunshine process: after Sunshine
-                # exits, the kernel can hand the same PID to anything else.
-                os.kill(pid, 0)
-                if _is_live_sunshine(pid):
-                    return True
-                pid_file.unlink()
-
-            except (OSError, ValueError):
-                # Process does not exist, clear PID file
-                pid_file.unlink()
-                return False
-
-        # Check via pgrep. It also lists exited processes nobody collected
-        # (zombies), which must not block a new start.
         try:
-            result = subprocess.run(["pgrep", "-x", "sunshine"], capture_output=True, text=True, timeout=5)
-        except Exception:
-            return False
-        if result.returncode != 0:
-            return False
-        return any(_is_live_sunshine(int(pid)) for pid in (result.stdout or "").split() if pid.isdigit())
+            pid = int(pid_file.read_text(encoding="utf-8"))
+            os.kill(pid, 0)  # refused for another user's process, which can have the same name
+            if _is_live_sunshine(pid):
+                return [pid]
+        except FileNotFoundError:
+            pass
+        except (OSError, ValueError):
+            _log.info("The Sunshine of the last start has exited")
+        pid_file.unlink(missing_ok=True)
+        return _own_sunshine_pids()
 
     def get_status(self) -> dict:
         """Gets server status"""

@@ -12,8 +12,9 @@ import stat
 
 import pytest
 
-from big_remote_play.host.sunshine_manager import SunshineHost, _cert_fingerprint
+from big_remote_play.host.sunshine_manager import SunshineHost, _cert_fingerprint, _own_sunshine_pids
 
+REAL_OWN_SUNSHINE_PIDS = _own_sunshine_pids  # conftest replaces it: no test may reach the developer's Sunshine
 REAL_RUNNING_APP_ID = SunshineHost.running_app_id  # conftest replaces it with an offline stub
 
 
@@ -482,6 +483,7 @@ def test_an_exited_sunshine_nobody_collected_does_not_block_a_new_start(tmp_path
             time.sleep(0.02)
         assert sunshine_manager._is_zombie(child.pid)
         monkeypatch.setattr(sunshine_manager, "_process_name", lambda pid: "sunshine")
+        monkeypatch.setattr(sunshine_manager, "_own_sunshine_pids", REAL_OWN_SUNSHINE_PIDS)
         monkeypatch.setattr(sunshine_manager.subprocess, "run", lambda *a, **k: SimpleNamespace(returncode=0, stdout=f"{child.pid}\n"))
         host = SunshineHost(tmp_path)
         (tmp_path / "sunshine.pid").write_text(str(child.pid))
@@ -529,7 +531,7 @@ def test_start_does_not_inject_the_game_vulkan_layer_into_sunshine(tmp_path, mon
     captured = {}
     monkeypatch.setenv("ENABLE_VKBASALT", "1")
     monkeypatch.setattr(host, "is_running", lambda: False)
-    monkeypatch.setattr(host, "_api_is_reachable", lambda: True)
+    monkeypatch.setattr(host, "_api_is_reachable", lambda: bool(captured))  # answers once started
     monkeypatch.setattr(shutil, "which", lambda _name: "/usr/bin/sunshine")
 
     def popen(argv, **kwargs):
