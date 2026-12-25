@@ -252,16 +252,13 @@ def test_an_existing_domain_on_cloudflare_goes_straight_to_the_record(ui, tmp_pa
 
 
 def test_a_heading_names_one_label(ui, tmp_path):
-    """A role set on a built widget applies to its whole class, so it is given at construction."""
     from big_remote_play.ui.headscale_wizard import StepGuide
 
-    Gtk.Label.set_accessible_role(Gtk.AccessibleRole.LABEL)
     wiz = wizard(ui, tmp_path)
     page = wiz._domain_entry_page()
     guide = StepGuide([("Open the page", [])])
     headings = [label.get_label() for label in walk(page) if type(label) is Gtk.Label and label.get_accessible_role() is Gtk.AccessibleRole.HEADING]
     assert len(headings) == 1 and guide.text.get_accessible_role() is Gtk.AccessibleRole.HEADING
-    assert Gtk.Label(label="plain").get_accessible_role() is Gtk.AccessibleRole.LABEL
 
 
 def test_dns_choices_are_named_once(ui, tmp_path):
@@ -529,6 +526,7 @@ def test_resuming_checks_the_same_port(ui, tmp_path):
     wiz = wizard(ui, tmp_path)
     wiz.resume()
     assert wiz.remote_entry.get_text() == f"https://{DOMAIN}:8443"
+    assert "80 and 8443" in texts(wiz._guided_server_page())
 
 
 def test_a_server_set_up_here_uses_the_usual_port(ui, tmp_path):

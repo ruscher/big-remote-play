@@ -1322,7 +1322,7 @@ class HeadscaleWizard:
             ),
             (
                 _("Start both and open the ports"),
-                _("Allow ports 80 and 443 (TCP) in the server's firewall and in your VPS provider's panel."),
+                _("Allow ports 80 and {port} (TCP) in the server's firewall and in your VPS provider's panel.").format(port=self.progress.port),
                 [("sudo systemctl enable --now headscale caddy && sudo systemctl restart caddy", _("Command"))],
             ),
             (

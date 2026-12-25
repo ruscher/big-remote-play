@@ -19,7 +19,7 @@ Main window
    │  ├─ Manage network           ManageNetworkFlow
    │  ├─ API access               ApiAccessDialog shown as a page
    │  ├─ VPN accounts and networks
-   │  └─ guides                   Internet, router and firewall · Host a Headscale VPN server
+   │  └─ guide                    Internet, router and firewall
    └─ (from the cards' Advanced)  Internet, router and firewall · Direct connection with a domain
 ```
 

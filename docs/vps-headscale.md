@@ -65,7 +65,7 @@ In Big Remote Play open **Connect your devices → Headscale → Advanced → AP
 
 ## 5. Add computers
 
-On each computer, in Big Remote Play choose **Headscale → Join a network** and enter the server address. Without a key, a sign-in link appears on that computer; approve it:
+On each computer, in Big Remote Play choose **Headscale → Set up** and enter the server address. Without a key, a sign-in link appears on that computer; approve it:
 
 - in Big Remote Play on a computer that has the API key: **Connect your devices → Headscale → Add device → Approve a waiting computer**, paste the link; or
 - on the server: `sudo headscale auth register --auth-id hskey-authreq-… --user gaming`.
