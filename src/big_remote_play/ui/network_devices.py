@@ -28,7 +28,21 @@ from big_remote_play.utils.icons import create_icon_widget
 from big_remote_play.utils.uri import open_uri
 
 from .components import action_row, boxed_rows, name_icon_button, note, release_widgets, weakly
-from .network_common import RowGroup, Worker, add_qr_button, api_error_message, confirm, copy_row, in_stack, copy_to_clipboard, loading_row, message_row, technical_detail, turn_on_again, unreadable_rows
+from .network_common import (
+    RowGroup,
+    Worker,
+    add_qr_button,
+    api_error_message,
+    confirm,
+    copy_row,
+    in_stack,
+    copy_to_clipboard,
+    loading_row,
+    message_row,
+    technical_detail,
+    turn_on_again,
+    unreadable_rows,
+)
 
 ZEROTIER_DOWNLOAD = "https://www.zerotier.com/download/"
 TAILSCALE_DOWNLOAD = "https://tailscale.com/download"

@@ -43,6 +43,7 @@ class WaitingSignIn:
         self.go_on = threading.Event()
         self.cancelled = threading.Event()
         self.result = TailscaleConnection(False, "NeedsLogin", auth_url=LOGIN)
+        self.stoppable = True
 
     def connect_tailscale(self, *, add_account, on_auth_url, on_output):
         self.asked.set()
@@ -52,6 +53,7 @@ class WaitingSignIn:
 
     def cancel_sign_in(self):
         self.cancelled.set()
+        return self.stoppable
 
 
 @pytest.fixture
@@ -99,6 +101,37 @@ def test_a_sign_in_can_be_cancelled_on_its_page(sign_in):
     assert not wait(lambda: sign_in.opened or sign_in.toasts, timeout=0.5)
     assert page._btn_connect.get_sensitive() and page._c_lbl.get_label() == "Sign in with browser"
     assert not page._btn_cancel.get_visible() and not page._c_spinner.get_visible()
+
+
+def test_an_administrator_sign_in_is_not_called_cancelled(sign_in):
+    sign_in.manager.stoppable = False
+    page = sign_in.page
+    page._btn_cancel.emit("clicked")
+    assert wait(lambda: "runs as administrator" in texts(page._c_progress))
+    assert not page._btn_connect.get_sensitive() and not page._btn_cancel.get_visible()
+    sign_in.manager.go_on.set()
+    assert wait(page._btn_connect.get_sensitive)
+
+
+def test_an_account_that_needs_sign_in_shows_the_form_as_new(sign_in):
+    page = sign_in.page
+    title, description = page._c_title.get_label(), page._c_description.get_label()
+    sign_in.manager.result = TailscaleConnection(True, "Running")
+    sign_in.manager.go_on.set()
+    assert wait(lambda: page._c_title.get_label() == "Already connected")
+    page._reprobe()  # an account was chosen that is signed out
+    assert wait(page._connect_form.get_visible)
+    assert (page._c_title.get_label(), page._c_description.get_label()) == (title, description)
+    assert page._c_lbl.get_label() == "Sign in with browser"
+
+
+def test_the_focus_returns_to_the_sign_in_button(sign_in):
+    page = sign_in.page
+    page.get_root().present()
+    assert wait(page._btn_connect.get_mapped)
+    page.get_root().set_focus(None)
+    sign_in.manager.go_on.set()
+    assert wait(lambda: page._btn_connect.has_focus())
 
 
 def test_a_refused_permission_is_the_reason_given(sign_in):
@@ -296,6 +329,8 @@ class Accounts:
         self.names = []
         self.switching = threading.Event()
         self.switching.set()
+        self.switched: list[str] = []
+        self.answer = CommandResult(1, "", "refused")
 
     def list_tailscale_profiles(self):
         if isinstance(self.profiles, Exception):
@@ -305,18 +340,19 @@ class Accounts:
     def list_zerotier_networks(self, *, allow_privileged=False):
         return self.networks
 
-    def switch_tailscale_profile(self, _profile_id):
+    def switch_tailscale_profile(self, profile_id):
+        self.switched.append(profile_id)
         self.switching.wait(5)
-        return CommandResult(1, "", "refused")
+        return self.answer
 
     def set_tailscale_metadata(self, profile_id, *, friendly_name):
         self.names.append((profile_id, friendly_name))
 
 
-def accounts_group(manager, toasts):
+def accounts_group(manager, toasts, changed=lambda: None):
     from big_remote_play.ui.tailscale_accounts import TailscaleAccountsGroup
 
-    group = TailscaleAccountsGroup(lambda: manager, on_another_tailnet=lambda: None, on_changed=lambda: None, show_toast=toasts.append)
+    group = TailscaleAccountsGroup(lambda: manager, on_another_tailnet=lambda: None, on_changed=changed, show_toast=toasts.append)
     group.refresh()
     return group
 
@@ -358,6 +394,49 @@ def test_a_refused_switch_is_told_after_the_list_was_read_again(ui):
     manager.switching.set()
     assert wait(lambda: len(toasts) == 2)
     assert "did not accept" in toasts[1] and group.get_sensitive()
+
+
+@pytest.mark.parametrize("place", ["set-up page", "accounts page"])
+def test_an_account_is_switched_once_per_request(ui, place):
+    toasts: list[str] = []
+    manager = Accounts()
+    manager.answer = CommandResult(1, "", "refused for tskey-api-kFAKE1CNTRL-abcdefghijklmnop3FxQ")
+    shown = accounts_group(manager, toasts) if place == "set-up page" else accounts_page(ui, manager, toasts).content
+    assert wait(lambda: buttons(shown, "Switch"))
+    manager.switching.clear()
+    [switch] = buttons(shown, "Switch")
+    switch.emit("clicked")
+    switch.emit("clicked")
+    assert not switch.is_sensitive()
+    manager.switching.set()
+    assert wait(lambda: any("not accept" in text or "failed" in text for text in toasts))
+    assert manager.switched == ["two"] and "abcdefghijklmnop" not in " ".join(toasts)
+    assert wait(lambda: buttons(shown, "Switch") and buttons(shown, "Switch")[0].is_sensitive())
+
+
+def test_a_closed_account_list_is_not_read_again(ui):
+    toasts, changed = [], []
+    manager = Accounts()
+    group = accounts_group(manager, toasts, lambda: changed.append(True))
+    assert wait(lambda: buttons(group, "Switch"))
+    manager.switching.clear()
+    buttons(group, "Switch")[0].emit("clicked")
+    group.close()
+    manager.switching.set()
+    assert wait(lambda: len(toasts) == 2)
+    assert not changed and "Loading" not in texts(group)
+
+
+def test_an_older_reading_of_the_accounts_is_dropped(ui):
+    manager = Accounts(TailscaleProfiles((), switching_supported=True))
+    group = accounts_group(manager, [])
+    assert wait(lambda: "No account found" in texts(group))
+    older = group._generation
+    manager.profiles = PROFILES
+    group.refresh()
+    assert wait(lambda: "maria.ts.net" in texts(group))
+    group._show(older, TailscaleProfiles((), switching_supported=True))
+    assert "maria.ts.net" in texts(group)
 
 
 def test_enter_saves_the_name_of_an_account(ui, monkeypatch):

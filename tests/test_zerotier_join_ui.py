@@ -15,7 +15,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, GLib, Gtk  # noqa: E402
 
-from big_remote_play.private_network.zerotier_join import JoinPhase, ZeroTierJoiner  # noqa: E402
+from big_remote_play.private_network.zerotier_join import JoinPhase, JoinSnapshot, ZeroTierJoiner  # noqa: E402
 from big_remote_play.ui import zerotier_join as panel_module  # noqa: E402
 from big_remote_play.utils.vpn_accounts import CommandResult  # noqa: E402
 
@@ -118,6 +118,35 @@ def test_checking_stops_when_the_panel_leaves_the_screen():
     window.set_visible(False)
     assert wait_for(lambda: not panel._timer)
     window.destroy()
+
+
+def test_a_request_that_could_not_be_cancelled_is_told():
+    service = FakeZeroTier(["ACCESS_DENIED"])
+    service.leave_zerotier_network = lambda network_id, allow_privileged=True: CommandResult(126, "", "Request dismissed")
+    panel, window = make_panel(service)
+    panel.join(NETWORK)
+    assert wait_for(lambda: phase(panel) is JoinPhase.WAITING_AUTHORIZATION)
+    panel.cancel_request()
+    assert wait_for(lambda: panel.main_window.toasts)
+    assert panel.main_window.toasts == ["The request could not be cancelled."]
+    assert phase(panel) is JoinPhase.WAITING_AUTHORIZATION
+    window.destroy()
+
+
+def test_progress_of_a_closed_panel_is_not_shown():
+    reports = []
+
+    class Joiner:
+        def join(self, _network_id, *, report, cancelled):
+            reports.append(report)
+
+    panel = panel_module.ZeroTierJoinPanel(Window(), joiner_factory=Joiner)
+    panel.join(NETWORK)
+    assert wait_for(lambda: reports)
+    panel.close()
+    shown = panel.snapshot
+    reports[0](JoinSnapshot(JoinPhase.CONNECTED, network_id=NETWORK))
+    assert not wait_for(lambda: panel.snapshot is not shown, timeout=0.2)
 
 
 @pytest.mark.parametrize(

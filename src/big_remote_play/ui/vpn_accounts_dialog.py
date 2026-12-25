@@ -12,9 +12,10 @@ gi.require_version("Adw", "1")
 
 from gi.repository import Adw, GLib, Gtk  # type: ignore
 
+from big_remote_play.private_network.redaction import redact
 from big_remote_play.utils.i18n import _
 from big_remote_play.utils.icons import create_icon_widget
-from big_remote_play.utils.vpn_accounts import TailscaleProfile, TailscaleProfiles, VPNAccountManager, ZeroTierNetwork, ZeroTierNetworks
+from big_remote_play.utils.vpn_accounts import CommandResult, TailscaleProfile, TailscaleProfiles, VPNAccountManager, ZeroTierNetwork, ZeroTierNetworks
 from .components import content_dialog, content_page, name_icon_button, weakly
 from .network_common import RowGroup, Worker, ask_name, loading_row, message_row, push_page, unreadable_rows
 
@@ -45,6 +46,7 @@ class VPNAccountsDialog:
         self.show_toast = show_toast
         self._reader = Worker()
         self._closed = False
+        self._busy = False
 
         self.content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=20)
         self.tailscale_group = RowGroup(
@@ -234,21 +236,32 @@ class VPNAccountsDialog:
         }
         return labels.get(status, _("Status: {status}").format(status=status or _("Unknown")))
 
-    def _grant_tailscale(self) -> None:
+    def _operate(self, work: Callable[[], CommandResult], success: str) -> None:
+        """Change one account at a time: the lists are off until the VPN client answers."""
+        if self._busy:
+            return
+        self._set_busy(True)
+
         def run() -> None:
-            result = self.manager.grant_tailscale_operator()
-            GLib.idle_add(self._operation_finished, result.returncode == 0, _("Tailscale works without your password now"), result.stderr or result.stdout)
+            try:
+                result = work()
+            except Exception as error:  # a broken client must not leave the lists off
+                result = CommandResult(1, "", str(error))
+            GLib.idle_add(self._operation_finished, result.returncode == 0, success, result.stderr or result.stdout)
 
         threading.Thread(target=run, daemon=True).start()
+
+    def _set_busy(self, busy: bool) -> None:
+        self._busy = busy
+        for group in (self.tailscale_group, self.zerotier_group):
+            group.set_sensitive(not busy)
+
+    def _grant_tailscale(self) -> None:
+        self._operate(self.manager.grant_tailscale_operator, _("Tailscale works without your password now"))
 
     def _run_profile_switch(self, profile: TailscaleProfile) -> None:
         self.show_toast(_("Switching to {name}…").format(name=profile.display_name))
-
-        def run() -> None:
-            result = self.manager.switch_tailscale_profile(profile.profile_id)
-            GLib.idle_add(self._operation_finished, result.returncode == 0, _("Account switched"), result.stderr or result.stdout)
-
-        threading.Thread(target=run, daemon=True).start()
+        self._operate(lambda: self.manager.switch_tailscale_profile(profile.profile_id), _("Account switched"))
 
     def _confirm_remove_profile(self, profile: TailscaleProfile) -> None:
         dialog = Adw.AlertDialog(
@@ -264,11 +277,7 @@ class VPNAccountsDialog:
         dialog.present(self.parent)
 
     def _remove_profile(self, profile: TailscaleProfile) -> None:
-        def run() -> None:
-            result = self.manager.remove_tailscale_profile(profile.profile_id)
-            GLib.idle_add(self._operation_finished, result.returncode == 0, _("Account removed from this computer"), result.stderr or result.stdout)
-
-        threading.Thread(target=run, daemon=True).start()
+        self._operate(lambda: self.manager.remove_tailscale_profile(profile.profile_id), _("Account removed from this computer"))
 
     def _confirm_leave_network(self, network: ZeroTierNetwork) -> None:
         dialog = Adw.AlertDialog(
@@ -284,14 +293,11 @@ class VPNAccountsDialog:
         dialog.present(self.parent)
 
     def _leave_network(self, network: ZeroTierNetwork) -> None:
-        def run() -> None:
-            result = self.manager.leave_zerotier_network(network.network_id)
-            GLib.idle_add(self._operation_finished, result.returncode == 0, _("ZeroTier network left"), result.stderr or result.stdout)
-
-        threading.Thread(target=run, daemon=True).start()
+        self._operate(lambda: self.manager.leave_zerotier_network(network.network_id), _("ZeroTier network left"))
 
     def _operation_finished(self, success: bool, success_message: str, detail: str) -> bool:
-        self.show_toast(success_message if success else (_("Operation failed: {error}").format(error=detail.strip() or _("Unknown error"))))
+        self._set_busy(False)
+        self.show_toast(success_message if success else _("Operation failed: {error}").format(error=redact(detail.strip())[:200] or _("Unknown error")))
         if not self._closed:
             self.refresh()
         return False
