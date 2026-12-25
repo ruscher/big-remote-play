@@ -29,7 +29,7 @@ from big_remote_play.private_network.plan import ConnectionPlan, PlanKind, plan_
 from big_remote_play.utils.i18n import _
 from big_remote_play.utils.icons import create_icon_widget
 
-from .components import icon_tile
+from .components import icon_tile, release_widgets
 from .network_common import PROVIDER_ICONS, Worker, push_page, state_pill
 
 ROLES = ("host", "guest")
@@ -123,8 +123,15 @@ class GuidedSetup:
                 "",
                 choice_card(_("Share my game"), _("This is the computer that will run the game."), "brp-host-symbolic", lambda: self.choose_role("host")),
                 choice_card(_("Connect to another computer"), _("I will play using another computer."), "brp-client-symbolic", lambda: self.choose_role("guest"), tone="guest"),
-            )
+            ),
+            on_closed=self._closed,
         )
+
+    def _closed(self) -> None:
+        self._worker.cancel()
+        if self._zerotier_panel is not None:
+            self._zerotier_panel.close()
+        release_widgets(self, keep=("window", "navigation"))
 
     def choose_role(self, role: str) -> None:
         if role not in ROLES:
@@ -370,9 +377,6 @@ class GuidedSetup:
         role = self.role or "host"
         if internet:
             self._return_to_task()
-        self._worker.cancel()
-        if self._zerotier_panel is not None:
-            self._zerotier_panel.close()
         self.navigation.pop_to_tag("choices")
         self.window._select_home_role(role)
 

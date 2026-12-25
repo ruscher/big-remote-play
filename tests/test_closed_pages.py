@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import gc
 import weakref
+from dataclasses import replace
 
 import gi
 import pytest
@@ -17,22 +18,33 @@ from big_remote_play.host import health_checks as hc  # noqa: E402
 from big_remote_play.host.game_library import GameLibrary  # noqa: E402
 from big_remote_play.host.pairing_requests import PairRequest  # noqa: E402
 from big_remote_play.host.sunshine_manager import SunshineHost  # noqa: E402
+from big_remote_play.private_network.http import ApiResult  # noqa: E402
+from big_remote_play.private_network.headscale_api import HeadscaleNode  # noqa: E402
 from big_remote_play.private_network.history import SessionHistory  # noqa: E402
+from big_remote_play.private_network.models import ProviderCapabilities  # noqa: E402
+from big_remote_play.private_network.zerotier_api import CentralMember  # noqa: E402
 from big_remote_play.ui import components, network_common, support_center  # noqa: E402
+from big_remote_play.ui.api_access_dialog import ApiAccessDialog  # noqa: E402
 from big_remote_play.ui.dependency_installer import InstallDialog  # noqa: E402
 from big_remote_play.ui.game_library_dialog import GameLibraryDialog  # noqa: E402
 from big_remote_play.ui.history_dialog import HistoryDialog  # noqa: E402
+from big_remote_play.ui.network_devices import AddDeviceFlow, ManageNetworkFlow  # noqa: E402
 from big_remote_play.ui.pairing_prompt import PairingRequestDialog  # noqa: E402
 from big_remote_play.ui.preferences import PreferencesWindow  # noqa: E402
 from big_remote_play.ui.vpn_accounts_dialog import VPNAccountsDialog  # noqa: E402
 from big_remote_play.utils.game_detector import GameDetector  # noqa: E402
 
+from test_connect_cards import HS_CONNECTED  # noqa: E402
 from test_connect_your_devices import TS_CONNECTED, TS_OFF, ZT_CONNECTED, Service, open_page, wait  # noqa: E402
+from test_guided_setup import HubService, choose, start, visible_tag  # noqa: E402
+from test_headscale_wizard import fake_api as _fake_api, wizard  # noqa: E402
 from test_network_pages import PROFILES, Accounts  # noqa: E402
+from test_private_network_ui import FakeCentral, FakeHeadscale, FakeService, FakeTailscaleApi  # noqa: E402
 from test_sunshine_settings_page import wait_for_freed, widgets  # noqa: E402
 from test_ui_task_flows import ui as _ui_fixture  # noqa: E402
 
 ui = _ui_fixture
+fake_api = _fake_api
 
 
 def test_a_handler_works_while_its_page_exists_and_does_not_keep_it():
@@ -171,3 +183,91 @@ def test_the_backup_window(ui):
     window.close()
     del window
     wait_for_freed(reference)
+
+
+def wait_for_all_freed(references):
+    try:
+        wait_for_freed(*references)
+    except AssertionError:
+        pytest.fail("still in memory: " + ", ".join(sorted({type(kept).__name__ for reference in references if (kept := reference()) is not None})))
+
+
+def parts(navigation):
+    """Every widget of the visible page: one left behind keeps what it holds."""
+    return [widget.weak_ref() for widget in widgets(navigation.get_visible_page(), Gtk.Widget)]
+
+
+@pytest.mark.parametrize("as_page", [True, False])
+def test_api_access(ui, as_page):
+    ui.navigate_to("vpn_selector")
+    access = ApiAccessDialog(ui, FakeService(), show_toast=print, navigation=ui.network_navigation if as_page else None)
+    access.present()
+    assert wait(access.widget.get_mapped)
+    wait(lambda: False, 0.2)
+    left = [weakref.ref(access), *(widget.weak_ref() for widget in widgets(access.widget, Gtk.Widget))]
+    if as_page:
+        ui.network_navigation.pop()
+    else:
+        access.dialog.force_close()
+    del access
+    wait_for_all_freed(left)
+
+
+ALLOWED = ProviderCapabilities(can_share_machine=True, can_invite_user=True, can_create_auth_key=True, can_authorize_member=True, can_remove_device=True, can_manage_devices=True, can_use_api=True)
+
+
+@pytest.mark.parametrize("flow", [AddDeviceFlow, ManageNetworkFlow])
+@pytest.mark.parametrize("allowed", [True, False])
+@pytest.mark.parametrize("status", [TS_CONNECTED, ZT_CONNECTED, HS_CONNECTED], ids=lambda status: status.provider.value)
+def test_device_pages(ui, flow, allowed, status):
+    ui.navigate_to("vpn_selector")
+    navigation = ui.network_navigation
+    before = navigation.get_visible_page()
+    central = FakeCentral([CentralMember("bbbbbbbbbb", "Notebook", False), CentralMember("cccccccccc", "Desk", True)])
+    service = FakeService([status], ALLOWED if allowed else ProviderCapabilities(), central=central if allowed else None, tailscale_api=FakeTailscaleApi() if allowed else None)
+    headscale = FakeHeadscale()
+    headscale.nodes = lambda: ([HeadscaleNode("1", "Desk", "player", ("100.64.0.11",), available_routes=("192.0.2.0/24",))], ApiResult(True, 200))
+    service.headscale_api = lambda *_args: headscale if allowed else None
+    pages = flow(ui, navigation, service, status, show_toast=print)
+    pages.present()
+    wait(lambda: False, 0.3)
+    left = [weakref.ref(pages), *parts(navigation)]
+    if flow is AddDeviceFlow and status is TS_CONNECTED:
+        for build in (pages._share_page, pages._invite_page, pages._own_computer_page):
+            navigation.push(build())
+            left += parts(navigation)
+        del build
+    navigation.pop_to_page(before)
+    del pages
+    wait_for_all_freed(left)
+
+
+@pytest.mark.parametrize("answer", ["Tailscale", "I already use ZeroTier"])
+def test_the_guided_setup(ui, answer):
+    start(ui, HubService())
+    navigation, left = ui.home_navigation, []
+    for tag, choice in (("guided-role", "Share my game"), ("guided-place", "Somewhere else"), ("guided-method", answer)):
+        assert wait(lambda: visible_tag(ui) == tag)
+        left += parts(navigation)
+        choose(ui, choice)
+    if answer != "Tailscale":
+        assert visible_tag(ui) == "guided-zerotier"
+        left += parts(navigation)
+        navigation.pop_to_tag("choices")
+    assert visible_tag(ui) == "choices"
+    wait_for_all_freed(left)
+
+
+def test_the_headscale_wizard(ui, tmp_path):
+    steps = wizard(ui, tmp_path)
+    navigation = ui.network_navigation
+    before = navigation.get_previous_page(steps.root)
+    steps.progress = replace(steps.progress, mode="this_computer", domain="vpn.example.test", address_kind="domain", user="player")
+    left = [weakref.ref(steps), *parts(navigation)]
+    for name in [name for name in dir(steps) if name.endswith("_page") and name not in ("_page", "_start_page")]:
+        steps._push(getattr(steps, name)())
+        wait(lambda: False, 0.05)
+        left += parts(navigation)
+    navigation.pop_to_page(before)
+    del steps
+    wait_for_all_freed(left)

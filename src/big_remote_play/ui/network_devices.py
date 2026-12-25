@@ -27,7 +27,7 @@ from big_remote_play.utils.i18n import _
 from big_remote_play.utils.icons import create_icon_widget
 from big_remote_play.utils.uri import open_uri
 
-from .components import action_row, boxed_rows, name_icon_button, note
+from .components import action_row, boxed_rows, name_icon_button, note, release_widgets, weakly
 from .network_common import RowGroup, Worker, add_qr_button, api_error_message, confirm, copy_row, in_stack, copy_to_clipboard, loading_row, message_row, technical_detail, turn_on_again
 
 ZEROTIER_DOWNLOAD = "https://www.zerotier.com/download/"
@@ -83,6 +83,7 @@ class _Flow:
 
     def _closed(self) -> None:
         self.worker.close()
+        release_widgets(self, keep=("parent", "navigation"))
 
 
 def _steps(title: str, steps: list[tuple[str, str]]) -> Adw.PreferencesGroup:
@@ -435,13 +436,13 @@ class ApprovalGroup(RowGroup):
         self.toast = toast
         self.worker = Worker()
         self.entry = Adw.EntryRow(title=_("Code shown on the other device"), use_markup=False)
-        self.entry.connect("entry-activated", lambda _row: self.approve())
+        self.entry.connect("entry-activated", weakly(self.approve))
         self.button = Gtk.Button(label=_("Approve"), valign=Gtk.Align.CENTER)
         self.button.add_css_class("suggested-action")
-        self.button.connect("clicked", lambda _button: self.approve())
+        self.button.connect("clicked", weakly(self.approve))
         self.entry.add_suffix(self.button)
         self.add(self.entry)
-        self.connect("unrealize", lambda *_args: self.worker.close())
+        self.connect("unrealize", weakly(self.worker.close))
 
     def _user(self) -> str:
         from big_remote_play.private_network.headscale_server import valid_user_name
@@ -527,6 +528,35 @@ class ApprovalGroup(RowGroup):
                 )
 
         self.worker.submit(work, done, failed=lambda _error: done(("rejected", "", "")))
+
+
+class _EmailForm(Adw.PreferencesGroup):
+    """The address an invitation goes to; Enter in the field is a press of ``button``."""
+
+    __gtype_name__ = "BrpInvitationEmail"
+
+    def __init__(self, title: str, button_label: str, *, required: bool, on_submit: Callable[[str], None], show_toast: Callable[[str], None]) -> None:
+        super().__init__(title=title)
+        self.required = required
+        self.on_submit = on_submit
+        self.show_toast = show_toast
+        self.entry = Adw.EntryRow(title=_("Email") if required else _("Email (optional)"), use_markup=False)
+        self.entry.set_input_purpose(Gtk.InputPurpose.EMAIL)
+        self.entry.connect("entry-activated", weakly(self.submit))
+        self.add(self.entry)
+        self.button = _button(button_label, weakly(self.submit), suggested=True)
+
+    def submit(self) -> None:
+        if not self.button.get_sensitive():
+            return  # Enter in the field while the request runs
+        email = self.entry.get_text().strip()
+        if (self.required or email) and not valid_email(email):
+            self.entry.add_css_class("error")
+            self.entry.grab_focus()
+            self.show_toast(_("Enter a valid email address."))
+            return
+        self.entry.remove_css_class("error")
+        self.on_submit(email)
 
 
 class AddDeviceFlow(_Flow):
@@ -748,28 +778,6 @@ class AddDeviceFlow(_Flow):
             group.add(row)
         self._set_root(group)
 
-    def _email_form(self, title: str, button_label: str, *, required: bool, on_submit: Callable[[str], None]) -> tuple[Adw.PreferencesGroup, Gtk.Button]:
-        group = Adw.PreferencesGroup(title=title)
-        entry = Adw.EntryRow(title=_("Email (optional)") if not required else _("Email"), use_markup=False)
-        entry.set_input_purpose(Gtk.InputPurpose.EMAIL)
-        group.add(entry)
-        button = _button(button_label, lambda _button: submit(), suggested=True)
-
-        def submit() -> None:
-            if not button.get_sensitive():
-                return  # Enter in the field while the request runs
-            email = entry.get_text().strip()
-            if (required or email) and not valid_email(email):
-                entry.add_css_class("error")
-                entry.grab_focus()
-                self.show_toast(_("Enter a valid email address."))
-                return
-            entry.remove_css_class("error")
-            on_submit(email)
-
-        entry.connect("entry-activated", lambda _entry: submit())
-        return group, button
-
     def _request(self, button: Gtk.Button, answer: RowGroup, work: Callable[[], tuple[str, ApiResult]], show: Callable[[str], object]) -> None:
         """Run ``work`` once per press: ``button`` is off meanwhile and ``answer`` says what happens.
 
@@ -792,12 +800,12 @@ class AddDeviceFlow(_Flow):
         answer.replace([loading_row(_("Working…"))])
         self.worker.submit(work, done, failed=failed, keep_previous=True)
 
-    def _show_invitation(self, box: Gtk.Box, url: str) -> None:
+    def _show_invitation(self, answer: Gtk.Widget, url: str) -> None:
         group = Adw.PreferencesGroup(title=_("Invitation created"), description=_("Send this link to the person. It works only for them and can be revoked in the Tailscale console."))
         link_row = copy_row(_("Invitation link"), url, icon="brp-network-transmit-receive-symbolic", toast=self.show_toast)
         add_qr_button(link_row, _("Invitation link"), url, hint=_("Scan it with the phone of the person you are inviting."))
         group.add(link_row)
-        box.append(group)
+        answer.get_parent().append(group)
         self.show_toast(_("Invitation created"))
 
     def _console_fallback(self, text: str, url: str) -> list[Gtk.Widget]:
@@ -820,11 +828,11 @@ class AddDeviceFlow(_Flow):
                         return "", result if not result.ok else ApiResult(False, error=ApiErrorKind.NOT_FOUND, detail=_("This computer is not in the Tailscale device list yet."))
                     return api.share_device(device.device_id, email=email)
 
-                self._request(button, answer, run, lambda url: self._show_invitation(box, url))
+                self._request(form.button, answer, run, lambda url: self._show_invitation(answer, url))
 
-            form, button = self._email_form(_("Invitation"), _("Create invitation"), required=False, on_submit=submit)
             answer = RowGroup()
-            for widget in (form, button, answer):
+            form = _EmailForm(_("Invitation"), _("Create invitation"), required=False, on_submit=submit, show_toast=self.show_toast)
+            for widget in (form, form.button, answer):
                 box.append(widget)
         else:
             for widget in self._console_fallback(_("In the admin console, open Machines, choose this computer, then “Share…”."), f"{ADMIN_CONSOLE}/machines"):
@@ -838,11 +846,11 @@ class AddDeviceFlow(_Flow):
         if self.capabilities.can_invite_user:
 
             def submit(email: str) -> None:
-                self._request(button, answer, lambda: _tailscale(self.service).invite_user(email), lambda url: self._show_invitation(box, url))
+                self._request(form.button, answer, lambda: _tailscale(self.service).invite_user(email), lambda url: self._show_invitation(answer, url))
 
-            form, button = self._email_form(_("Invitation"), _("Send invitation"), required=True, on_submit=submit)
             answer = RowGroup()
-            for widget in (form, button, answer):
+            form = _EmailForm(_("Invitation"), _("Send invitation"), required=True, on_submit=submit, show_toast=self.show_toast)
+            for widget in (form, form.button, answer):
                 box.append(widget)
         else:
             for widget in self._console_fallback(_("In the admin console, open Users and choose “Invite users”."), f"{ADMIN_CONSOLE}/users"):
@@ -875,18 +883,22 @@ class AddDeviceFlow(_Flow):
         group.add(expander)
         box.append(group)
         answer = RowGroup()
+
+        # Nothing here holds ``box`` or the button: both hold this handler.
+        def create(button: Gtk.Button) -> None:
+            def show(key: str) -> None:
+                shown = Adw.PreferencesGroup(
+                    title=_("Key created"), description=_("It is shown only now and is not stored. Save it in a file named in the command, run the command, then delete the file.")
+                )
+                shown.add(copy_row(_("One-time key"), key, icon="brp-dialog-password-symbolic", toast=self.show_toast, subtitle=_("Hidden. Use Copy.")))
+                shown.add(copy_row(_("Command"), command, icon="brp-text-x-generic-symbolic", toast=self.show_toast))
+                answer.get_parent().append(shown)
+                button.set_sensitive(False)
+
+            self._request(button, answer, prepare(), show)
+
         make = Gtk.Button(label=_("Create one-time key"), valign=Gtk.Align.CENTER)
-
-        def show(key: str) -> None:
-            shown = Adw.PreferencesGroup(
-                title=_("Key created"), description=_("It is shown only now and is not stored. Save it in a file named in the command, run the command, then delete the file.")
-            )
-            shown.add(copy_row(_("One-time key"), key, icon="brp-dialog-password-symbolic", toast=self.show_toast, subtitle=_("Hidden. Use Copy.")))
-            shown.add(copy_row(_("Command"), command, icon="brp-text-x-generic-symbolic", toast=self.show_toast))
-            box.append(shown)
-            make.set_sensitive(False)
-
-        make.connect("clicked", lambda _button: self._request(make, answer, prepare(), show))
+        make.connect("clicked", create)
         row = Adw.ActionRow(title=_("Single use, pre-approved, expires in one hour"), use_markup=False)
         row.add_suffix(make)
         expander.add_row(row)
@@ -937,33 +949,33 @@ class AddDeviceFlow(_Flow):
         return combo
 
     def _headscale_register(self, users: list) -> Adw.PreferencesGroup:
-        group = RowGroup(title=_("Approve a waiting computer"))
-        entry = Adw.EntryRow(title=_("Sign-in link shown on that computer"), use_markup=False)
-        group.add(entry)
-        approve = Gtk.Button(label=_("Approve"), valign=Gtk.Align.CENTER)
-        approve.add_css_class("suggested-action")
+        self._hs_answer = RowGroup(title=_("Approve a waiting computer"))
+        self._hs_link = Adw.EntryRow(title=_("Sign-in link shown on that computer"), use_markup=False)
+        self._hs_approve = Gtk.Button(label=_("Approve"), valign=Gtk.Align.CENTER)
+        self._hs_approve.add_css_class("suggested-action")
+        self._hs_approve.connect("clicked", lambda _button: self._approve_sign_in(users))
+        self._hs_link.connect("entry-activated", lambda _entry: self._approve_sign_in(users))
+        self._hs_link.add_suffix(self._hs_approve)
+        self._hs_answer.add(self._hs_link)
+        return self._hs_answer
+
+    def _approve_sign_in(self, users: list) -> None:
+        if not self._hs_approve.get_sensitive():
+            return  # Enter in the field while the request runs
+        key = registration_key(self._hs_link.get_text())
+        if not key:
+            self._hs_link.add_css_class("error")
+            self.show_toast(_("Paste the whole sign-in link shown on the other computer."))
+            return
+        self._hs_link.remove_css_class("error")
+        user = users[self._hs_user.get_selected()].name
 
         def approved(_name: str) -> None:
-            entry.set_text("")
+            self._hs_link.set_text("")
             self.show_toast(_("Device approved"))
             self.on_changed()
 
-        def submit(_button=None) -> None:
-            if not approve.get_sensitive():
-                return  # Enter in the field while the request runs
-            key = registration_key(entry.get_text())
-            if not key:
-                entry.add_css_class("error")
-                self.show_toast(_("Paste the whole sign-in link shown on the other computer."))
-                return
-            entry.remove_css_class("error")
-            user = users[self._hs_user.get_selected()].name
-            self._request(approve, group, lambda: (user, _headscale(self.service).register_node(user, key)), approved)
-
-        approve.connect("clicked", submit)
-        entry.connect("entry-activated", lambda _entry: submit())
-        entry.add_suffix(approve)
-        return group
+        self._request(self._hs_approve, self._hs_answer, lambda: (user, _headscale(self.service).register_node(user, key)), approved)
 
     def _headscale_key(self, users: list) -> Callable[[], tuple[str, ApiResult]]:
         user_id = users[self._hs_user.get_selected()].user_id  # read on the GTK thread

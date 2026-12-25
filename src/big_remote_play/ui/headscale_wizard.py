@@ -57,7 +57,7 @@ from big_remote_play.private_network.models import ProviderId
 from big_remote_play.utils.i18n import _
 from big_remote_play.utils.uri import open_uri
 
-from .components import note
+from .components import note, release_widgets, weakly
 from .network_common import Worker, api_error_message, copy_row, in_stack, loading_row, message_row, notice, push_page, server_busy_words, turn_on_again
 
 _log = logging.getLogger("big-remoteplay")
@@ -231,6 +231,7 @@ class HeadscaleWizard:
 
     def close(self) -> None:
         self.worker.close()
+        release_widgets(self, keep=("window", "navigation"))
 
     def toast(self, text: str) -> None:
         show = getattr(self.window, "show_toast", None)
@@ -1840,16 +1841,19 @@ class StepGuide(Gtk.Box):
                 box.append(widget)
             self.stack.add_named(box, str(number))
         self.back = Gtk.Button(label=_("Back"))
-        self.back.connect("clicked", lambda _button: self.show(self.index - 1))
+        self.back.connect("clicked", weakly(self.go_back))
         self.next = Gtk.Button(label=_("Next"))
         self.next.add_css_class("suggested-action")
-        self.next.connect("clicked", lambda _button: self.advance())
+        self.next.connect("clicked", weakly(self.advance))
         buttons = Gtk.Box(spacing=12, halign=Gtk.Align.END)
         buttons.append(self.back)
         buttons.append(self.next)
         for widget in (self.counter, self.text, self.stack, buttons):
             self.append(widget)
         self.show(0)
+
+    def go_back(self) -> None:
+        self.show(self.index - 1)
 
     def advance(self) -> None:
         if self.on_next(self.index):

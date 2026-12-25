@@ -24,7 +24,7 @@ from big_remote_play.utils.secret_store import SecretStoreUnavailable
 from big_remote_play.utils.sunshine_credentials import LOCATION_FILE
 from big_remote_play.utils.uri import open_uri
 
-from .components import content_dialog, content_page, note
+from .components import content_dialog, content_page, note, release_widgets
 from .network_common import RowGroup, Worker, api_error_message, confirm, loading_row, message_row, push_page, technical_detail
 
 ZEROTIER_TOKEN_HELP = "https://docs.zerotier.com/tokens/"
@@ -91,7 +91,7 @@ class ApiAccessDialog:
         self.page: Adw.NavigationPage | None = None
         if navigation is None:
             dialog = content_dialog(_("API access"), content, description=description, width=720, height=680)
-            dialog.connect("closed", lambda *_args: self.worker.close())
+            dialog.connect("closed", lambda _dialog: self._closed())
             self.dialog = dialog
         else:
             self.page = content_page(_("API access"), content, description=description, tag="api-access")
@@ -102,10 +102,14 @@ class ApiAccessDialog:
 
     def present(self) -> None:
         if self.navigation is not None and self.page is not None:
-            push_page(self.navigation, self.page, on_closed=self.worker.close)
+            push_page(self.navigation, self.page, on_closed=self._closed)
         elif self.dialog is not None:
             self.dialog.present(self.parent)
         self.refresh()
+
+    def _closed(self) -> None:
+        self.worker.close()
+        release_widgets(self, keep=("parent", "navigation"))
 
     # ── sections ───────────────────────────────────────────────────────────
     def _entry(self, title: str, *, secret: bool) -> Adw.EntryRow:

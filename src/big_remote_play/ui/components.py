@@ -104,6 +104,22 @@ def weakly(method: MethodType, *args: object, **options: object) -> Callable[...
     return call
 
 
+def release_widgets(owner: object, *, keep: tuple[str, ...] = ()) -> None:
+    """Let the controller of a closed surface go of its widgets, except those named in ``keep``.
+
+    Their handlers hold the controller: the same cycle through GTK that
+    ``weakly`` avoids, ended here where one object drives many pages.
+    """
+    for name, value in list(vars(owner).items()):
+        if name in keep:
+            continue
+        if isinstance(value, dict):
+            if any(isinstance(item, Gtk.Widget) for item in value.values()):
+                value.clear()
+        elif isinstance(value, Gtk.Widget) or (isinstance(value, tuple) and any(isinstance(item, Gtk.Widget) for item in value)):
+            setattr(owner, name, None)
+
+
 def action_row(
     title: str,
     subtitle: str,

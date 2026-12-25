@@ -186,7 +186,7 @@ class ComponentChecklist(Gtk.Box):
 
         # Removed from the window (page replaced, window closed): nothing it
         # started may continue a flow afterwards.
-        self.connect("unrealize", lambda *_args: self.close())
+        self.connect("unrealize", weakly(self.close))
         _SESSION.subscribe(self._on_session)
         self._show_session()
         self.refresh()
