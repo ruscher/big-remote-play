@@ -80,8 +80,8 @@ def _commands(monkeypatch, **options):
             return 0
 
     monkeypatch.setattr(moonlight_client.subprocess, "Popen", lambda argv, **k: commands.append(argv) or Process())
+    monkeypatch.setattr(moonlight_client, "moonlight_command", lambda: "moonlight")
     client = moonlight_client.MoonlightClient()
-    client.moonlight_cmd = "moonlight"
     client.connect("192.0.2.10", **options)
     return commands[0]
 

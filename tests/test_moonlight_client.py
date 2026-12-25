@@ -38,11 +38,8 @@ def installed_after_the_window_opened(programs, script: str) -> MoonlightClient:
     return client
 
 
-@pytest.mark.parametrize(
-    "use", [lambda client: client.pair(GAME_PC), lambda client: client.probe_host(GAME_PC), lambda client: client.list_apps(GAME_PC) == ["Desktop"]], ids=["pair", "probe", "list"]
-)
-def test_moonlight_installed_later_is_used(programs, use):
-    assert use(installed_after_the_window_opened(programs, "echo Desktop"))
+def test_moonlight_installed_later_pairs(programs):
+    assert installed_after_the_window_opened(programs, "exit 0").pair(GAME_PC)
 
 
 def test_moonlight_installed_later_streams(programs):
@@ -54,9 +51,23 @@ def test_moonlight_installed_later_streams(programs):
 
 
 def test_replaced_moonlight_is_found_again(programs):
-    install(programs, "moonlight", "exit 0")
+    install(programs, "moonlight-qt", "exit 1")
     client = MoonlightClient()
-    client.moonlight_cmd = "moonlight-qt"
+    assert not client.pair(GAME_PC)
+    (programs / "moonlight-qt").unlink()
+    install(programs, "moonlight", "exit 0")
+    assert client.pair(GAME_PC)
+
+
+def test_package_that_replaces_the_flatpak_is_used(programs, tmp_path):
+    """The flatpak program itself stays installed."""
+    app = tmp_path / ".local/share/flatpak/app" / moonlight_client.FLATPAK_ID
+    app.mkdir(parents=True)
+    install(programs, "flatpak", "exit 1")
+    client = MoonlightClient()
+    assert not client.pair(GAME_PC)
+    app.rmdir()
+    install(programs, "moonlight-qt", "exit 0")
     assert client.pair(GAME_PC)
 
 
@@ -111,7 +122,8 @@ class Stubborn:
 
     started: list[Stubborn] = []
 
-    def __init__(self, *_args, **_kwargs):
+    def __init__(self, argv, **_kwargs):
+        self.args = argv
         self.pid = os.getpid()
         self.stdout = None
         self.killed = False
@@ -138,9 +150,8 @@ def stubborn(monkeypatch):
     monkeypatch.setattr(moonlight_client.subprocess, "Popen", Stubborn)
     ticks = iter(range(100_000))
     monkeypatch.setattr(moonlight_client, "time", SimpleNamespace(monotonic=lambda: float(next(ticks))))
-    client = MoonlightClient()
-    client.moonlight_cmd = "sh"
-    return client
+    monkeypatch.setattr(moonlight_client, "moonlight_command", lambda: "moonlight")
+    return MoonlightClient()
 
 
 def test_stream_that_ignores_the_stop_is_killed(stubborn):

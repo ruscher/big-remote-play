@@ -138,8 +138,8 @@ def test_the_client_counts_moonlight_sound_messages_and_collapses_loss_lines(mon
         error = info
 
     monkeypatch.setattr(moonlight_client.subprocess, "Popen", lambda *a, **k: Process())
+    monkeypatch.setattr(moonlight_client, "moonlight_command", lambda: "moonlight")
     client = moonlight_client.MoonlightClient(logger=Logger())
-    client.moonlight_cmd = "moonlight"
     assert client.connect("192.0.2.10")
     assert client.wait_for_stream(2)
     assert client.audio.seen(moonlight_audio.RECEIVED)
