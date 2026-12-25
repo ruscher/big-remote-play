@@ -264,7 +264,9 @@ def test_default_audio_does_not_infer_consent_from_a_legacy_device_index(ui, mon
 
 def test_the_old_other_computer_only_choice_becomes_client_only(ui, monkeypatch):
     h = ui.host_view
-    h.config.set("host", dict(h.config.get("host", {}), audio_mode=1))
+    older = dict(h.config.get("host", {}), audio_mode=1)
+    older.pop("audio_play_on_host", None)  # the window may have saved its own settings already
+    h.config.set("host", older)
     h.load_settings()
     assert not h.audio_play_here_row.get_active()
     h.config.set("host", {**h.config.get("host", {}), "audio_mode": 3})
