@@ -566,12 +566,15 @@ class HeadscaleWizard:
         port = self.progress.port if domain == self.progress.domain else 443
         self._save(replace(self.progress, domain=domain, port=port, has_domain=True, dns_manager=manager, registrar=""))
         self._replace(self.domain_status, _group("", "", loading_row(_("Checking your domain…"))))
+        page = self.navigation.get_visible_page()
 
         def work():
             zone = self.deps.zone_of(domain)
             return zone, self.deps.nameservers(zone, ())
 
         def done(result) -> None:
+            if self.navigation.get_visible_page() is not page:
+                return
             zone, check = result
             self._zone = zone
             if check.state == "missing":
@@ -1274,6 +1277,7 @@ class HeadscaleWizard:
         The Tailscale app and the API calls use the public name; without its
         line in /etc/hosts the router would answer them itself.
         """
+        page = self.navigation.get_visible_page()
 
         def work():
             result = self.local.run("hosts-pin", host) if pin else HelperResult(True)
@@ -1284,7 +1288,8 @@ class HeadscaleWizard:
             if not result.ok:
                 self._replace(self.remote_status, _group("", "", self._helper_problem(result)))
                 return
-            self._push(self._this_computer_page())
+            if self.navigation.get_visible_page() is page:
+                self._push(self._this_computer_page())
             if left:
                 self._still_pinned_dialog(*left)
 

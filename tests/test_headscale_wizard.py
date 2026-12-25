@@ -556,6 +556,36 @@ def test_the_same_domain_confirmed_keeps_its_port(ui, tmp_path):
     assert wiz.progress.server_url == f"https://{DOMAIN}:8443"
 
 
+def test_back_during_the_domain_check_stays_back(ui, tmp_path):
+    answer = threading.Event()
+    wiz = wizard(ui, tmp_path, zone_of=lambda domain: answer.wait(5) and "example.com")
+    wiz.progress = SetupProgress(mode="this_computer", address_kind="domain", server_ip=PUBLIC)
+    wiz._push(wiz._have_domain_page())
+    wiz._push(wiz._domain_entry_page())
+    wiz.domain_entry.set_text(DOMAIN)
+    press(ui, "Continue")
+    ui.network_navigation.pop()
+    answer.set()
+    assert not wait(lambda: visible(ui).get_tag() != "hs-have-domain", timeout=0.4)
+
+
+def test_back_while_names_change_stays_back(ui, tmp_path, monkeypatch):
+    answer = threading.Event()
+    local = PinnedHosts(monkeypatch, OLD)
+    unpin = local.run
+    local.run = lambda *args, **kwargs: answer.wait(5) and unpin(*args, **kwargs)
+    wiz = wizard(ui, tmp_path, local=local)
+    wiz.choose_another_server()
+    wiz.remote_entry.set_text(DOMAIN)
+    press(ui, "Check server")
+    assert wait(lambda: bool(buttons(visible(ui), "Next")))
+    press(ui, "Next")
+    ui.network_navigation.pop()
+    answer.set()
+    assert not wait(lambda: visible(ui).get_tag() != "hs-setup", timeout=0.4)
+    assert local.calls == [("hosts-unpin", OLD)]
+
+
 def test_a_new_domain_does_not_keep_the_port_of_another_server(ui, tmp_path):
     wiz = wizard(ui, tmp_path)
     other = SetupProgress(mode="another_server", domain="old.example.test", address_kind="domain", port=8443)
