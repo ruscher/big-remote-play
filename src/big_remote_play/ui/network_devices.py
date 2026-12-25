@@ -28,7 +28,7 @@ from big_remote_play.utils.icons import create_icon_widget
 from big_remote_play.utils.uri import open_uri
 
 from .components import action_row, name_icon_button, note
-from .network_common import RowGroup, Worker, add_qr_button, api_error_message, confirm, copy_row, in_stack, copy_to_clipboard, loading_row, message_row, technical_detail
+from .network_common import RowGroup, Worker, add_qr_button, api_error_message, confirm, copy_row, in_stack, copy_to_clipboard, loading_row, message_row, technical_detail, turn_on_again
 
 ZEROTIER_DOWNLOAD = "https://www.zerotier.com/download/"
 TAILSCALE_DOWNLOAD = "https://tailscale.com/download"
@@ -721,6 +721,8 @@ class AddDeviceFlow(_Flow):
         button = _button(button_label, lambda _button: submit(), suggested=True)
 
         def submit() -> None:
+            if not button.get_sensitive():
+                return  # Enter in the field while the request runs
             email = entry.get_text().strip()
             if (required or email) and not valid_email(email):
                 entry.add_css_class("error")
@@ -733,16 +735,35 @@ class AddDeviceFlow(_Flow):
         entry.connect("entry-activated", lambda _entry: submit())
         return group, button
 
-    def _invite_result(self, box: Gtk.Box, url: str, result: ApiResult) -> None:
-        if result.ok and url:
-            group = Adw.PreferencesGroup(title=_("Invitation created"), description=_("Send this link to the person. It works only for them and can be revoked in the Tailscale console."))
-            link_row = copy_row(_("Invitation link"), url, icon="brp-network-transmit-receive-symbolic", toast=self.show_toast)
-            add_qr_button(link_row, _("Invitation link"), url, hint=_("Scan it with the phone of the person you are inviting."))
-            group.add(link_row)
-            box.append(group)
-            self.show_toast(_("Invitation created"))
-        else:
-            box.append(message_row(api_error_message(result), technical_detail(result), "dialog-warning-symbolic"))
+    def _request(self, button: Gtk.Button, answer: RowGroup, work: Callable[[], tuple[str, ApiResult]], show: Callable[[str], object]) -> None:
+        """Run ``work`` once per press: ``button`` is off meanwhile and ``answer`` says what happens.
+
+        ``show`` gets the text ``work`` returns with its result: a link, a key or a user name.
+        """
+
+        def done(value) -> None:
+            made, result = value
+            ok = bool(result.ok and made)
+            answer.replace([] if ok else [message_row(api_error_message(result), technical_detail(result), "dialog-warning-symbolic")])
+            turn_on_again(button)
+            if ok:
+                show(made)
+
+        def failed(_error) -> None:
+            answer.replace([message_row(_("The operation failed."), "", "dialog-warning-symbolic")])
+            turn_on_again(button)
+
+        button.set_sensitive(False)
+        answer.replace([loading_row(_("Working…"))])
+        self.worker.submit(work, done, failed=failed, keep_previous=True)
+
+    def _show_invitation(self, box: Gtk.Box, url: str) -> None:
+        group = Adw.PreferencesGroup(title=_("Invitation created"), description=_("Send this link to the person. It works only for them and can be revoked in the Tailscale console."))
+        link_row = copy_row(_("Invitation link"), url, icon="brp-network-transmit-receive-symbolic", toast=self.show_toast)
+        add_qr_button(link_row, _("Invitation link"), url, hint=_("Scan it with the phone of the person you are inviting."))
+        group.add(link_row)
+        box.append(group)
+        self.show_toast(_("Invitation created"))
 
     def _console_fallback(self, text: str, url: str) -> list[Gtk.Widget]:
         return [
@@ -764,11 +785,12 @@ class AddDeviceFlow(_Flow):
                         return "", result if not result.ok else ApiResult(False, error=ApiErrorKind.NOT_FOUND, detail=_("This computer is not in the Tailscale device list yet."))
                     return api.share_device(device.device_id, email=email)
 
-                self.worker.submit(run, lambda value: self._invite_result(box, *value), keep_previous=True)
+                self._request(button, answer, run, lambda url: self._show_invitation(box, url))
 
             form, button = self._email_form(_("Invitation"), _("Create invitation"), required=False, on_submit=submit)
-            box.append(form)
-            box.append(button)
+            answer = RowGroup()
+            for widget in (form, button, answer):
+                box.append(widget)
         else:
             for widget in self._console_fallback(_("In the admin console, open Machines, choose this computer, then “Share…”."), f"{ADMIN_CONSOLE}/machines"):
                 box.append(widget)
@@ -781,11 +803,12 @@ class AddDeviceFlow(_Flow):
         if self.capabilities.can_invite_user:
 
             def submit(email: str) -> None:
-                self.worker.submit(lambda: _tailscale(self.service).invite_user(email), lambda value: self._invite_result(box, *value), keep_previous=True)
+                self._request(button, answer, lambda: _tailscale(self.service).invite_user(email), lambda url: self._show_invitation(box, url))
 
             form, button = self._email_form(_("Invitation"), _("Send invitation"), required=True, on_submit=submit)
-            box.append(form)
-            box.append(button)
+            answer = RowGroup()
+            for widget in (form, button, answer):
+                box.append(widget)
         else:
             for widget in self._console_fallback(_("In the admin console, open Users and choose “Invite users”."), f"{ADMIN_CONSOLE}/users"):
                 box.append(widget)
@@ -820,29 +843,23 @@ class AddDeviceFlow(_Flow):
         group = Adw.PreferencesGroup()
         group.add(expander)
         box.append(group)
-        result_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        answer = RowGroup()
         make = Gtk.Button(label=_("Create one-time key"), valign=Gtk.Align.CENTER)
 
-        def done(value) -> None:
-            key, result = value
-            while child := result_box.get_first_child():
-                result_box.remove(child)
-            if not (result.ok and key):
-                result_box.append(message_row(api_error_message(result), technical_detail(result), "dialog-warning-symbolic"))
-                return
+        def show(key: str) -> None:
             shown = Adw.PreferencesGroup(
                 title=_("Key created"), description=_("It is shown only now and is not stored. Save it in a file named in the command, run the command, then delete the file.")
             )
             shown.add(copy_row(_("One-time key"), key, icon="brp-dialog-password-symbolic", toast=self.show_toast, subtitle=_("Hidden. Use Copy.")))
             shown.add(copy_row(_("Command"), command, icon="brp-text-x-generic-symbolic", toast=self.show_toast))
-            result_box.append(shown)
+            box.append(shown)
             make.set_sensitive(False)
 
-        make.connect("clicked", lambda _button: self.worker.submit(prepare(), done, keep_previous=True))
+        make.connect("clicked", lambda _button: self._request(make, answer, prepare(), show))
         row = Adw.ActionRow(title=_("Single use, pre-approved, expires in one hour"), use_markup=False)
         row.add_suffix(make)
         expander.add_row(row)
-        box.append(result_box)
+        box.append(answer)
         return box
 
     # ── Headscale ──────────────────────────────────────────────────────────
@@ -892,13 +909,20 @@ class AddDeviceFlow(_Flow):
         return combo
 
     def _headscale_register(self, users: list) -> Adw.PreferencesGroup:
-        group = Adw.PreferencesGroup(title=_("Approve a waiting computer"))
+        group = RowGroup(title=_("Approve a waiting computer"))
         entry = Adw.EntryRow(title=_("Sign-in link shown on that computer"), use_markup=False)
         group.add(entry)
         approve = Gtk.Button(label=_("Approve"), valign=Gtk.Align.CENTER)
         approve.add_css_class("suggested-action")
 
+        def approved(_name: str) -> None:
+            entry.set_text("")
+            self.show_toast(_("Device approved"))
+            self.on_changed()
+
         def submit(_button=None) -> None:
+            if not approve.get_sensitive():
+                return  # Enter in the field while the request runs
             key = registration_key(entry.get_text())
             if not key:
                 entry.add_css_class("error")
@@ -906,16 +930,7 @@ class AddDeviceFlow(_Flow):
                 return
             entry.remove_css_class("error")
             user = users[self._hs_user.get_selected()].name
-
-            def done(result: ApiResult) -> None:
-                if result.ok:
-                    entry.set_text("")
-                    self.show_toast(_("Device approved"))
-                    self.on_changed()
-                else:
-                    self.show_toast(api_error_message(result))
-
-            self.worker.submit(lambda: _headscale(self.service).register_node(user, key), done, keep_previous=True)
+            self._request(approve, group, lambda: (user, _headscale(self.service).register_node(user, key)), approved)
 
         approve.connect("clicked", submit)
         entry.connect("entry-activated", lambda _entry: submit())

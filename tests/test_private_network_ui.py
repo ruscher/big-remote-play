@@ -7,6 +7,7 @@ passed to the dialog directly.
 
 from __future__ import annotations
 
+import threading
 import time
 from types import SimpleNamespace
 
@@ -19,6 +20,7 @@ from gi.repository import Adw, Gdk, GLib, Gtk  # noqa: E402
 
 from big_remote_play.private_network import service as service_module  # noqa: E402
 from big_remote_play.private_network.credentials import CredentialKind, CredentialStore  # noqa: E402
+from big_remote_play.private_network.headscale_api import HeadscaleUser  # noqa: E402
 from big_remote_play.private_network.history import SessionHistory  # noqa: E402
 from big_remote_play.private_network.http import ApiErrorKind, ApiResult  # noqa: E402
 from big_remote_play.private_network.models import ConnectionState, OverlayNetwork, PeerDevice, ProviderCapabilities, ProviderId, ProviderStatus  # noqa: E402
@@ -378,6 +380,126 @@ def test_share_this_computer_with_api_creates_a_device_invite_not_a_tailnet_invi
     entry.emit("entry-activated")
     assert wait_for(lambda: api.calls == [("share", "dev1", "friend@example.test")])
     assert wait_for(lambda: "https://login.tailscale.com/admin/invite/simulated" in texts(page))
+    window.close()
+
+
+def add_device_page(service, status, **kwargs):
+    from big_remote_play.ui.network_devices import AddDeviceFlow
+
+    window, navigation = flow_window()
+    window.set_default_size(420, 800)
+    flow = AddDeviceFlow(navigation, navigation, service, status, show_toast=lambda _m: None, **kwargs)
+    flow.present()
+    return window, flow
+
+
+def press(widget, label):
+    """What a click does: nothing on a button that is turned off."""
+    button = next(item for item in _buttons(widget) if item.get_label() == label)
+    if button.is_sensitive():
+        button.emit("clicked")
+    return button
+
+
+@pytest.mark.parametrize("ask", ["button", "enter"])
+def test_one_invitation_per_request(ask):
+    api = FakeTailscaleApi()
+    answer = threading.Event()
+    asked = []
+
+    def refused(device_id, email=""):
+        asked.append(device_id)
+        answer.wait(5)
+        return "", ApiResult.failure(ApiErrorKind.FORBIDDEN, "", 403)
+
+    works = api.share_device
+    api.share_device = refused
+    service = FakeService([TS_CONNECTED], ProviderCapabilities(can_share_machine=True), tailscale_api=api)
+    window, flow = add_device_page(service, TS_CONNECTED)
+    assert wait_for(lambda: flow.capabilities.can_share_machine)
+    page = flow._share_page()
+    flow.navigation.push(page)
+    entry = next(widget for widget in _walk(page) if isinstance(widget, Adw.EntryRow))
+
+    def create():
+        if ask == "enter":
+            entry.emit("entry-activated")
+        else:
+            press(page, "Create invitation")
+
+    def rows():
+        return [row.get_title() for row in _walk(page) if isinstance(row, Adw.ActionRow)]
+
+    for _press in range(3):
+        create()
+    assert wait_for(lambda: asked) and "Working…" in rows()
+    answer.set()
+    assert wait_for(lambda: "Working…" not in rows())
+    create()
+    assert wait_for(lambda: len(asked) == 2 and "Working…" not in rows())
+    assert len(rows()) == 1  # the last answer, not one for each request
+
+    api.share_device = works
+    create()
+    assert wait_for(lambda: "https://login.tailscale.com/admin/invite/simulated" in texts(page))
+    assert rows() == ["Invitation link"]
+    window.close()
+
+
+def test_a_broken_request_is_answered():
+    """The worker raised: the saved credential went away between the two pages."""
+    service = FakeService([TS_CONNECTED], ProviderCapabilities(can_invite_user=True))
+    window, flow = add_device_page(service, TS_CONNECTED)
+    assert wait_for(lambda: flow.capabilities.can_invite_user)
+    page = flow._invite_page()
+    flow.navigation.push(page)
+    next(widget for widget in _walk(page) if isinstance(widget, Adw.EntryRow)).set_text("friend@example.test")
+    button = press(page, "Send invitation")
+    assert wait_for(lambda: "The operation failed." in texts(page))
+    assert button.get_sensitive()
+    window.close()
+
+
+class FakeHeadscale:
+    def __init__(self):
+        self.registered = []
+
+    def users(self):
+        return [HeadscaleUser("1", "games")], ApiResult(True, 200)
+
+    def register_node(self, user, key):
+        self.registered.append((user, key))
+        return ApiResult(True, 200) if len(self.registered) > 1 else ApiResult.failure(ApiErrorKind.NOT_FOUND, "", 404)
+
+    def create_preauth_key(self, user_id):
+        return f"hskey-auth-{user_id}", ApiResult(True, 200)
+
+
+HS_CONNECTED = ProviderStatus(ProviderId.HEADSCALE, ConnectionState.CONNECTED, self_device=TS_CONNECTED.self_device)
+HS_API = ProviderCapabilities(can_use_api=True, can_authorize_member=True, can_create_auth_key=True)
+
+
+def headscale_service(api):
+    service = FakeService([HS_CONNECTED], HS_API)
+    service.headscale_server = lambda reading=None: "https://vpn.example.test"
+    service.headscale_api = lambda server="": api
+    return service
+
+
+def test_approving_a_computer_answers_on_the_page():
+    api = FakeHeadscale()
+    changed = []
+    window, flow = add_device_page(headscale_service(api), HS_CONNECTED, on_changed=lambda: changed.append(True))
+    assert wait_for(lambda: "Approve a waiting computer" in texts(flow.root_box))
+    entry = next(widget for widget in _walk(flow.root_box) if isinstance(widget, Adw.EntryRow))
+    entry.set_text("hskey-authreq-" + "a" * 24)
+    press(flow.root_box, "Approve")
+    press(flow.root_box, "Approve")
+    assert wait_for(lambda: "The server did not find what was requested." in texts(flow.root_box))
+    assert len(api.registered) == 1 and entry.get_text() and not changed
+    press(flow.root_box, "Approve")
+    assert wait_for(lambda: changed)
+    assert not entry.get_text() and not entry.get_parent().get_row_at_index(1)
     window.close()
 
 
