@@ -1258,51 +1258,40 @@ class CaptureSession:
         shutil.rmtree(runtime_dir() / "private-screen", ignore_errors=True)
 
 
-def stop_private_sunshine(socket: str, *, proc: Path = Path("/proc"), grace: float = 10.0) -> int:
-    """Stop the Sunshine that captures this private screen, and no other.
-
-    Only a process named ``sunshine`` whose ``WAYLAND_DISPLAY`` is this
-    screen's socket is stopped: a Sunshine sharing the desktop is never touched.
-    TERM first, so Sunshine puts the audio output back; KILL after ``grace``.
-    """
-    if not _SOCKET_RE.fullmatch(socket or ""):
-        return 0
-    marker = f"WAYLAND_DISPLAY={socket}".encode()
-    targets = []
-    for entry in proc.iterdir() if proc.is_dir() else []:
-        if not entry.name.isdigit():
-            continue
-        try:
-            if (entry / "comm").read_text(encoding="utf-8", errors="replace").strip() != "sunshine":
-                continue
-            if marker not in (entry / "environ").read_bytes().split(b"\0"):
-                continue
-        except OSError:
-            continue
-        targets.append(int(entry.name))
-    for pid in targets:
-        try:
-            os.kill(pid, signal.SIGTERM)
-        except (ProcessLookupError, PermissionError):
-            continue
-    deadline = time.monotonic() + grace
-    while time.monotonic() < deadline and any((proc / str(pid)).exists() and not _exited(proc / str(pid)) for pid in targets):
-        time.sleep(0.2)
-    for pid in targets:
-        if (proc / str(pid)).exists() and not _exited(proc / str(pid)):
-            try:
-                os.kill(pid, signal.SIGKILL)
-            except (ProcessLookupError, PermissionError):
-                pass
-    return len(targets)
+def _sunshine_file() -> Path:
+    return runtime_dir() / "game-window-sunshine.json"
 
 
-def _exited(root: Path) -> bool:
-    """A zombie has exited even though its /proc entry remains until it is collected."""
+def _start_time(pid: int) -> str:
+    """When the kernel started this process, in its own unit; with the PID it names one process only."""
     try:
-        return (root / "stat").read_text(encoding="utf-8", errors="replace").rpartition(")")[2].split()[:1] == ["Z"]
-    except OSError:
-        return True
+        # The numbers follow the command name in parentheses, which may itself contain spaces.
+        return Path(f"/proc/{pid}/stat").read_text(encoding="utf-8", errors="replace").rpartition(")")[2].split()[19]
+    except (OSError, IndexError):
+        return ""
+
+
+def record_private_sunshine(pid: int, socket: str) -> None:
+    """Tell the helper which Sunshine it stops when nobody else does.
+
+    Sunshine has file capabilities, so its environment (and with it the screen
+    it uses) cannot be read from another process.
+    """
+    try:
+        write_state({"pid": pid, "started": _start_time(pid), "socket": socket}, _sunshine_file())
+    except OSError as error:
+        _log.warning("Game Window: Sunshine's process was not recorded: %s", error)
+
+
+def stop_private_sunshine(socket: str) -> bool:
+    """Stop the Sunshine started for this private screen, and no other: whether it was stopped here."""
+    record = read_state(_sunshine_file()) or {}
+    pid, started = record.get("pid"), record.get("started")
+    if not _SOCKET_RE.fullmatch(socket or "") or record.get("socket") != socket or not isinstance(pid, int) or not started or _start_time(pid) != started:
+        return False
+    from big_remote_play.host.sunshine_manager import end_sunshine_process
+
+    return end_sunshine_process(pid)
 
 
 def stop_process_group(pid: int, *, wait: Callable[..., object] | None = None, grace: float = STOP_GRACE) -> None:

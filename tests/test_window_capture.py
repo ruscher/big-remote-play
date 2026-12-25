@@ -599,11 +599,10 @@ def test_a_game_that_stops_drawing_is_reported_once_and_resuming_too(caplog):
         assert caplog.text.count("no new picture") == 1
 
 
-def _fake_sunshine(socket: str) -> subprocess.Popen:
-    """A process named "sunshine" whose WAYLAND_DISPLAY is ``socket``."""
-    code = "import ctypes, time; ctypes.CDLL(None).prctl(15, b'sunshine', 0, 0, 0); time.sleep(30)"
-    env = dict(os.environ, WAYLAND_DISPLAY=socket)
-    process = subprocess.Popen([sys.executable, "-c", code], env=env)
+def _fake_sunshine() -> subprocess.Popen:
+    """A process named "sunshine" that, like the packaged one, keeps its environment to itself."""
+    code = "import ctypes, time; libc = ctypes.CDLL(None); libc.prctl(4, 0, 0, 0, 0); libc.prctl(15, b'sunshine', 0, 0, 0); time.sleep(30)"
+    process = subprocess.Popen([sys.executable, "-c", code], env=dict(os.environ, WAYLAND_DISPLAY=SOCKET))
     deadline = time.monotonic() + 5
     while time.monotonic() < deadline and wc.Path(f"/proc/{process.pid}/comm").read_text().strip() != "sunshine":
         time.sleep(0.05)
@@ -611,17 +610,31 @@ def _fake_sunshine(socket: str) -> subprocess.Popen:
 
 
 def test_the_capture_stops_only_the_sunshine_of_its_private_screen():
-    ours, desktop = _fake_sunshine(SOCKET), _fake_sunshine("wayland-0")
+    ours, desktop = _fake_sunshine(), _fake_sunshine()
     try:
-        assert wc.stop_private_sunshine(SOCKET, grace=5) == 1
+        assert not wc.stop_private_sunshine(SOCKET)  # none was started for it
+        wc.record_private_sunshine(desktop.pid, "brp-game-ffffffffffff")
+        assert not wc.stop_private_sunshine(SOCKET)
+        wc.record_private_sunshine(ours.pid, SOCKET)
+        assert wc.stop_private_sunshine(SOCKET)
         assert ours.wait(timeout=5) == -signal.SIGTERM
         assert desktop.poll() is None
-        assert wc.stop_private_sunshine("wayland-0") == 0  # not a private screen name
     finally:
         for process in (ours, desktop):
             if process.poll() is None:
                 process.kill()
                 process.wait()
+
+
+def test_a_later_process_with_the_recorded_pid_is_left_alone():
+    later = _fake_sunshine()
+    try:
+        wc.write_state({"pid": later.pid, "started": "1", "socket": SOCKET}, wc._sunshine_file())
+        assert not wc.stop_private_sunshine(SOCKET)
+        assert later.poll() is None
+    finally:
+        later.kill()
+        later.wait()
 
 
 def test_without_the_application_the_capture_ends_its_sunshine_after_the_hold(monkeypatch):

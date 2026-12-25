@@ -371,6 +371,10 @@ class SunshineHost:
             )
 
             self.pid = process.pid
+            if wayland_display:
+                from big_remote_play.host.window_capture import record_private_sunshine
+
+                record_private_sunshine(process.pid, wayland_display)
 
             # Encoder/capture validation may fail a few seconds after exec.
             # Prefer API readiness, otherwise keep watching for a bounded time.
