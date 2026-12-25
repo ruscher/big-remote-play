@@ -468,6 +468,10 @@ def test_a_proxied_server_is_not_ready(ui, tmp_path, resolved, public):
     """The server check passes through Cloudflare's proxy, but Tailscale clients do not."""
     wiz = wizard(ui, tmp_path, check_server=lambda address, host: replace(HEALTHY, resolved=resolved), record=lambda name, expected, rtype: public)
     wiz.choose_another_server()
+    earlier = SetupProgress(mode="another_server", domain=DOMAIN, address_kind="domain")
+    for step in ("server", "dns", "https", "headscale"):
+        earlier = earlier.mark(step)
+    wiz.progress = earlier  # it worked before the proxy was turned on
     wiz.remote_entry.set_text(DOMAIN)
     press(ui, "Check server")
     assert wait(lambda: "orange cloud" in texts(visible(ui)))
@@ -487,6 +491,29 @@ def test_an_unread_public_record_is_not_marked(ui, tmp_path):
     press(ui, "Check server")
     assert wait(lambda: bool(buttons(visible(ui), "Next")))
     assert wiz.progress.is_done("headscale") and not wiz.progress.is_done("dns")
+
+
+def test_an_address_has_no_public_record(ui, tmp_path):
+    asked = []
+    healthy = replace(HEALTHY, address=ServerAddress(VPS), dns="", resolved=(VPS,))
+    wiz = wizard(ui, tmp_path, check_server=lambda address, host: healthy, record=lambda name, expected, rtype: asked.append(name) or dns_check.RecordCheck("error"))
+    wiz.choose_another_server()
+    wiz.remote_entry.set_text(VPS)
+    press(ui, "Check server")
+    assert wait(lambda: bool(buttons(visible(ui), "Next")))
+    assert asked == [] and wiz.progress.is_done("headscale")
+
+
+def test_a_check_ends_with_the_wizard(ui, tmp_path):
+    checking, answer = threading.Event(), threading.Event()
+    wiz = wizard(ui, tmp_path, check_server=lambda address, host: checking.set() or (answer.wait(5) and HEALTHY))
+    wiz.choose_another_server()
+    wiz.remote_entry.set_text(DOMAIN)
+    press(ui, "Check server")
+    assert wait(checking.is_set)
+    ui.network_navigation.pop_to_tag("providers")
+    answer.set()
+    assert not wait(lambda: wiz.progress.is_done("headscale"), timeout=0.4)
 
 
 def test_marks_belong_to_the_address_checked(ui, tmp_path):
@@ -1049,6 +1076,13 @@ def test_a_headscale_already_answering_at_the_address_is_offered_instead(ui, tmp
     press(ui, "Use this server")
     assert visible(ui).get_tag() == "hs-this-computer" and local.calls == []
     assert wiz.progress.mode == "another_server" and wiz.progress.is_done("headscale")
+
+
+def test_a_proxied_server_is_not_used_instead(ui, tmp_path):
+    wiz = install_page(ui, tmp_path, ready=False, check_server=lambda address, host: replace(HEALTHY, resolved=(PROXY,)))
+    assert wait(lambda: "orange cloud" in texts(visible(ui)))
+    assert not buttons(visible(ui), "Use this server") and buttons(visible(ui), "Check again")
+    assert not wiz.progress.is_done("dns") and not wiz.progress.is_done("headscale")
 
 
 ROUTER_ANSWERS = ServerCheck(ServerAddress(DOMAIN), dns="ok", port="ok", https="failed", problem="tls_invalid", resolved=(PUBLIC,), details=("tls: self-signed certificate",))

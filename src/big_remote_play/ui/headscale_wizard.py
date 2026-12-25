@@ -916,10 +916,18 @@ class HeadscaleWizard:
         def work():
             busy = self.deps.web_ports()
             existing = self.deps.check_server(url, "") if url else None
-            return busy, existing
+            return busy, existing, existing is not None and self._name_is_proxied(existing)
 
         def done(result) -> None:
-            busy, existing = result
+            busy, existing, proxied = result
+            if proxied:
+                self._save(self.progress.unmark("dns"))
+                self._replace(
+                    self.preflight_box,
+                    _group(_("A Headscale server already answers at this address."), url, self._proxy_row()),
+                    _actions(_button(_("Check again"), self._preflight, suggested=True)),
+                )
+                return
             if existing is not None and existing.healthy:
                 # The address already leads to a working Headscale: use it instead.
                 self._replace(
@@ -945,7 +953,7 @@ class HeadscaleWizard:
             self._ports_ok = True
             self._sync_setup_button()
 
-        self.worker.submit(work, done, failed=lambda _error: done(((), None)))
+        self.worker.submit(work, done, failed=lambda _error: done(((), None, False)))
 
     def _use_existing(self) -> None:
         self._save(replace(self.progress, mode="another_server"))
@@ -1157,7 +1165,7 @@ class HeadscaleWizard:
 
         def work():
             check, here = look()
-            return check, here, self._name_is_proxied(address.host, check) if check.healthy and not address.is_ip else False
+            return check, here, self._name_is_proxied(check)
 
         def look():
             check = self.deps.check_server(address.url, "")
@@ -1173,19 +1181,26 @@ class HeadscaleWizard:
 
         self.worker.submit(work, lambda result: self._show_remote(address, *result), failed=lambda _error: self._show_remote(address, ServerCheck(address, problem="error")))
 
-    def _name_is_proxied(self, host: str, check: ServerCheck) -> bool | None:
-        """Does ``host`` lead to Cloudflare's proxy? It passes the server check, but not Tailscale clients.
+    def _name_is_proxied(self, check: ServerCheck) -> bool | None:
+        """Does the name of a working server lead to Cloudflare's proxy? It passes the check, but not Tailscale clients.
 
         Blocking; ``None`` when the public record could not be read.
         """
+        if not check.healthy or check.address is None or check.address.is_ip:
+            return False
         addresses: Sequence[str] = check.resolved
         if not any(public_address.address_kind(item) == "public" for item in addresses):
             # /etc/hosts or a home router answered with its own address; other devices follow the public record.
-            record = self.deps.record(host, "", "A")
+            record = self.deps.record(check.address.host, "", "A")
             if record.state == "error":
                 return None
             addresses = record.found
         return any(dns_check.is_cloudflare_proxy(item) for item in addresses)
+
+    @staticmethod
+    def _proxy_row() -> Adw.ActionRow:
+        fix = _("Click the orange cloud in Cloudflare so it turns gray (DNS only).") + "\n" + _("This can take a little while.")
+        return message_row(_("Cloudflare's proxy is on for this record."), fix, "dialog-warning-symbolic")
 
     def _addresses_of_this_computer(self) -> set[str]:
         try:
@@ -1227,8 +1242,7 @@ class HeadscaleWizard:
         version = _("Headscale {version}").format(version=check.version) if check.version else ""
         if check.healthy and proxied:
             self._save(progress.unmark("server", "dns", "https", "headscale").mark("domain"))
-            fix = _("Click the orange cloud in Cloudflare so it turns gray (DNS only).") + "\n" + _("This can take a little while.")
-            rows.append(message_row(_("Cloudflare's proxy is on for this record."), fix, "dialog-warning-symbolic"))
+            rows.append(self._proxy_row())
             widgets.append(_group(_("Server found"), version, *rows))
             widgets.append(_actions(_button(_("Check again"), self.check_remote, suggested=True), _button(_("Use a different address"), self._different_address)))
         elif check.healthy:

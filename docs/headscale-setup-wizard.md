@@ -348,7 +348,9 @@ A server behind Cloudflare's proxy passes all four, but Tailscale clients cannot
 use it. When the name leads to one of Cloudflare's published proxy addresses, the
 page says so and offers **Check again** instead of **Next**. When this computer
 sees only a local address for the name (`/etc/hosts`, a home router), the public
-`A` record is read for this; if it cannot be read, *DNS* stays unmarked.
+`A` record is read for this; if it cannot be read, *DNS* stays unmarked. The same
+is checked before **Use this server** is offered for a server that already
+answers at the address chosen for this computer.
 
 When the check fails and the name leads to **this computer** (its public
 address or a local one), for example Headscale in a container here, it is
