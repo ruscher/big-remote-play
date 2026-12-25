@@ -212,6 +212,10 @@ turn_off() {
 # Put headscale or caddy back to the words unit_state gave for it.
 restore_unit() {
 	local unit="$1.service"
+	# The service of a package removed since then has nothing to restore.
+	if [ -n "$2" ] && [ "$(systemctl show -p LoadState --value "$unit" 2>/dev/null)" = not-found ]; then
+		return 0
+	fi
 	case "$2" in
 	*active*)
 		if [ "$1" = headscale ]; then
@@ -665,7 +669,7 @@ cmd_unconfigure() {
 	if [ -f "$CADDY_MARK" ]; then
 		restore_unit caddy "$(<"$CADDY_MARK")" || failed=1
 	elif systemctl is-active --quiet caddy.service; then
-		systemctl reload-or-restart caddy.service || failed=1
+		restore_unit caddy "enabled active" || failed=1
 	fi
 	close_firewall || failed=1
 	# The backup and the marks stay until all of it is undone: the next run

@@ -29,11 +29,17 @@ printf '%s\\n' "$line" >>/state/log
 if [ -f /state/fail ] && /usr/bin/grep -qxF -- "$line" /state/fail; then exit 1; fi
 """
 _STAND_INS = {
-    # A unit is enabled or active when /state/enabled-UNIT or /state/active-UNIT exists.
+    # A unit is enabled or active when /state/enabled-UNIT or /state/active-UNIT exists,
+    # and its package is not installed when /state/unknown-UNIT does.
     "systemctl": """
 now="" words=()
 for word in "$@"; do case "$word" in --now) now=1 ;; -*) ;; *) words+=("${word%.service}") ;; esac; done
+if [ "${words[*]:0:2}" = "show LoadState" ]; then
+    [ -e "/state/unknown-${words[2]}" ] && echo not-found || echo loaded
+    exit
+fi
 for unit in "${words[@]:1}"; do
+    [ ! -e "/state/unknown-$unit" ] || exit 5
     case "${words[0]}" in
     is-enabled) [ -e "/state/enabled-$unit" ] || exit 1 ;;
     is-active) [ -e "/state/active-$unit" ] || exit 3 ;;
@@ -76,6 +82,7 @@ esac
 """,
     # /state/permanent and /state/running hold the services and ports allowed in the zone public;
     # another zone, or another default one named in /state/zone, has files that end in its name.
+    # /state/zones holds the zones that exist.
     "firewall-cmd": """
 [ -e /state/active-firewalld ] || exit 252
 default=public
@@ -86,8 +93,10 @@ for word in "$@"; do
     --permanent) file=/state/permanent ;;
     --zone=*) zone="${word#--zone=}" ;;
     --get-default-zone) echo "$default" ;;
+    --get-zones) /usr/bin/cat /state/zones ;;
     esac
 done
+/usr/bin/grep -qw -- "$zone" /state/zones || exit 112
 [ "$zone" = public ] || file+="-$zone"
 for word in "$@"; do
     case "$word" in
@@ -100,6 +109,8 @@ done
 """,
     # For a zone it calls the option --remove-service-from-zone, unlike firewall-cmd.
     "firewall-offline-cmd": """
+if [ "$*" = --get-zones ]; then /usr/bin/cat /state/zones; exit; fi
+/usr/bin/grep -qw public /state/zones || exit 112
 [ "$1 ${2%=*}" = "--zone=public --remove-service-from-zone" ] || exit 2
 kept="$(/usr/bin/grep -vxF "service=${2#*=}" /state/permanent)"
 printf '%s\\n' "$kept" >/state/permanent
@@ -140,6 +151,7 @@ class RootSandbox:
         for path in (self.etc, self.var, self.state, self.runtime, self._bin):
             path.mkdir()
         (self.state / "log").touch()
+        (self.state / "zones").write_text("public home\n", encoding="utf-8")
         for name in _TOOLS:
             found = shutil.which(name, path="/usr/bin")
             if found and name not in without:

@@ -240,6 +240,19 @@ def test_setup_by_earlier_version_is_undone(computer, marks):
     assert config(computer) == PACKAGE_CONFIG and not site(computer).exists()
 
 
+@pytest.mark.parametrize("mark", ["", "enabled active\n", "enabled\n", None], ids=["released version", "running", "stopped", "off"])
+def test_undo_after_the_package_is_removed(computer, mark):
+    """Its service has nothing left to restore."""
+    assert computer.run(HELPER, "configure", HOST).returncode == 0
+    if mark is not None:
+        (computer.etc / "headscale/.brp-headscale-was-enabled").write_text(mark)
+    computer.units(headscale="unknown", caddy="unknown")
+    for state in ("enabled-headscale", "active-headscale", "enabled-caddy", "active-caddy"):
+        (computer.state / state).unlink()
+    assert markers(computer.run(HELPER, "unconfigure")) == {"RESULT": "ok"}
+    assert not site(computer).exists() and not list((computer.etc / "headscale").glob(".brp-*"))
+
+
 def test_original_copy_survives_failed_attempt(computer):
     assert computer.run(HELPER, "configure", HOST).returncode == 0
     computer.fail(VALIDATE)
