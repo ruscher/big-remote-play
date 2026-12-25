@@ -441,7 +441,7 @@ def test_open_ufw_port_keeps_its_rule(computer, mine):
 
 
 @pytest.mark.parametrize("mine", ["deny 80/tcp", "limit 80/tcp comment 'slow'", "reject log 80/tcp", "deny 80"])
-def test_other_ufw_rule_is_kept_and_named(computer, mine):
+def test_other_ufw_rule_is_named(computer, mine):
     """Allowing the port would replace what the person decided about it."""
     (computer.state / "ufw").write_text(mine + "\nallow from 192.168.1.0/24 to any port 80 proto tcp\n")
     before = ufw_rules(computer)
