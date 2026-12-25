@@ -67,9 +67,10 @@ BASE_DOMAIN="brp.internal"
 LISTEN_PORTS="8080 18080 18081 18082 18083 18084 18085 18086 18087 18088 18089"
 METRICS_PORTS="9090 19090 19091 19092 19093 19094 19095"
 GRPC_PORTS="50443 50444 50445 50446 50447 50448 50449"
+# What unit_state gave for each service before the setup. No file: Caddy was
+# enabled and active, Headscale was off. Released versions wrote empty files:
+# Caddy was not enabled, Headscale was.
 CADDY_MARK=/etc/headscale/.brp-enabled-caddy
-# Present when headscale.service was already enabled before setup: undoing the
-# setup then leaves it enabled.
 HEADSCALE_KEEP=/etc/headscale/.brp-headscale-was-enabled
 # One "TOOL RULE" line for each firewall rule this helper added.
 FIREWALL_MARK=/etc/headscale/.brp-opened-firewall
@@ -282,7 +283,7 @@ caddy_accepts_config() {
 }
 
 cmd_configure() {
-	local host="$1" current listen base tmp unit
+	local host="$1" current listen base tmp unit state
 	valid_host "$host" || {
 		say "$(gettext 'This server address is not valid.')"
 		finish invalid 2
@@ -350,14 +351,13 @@ cmd_configure() {
 		cp -p "$SITE" "$site_before" || finish error 1
 	fi
 	trap roll_back EXIT
-	# The first setup keeps the original, and with it whether Headscale was
-	# already enabled; later the state before Big Remote Play is not known.
+	# The first setup keeps the original, and with it what Headscale was doing;
+	# later the state before Big Remote Play is not known.
 	if [ ! -e "$BACKUP" ]; then
 		made_backup=1
-		if systemctl is-enabled --quiet headscale.service 2>/dev/null; then
-			touch "$HEADSCALE_KEEP" || finish error 1
-		else
-			rm -f "$HEADSCALE_KEEP" || finish error 1
+		state="$(unit_state headscale)"
+		if [ -n "$state" ]; then
+			printf '%s\n' "$state" >"$HEADSCALE_KEEP" || finish error 1
 		fi
 		cp -p "$CONFIG" "$BACKUP" || finish error 1
 	fi
@@ -403,10 +403,9 @@ cmd_configure() {
 	for unit in headscale caddy; do
 		units_before[$unit]="$(unit_state "$unit")"
 	done
-	# Remember whether Caddy was off before, so "unconfigure" can turn it off again.
-	if [[ "${units_before[caddy]}" != *enabled* ]] && [ ! -e "$CADDY_MARK" ]; then
+	if [ "${units_before[caddy]}" != "enabled active" ] && [ ! -e "$CADDY_MARK" ]; then
 		made_caddy_mark=1
-		touch "$CADDY_MARK" || finish error 1
+		printf '%s\n' "${units_before[caddy]}" >"$CADDY_MARK" || finish error 1
 	fi
 	for unit in headscale caddy; do
 		systemctl enable "$unit.service" >/dev/null 2>&1 || not_running "$unit"
@@ -591,7 +590,7 @@ cmd_hosts_unpin() {
 }
 
 cmd_unconfigure() {
-	local tmp ours="" failed=""
+	local tmp ours="" failed="" state=""
 	take_lock
 	# Only what this helper set up is undone.
 	if [ -e "$SITE" ] && grep -qF "$MARKER" "$SITE"; then
@@ -614,12 +613,12 @@ cmd_unconfigure() {
 		rm -f "$SITE" || failed=1
 	fi
 	if [ -e "$HEADSCALE_KEEP" ]; then
-		systemctl restart headscale.service || failed=1
-	else
-		turn_off headscale.service || failed=1
+		state="$(<"$HEADSCALE_KEEP")"
+		state="${state:-enabled active}"
 	fi
+	restore_unit headscale "$state" || failed=1
 	if [ -f "$CADDY_MARK" ]; then
-		turn_off caddy.service || failed=1
+		restore_unit caddy "$(<"$CADDY_MARK")" || failed=1
 	elif systemctl is-active --quiet caddy.service; then
 		systemctl reload-or-restart caddy.service || failed=1
 	fi

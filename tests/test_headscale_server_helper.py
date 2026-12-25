@@ -200,6 +200,31 @@ def test_undo_keeps_an_earlier_headscale_running(computer):
     assert config(computer) == PACKAGE_CONFIG
 
 
+@pytest.mark.parametrize("before", ["", "enabled", "active", "enabled active"])
+@pytest.mark.parametrize("unit", ["headscale", "caddy"])
+def test_undo_returns_each_service(computer, unit, before):
+    computer.units(**{unit: before})
+    units = computer.unit_states()
+    assert computer.run(HELPER, "configure", HOST).returncode == 0
+    assert computer.run(HELPER, "unconfigure").returncode == 0
+    assert computer.unit_states() == units
+
+
+@pytest.mark.parametrize("marks", [(), (".brp-headscale-was-enabled",), (".brp-enabled-caddy",)])
+def test_setup_by_earlier_version_is_undone(computer, marks):
+    """The marks were empty files, and no firewall rule was recorded."""
+    computer.units(headscale="enabled active", caddy="enabled active")
+    (computer.etc / "headscale/config.yaml.brp-backup").write_text(PACKAGE_CONFIG)
+    prepare_config(computer, "http://127.0.0.1:8080", f"https://{HOST}")
+    site(computer).write_text(OURS + f"{HOST} {{\n}}\n")
+    for mark in marks:
+        (computer.etc / "headscale" / mark).touch()
+    assert markers(computer.run(HELPER, "unconfigure")) == {"RESULT": "ok"}
+    kept = [unit for unit, stays in (("headscale", ".brp-headscale-was-enabled" in marks), ("caddy", ".brp-enabled-caddy" not in marks)) if stays]
+    assert computer.unit_states() == {f"{word}-{unit}" for unit in kept for word in ("enabled", "active")}
+    assert config(computer) == PACKAGE_CONFIG and not site(computer).exists()
+
+
 def test_original_copy_survives_failed_attempt(computer):
     assert computer.run(HELPER, "configure", HOST).returncode == 0
     computer.fail(VALIDATE)

@@ -300,8 +300,8 @@ active local session only):
 - the original configuration is kept once as `config.yaml.brp-backup`, and
   **Remove the server setup** (Advanced) restores it (the configuration as it
   was then is kept as `config.yaml.brp-before-undo`), removes the site file and
-  the firewall rules the helper added, and disables Headscale and Caddy again
-  only when the helper was the one that enabled them. If a step fails, the
+  the firewall rules the helper added, and leaves Headscale and Caddy enabled or
+  running only if they were so before the setup. If a step fails, the
   helper answers `RESULT=error` and a new attempt finishes the rest;
 - one run at a time changes the files, the services or the firewall (a lock in
   `/run`). A second one answers `RESULT=in_progress` and changes nothing: it would
