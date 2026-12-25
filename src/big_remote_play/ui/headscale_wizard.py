@@ -52,12 +52,13 @@ from big_remote_play.private_network.headscale_server import (
     valid_user_name,
     web_ports_in_use,
 )
+from big_remote_play.private_network.http import ApiErrorKind
 from big_remote_play.private_network.models import ProviderId
 from big_remote_play.utils.i18n import _
 from big_remote_play.utils.uri import open_uri
 
 from .components import note
-from .network_common import Worker, copy_row, in_stack, loading_row, message_row, notice, push_page, server_busy_words
+from .network_common import Worker, api_error_message, copy_row, in_stack, loading_row, message_row, notice, push_page, server_busy_words, turn_on_again
 
 _log = logging.getLogger("big-remoteplay")
 
@@ -114,8 +115,8 @@ def default_user_name() -> str:
     return name if valid_user_name(name) else DEFAULT_USER
 
 
-def _label(text: str, *classes: str) -> Gtk.Label:
-    label = Gtk.Label(label=text, xalign=0, wrap=True)
+def _label(text: str, *classes: str, role: Gtk.AccessibleRole = Gtk.AccessibleRole.LABEL) -> Gtk.Label:
+    label = Gtk.Label(label=text, xalign=0, wrap=True, accessible_role=role)
     label.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
     for css in classes:
         label.add_css_class(css)
@@ -142,6 +143,20 @@ def _actions(*buttons: Gtk.Widget) -> Gtk.FlowBox:
         flow.append(button)
         button.get_parent().set_focusable(False)
     return flow
+
+
+def _scroll_to(box: Gtk.Box) -> None:
+    """Bring ``box`` into view once its new rows have been given their place."""
+    viewport = box.get_ancestor(Gtk.Viewport)
+    if viewport is None or (clock := viewport.get_frame_clock()) is None:
+        return  # the page is not on screen
+
+    def laid_out(clock) -> None:
+        clock.disconnect(handler)
+        if box.is_ancestor(viewport):
+            viewport.scroll_to(box, None)
+
+    handler = clock.connect_after("layout", laid_out)
 
 
 def _group(title: str = "", description: str = "", *rows: Gtk.Widget) -> Adw.PreferencesGroup:
@@ -272,9 +287,7 @@ class HeadscaleWizard:
             steps = self.progress.steps
             caption = _label(_("Step {number} of {total} · {name}").format(number=steps.index(step) + 1, total=len(steps), name=step_name(step)), "dim-label", "caption-heading")
             box.append(caption)
-        heading_label = _label(heading, "title-2")
-        heading_label.set_accessible_role(Gtk.AccessibleRole.HEADING)
-        box.append(heading_label)
+        box.append(_label(heading, "title-2", role=Gtk.AccessibleRole.HEADING))
         if body:
             box.append(_label(body, "dim-label"))
         for widget in widgets:
@@ -513,12 +526,13 @@ class HeadscaleWizard:
         self.domain_entry.set_text(self.progress.domain)
         self.domain_entry.connect("entry-activated", lambda _row: self._submit_domain())
         hint = _label(_("Example: headscale.example.com"), "dim-label", "caption")
-        self.cloudflare_check = Gtk.CheckButton(label=_("Cloudflare"))
-        other = Gtk.CheckButton(label=_("Other"), group=self.cloudflare_check)
+        self.cloudflare_check = Gtk.CheckButton()
+        other = Gtk.CheckButton(group=self.cloudflare_check)
         (other if self.progress.dns_manager == "other" else self.cloudflare_check).set_active(True)
         manager = _group(_("Where do you manage DNS?"), _("DNS is where your domain's records live."))
-        for check in (self.cloudflare_check, other):
-            row = Adw.ActionRow(title=check.get_label() or "", use_markup=False, activatable_widget=check)
+        for check, name in ((self.cloudflare_check, _("Cloudflare")), (other, _("Other"))):
+            check.update_property([Gtk.AccessibleProperty.LABEL], [name])
+            row = Adw.ActionRow(title=name, use_markup=False, activatable_widget=check)
             row.add_prefix(check)
             manager.add(row)
         self.domain_status = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
@@ -1134,6 +1148,10 @@ class HeadscaleWizard:
         self._replace(self.remote_status, _group("", "", loading_row(_("Checking the server…"))))
 
         def work():
+            check, here = look()
+            return check, here, self._name_is_proxied(address.host, check) if check.healthy and not address.is_ip else False
+
+        def look():
             check = self.deps.check_server(address.url, "")
             if check.healthy or check.problem in ("invalid", "dns"):
                 return check, False
@@ -1147,6 +1165,20 @@ class HeadscaleWizard:
 
         self.worker.submit(work, lambda result: self._show_remote(address, *result), failed=lambda _error: self._show_remote(address, ServerCheck(address, problem="error")))
 
+    def _name_is_proxied(self, host: str, check: ServerCheck) -> bool | None:
+        """Does ``host`` lead to Cloudflare's proxy? It passes the server check, but not Tailscale clients.
+
+        Blocking; ``None`` when the public record could not be read.
+        """
+        addresses: Sequence[str] = check.resolved
+        if not any(public_address.address_kind(item) == "public" for item in addresses):
+            # /etc/hosts or a home router answered with its own address; other devices follow the public record.
+            record = self.deps.record(host, "", "A")
+            if record.state == "error":
+                return None
+            addresses = record.found
+        return any(dns_check.is_cloudflare_proxy(item) for item in addresses)
+
     def _addresses_of_this_computer(self) -> set[str]:
         try:
             report = self.deps.detect(False)
@@ -1156,7 +1188,7 @@ class HeadscaleWizard:
             return set()
         return {value for value in (report.ipv4, report.ipv6, *report.local_ipv4, *report.local_ipv6) if value}
 
-    def _show_remote(self, address, check: ServerCheck, here: bool = False) -> None:
+    def _show_remote(self, address, check: ServerCheck, here: bool = False, proxied: bool | None = None) -> None:
         self.last_check = check
         rows: list[Gtk.Widget] = []
         for value, title in (
@@ -1171,8 +1203,11 @@ class HeadscaleWizard:
             icon = {"ok": "brp-emblem-ok-symbolic", "failed": "dialog-warning-symbolic"}.get(value, "brp-media-record-symbolic")
             rows.append(message_row(title, word, icon))
         widgets: list[Gtk.Widget] = []
+        progress = self.progress
+        if address.host != (progress.domain or progress.server_ip):  # what was checked belongs to the earlier address
+            progress = progress.unmark("server", "domain", "dns", "https", "headscale")
         progress = replace(
-            self.progress,
+            progress,
             mode="another_server",
             address_kind="ip" if address.is_ip else "domain",
             domain="" if address.is_ip else address.host,
@@ -1181,11 +1216,19 @@ class HeadscaleWizard:
         )
         if address.is_ip:
             progress = replace(progress, server_ip=address.host)
-        self._save(progress)
-        if check.healthy:
-            steps = ["server", "https", "headscale"] + ([] if address.is_ip else ["domain", "dns"])
+        version = _("Headscale {version}").format(version=check.version) if check.version else ""
+        if check.healthy and proxied:
+            self._save(progress.unmark("server", "dns", "https", "headscale").mark("domain"))
+            fix = _("Click the orange cloud in Cloudflare so it turns gray (DNS only).") + "\n" + _("This can take a little while.")
+            rows.append(message_row(_("Cloudflare's proxy is on for this record."), fix, "dialog-warning-symbolic"))
+            widgets.append(_group(_("Server found"), version, *rows))
+            widgets.append(_actions(_button(_("Check again"), self.check_remote, suggested=True), _button(_("Use a different address"), self._different_address)))
+        elif check.healthy:
+            self._save(progress)
+            steps = ["server", "https", "headscale"]
+            if not address.is_ip:
+                steps += ["domain"] if proxied is None else ["domain", "dns"]
             self._mark(*steps)
-            version = _("Headscale {version}").format(version=check.version) if check.version else ""
             widgets.append(_group(_("Server found"), version, *rows))
             if here:
                 widgets.append(
@@ -1206,6 +1249,7 @@ class HeadscaleWizard:
             on_next = (lambda: self._point_names_and_continue(host, pin=pin)) if pin or earlier else (lambda: self._push(self._this_computer_page()))
             widgets.append(_actions(_button(_("Next"), on_next, suggested=True)))
         else:
+            self._save(progress)
             sentence, detail = server_problem_words(check)
             widgets.append(_group(sentence, detail, *rows))
             buttons = []
@@ -1264,7 +1308,9 @@ class HeadscaleWizard:
             ),
             (
                 _("Or on Debian and Ubuntu"),
-                _("Download the .deb for your server from Headscale's releases page, then install it and Caddy."),
+                _("Download the .deb for your server from Headscale's releases page, then install it and Caddy.")
+                + "\n"
+                + _("Debian 12, Ubuntu 24.04 and newer have Caddy. On an older system, add Caddy's own repository first (caddyserver.com)."),
                 [("sudo apt install ./headscale_*.deb caddy", _("Command"))],
             ),
             (_("Set the server address"), "", [(f"sudo sed -i 's|^server_url:.*|server_url: {url}|' /etc/headscale/config.yaml", _("Command"))]),
@@ -1324,6 +1370,8 @@ class HeadscaleWizard:
         from big_remote_play.private_network.headscale_server import serves_here
 
         self.this_status = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        self.join_buttons: dict[str, Gtk.Button] = {}
+        self.join_pressed = ""
         widgets: list[Gtk.Widget] = [_group("", "", _value_row(_("Server"), self.progress.server_url, self.toast))]
         self.api_entry = Adw.PasswordEntryRow(title=_("API key"))
         self.key_entry = Adw.PasswordEntryRow(title=_("Key for this computer"))
@@ -1347,7 +1395,7 @@ class HeadscaleWizard:
                     ),
                 )
             )
-            widgets.append(_actions(_button(_("Add this computer"), lambda: self.add_this_computer(), suggested=True)))
+            widgets.append(self._join_action("local", _("Add this computer"), self.add_this_computer, suggested=True))
         else:
             widgets.append(_label(_("How do you want to add this computer?"), "title-3"))
             widgets.append(
@@ -1358,7 +1406,7 @@ class HeadscaleWizard:
                     self.api_entry,
                 )
             )
-            widgets.append(_actions(_button(_("Use the API key"), self._use_api_key, suggested=True)))
+            widgets.append(self._join_action("api_key", _("Use the API key"), self._use_api_key, suggested=True))
             widgets.append(
                 _group(
                     _("2. I have a key from the server owner"),
@@ -1366,7 +1414,7 @@ class HeadscaleWizard:
                     self.key_entry,
                 )
             )
-            widgets.append(_actions(_button(_("Use this key"), self._use_preauth_key)))
+            widgets.append(self._join_action("one_time_key", _("Use this key"), self._use_preauth_key))
             widgets.append(
                 _group(
                     _("3. Ask the server owner to approve"),
@@ -1374,38 +1422,70 @@ class HeadscaleWizard:
                     _("This computer asks to join; Big Remote Play shows the exact commands for the owner, with your user “{user}”.").format(user=name),
                 )
             )
-            widgets.append(_actions(_button(_("Ask to join"), self._ask_owner)))
+            widgets.append(self._join_action("ask", _("Ask to join"), self._ask_owner))
         widgets.append(self.this_status)
         return self._page("hs-this-computer", _("This computer"), _("Add this computer"), _("This computer joins your Headscale network."), *widgets, step="this_computer")
 
+    def _join_action(self, way: str, text: str, start: Callable[[], object], *, suggested: bool = False) -> Gtk.FlowBox:
+        """The button of one way to add this computer; the answer appears under it."""
+
+        def pressed() -> None:
+            self.join_pressed = way
+            column = self.this_status.get_parent()
+            if isinstance(column, Gtk.Box):
+                column.reorder_child_after(self.this_status, self.join_buttons[way].get_ancestor(Gtk.FlowBox))
+            start()
+
+        self.join_buttons[way] = _button(text, pressed, suggested=suggested)
+        return _actions(self.join_buttons[way])
+
+    def _show_joining(self) -> None:
+        """One attempt at a time: each one makes a key on the server."""
+        for button in self.join_buttons.values():
+            button.set_sensitive(False)
+        self._replace(self.this_status, _group("", "", loading_row(_("Adding this computer…"))))
+        _scroll_to(self.this_status)
+
+    def _show_join_answer(self, *widgets: Gtk.Widget) -> None:
+        for button in self.join_buttons.values():
+            button.set_sensitive(True)
+        self._replace(self.this_status, *widgets)
+        _scroll_to(self.this_status)
+        if self.join_pressed:
+            turn_on_again(self.join_buttons[self.join_pressed])
+
     def _use_api_key(self) -> None:
-        from big_remote_play.private_network.credentials import CredentialError, CredentialKind
+        from big_remote_play.private_network.credentials import CredentialError, CredentialKind, validate_secret
 
         text = self.api_entry.get_text().strip()
         if preauth_key_kind(text) == "preauth":
-            self._replace(self.this_status, _group("", "", message_row(_("This key adds one computer; it is not an API key."), _("Use it in the second option instead."), "dialog-warning-symbolic")))
+            self._show_join_answer(_group("", "", message_row(_("This key adds one computer; it is not an API key."), _("Use it in the second option instead."), "dialog-warning-symbolic")))
             return
         origin = self.progress.server_url
+        self._show_joining()
 
         def work():
             from big_remote_play.private_network.headscale_api import HeadscaleApi
 
-            service = self.service_factory()
-            service.credentials.save(CredentialKind.HEADSCALE_API_KEY, text, scope=origin)
-            return HeadscaleApi(origin, text).test()
+            result = HeadscaleApi(origin, validate_secret(CredentialKind.HEADSCALE_API_KEY, text)).test()
+            if result.ok:  # a refused key must not replace the one that works
+                self.service_factory().credentials.save(CredentialKind.HEADSCALE_API_KEY, text, scope=origin)
+            return result
 
         def done(result) -> None:
             self.api_entry.set_text("")
-            if getattr(result, "ok", False):
+            if result.ok:
                 self.add_this_computer()
+            elif result.error in (ApiErrorKind.UNAVAILABLE, ApiErrorKind.TIMEOUT):
+                self._show_join_answer(_group("", "", message_row(api_error_message(result), "", "dialog-warning-symbolic")))
             else:
-                self._replace(self.this_status, _group("", "", message_row(_("The server did not accept this API key."), _("Check that you copied all of it."), "dialog-warning-symbolic")))
+                self._show_join_answer(_group("", "", message_row(_("The server did not accept this API key."), _("Check that you copied all of it."), "dialog-warning-symbolic")))
 
         def failed(error) -> None:
             self.api_entry.set_text("")
             reason = getattr(error, "reason", "")
             sentence = _("This is not an API key.") if isinstance(error, CredentialError) or reason else _("The API key could not be saved.")
-            self._replace(self.this_status, _group("", "", message_row(sentence, "", "dialog-warning-symbolic")))
+            self._show_join_answer(_group("", "", message_row(sentence, "", "dialog-warning-symbolic")))
 
         self.worker.submit(work, done, failed=failed)
 
@@ -1413,12 +1493,12 @@ class HeadscaleWizard:
         text = self.key_entry.get_text().strip()
         kind = preauth_key_kind(text)
         if kind == "api":
-            self._replace(
-                self.this_status, _group("", "", message_row(_("This is an administrator key."), _("Use it in the first option, or ask for a key that adds one computer."), "dialog-warning-symbolic"))
+            self._show_join_answer(
+                _group("", "", message_row(_("This is an administrator key."), _("Use it in the first option, or ask for a key that adds one computer."), "dialog-warning-symbolic"))
             )
             return
         if kind != "preauth":
-            self._replace(self.this_status, _group("", "", message_row(_("This does not look like a key that adds a computer."), "", "dialog-warning-symbolic")))
+            self._show_join_answer(_group("", "", message_row(_("This does not look like a key that adds a computer."), "", "dialog-warning-symbolic")))
             return
         self.key_entry.set_text("")
         self._connect(auth_key=text)
@@ -1472,7 +1552,7 @@ class HeadscaleWizard:
         def done(result) -> None:
             preauth, outcome = result
             if preauth == "no-key":
-                self._replace(self.this_status, _group("", "", message_row(_("No API key for this server yet."), _("Choose one of the options above."), "dialog-warning-symbolic")))
+                self._show_join_answer(_group("", "", message_row(_("No API key for this server yet."), _("Choose one of the options above."), "dialog-warning-symbolic")))
                 return
             if not preauth:
                 problem = (
@@ -1480,12 +1560,12 @@ class HeadscaleWizard:
                     if isinstance(outcome, HelperResult)
                     else message_row(_("The server did not give a key for this computer."), _("Check the API key in Advanced."), "dialog-warning-symbolic")
                 )
-                self._replace(self.this_status, _group("", "", problem))
+                self._show_join_answer(_group("", "", problem))
                 return
             self._save(replace(self.progress, user=name))
             self._connect(auth_key=preauth)
 
-        self._replace(self.this_status, _group("", "", loading_row(_("Adding this computer…"))))
+        self._show_joining()
         self.worker.submit(work, done, failed=lambda _error: done(("", None)))
 
     def _connect(self, *, auth_key: str, ask: bool = False) -> None:
@@ -1511,11 +1591,11 @@ class HeadscaleWizard:
             dialog.add_response("switch", _("Switch"))
             dialog.set_response_appearance("switch", Adw.ResponseAppearance.SUGGESTED)
             dialog.set_close_response("cancel")
-            dialog.connect("response", lambda _dialog, response: go() if response == "switch" else self._replace(self.this_status))
+            dialog.connect("response", lambda _dialog, response: go() if response == "switch" else self._show_join_answer())
             dialog.present(self.navigation)
             self.switch_dialog = dialog
 
-        self._replace(self.this_status, _group("", "", loading_row(_("Adding this computer…"))))
+        self._show_joining()
         self.worker.submit(check_other, decided, failed=lambda _error: go())
 
     def _join(self, *, auth_key: str, ask: bool) -> None:
@@ -1542,8 +1622,7 @@ class HeadscaleWizard:
         def done(connected: bool) -> None:
             if connected:
                 self._mark("this_computer")
-                self._replace(
-                    self.this_status,
+                self._show_join_answer(
                     _group("", "", message_row(_("This computer is connected"), server, "brp-emblem-ok-symbolic")),
                     _actions(_button(_("Next"), lambda: self._push(self._another_device_page()), suggested=True)),
                 )
@@ -1551,7 +1630,7 @@ class HeadscaleWizard:
                 if callable(changed):
                     changed()
                 return
-            self._replace(self.this_status, _group("", "", message_row(_("This computer could not join."), _("Try again, or choose another option."), "dialog-warning-symbolic")))
+            self._show_join_answer(_group("", "", message_row(_("This computer could not join."), _("Try again, or choose another option."), "dialog-warning-symbolic")))
 
         self.worker.submit(work, done, failed=lambda _error: done(False))
 
@@ -1571,6 +1650,8 @@ class HeadscaleWizard:
     def _show_approval(self, url: str) -> None:
         from big_remote_play.private_network.headscale_api import registration_key
 
+        if self.join_pressed != "ask":
+            return  # another way was chosen while the link was on its way
         key = registration_key(url)
         # A real user name, never a placeholder: "--user USERNAME" from
         # Headscale's own page failed with "user not found" (2026-11-17).
@@ -1583,6 +1664,9 @@ class HeadscaleWizard:
             rows.append(copy_row(_("2. Approve this computer"), f"sudo headscale auth register --auth-id {key} --user {user}", icon="brp-text-x-generic-symbolic", toast=self.toast))
         rows.append(copy_row(_("Sign-in link"), url, toast=self.toast))
         self._replace(self.this_status, _group("", "", *rows))
+        for way, button in self.join_buttons.items():
+            button.set_sensitive(way != "ask")  # a key still works while the owner has not answered
+        _scroll_to(self.this_status)
 
     # ── add another device ─────────────────────────────────────────────────
     def _another_device_page(self) -> Adw.NavigationPage:
@@ -1606,7 +1690,8 @@ class HeadscaleWizard:
                 _("It adds one computer and stops working after one hour. It is not an administrator key."),
             )
         )
-        self.key_box.append(_actions(_button(_("Create a one-time key"), self._create_device_key)))
+        self.key_button = _button(_("Create a one-time key"), self._create_device_key)
+        self.key_box.append(_actions(self.key_button))
         self.key_box.append(self.key_result)
         widgets.append(self.key_box)
         self.worker.submit(self._api_key, lambda key: self.key_box.set_visible(bool(key)), keep_previous=True)
@@ -1686,6 +1771,8 @@ class HeadscaleWizard:
     def _create_device_key(self) -> None:
         origin = self.progress.local_api if self.progress.mode == "this_computer" else self.progress.server_url
         name = self.progress.user or default_user_name()
+        self.key_button.set_sensitive(False)
+        self._replace(self.key_result, _group("", "", loading_row(_("Working…"))))
 
         def work():
             from big_remote_play.private_network.headscale_api import HeadscaleApi
@@ -1699,13 +1786,14 @@ class HeadscaleWizard:
             return preauth
 
         def done(preauth: str) -> None:
+            turn_on_again(self.key_button)
             if not preauth:
                 self._replace(self.key_result, _group("", "", message_row(_("The server did not give a key."), _("Check the API key in Advanced."), "dialog-warning-symbolic")))
                 return
             row = copy_row(_("One-time key"), preauth, icon="brp-dialog-password-symbolic", toast=self.toast, subtitle=_("Hidden. Use Copy."))
             self._replace(self.key_result, _group(_("Key created"), _("It is shown only now and is not stored."), row))
 
-        self.worker.submit(work, done, failed=lambda _error: done(""))
+        self.worker.submit(work, done, failed=lambda _error: done(""), keep_previous=True)
 
     def _check_devices(self) -> None:
         def work():
@@ -1718,7 +1806,7 @@ class HeadscaleWizard:
             else:
                 self._replace(self.device_status, _group("", "", message_row(_("No other device yet"), _("It appears here once it joins."), "brp-network-idle-symbolic")))
 
-        self.worker.submit(work, done, failed=lambda _error: done(0))
+        self.worker.submit(work, done, failed=lambda _error: done(0), keep_previous=True)
 
     def finish(self) -> None:
         """Back to the Headscale page, which now shows the connection."""
@@ -1742,8 +1830,7 @@ class StepGuide(Gtk.Box):
         self.on_show = on_show or (lambda _index: None)
         self.index = 0
         self.counter = _label("", "dim-label", "caption-heading")
-        self.text = _label("", "title-4")
-        self.text.set_accessible_role(Gtk.AccessibleRole.HEADING)
+        self.text = _label("", "title-4", role=Gtk.AccessibleRole.HEADING)
         self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, vhomogeneous=False)
         for number, (_text, widgets) in enumerate(steps):
             box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)

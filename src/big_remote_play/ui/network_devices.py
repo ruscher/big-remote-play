@@ -27,8 +27,8 @@ from big_remote_play.utils.i18n import _
 from big_remote_play.utils.icons import create_icon_widget
 from big_remote_play.utils.uri import open_uri
 
-from .components import action_row, name_icon_button, note
-from .network_common import RowGroup, Worker, add_qr_button, api_error_message, confirm, copy_row, in_stack, copy_to_clipboard, loading_row, message_row, technical_detail
+from .components import action_row, boxed_rows, name_icon_button, note
+from .network_common import RowGroup, Worker, add_qr_button, api_error_message, confirm, copy_row, in_stack, copy_to_clipboard, loading_row, message_row, technical_detail, turn_on_again
 
 ZEROTIER_DOWNLOAD = "https://www.zerotier.com/download/"
 TAILSCALE_DOWNLOAD = "https://tailscale.com/download"
@@ -157,13 +157,11 @@ class ManageNetworkFlow(_Flow):
         *,
         show_toast: Callable[[str], None],
         on_changed: Callable[[], None] | None = None,
-        advanced: bool = True,
     ) -> None:
         self.service = service
         self.status = status
         self.show_toast = show_toast
         self.on_changed = on_changed or (lambda: None)
-        self.advanced = advanced
         self.content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
         self.devices = RowGroup(title=_("Devices"))
         refresh = Gtk.Button(icon_name="brp-view-refresh-symbolic", valign=Gtk.Align.CENTER)
@@ -234,10 +232,9 @@ class ManageNetworkFlow(_Flow):
                 rows.append(copy_row(_("Computer name on the network"), me.dns_name, icon="brp-computer-symbolic", toast=self.show_toast))
         if status.provider is ProviderId.ZEROTIER:
             if me is not None and me.node_id:
-                rows.append(copy_row(_("Node ID") if self.advanced else _("Code for this computer"), me.node_id, icon="brp-dialog-password-symbolic", toast=self.show_toast, subtitle=me.node_id))
+                rows.append(copy_row(_("Node ID"), me.node_id, icon="brp-dialog-password-symbolic", toast=self.show_toast, subtitle=me.node_id))
             for network in status.networks:
-                label = _("Network ID") if self.advanced else _("Network code")
-                row = copy_row(network.name or network.network_id, network.network_id, icon="brp-zerotier-symbolic", toast=self.show_toast, subtitle=f"{label} {network.network_id}")
+                row = copy_row(network.name or network.network_id, network.network_id, icon="brp-zerotier-symbolic", toast=self.show_toast, subtitle=f"{_('Network ID')} {network.network_id}")
                 leave = Gtk.Button(label=_("Leave network"), valign=Gtk.Align.CENTER)
                 leave.add_css_class("flat")
                 leave.update_property([Gtk.AccessibleProperty.DESCRIPTION], [_("This computer stops using this network. The network itself is not deleted.")])
@@ -257,7 +254,7 @@ class ManageNetworkFlow(_Flow):
 
     # ── device rows ────────────────────────────────────────────────────────
     def _peer_row(self, peer: PeerDevice) -> Adw.ActionRow:
-        details = (device_status_text(peer), peer.best_address, peer.os) if self.advanced else (device_status_text(peer),)
+        details = (device_status_text(peer), peer.best_address, peer.os)
         detail = " · ".join(value for value in details if value)
         row = Adw.ActionRow(title=peer.name or peer.best_address, subtitle=detail, use_markup=False)
         row.set_subtitle_lines(0)
@@ -544,20 +541,24 @@ class AddDeviceFlow(_Flow):
         *,
         show_toast: Callable[[str], None],
         on_changed: Callable[[], None] | None = None,
-        advanced: bool = False,
         network_id: str = "",
     ) -> None:
         self.service = service
         self.status = status
         self.show_toast = show_toast
         self.on_changed = on_changed or (lambda: None)
-        self.advanced = advanced
         self.network_id = network_id
         self.capabilities = ProviderCapabilities()
         self._poll_source = 0
         self._polls = 0
+        self._stopped = False
+        self._pending: list[CentralMember] = []
+        self._approving: set[str] = set()
+        self._approve_buttons: dict[str, Gtk.Button] = {}
+        self._read_error = ("", "")
+        self._shown: tuple | None = None
         self.root_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
-        self.root_box.append(loading_row(_("Checking what this network allows…")))
+        self.root_box.append(boxed_rows(loading_row(_("Checking what this network allows…"))))
         super().__init__(parent, navigation, _page(_("Add another device"), self.root_box, tag="add-device"))
 
     def present(self) -> None:
@@ -601,7 +602,7 @@ class AddDeviceFlow(_Flow):
     def _build_zerotier(self) -> None:
         networks = [network for network in self.status.networks if network.state is ConnectionState.CONNECTED] or list(self.status.networks)
         if not networks:
-            self._set_root(message_row(_("Join or create a network first"), _("Then come back to add the other computer."), "brp-network-offline-symbolic"))
+            self._set_root(boxed_rows(message_row(_("Join or create a network first"), _("Then come back to add the other computer."), "brp-network-offline-symbolic")))
             return
         # The network chosen on the ZeroTier page, never another one.
         network = next((item for item in networks if item.network_id == self.network_id), networks[0])
@@ -609,7 +610,7 @@ class AddDeviceFlow(_Flow):
             _("On the other computer"),
             [
                 (_("Install ZeroTier"), _("Download it from the official website, or use Big Remote Play on that computer.")),
-                (_("Join this network"), _("Enter the ID on this page and choose Connect.") if self.advanced else _("In Big Remote Play, open Connect your devices → ZeroTier and type this code.")),
+                (_("Join this network"), _("In Big Remote Play, open Connect your devices → ZeroTier and type this code.")),
                 *(
                     [(_("Wait for it to appear"), _("It shows up in the list below within a minute.")), (_("Approve the device"), _("A new device cannot use the network until it is approved."))]
                     if self.capabilities.can_authorize_member
@@ -618,9 +619,9 @@ class AddDeviceFlow(_Flow):
             ],
         )
         ids = Adw.PreferencesGroup()
-        network_label = _("Network ID") if self.advanced else _("Network code")
+        network_label = _("Network code")
         # Shown in groups of four so it can be read aloud; copied without spaces.
-        readable = network.network_id if self.advanced else " ".join(network.network_id[i : i + 4] for i in range(0, len(network.network_id), 4))
+        readable = " ".join(network.network_id[i : i + 4] for i in range(0, len(network.network_id), 4))
         network_row = copy_row(network_label, network.network_id, icon="brp-zerotier-symbolic", toast=self.show_toast, subtitle=readable)
         add_qr_button(network_row, network_label, network.network_id)
         ids.add(network_row)
@@ -635,20 +636,21 @@ class AddDeviceFlow(_Flow):
             self._poll_members()
             self._poll_source = GLib.timeout_add_seconds(MEMBER_POLL_SECONDS, self._poll_members)
         else:
-            if self.advanced:
-                widgets.append(note(_("Approve it on the ZeroTier website, or add a ZeroTier API token under API access to approve it here."), "brp-dialog-password-symbolic"))
-            console = _button(
-                _("Open ZeroTier Central") if self.advanced else _("Approve on the ZeroTier website"), lambda button: open_uri(button, f"https://my.zerotier.com/network/{network.network_id}")
-            )
+            console = _button(_("Approve on the ZeroTier website"), lambda button: open_uri(button, f"https://my.zerotier.com/network/{network.network_id}"))
             widgets.append(console)
         self._set_root(*widgets)
 
     def _poll_members(self) -> bool:
         self._polls += 1
         if self._polls > MEMBER_POLL_LIMIT:
-            self.waiting.replace([message_row(_("Stopped looking for new devices"), _("Go back and choose Add device again to keep looking."), "brp-network-idle-symbolic")])
             self._poll_source = 0
+            self._stopped = True
+            self._show_waiting()
             return False
+        self._read_members()
+        return True
+
+    def _read_members(self) -> None:
         network_id = self._network_id
 
         def load():
@@ -657,35 +659,68 @@ class AddDeviceFlow(_Flow):
 
         def apply(loaded) -> None:
             members, result = loaded
-            if not result.ok:
-                self.waiting.replace([message_row(api_error_message(result), technical_detail(result), "dialog-warning-symbolic")])
-                return
-            pending = [member for member in members if not member.authorized and not member.rejected]
-            if not pending:
-                self.waiting.replace([loading_row(_("No device is waiting yet…"))])
-                return
-            rows = []
-            for member in pending:
-                row = Adw.ActionRow(title=member.name or member.node_id, subtitle=f"{_('Node ID')} {member.node_id}", use_markup=False)
-                approve = Gtk.Button(label=_("Approve"), valign=Gtk.Align.CENTER)
-                approve.add_css_class("suggested-action")
-                approve.connect("clicked", lambda _button, item=member: self._approve_member(item))
-                row.add_suffix(approve)
-                rows.append(row)
-            self.waiting.replace(rows)
+            if result.ok:
+                self._pending = [member for member in members if not member.authorized and not member.rejected]
+            self._read_error = ("", "") if result.ok else (api_error_message(result), technical_detail(result))
+            self._show_waiting()
 
-        self.worker.submit(load, apply, keep_previous=True)
-        return True
+        def failed(_error) -> None:
+            self._read_error = (_("The device list could not be read."), "")
+            self._show_waiting()
+
+        self.worker.submit(load, apply, failed=failed, keep_previous=True)
+
+    def _show_waiting(self) -> None:
+        """Draw the waiting devices again only when they changed: new rows take the keyboard focus away."""
+        shown = ([(member.node_id, member.name) for member in self._pending], self._read_error, self._stopped)
+        if shown == self._shown:
+            return
+        self._shown = shown
+        focused = next((node_id for node_id, button in self._approve_buttons.items() if button.has_focus()), "")
+        self._approve_buttons = {}
+        rows: list[Gtk.Widget] = []
+        for member in self._pending:
+            row = Adw.ActionRow(title=member.name or member.node_id, subtitle=f"{_('Node ID')} {member.node_id}", use_markup=False)
+            approve = Gtk.Button(label=_("Approve"), valign=Gtk.Align.CENTER, sensitive=member.node_id not in self._approving)
+            approve.add_css_class("suggested-action")
+            approve.connect("clicked", lambda _button, item=member: self._approve_member(item))
+            row.add_suffix(approve)
+            rows.append(row)
+            self._approve_buttons[member.node_id] = approve
+        problem, detail = self._read_error
+        if problem:
+            rows.append(message_row(problem, detail, "dialog-warning-symbolic"))
+        if self._stopped:
+            rows.append(message_row(_("Stopped looking for new devices"), _("Go back and choose Add device again to keep looking."), "brp-network-idle-symbolic"))
+        self.waiting.replace(rows or [loading_row(_("No device is waiting yet…"))])
+        if focused in self._approve_buttons:
+            self._approve_buttons[focused].grab_focus()
 
     def _approve_member(self, member: CentralMember) -> None:
         network_id = self._network_id
+        self._approving.add(member.node_id)
+        self._approve_buttons[member.node_id].set_sensitive(False)
+
+        def ended(message: str) -> None:
+            self._approving.discard(member.node_id)
+            if member.node_id in self._approve_buttons:
+                turn_on_again(self._approve_buttons[member.node_id])
+            self.show_toast(message)
 
         def done(result: ApiResult) -> None:
-            self.show_toast(_("Device approved") if result.ok else api_error_message(result))
+            if result.ok:
+                self._pending = [item for item in self._pending if item.node_id != member.node_id]
+                self._show_waiting()
+            ended(_("Device approved") if result.ok else api_error_message(result))
             self.on_changed()
-            self._poll_members()
+            self._read_members()
 
-        self.worker.submit(lambda: _central(self.service).set_authorized(network_id, member.node_id, True), done, keep_previous=True)
+        self.worker.submit(
+            lambda: _central(self.service).set_authorized(network_id, member.node_id, True),
+            done,
+            failed=lambda _error: ended(_("The operation failed.")),
+            keep_previous=True,
+        )
 
     # ── Tailscale ──────────────────────────────────────────────────────────
     def _build_tailscale(self) -> None:
@@ -721,6 +756,8 @@ class AddDeviceFlow(_Flow):
         button = _button(button_label, lambda _button: submit(), suggested=True)
 
         def submit() -> None:
+            if not button.get_sensitive():
+                return  # Enter in the field while the request runs
             email = entry.get_text().strip()
             if (required or email) and not valid_email(email):
                 entry.add_css_class("error")
@@ -733,16 +770,35 @@ class AddDeviceFlow(_Flow):
         entry.connect("entry-activated", lambda _entry: submit())
         return group, button
 
-    def _invite_result(self, box: Gtk.Box, url: str, result: ApiResult) -> None:
-        if result.ok and url:
-            group = Adw.PreferencesGroup(title=_("Invitation created"), description=_("Send this link to the person. It works only for them and can be revoked in the Tailscale console."))
-            link_row = copy_row(_("Invitation link"), url, icon="brp-network-transmit-receive-symbolic", toast=self.show_toast)
-            add_qr_button(link_row, _("Invitation link"), url, hint=_("Scan it with the phone of the person you are inviting."))
-            group.add(link_row)
-            box.append(group)
-            self.show_toast(_("Invitation created"))
-        else:
-            box.append(message_row(api_error_message(result), technical_detail(result), "dialog-warning-symbolic"))
+    def _request(self, button: Gtk.Button, answer: RowGroup, work: Callable[[], tuple[str, ApiResult]], show: Callable[[str], object]) -> None:
+        """Run ``work`` once per press: ``button`` is off meanwhile and ``answer`` says what happens.
+
+        ``show`` gets the text ``work`` returns with its result: a link, a key or a user name.
+        """
+
+        def done(value) -> None:
+            made, result = value
+            ok = bool(result.ok and made)
+            answer.replace([] if ok else [message_row(api_error_message(result), technical_detail(result), "dialog-warning-symbolic")])
+            turn_on_again(button)
+            if ok:
+                show(made)
+
+        def failed(_error) -> None:
+            answer.replace([message_row(_("The operation failed."), "", "dialog-warning-symbolic")])
+            turn_on_again(button)
+
+        button.set_sensitive(False)
+        answer.replace([loading_row(_("Working…"))])
+        self.worker.submit(work, done, failed=failed, keep_previous=True)
+
+    def _show_invitation(self, box: Gtk.Box, url: str) -> None:
+        group = Adw.PreferencesGroup(title=_("Invitation created"), description=_("Send this link to the person. It works only for them and can be revoked in the Tailscale console."))
+        link_row = copy_row(_("Invitation link"), url, icon="brp-network-transmit-receive-symbolic", toast=self.show_toast)
+        add_qr_button(link_row, _("Invitation link"), url, hint=_("Scan it with the phone of the person you are inviting."))
+        group.add(link_row)
+        box.append(group)
+        self.show_toast(_("Invitation created"))
 
     def _console_fallback(self, text: str, url: str) -> list[Gtk.Widget]:
         return [
@@ -764,11 +820,12 @@ class AddDeviceFlow(_Flow):
                         return "", result if not result.ok else ApiResult(False, error=ApiErrorKind.NOT_FOUND, detail=_("This computer is not in the Tailscale device list yet."))
                     return api.share_device(device.device_id, email=email)
 
-                self.worker.submit(run, lambda value: self._invite_result(box, *value), keep_previous=True)
+                self._request(button, answer, run, lambda url: self._show_invitation(box, url))
 
             form, button = self._email_form(_("Invitation"), _("Create invitation"), required=False, on_submit=submit)
-            box.append(form)
-            box.append(button)
+            answer = RowGroup()
+            for widget in (form, button, answer):
+                box.append(widget)
         else:
             for widget in self._console_fallback(_("In the admin console, open Machines, choose this computer, then “Share…”."), f"{ADMIN_CONSOLE}/machines"):
                 box.append(widget)
@@ -781,11 +838,12 @@ class AddDeviceFlow(_Flow):
         if self.capabilities.can_invite_user:
 
             def submit(email: str) -> None:
-                self.worker.submit(lambda: _tailscale(self.service).invite_user(email), lambda value: self._invite_result(box, *value), keep_previous=True)
+                self._request(button, answer, lambda: _tailscale(self.service).invite_user(email), lambda url: self._show_invitation(box, url))
 
             form, button = self._email_form(_("Invitation"), _("Send invitation"), required=True, on_submit=submit)
-            box.append(form)
-            box.append(button)
+            answer = RowGroup()
+            for widget in (form, button, answer):
+                box.append(widget)
         else:
             for widget in self._console_fallback(_("In the admin console, open Users and choose “Invite users”."), f"{ADMIN_CONSOLE}/users"):
                 box.append(widget)
@@ -801,11 +859,7 @@ class AddDeviceFlow(_Flow):
             ],
         )
         box = _column(steps, _button(_("Tailscale download page"), lambda button: open_uri(button, TAILSCALE_DOWNLOAD)))
-        if self.advanced:
-            commands = Adw.PreferencesGroup(title=_("Linux command"))
-            commands.add(copy_row(_("Command"), "sudo tailscale up", icon="brp-text-x-generic-symbolic", toast=self.show_toast))
-            box.append(commands)
-        if self.advanced and self.capabilities.can_create_auth_key:
+        if self.capabilities.can_create_auth_key:
             box.append(self._auth_key_group(lambda: lambda: _tailscale(self.service).create_auth_key(), "sudo tailscale up --auth-key=file:$HOME/tailscale-key"))
         return _page(_("Add another computer of mine"), box)
 
@@ -820,35 +874,28 @@ class AddDeviceFlow(_Flow):
         group = Adw.PreferencesGroup()
         group.add(expander)
         box.append(group)
-        result_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        answer = RowGroup()
         make = Gtk.Button(label=_("Create one-time key"), valign=Gtk.Align.CENTER)
 
-        def done(value) -> None:
-            key, result = value
-            while child := result_box.get_first_child():
-                result_box.remove(child)
-            if not (result.ok and key):
-                result_box.append(message_row(api_error_message(result), technical_detail(result), "dialog-warning-symbolic"))
-                return
+        def show(key: str) -> None:
             shown = Adw.PreferencesGroup(
                 title=_("Key created"), description=_("It is shown only now and is not stored. Save it in a file named in the command, run the command, then delete the file.")
             )
             shown.add(copy_row(_("One-time key"), key, icon="brp-dialog-password-symbolic", toast=self.show_toast, subtitle=_("Hidden. Use Copy.")))
             shown.add(copy_row(_("Command"), command, icon="brp-text-x-generic-symbolic", toast=self.show_toast))
-            result_box.append(shown)
+            box.append(shown)
             make.set_sensitive(False)
 
-        make.connect("clicked", lambda _button: self.worker.submit(prepare(), done, keep_previous=True))
+        make.connect("clicked", lambda _button: self._request(make, answer, prepare(), show))
         row = Adw.ActionRow(title=_("Single use, pre-approved, expires in one hour"), use_markup=False)
         row.add_suffix(make)
         expander.add_row(row)
-        box.append(result_box)
+        box.append(answer)
         return box
 
     # ── Headscale ──────────────────────────────────────────────────────────
     def _build_headscale(self, server: str, users: list) -> None:
         server = server or "https://vpn.example.com"
-        join_command = f"sudo tailscale up --login-server={server}"
         steps = _steps(
             _("On the other computer"),
             [
@@ -861,8 +908,6 @@ class AddDeviceFlow(_Flow):
         server_row = copy_row(_("Server address"), server, icon="brp-network-server-symbolic", toast=self.show_toast)
         add_qr_button(server_row, _("Server address"), server)
         ids.add(server_row)
-        if self.advanced:
-            ids.add(copy_row(_("Command"), join_command, icon="brp-text-x-generic-symbolic", toast=self.show_toast))
         widgets: list[Gtk.Widget] = [ids, steps]
         if self.capabilities.can_authorize_member and users:
             owner = Adw.PreferencesGroup(title=_("New computers belong to"))
@@ -870,7 +915,7 @@ class AddDeviceFlow(_Flow):
             owner.add(self._hs_user)
             widgets.append(owner)
             widgets.append(self._headscale_register(users))
-            if self.advanced:
+            if self.capabilities.can_create_auth_key:
                 widgets.append(self._auth_key_group(lambda: self._headscale_key(users), f"sudo tailscale up --login-server={server} --auth-key=file:$HOME/headscale-key"))
         else:
             # No usable API key: the code is still approved here when the
@@ -892,13 +937,20 @@ class AddDeviceFlow(_Flow):
         return combo
 
     def _headscale_register(self, users: list) -> Adw.PreferencesGroup:
-        group = Adw.PreferencesGroup(title=_("Approve a waiting computer"))
+        group = RowGroup(title=_("Approve a waiting computer"))
         entry = Adw.EntryRow(title=_("Sign-in link shown on that computer"), use_markup=False)
         group.add(entry)
         approve = Gtk.Button(label=_("Approve"), valign=Gtk.Align.CENTER)
         approve.add_css_class("suggested-action")
 
+        def approved(_name: str) -> None:
+            entry.set_text("")
+            self.show_toast(_("Device approved"))
+            self.on_changed()
+
         def submit(_button=None) -> None:
+            if not approve.get_sensitive():
+                return  # Enter in the field while the request runs
             key = registration_key(entry.get_text())
             if not key:
                 entry.add_css_class("error")
@@ -906,16 +958,7 @@ class AddDeviceFlow(_Flow):
                 return
             entry.remove_css_class("error")
             user = users[self._hs_user.get_selected()].name
-
-            def done(result: ApiResult) -> None:
-                if result.ok:
-                    entry.set_text("")
-                    self.show_toast(_("Device approved"))
-                    self.on_changed()
-                else:
-                    self.show_toast(api_error_message(result))
-
-            self.worker.submit(lambda: _headscale(self.service).register_node(user, key), done, keep_previous=True)
+            self._request(approve, group, lambda: (user, _headscale(self.service).register_node(user, key)), approved)
 
         approve.connect("clicked", submit)
         entry.connect("entry-activated", lambda _entry: submit())

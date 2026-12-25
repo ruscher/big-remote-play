@@ -6,6 +6,7 @@ no VPN client, Sunshine or Moonlight runs.
 
 from __future__ import annotations
 
+import threading
 import time
 
 import pytest
@@ -130,6 +131,25 @@ def test_internet_with_a_ready_connection_uses_it_and_returns_to_the_task(ui):
     assert ui._network_return_page == "host"
 
 
+def test_a_found_connection_fits_a_narrow_window(ui):
+    start(ui, HubService([ZT_CONNECTED]))
+    choose(ui, "Share my game")
+    choose(ui, "Somewhere else")
+    assert wait_for(lambda: bool(buttons(ui, "Use this connection")))
+    minimum = ui.home_navigation.get_visible_page().measure(Gtk.Orientation.HORIZONTAL, -1).minimum
+    assert minimum <= 360
+
+
+def test_the_search_is_the_only_live_region(ui):
+    Gtk.Box.set_accessible_role(Gtk.AccessibleRole.GENERIC)
+    start(ui, HubService([ZT_CONNECTED]))
+    choose(ui, "Share my game")
+    choose(ui, "Somewhere else")
+    assert wait_for(lambda: bool(buttons(ui, "Use this connection")))
+    assert ui.guided_setup._result.get_accessible_role() is Gtk.AccessibleRole.STATUS
+    assert Gtk.Box().get_accessible_role() is Gtk.AccessibleRole.GENERIC
+
+
 def test_internet_without_any_connection_asks_how_with_a_recommendation(ui):
     start(ui, HubService())
     choose(ui, "Connect to another computer")
@@ -242,6 +262,52 @@ def test_a_failed_installation_stays_on_the_page_with_a_retry(ui, monkeypatch):
     assert wait_for(lambda: checklist.button.get_sensitive() and not checklist.busy)
     assert checklist.button_label.get_label() == "Try again"
     assert visible_tag(ui) == "guided-ready" and ui.current_page == "welcome"
+
+
+class SlowHub(HubService):
+    """The search for a connection answers, or fails, when the test says so."""
+
+    def __init__(self, *, fails=False):
+        super().__init__()
+        self.fails = fails
+        self.allowed = threading.Event()
+        self.answered = threading.Event()
+
+    def overview(self, reading=None):
+        self.allowed.wait(5)
+        self.answered.set()
+        if self.fails:
+            raise OSError("no answer")
+        return super().overview(reading)
+
+
+@pytest.mark.parametrize("fails", (False, True))
+def test_back_stops_the_search_for_a_connection(ui, fails):
+    service = SlowHub(fails=fails)
+    start(ui, service)
+    choose(ui, "Share my game")
+    choose(ui, "Somewhere else")
+    try:
+        assert wait_for(lambda: visible_tag(ui) == "guided-detect")
+        ui.home_navigation.pop()
+        before = visible_tag(ui)
+        assert before != "guided-detect"
+    finally:
+        service.allowed.set()
+    assert wait_for(service.answered.is_set)
+    wait_for(lambda: False, timeout=0.2)
+    assert visible_tag(ui) == before
+
+
+def test_a_failed_search_leaves_no_spinner_behind(ui):
+    service = SlowHub(fails=True)
+    service.allowed.set()
+    start(ui, service)
+    choose(ui, "Share my game")
+    choose(ui, "Somewhere else")
+    assert wait_for(lambda: visible_tag(ui) == "guided-method")
+    ui.home_navigation.pop()
+    assert visible_tag(ui) != "guided-detect"
 
 
 def test_back_goes_one_question_back_and_restarting_is_clean(ui):

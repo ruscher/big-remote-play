@@ -7,6 +7,7 @@ Addresses are documentation addresses (RFC 5737).
 
 from __future__ import annotations
 
+from dataclasses import replace
 import threading
 from types import SimpleNamespace
 
@@ -15,11 +16,12 @@ import pytest
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw  # noqa: E402
+from gi.repository import Adw, Gtk  # noqa: E402
 
 from big_remote_play.private_network import dns_check, public_address, service as service_module  # noqa: E402
 from big_remote_play.private_network.credentials import CredentialKind  # noqa: E402
 from big_remote_play.private_network.headscale_server import HelperResult, ServerAddress, ServerCheck, SetupProgress, SetupStore  # noqa: E402
+from big_remote_play.private_network.http import ApiErrorKind, ApiResult  # noqa: E402
 from big_remote_play.private_network.models import ConnectionState as S, PeerDevice, ProviderId as P, ProviderStatus  # noqa: E402
 from big_remote_play.utils.vpn_accounts import TailscaleConnection  # noqa: E402
 from test_connect_your_devices import Service, buttons, texts, wait  # noqa: E402
@@ -78,20 +80,16 @@ class FakeApi:
         self.origin, self.key = origin, key
 
     def test(self):
-        from big_remote_play.private_network.http import ApiResult
-
         FakeApi.tested.append(self.origin)
         return ApiResult(self.key.startswith("hskey-api-"), 200 if self.key.startswith("hskey-api-") else 401)
 
     def users(self):
         from big_remote_play.private_network.headscale_api import HeadscaleUser
-        from big_remote_play.private_network.http import ApiResult
 
         return [HeadscaleUser("1", "player")], ApiResult(True, 200)
 
     def create_user(self, name):
         from big_remote_play.private_network.headscale_api import HeadscaleUser
-        from big_remote_play.private_network.http import ApiResult
 
         return HeadscaleUser("2", name), ApiResult(True, 200)
 
@@ -99,14 +97,10 @@ class FakeApi:
     accept = True
 
     def register_node(self, user_name, key):
-        from big_remote_play.private_network.http import ApiResult
-
         FakeApi.registered.append((self.origin, user_name, key))
         return ApiResult(True, 200, {"node": {"givenName": "pixel-8"}}) if FakeApi.accept else ApiResult(False, 404)
 
     def create_preauth_key(self, user_id, *, hours=1, **kwargs):
-        from big_remote_play.private_network.http import ApiResult
-
         FakeApi.created.append((self.origin, user_id, hours))
         return "hskey-auth-ONETIME", ApiResult(True, 200)
 
@@ -160,17 +154,16 @@ def visible(ui):
     return ui.network_navigation.get_visible_page()
 
 
+def walk(widget):
+    yield widget
+    child = widget.get_first_child()
+    while child is not None:
+        yield from walk(child)
+        child = child.get_next_sibling()
+
+
 def rows(widget):
-    found, stack = [], [widget]
-    while stack:
-        current = stack.pop()
-        if isinstance(current, Adw.ActionRow):
-            found.append(current)
-        child = current.get_first_child()
-        while child is not None:
-            stack.append(child)
-            child = child.get_next_sibling()
-    return found
+    return [current for current in walk(widget) if isinstance(current, Adw.ActionRow)]
 
 
 def press(ui, label):
@@ -256,6 +249,26 @@ def test_an_existing_domain_on_cloudflare_goes_straight_to_the_record(ui, tmp_pa
     assert wait(lambda: "Domain is ready" in texts(visible(ui)))
     assert wiz.progress.is_done("dns")
     assert wiz.progress.server_url == f"https://{DOMAIN}"  # nothing to type again
+
+
+def test_a_heading_names_one_label(ui, tmp_path):
+    """A role set on a built widget applies to its whole class, so it is given at construction."""
+    from big_remote_play.ui.headscale_wizard import StepGuide
+
+    Gtk.Label.set_accessible_role(Gtk.AccessibleRole.LABEL)
+    wiz = wizard(ui, tmp_path)
+    page = wiz._domain_entry_page()
+    guide = StepGuide([("Open the page", [])])
+    headings = [label.get_label() for label in walk(page) if type(label) is Gtk.Label and label.get_accessible_role() is Gtk.AccessibleRole.HEADING]
+    assert len(headings) == 1 and guide.text.get_accessible_role() is Gtk.AccessibleRole.HEADING
+    assert Gtk.Label(label="plain").get_accessible_role() is Gtk.AccessibleRole.LABEL
+
+
+def test_dns_choices_are_named_once(ui, tmp_path):
+    wiz = wizard(ui, tmp_path)
+    wiz._push(wiz._domain_entry_page())
+    shown = [widget.get_label() for widget in walk(visible(ui)) if type(widget) is Gtk.Label]
+    assert shown.count("Cloudflare") == 1 and shown.count("Other") == 1
 
 
 def test_an_invalid_domain_is_explained(ui, tmp_path):
@@ -450,6 +463,48 @@ def test_a_healthy_server_then_this_computer_joins_with_a_one_time_key(ui, tmp_p
     assert wiz.service.manager.metadata[1]["provider"] == "headscale"
 
 
+PROXY = "104.16.1.1"  # inside Cloudflare's published ranges
+
+
+@pytest.mark.parametrize(("resolved", "public"), [((PROXY,), dns_check.RecordCheck("missing")), (("127.0.0.1",), dns_check.RecordCheck("proxied", (PROXY,)))], ids=["seen here", "hosts file"])
+def test_a_proxied_server_is_not_ready(ui, tmp_path, resolved, public):
+    """The server check passes through Cloudflare's proxy, but Tailscale clients do not."""
+    wiz = wizard(ui, tmp_path, check_server=lambda address, host: replace(HEALTHY, resolved=resolved), record=lambda name, expected, rtype: public)
+    wiz.choose_another_server()
+    wiz.remote_entry.set_text(DOMAIN)
+    press(ui, "Check server")
+    assert wait(lambda: "orange cloud" in texts(visible(ui)))
+    assert set(wiz.progress.done) == {"domain"}
+    assert not buttons(visible(ui), "Next") and buttons(visible(ui), "Check again")
+    wiz.deps.check_server = lambda address, host: replace(HEALTHY, resolved=(VPS,))
+    wiz.deps.record = lambda name, expected, rtype: dns_check.RecordCheck("wrong", (VPS,))
+    press(ui, "Check again")
+    assert wait(lambda: bool(buttons(visible(ui), "Next")))
+    assert wiz.progress.is_done("dns") and wiz.progress.is_done("headscale")
+
+
+def test_an_unread_public_record_is_not_marked(ui, tmp_path):
+    wiz = wizard(ui, tmp_path, check_server=lambda address, host: replace(HEALTHY, resolved=("192.168.1.20",)), record=lambda name, expected, rtype: dns_check.RecordCheck("error"))
+    wiz.choose_another_server()
+    wiz.remote_entry.set_text(DOMAIN)
+    press(ui, "Check server")
+    assert wait(lambda: bool(buttons(visible(ui), "Next")))
+    assert wiz.progress.is_done("headscale") and not wiz.progress.is_done("dns")
+
+
+def test_marks_belong_to_the_address_checked(ui, tmp_path):
+    wiz = wizard(ui, tmp_path)
+    wiz.choose_another_server()
+    wiz.remote_entry.set_text(DOMAIN)
+    press(ui, "Check server")
+    assert wait(lambda: wiz.progress.is_done("headscale"))
+    wiz.deps.check_server = lambda address, host: NOT_THERE
+    wiz.remote_entry.set_text("other.example.net")
+    press(ui, "Check server")
+    assert wait(lambda: "is not reachable" in texts(visible(ui)))
+    assert wiz.progress.domain == "other.example.net" and wiz.progress.done == {}
+
+
 def test_a_server_on_another_port_keeps_it(ui, tmp_path):
     tested = []
     wiz = wizard(ui, tmp_path, check_server=lambda address, host: tested.append(address) or HEALTHY)
@@ -535,6 +590,87 @@ def test_api_and_pre_auth_keys_cannot_be_swapped(ui, tmp_path):
     assert wiz.service.manager.joins == [(f"https://{DOMAIN}", "hskey-auth-abcdef123456")]
 
 
+@pytest.mark.parametrize(("error", "said"), [(ApiErrorKind.AUTH, "did not accept this API key"), (ApiErrorKind.TIMEOUT, "took longer than expected")])
+def test_refused_api_key_keeps_the_saved_one(ui, tmp_path, monkeypatch, error, said):
+    """Guards: persisted secret: only a key the server accepts replaces the saved one."""
+    wiz = wizard(ui, tmp_path)
+    wiz.progress = SetupProgress(mode="another_server", domain=DOMAIN, address_kind="domain")
+    wiz.service.credentials.save(CredentialKind.HEADSCALE_API_KEY, "hskey-api-WORKING", scope=f"https://{DOMAIN}")
+    monkeypatch.setattr(FakeApi, "test", lambda self: ApiResult(False, error=error))
+    wiz._push(wiz._this_computer_page())
+    wiz.api_entry.set_text("hskey-api-MISTYPED")
+    press(ui, "Use the API key")
+    assert wait(lambda: said in texts(visible(ui)))
+    assert wiz.service.credentials.secret(CredentialKind.HEADSCALE_API_KEY, f"https://{DOMAIN}") == "hskey-api-WORKING"
+    assert wiz.api_entry.get_text() == "" and wiz.service.manager.joins == []
+
+
+def join_page(ui, tmp_path, monkeypatch, *, local=None, here=False):
+    """The page that adds this computer, in a window as low as a small notebook's."""
+    if here:
+        monkeypatch.setattr("big_remote_play.private_network.headscale_server.serves_here", lambda url, **kwargs: "127.0.0.1:8080")
+    wiz = wizard(ui, tmp_path, local=local)
+    wiz.progress = SetupProgress(mode="another_server", domain=DOMAIN, address_kind="domain")
+    page = wiz._push(wiz._this_computer_page())
+    assert wait(lambda: page.get_mapped() and page.get_height() > 0)
+    return wiz
+
+
+def in_view(page, title):
+    """Is the row on screen, and not only on the page?"""
+    row = next((row for row in rows(page) if row.get_title() == title), None)
+    if row is None or not row.get_mapped():
+        return False
+    _found, bounds = row.compute_bounds(page)
+    return bounds.get_height() > 0 and 0 <= bounds.get_y() and bounds.get_y() + bounds.get_height() <= page.get_height()
+
+
+@pytest.mark.parametrize(("entry", "label", "key"), [("api_entry", "Use the API key", "hskey-api-MISTYPED"), ("key_entry", "Use this key", "hskey-auth-abcdef123456")])
+def test_joining_answers_beside_its_button(ui, tmp_path, monkeypatch, entry, label, key):
+    checked = threading.Event()
+    answer = lambda *_args, **_kwargs: checked.wait(5) and TailscaleConnection(False)  # noqa: E731
+    monkeypatch.setattr(FakeApi, "test", lambda self: answer() and None or ApiResult(False, error=ApiErrorKind.AUTH))
+    ui.set_default_size(700, 620)
+    wiz = join_page(ui, tmp_path, monkeypatch)
+    wiz.service.manager.connect_tailscale = answer
+    getattr(wiz, entry).set_text(key)
+    button = buttons(visible(ui), label)[0]
+    button.grab_focus()
+    try:
+        button.emit("clicked")
+        assert wait(lambda: in_view(visible(ui), "Adding this computer…"))
+        assert not any(found.is_sensitive() for name in ("Use the API key", "Use this key", "Ask to join") for found in buttons(visible(ui), name))
+    finally:
+        checked.set()
+    refused = "The server did not accept this API key." if entry == "api_entry" else "This computer could not join."
+    assert wait(lambda: in_view(visible(ui), refused))
+    assert button.is_sensitive() and ui.get_focus() is button
+
+
+def test_adding_twice_makes_one_key(ui, tmp_path, monkeypatch):
+    allowed = threading.Event()
+
+    class Slow(FakeLocal):
+        def run(self, command, *args, **kwargs):
+            allowed.wait(5)
+            return super().run(command, *args, **kwargs)
+
+    local = Slow()
+    wiz = join_page(ui, tmp_path, monkeypatch, local=local, here=True)
+    button = buttons(visible(ui), "Add this computer")[0]
+    try:
+        for _press in range(2):
+            if button.is_sensitive():
+                button.emit("clicked")
+            wait(lambda: False, timeout=0.1)
+    finally:
+        allowed.set()
+    assert wait(lambda: "This computer is connected" in texts(visible(ui)))
+    wait(lambda: False, timeout=0.3)
+    assert local.calls == [("create-user", "player"), ("create-apikey",)]  # one password
+    assert len(FakeApi.created) == 1 and len(wiz.service.manager.joins) == 1
+
+
 def test_asking_the_owner_shows_the_approval_command(ui, tmp_path):
     wiz = wizard(ui, tmp_path)
     wiz.progress = SetupProgress(mode="another_server", domain=DOMAIN, address_kind="domain", user="friends")
@@ -550,8 +686,11 @@ def test_asking_the_owner_shows_the_approval_command(ui, tmp_path):
     press(ui, "Ask to join")
     try:
         assert wait(lambda: "sudo headscale auth register --auth-id hskey-authreq-ABCDEFGHIJKLMNOPQRSTUVWX --user friends" in texts(visible(ui)))
+        # Asked once; a key received meanwhile can still be used.
+        assert [buttons(visible(ui), name)[0].is_sensitive() for name in ("Ask to join", "Use this key", "Use the API key")] == [False, True, True]
     finally:
         approved.set()
+    assert wait(buttons(visible(ui), "Ask to join")[0].is_sensitive)
 
 
 def test_joining_headscale_while_tailscale_is_on_asks_first(ui, tmp_path, monkeypatch):
@@ -583,6 +722,23 @@ def test_another_device_gets_the_address_and_a_short_lived_key(ui, tmp_path):
     press(ui, "Check for the other device")
     assert wait(lambda: "No other device yet" in texts(visible(ui)))
     assert not wiz.progress.is_done("another_device")
+
+
+def test_other_checks_do_not_lose_a_new_key(ui, tmp_path, monkeypatch):
+    wiz = approval_page(ui, tmp_path)
+    allowed = threading.Event()
+    make = FakeApi.create_preauth_key
+    monkeypatch.setattr(FakeApi, "create_preauth_key", lambda *args, **kwargs: allowed.wait(5) and make(*args, **kwargs))
+    assert wait(wiz.key_box.get_visible)
+    press(ui, "Create a one-time key")
+    try:
+        assert not buttons(visible(ui), "Create a one-time key")[0].is_sensitive()  # each press would make another key
+        press(ui, "Check for the other device")
+        assert wait(lambda: "No other device yet" in texts(visible(ui)))
+    finally:
+        allowed.set()
+    assert wait(lambda: "Key created" in texts(visible(ui)))
+    assert len(FakeApi.created) == 1
 
 
 @pytest.mark.parametrize("saved", (True, False))
@@ -992,6 +1148,7 @@ def test_the_owner_gets_real_commands_never_a_placeholder_user(ui, tmp_path):
     wiz.progress = SetupProgress(mode="another_server", domain=DOMAIN, address_kind="domain")
     wiz._push(wiz._this_computer_page())
     assert "sudo headscale apikeys create --expiration 90d" in texts(visible(ui))
+    wiz.join_pressed = "ask"
     wiz._show_approval(f"https://{DOMAIN}/register/hskey-authreq-ABCDEFGHIJKLMNOPQRSTUVWX")
     content = texts(visible(ui))
     assert "sudo headscale users create player" in content

@@ -8,7 +8,7 @@ Checked against Headscale **v0.29.4** (released 2026-09-23) and its [official do
 
 ## What you need
 
-- A Linux server that stays online: a small VPS (1 vCPU, 1 GB RAM) is enough. Debian 12+ or Ubuntu 22.04+ match the official packages.
+- A Linux server that stays online: a small VPS (1 vCPU, 1 GB RAM) is enough. Debian 12+ or Ubuntu 22.04+ match the official packages. Ubuntu 22.04 has no Caddy package: to use Caddy there, add [its own repository](https://caddyserver.com/docs/install#debian-ubuntu-raspbian) first.
 - A domain or subdomain you control, for example `vpn.example.com`. A free delegated name (see [Cloudflare and DigitalPlat](cloudflare.md#free-domain-names-digitalplat)) works.
 - SSH access with a user that can use `sudo`.
 - A public IPv4 address (and optionally IPv6) on the server. A VPS normally has one; a home connection behind CGNAT does not.
