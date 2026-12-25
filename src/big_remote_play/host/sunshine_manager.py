@@ -851,6 +851,8 @@ class SunshineHost:
             clients = json.loads(data).get("named_certs")
         except (AttributeError, ValueError):
             return None
+        if clients == "":  # an empty list, as Sunshine wrote it with Boost
+            return []
         return [client for client in clients if isinstance(client, dict)] if isinstance(clients, list) else None
 
     def unpair_client(self, uuid: str, auth: tuple[str, str] | None = None) -> bool:

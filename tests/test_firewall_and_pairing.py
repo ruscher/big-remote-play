@@ -327,13 +327,18 @@ def test_firewalld_without_the_ports_blocks():
         "allow any any 0.0.0.0/0 any 192.168.0.9 in",  # one computer, not the network
         "allow any any 0.0.0.0/0 any 0.0.0.0/0 out",
         "allow any any ::/0 any ::/0 in",
-        "route:allow any any 0.0.0.0/0 any 0.0.0.0/0 in_enp7s0 out_ztabc123",  # traffic that only passes through
+        "route:allow any any 0.0.0.0/0 any 0.0.0.0/0 in_enp7s0!out_ztabc123",  # traffic that only passes through
         "allow any any 0.0.0.0/0 53 0.0.0.0/0 in",  # only what leaves the other computer's port 53
         "allow any any 192.168.0.77 any 0.0.0.0/0 in",  # another address of the network
     ],
 )
 def test_a_rule_for_something_else_opens_nothing(rule):
     assert "local" in blocked(f"### tuple ### {rule}\n")
+
+
+def test_a_rule_for_passing_traffic_closes_nothing():
+    rules = "### tuple ### route:deny any any 0.0.0.0/0 any 0.0.0.0/0 in\n### tuple ### allow any any 0.0.0.0/0 any 0.0.0.0/0 in\n"
+    assert "local" not in blocked(rules)
 
 
 @pytest.mark.parametrize("destination", ["192.168.0.10", "192.168.0.0/24"])
@@ -358,6 +363,14 @@ def test_ports_open_through_a_firewalld_service_count():
     read, runner = fake_system({}, FIREWALLD)
     report = fc.check_firewall(47989, runner=runner, read=read)
     assert report.tool == "firewalld" and not report.blocks
+
+
+def test_a_rule_that_refuses_one_computer_does_not_hide_closed_ports():
+    refused = 'rule family="ipv4" source address="203.0.113.5" service name="ssh" reject type="icmp-port-unreachable"\n'
+    commands = {("firewall-cmd", "--zone=public", "--list-services"): (0, "ssh\n"), ("firewall-cmd", "--zone=public", "--list-rich-rules"): (0, refused)}
+    read, runner = fake_system({}, FIREWALLD | commands)
+    report = fc.check_firewall(47989, runner=runner, read=read)
+    assert report.tool == "firewalld" and "47989/tcp" in report.blocked_ports
 
 
 def test_a_firewalld_zone_bound_by_address_decides():

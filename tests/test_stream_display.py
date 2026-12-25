@@ -403,6 +403,26 @@ def test_only_what_came_back_is_forgotten(tmp_path):
     assert json.loads(state.read_text())["undo"] == undo[2:]
 
 
+def test_another_monitor_on_the_same_socket_keeps_its_mode(tmp_path):
+    runner = Kscreen()
+    state = tmp_path / "state.json"
+    display = StreamDisplay(runner=runner, state=state, tool="kscreen-doctor")
+    display.prepare(Request(width=1920, height=1080, fps=60), target="DP-1", sdr_for_sdr_clients=False, resolution="client", report=tmp_path / "client.json")
+    during = runner.state
+    assert during[0] != "89"
+    next(mode for mode in runner.screen["modes"] if mode["id"] == "89")["size"] = {"width": 640, "height": 480}
+    assert display.restore() is False
+    assert runner.state == during and not state.exists()
+
+
+def test_an_unknown_mode_does_not_cancel_the_other_changes(tmp_path):
+    runner = Kscreen(hdr=False)
+    state = tmp_path / "state.json"
+    state.write_text(json.dumps({"undo": ["output.DP-1.mode.999", "output.DP-1.hdr.enable"]}))
+    StreamDisplay(runner=runner, state=state, tool="kscreen-doctor").restore()
+    assert runner.state == ("89", True, True)
+
+
 def test_the_report_tells_the_screen_as_it_is(tmp_path):
     runner = Kscreen()
     runner.refuse = {"hdr"}

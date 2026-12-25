@@ -303,8 +303,9 @@ class StreamDisplay:
             _log.info("Stream display: %s", note)
         if plan.apply:
             settings = {_setting(item) for item in pending}
-            undo = pending + [item for item in plan.undo if _setting(item) not in settings]
-            self._write_state(sorted(undo, key=lambda item: _setting(item)[1] != "mode"))  # the mode comes back before HDR
+            added = [item for item in plan.undo if _setting(item) not in settings]
+            undo = sorted(pending + added, key=lambda item: _setting(item)[1] != "mode")  # the mode comes back before HDR
+            self._write_state(undo, self._read_modes() | _modes_of(added, outputs))
             self._change(plan.apply, outputs)
             outputs = self.outputs() or outputs
         self._write_report(request, outputs, target, report)
@@ -334,14 +335,16 @@ class StreamDisplay:
 
     def restore(self) -> bool:
         """Put back what ``prepare`` changed; ``True`` when something was restored."""
-        undo = self._read_undo()
+        undo, modes = self._read_undo(), self._read_modes()
         if undo:
-            self._change(undo, self.outputs())
+            before = self.outputs()
+            undo = [item for item in undo if not _of_another_monitor(item, modes, before)]
+            self._change(undo, before)
             now = self.outputs()
             left = [item for item in undo if not _is_set(item, now)]
             if left:
                 _log.warning("Stream display: not restored yet: %s", " ".join(left))
-                self._write_state(left)  # kept for the next attempt
+                self._write_state(left, modes)  # kept for the next attempt
                 return False
         self._state.unlink(missing_ok=True)
         return bool(undo)
@@ -372,11 +375,19 @@ class StreamDisplay:
         undo = payload.get("undo") if isinstance(payload, dict) else None
         return [item for item in undo if isinstance(item, str) and _valid_argument(item)] if isinstance(undo, list) else []
 
-    def _write_state(self, undo: list[str]) -> None:
+    def _read_modes(self) -> dict[str, list[float]]:
+        """Size and refresh of each mode to go back to: its id alone means another mode on another monitor."""
+        try:
+            modes = json.loads(self._state.read_text(encoding="utf-8")).get("modes")
+        except (AttributeError, OSError, ValueError):
+            return {}
+        return {name: mode for name, mode in modes.items() if isinstance(mode, list)} if isinstance(modes, dict) else {}
+
+    def _write_state(self, undo: list[str], modes: Mapping[str, list[float]]) -> None:
         from big_remote_play.utils.secure_io import secure_write_text
 
         self._state.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-        secure_write_text(str(self._state), json.dumps({"version": 1, "undo": undo}))
+        secure_write_text(str(self._state), json.dumps({"version": 1, "undo": undo, "modes": modes}))
 
 
 def _valid_argument(value: str) -> bool:
@@ -390,6 +401,22 @@ def _setting(argument: str) -> tuple[str, str]:
     """What an argument sets: the output and its property (mode, hdr, wcg)."""
     _output, name, prop = argument.split(".")[:3]
     return name, prop
+
+
+def _modes_of(arguments: Sequence[str], outputs: Sequence[Output]) -> dict[str, list[float]]:
+    modes = {output.name: output.mode for output in outputs}
+    names = [_setting(item)[0] for item in arguments if _setting(item)[1] == "mode"]
+    return {name: [mode.width, mode.height, mode.refresh] for name in names if (mode := modes.get(name)) is not None}
+
+
+def _of_another_monitor(argument: str, modes: Mapping[str, list[float]], outputs: Sequence[Output]) -> bool:
+    """A mode to go back to that is not one of the monitor now on this connector."""
+    name, prop = _setting(argument)
+    output = next((item for item in outputs if item.name == name), None)
+    if prop != "mode" or output is None or name not in modes:
+        return False
+    mode = next((item for item in output.modes if item.mode_id == argument.split(".")[3]), None)
+    return mode is None or [mode.width, mode.height, mode.refresh] != modes[name]
 
 
 def _possible(argument: str, output: Output) -> bool:

@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import threading
+import time
+
 import pytest
 
 pytest.importorskip("gi")
@@ -104,6 +107,87 @@ def test_ports_the_router_kept_are_told_and_tried_again(host, monkeypatch):
     assert wait(lambda: told) and "TCP 47984" in told[0] and "47989" not in told[0]
     router.keeps.clear()
     assert host._close_router_ports() == () and not router.open
+
+
+def test_ports_outlive_a_renewal_without_answer(host, monkeypatch):
+    router = Router(monkeypatch)
+    host._open_router_ports()
+    with monkeypatch.context() as away:
+        away.setattr(router_ports, "open_ports", lambda _ports: Outcome(RouterState(problem="no_router")))
+        host._open_router_ports()
+    host._router_wanted = False
+    assert host._close_router_ports() == () and not router.open
+
+
+def test_ports_past_their_lease_are_forgotten(host, monkeypatch):
+    Router(monkeypatch, keeps=PORTS)
+    host._open_router_ports()
+    host._router_wanted = False
+    assert set(host._close_router_ports()) == set(PORTS)
+    monkeypatch.setattr(router_ports, "LEASE_SECONDS", -1)
+    host._router_wanted = True
+    host._open_router_ports()
+    host._router_wanted = False
+    assert host._close_router_ports() == ()
+
+
+@pytest.fixture
+def stopping(host, monkeypatch):
+    """Sharing with its ports open, and a Sunshine that stops when told."""
+    router = Router(monkeypatch)
+    router.stopped = threading.Event()
+    monkeypatch.setattr(host, "_sync_audio_controls", lambda: None)
+    monkeypatch.setattr(host.sunshine, "stop", lambda: router.stopped.wait(5))
+    monkeypatch.setattr(host.sunshine, "is_running", lambda: False)
+    host.upnp_row.set_active(True)
+    host._sync_router_ports()
+    assert wait(lambda: router.open)
+    host.stop_hosting()
+    return router
+
+
+def test_the_ports_close_once_sunshine_stopped(host, stopping):
+    assert stopping.open
+    stopping.stopped.set()
+    assert wait(lambda: not stopping.open) and not host._router_wanted
+
+
+def test_the_option_turned_on_while_sharing_stops_opens_nothing_after(host, stopping):
+    host.upnp_row.set_active(False)
+    host.upnp_row.set_active(True)
+    stopping.stopped.set()
+    assert wait(lambda: not host.is_hosting and not stopping.open) and not host._router_wanted
+
+
+def test_the_window_closed_while_sharing_stops_leaves_no_port_open(host, stopping, monkeypatch):
+    monkeypatch.setattr(host, "_closed", True)
+    stopping.stopped.set()
+    deadline = time.monotonic() + 5
+    while stopping.open and time.monotonic() < deadline:
+        time.sleep(0.01)  # the window's main loop has ended
+    assert not stopping.open
+
+
+def test_closing_waits_for_an_opening_under_way(host, monkeypatch):
+    asked, answer = threading.Event(), threading.Event()
+    router = Router(monkeypatch, during=lambda: asked.set() or answer.wait(5))
+    opening = threading.Thread(target=host._open_router_ports)
+    opening.start()
+    assert asked.wait(5)
+    host._router_wanted = False
+    closing = threading.Thread(target=host._close_router_ports)
+    closing.start()
+    closing.join(0.1)
+    answer.set()
+    opening.join(5)
+    closing.join(5)
+    assert not router.open
+
+
+def test_ports_wanted_again_are_not_closed(host, monkeypatch):
+    router = Router(monkeypatch)
+    host._open_router_ports()
+    assert host._close_router_ports() == () and router.open
 
 
 def test_a_router_that_lists_nothing_is_not_called_silent(host):

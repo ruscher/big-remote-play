@@ -263,6 +263,16 @@ def test_the_line_stops_while_nothing_is_measured(monitor) -> None:
     assert not chart._history
 
 
+def test_a_moment_without_measurement_is_not_joined(monitor) -> None:
+    drawn = []
+    for middle in ({}, {"192.0.2.1": 10}):
+        chart = pm.LatencyChart()
+        for sample in ({"192.0.2.1": 10}, middle, {"192.0.2.1": 10}):
+            chart.add(sample, {"192.0.2.1": "TV"})
+        drawn.append(draw(chart, 320, 160))
+    assert drawn[0] != drawn[1]
+
+
 def test_the_chart_draws_gaps_and_any_script(monitor) -> None:
     chart = monitor.chart
     chart.add({"192.0.2.1": 10}, {"192.0.2.1": "リビング"})

@@ -315,8 +315,9 @@ def test_a_list_sunshine_did_not_give_is_not_an_empty_one(host, status, body) ->
     assert host.list_clients() is None
 
 
-def test_no_paired_device_is_an_empty_list(host) -> None:
-    _capture(host, 200, b'{"status": true, "named_certs": []}')
+@pytest.mark.parametrize("empty", [b"[]", b'""'])  # "": Sunshine 2025.122, which wrote JSON with Boost
+def test_no_paired_device_is_an_empty_list(host, empty) -> None:
+    _capture(host, 200, b'{"status": true, "named_certs": ' + empty + b"}")
     assert host.list_clients() == []
 
 

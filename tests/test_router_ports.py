@@ -173,8 +173,48 @@ def test_an_empty_list_is_not_a_refusal():
         return result
 
     kwargs = router.kwargs() | {"runner": run}
+    state, _local = rp.locate(**kwargs)
+    assert state.problem == "" and state.listed_all
     assert rp.open_ports(rp.wanted_ports(), **kwargs).ok
     assert not rp.close_ports(rp.wanted_ports(), **kwargs).failed
+
+
+class SecretiveRouter(Router):
+    """It forwards ports, but lets nobody read them: ``shown`` ones come before its list fails."""
+
+    def __init__(self, shown=(), silent=(), **kwargs):
+        super().__init__(**kwargs)
+        self.shown, self.silent = set(shown), set(silent)
+
+    def run(self, argv, **kwargs):
+        there = "-d" in argv and (int(argv[4]), argv[5]) in self.mappings
+        result = super().run(argv, **kwargs)
+        if argv[-1] == "-l":
+            seen = [f" 0 {proto} {port}->{client}:{port} '{desc}' '' 100" for (port, proto), (client, desc) in self.mappings.items() if (port, proto) in self.shown]
+            return subprocess.CompletedProcess(argv, 0, "\n".join([*seen, "GetGenericPortMappingEntry() returned 606 (Action not authorized)", ""]), "")
+        if "-e" in argv and (int(argv[7]), argv[9]) in self.silent:
+            raise subprocess.TimeoutExpired(argv, rp.TIMEOUT)
+        if "-e" in argv:
+            return subprocess.CompletedProcess(argv, 2, "GetSpecificPortMappingEntry() failed with code 606 (Action not authorized)\n", "")
+        if "-d" in argv and not there:
+            return subprocess.CompletedProcess(argv, 2, "UPNP_DeletePortMapping() failed with code : 714\n", "")
+        return result
+
+
+def test_forwards_that_cannot_be_read_back_are_closed():
+    router = SecretiveRouter(silent={(47984, "TCP")})
+    outcome = rp.open_ports(rp.wanted_ports(), **router.kwargs())
+    assert set(outcome.asked) == set(rp.wanted_ports()) == set(router.mappings)
+    assert not rp.close_ports(outcome.asked, **router.kwargs()).failed and not router.mappings
+    assert not rp.close_ports(outcome.asked, **router.kwargs()).failed  # already gone
+
+
+def test_a_list_that_breaks_off_hides_no_port():
+    router = SecretiveRouter(shown={(47984, "TCP"), (48010, "TCP")}, others=[(48010, "TCP", "192.168.0.9", "Xbox")])
+    outcome = rp.open_ports(rp.wanted_ports(), **router.kwargs())
+    assert outcome.opened == ((47984, "TCP"),)
+    assert not rp.close_ports(rp.wanted_ports(), **router.kwargs()).failed
+    assert router.mappings == {(48010, "TCP"): ("192.168.0.9", "Xbox")}
 
 
 def test_a_router_that_is_gone_closed_nothing():

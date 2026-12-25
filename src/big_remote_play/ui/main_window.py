@@ -17,7 +17,7 @@ import json
 import os
 from .host_view import HostView
 from .guest_view import GuestView
-from .components import icon_tile, name_icon_button, sidebar_heading
+from .components import icon_tile, name_icon_button, show_split_content, sidebar_heading
 from .service_status_card import ServiceStatusCard, provider_presentation, streaming_presentation, unknown_presentation
 from .task_activity import Activity, activity_text, connect_activity, network_activity, pill_class, share_activity
 from big_remote_play.private_network.models import ProviderStatus
@@ -321,7 +321,7 @@ class MainWindow(Adw.ApplicationWindow):
         self.split_view.set_max_sidebar_width(300)
         # A compact launch must reveal the selected page, not strand the user in
         # the navigation sidebar. In wide mode this property is inert.
-        self.split_view.set_show_content(True)
+        show_split_content(self.split_view)
 
         def add_compact_layout_setters(breakpoint: Adw.Breakpoint) -> None:
             breakpoint.add_setter(self.welcome_cards_box, "orientation", Gtk.Orientation.VERTICAL)
@@ -1384,7 +1384,7 @@ class MainWindow(Adw.ApplicationWindow):
         elif pid == "vpn_selector":
             self._on_network_page_changed()
         if self.split_view.get_collapsed():
-            self.split_view.set_show_content(True)
+            show_split_content(self.split_view)
 
     def check_system(self):
         def check():
