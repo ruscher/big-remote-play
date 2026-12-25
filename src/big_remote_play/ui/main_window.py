@@ -179,7 +179,6 @@ class MainWindow(Adw.ApplicationWindow):
         self._vpn_choice = load_vpn_choice()  # None if not yet chosen
         self.provider_page = None
         self.zerotier_network_id = ""  # the ZeroTier network the card and the ZeroTier page show
-        self.network_advanced_mode = bool(self.config.get("network_advanced_mode", False))
         self._nav_page_by_row: dict[Gtk.ListBoxRow, str] = {}
         self._service_by_row: dict[Gtk.Widget, str] = {}
         self._status_rows: dict[str, ServiceStatusCard] = {}
@@ -914,14 +913,6 @@ class MainWindow(Adw.ApplicationWindow):
             self._set_header_title(page.get_title(), owner)
         else:
             self._set_header_title(_("Connect your devices"), "")
-
-    def set_network_advanced_mode(self, advanced: bool) -> None:
-        """Remember the disclosure level; a method's dialog follows it when opened again."""
-        advanced = bool(advanced)
-        if advanced == self.network_advanced_mode:
-            return
-        self.network_advanced_mode = advanced
-        self.config.set("network_advanced_mode", advanced)
 
     def _network_pages(self) -> Adw.NavigationView | None:
         """Connect your devices' navigation while it is on screen: its tools open there as pages, not dialogs."""

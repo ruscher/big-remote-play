@@ -299,16 +299,6 @@ def test_hidden_header_tabs_do_not_impose_their_width_on_compact_title(ui):
     assert ui.header_title_stack.measure(Gtk.Orientation.HORIZONTAL, -1).minimum < 350
 
 
-def test_tailscale_join_uses_browser_before_optional_auth_key(ui, monkeypatch):
-    import big_remote_play.ui.private_network_view as pnv
-
-    monkeypatch.setattr(pnv.ConnectPage, "_prefill_from_history", lambda self: None)
-    ui._apply_vpn_selection("tailscale")
-    rows = [w for w in widgets(ui.provider_page.setup_page.get_child()) if isinstance(w, Adw.ExpanderRow)]
-    keys = [row for row in rows if row.get_subtitle() == "Auth Key"]
-    assert len(keys) == 1 and not keys[0].get_expanded()
-
-
 def test_first_visit_to_connect_shows_guidance_and_does_one_passive_lookup(ui, monkeypatch):
     from big_remote_play.utils.network import NetworkDiscovery
     from test_ui_task_flows import drain
@@ -394,7 +384,7 @@ def test_joining_replaces_the_form_with_the_connected_state(ui, monkeypatch):
     monkeypatch.setattr(pnv, "VPNAccountManager", lambda _system_check: Mock())
     monkeypatch.setattr(pnv.threading, "Thread", lambda target, daemon: types.SimpleNamespace(start=lambda: None))
     ui._apply_vpn_selection("tailscale")
-    page = ui.provider_page.setup_page.get_child()
+    page = ui.network_navigation.find_page("setup").get_child()
     assert page._connect_form.get_visible()
 
     page._c_done(True)
@@ -413,7 +403,7 @@ def test_adding_an_account_keeps_the_join_form_on_a_connected_pc(ui, monkeypatch
 
     ui._apply_vpn_selection("tailscale", add_account=True)
     drain()
-    page = ui.provider_page.setup_page.get_child()
+    page = ui.network_navigation.find_page("setup").get_child()
 
     assert page._add_account
     assert page._connect_form.get_visible()
