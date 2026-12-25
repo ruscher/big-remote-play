@@ -308,7 +308,8 @@ active local session only):
   take the half-made files of the first for the settings to put back;
 - a `configure` that is refused, fails or is interrupted puts back everything it
   changed: `config.yaml`, the site file of an earlier setup, the backup when
-  that run made it, and the two services;
+  that run made it, and the two services. What could not be put back is named
+  (`NOT_RESTORED=`, with the copy of each file), and the page shows it;
 - Caddy validates as the `caddy` user, because it creates the log files a site
   names while it does. Logs left by an earlier validation as root (owned
   by root, mode 0600, in `/var/log/caddy`) are given back to `caddy`;

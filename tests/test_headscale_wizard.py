@@ -715,6 +715,13 @@ def test_setup_still_running_is_explained(ui, tmp_path):
     assert wait(lambda: "Another change to the server is still running." in texts(visible(ui)))
 
 
+@pytest.mark.parametrize("result", ["error", "not_running", "caddy_invalid"])
+def test_settings_not_put_back_are_named(ui, tmp_path, result):
+    install_page(ui, tmp_path, local=FakeLocal(configure=HelperResult(False, result, {"NOT_RESTORED": "caddy.service"})))
+    press(ui, "Set up the server")
+    assert wait(lambda: "could not be put back: caddy.service" in texts(visible(ui)))
+
+
 def test_failed_service_is_named(ui, tmp_path):
     install_page(ui, tmp_path, local=FakeLocal(configure=HelperResult(False, "not_running", {"SERVICE": "caddy"})))
     press(ui, "Set up the server")

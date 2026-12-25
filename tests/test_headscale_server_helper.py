@@ -127,6 +127,7 @@ def test_failed_first_setup_is_undone(computer, failure):
     assert (failed.returncode, markers(failed)["RESULT"], markers(failed).get("SERVICE")) == (1, result, service)
     assert computer.files() == before
     assert computer.unit_states() == set()
+    assert failed.stdout.splitlines()[-1] == "The previous settings are put back."
 
 
 @pytest.mark.parametrize("failure", FAILURES)
@@ -139,6 +140,27 @@ def test_failed_attempt_keeps_the_working_server(computer, failure):
     assert computer.run(HELPER, "configure", HOST).returncode == 1
     assert computer.files() == before
     assert computer.unit_states() == units
+
+
+def test_unfinished_rollback_names_what_stays(computer):
+    """The person is told, and finds the copy of the file that is not back."""
+    assert computer.run(HELPER, "configure", HOST).returncode == 0
+    working = config(computer)
+    (computer._bin / "mv").write_text('#!/usr/bin/bash\ncase "$*" in *.config-before.*) exit 1 ;; esac\nexec /host-bin/mv "$@"\n')
+    computer.fail("systemctl restart headscale.service", "systemctl reload-or-restart caddy.service")
+    failed = computer.run(HELPER, "configure", HOST)
+    copy, _arrow, rest = markers(failed)["NOT_RESTORED"].partition(" → ")
+    assert rest == "/etc/headscale/config.yaml, headscale.service, caddy.service"
+    assert (computer.etc / copy.removeprefix("/etc/")).read_text() == working
+    assert rest in failed.stdout.splitlines()[-2] and "are put back" not in failed.stdout
+
+
+def test_error_before_any_change_says_so(computer):
+    (computer._bin / "cp").unlink()
+    (computer._bin / "cp").write_text("#!/usr/bin/bash\nexit 1\n")
+    (computer._bin / "cp").chmod(0o755)
+    failed = computer.run(HELPER, "configure", HOST)
+    assert (failed.returncode, markers(failed)["RESULT"]) == (1, "error") and "Nothing was changed." in failed.stdout
 
 
 def test_interrupted_setup_is_undone(computer):

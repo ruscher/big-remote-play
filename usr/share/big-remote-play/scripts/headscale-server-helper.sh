@@ -85,7 +85,7 @@ config_before=""
 site_before=""
 made_backup=""
 made_caddy_mark=""
-units_before=()
+declare -A units_before=()
 
 say() { printf '%s\n' "$1"; }
 finish() {
@@ -204,46 +204,67 @@ turn_off() {
 	! systemctl is-active --quiet "$1" && ! systemctl is-enabled --quiet "$1" 2>/dev/null
 }
 
+# Put headscale or caddy back to the words unit_state gave for it.
+restore_unit() {
+	local unit="$1.service"
+	case "$2" in
+	*active*)
+		if [ "$1" = headscale ]; then
+			systemctl restart "$unit" || return 1
+		else
+			systemctl reload-or-restart "$unit" || return 1
+		fi
+		[[ "$2" == *enabled* ]] || systemctl disable "$unit"
+		;;
+	*enabled*) systemctl stop "$unit" ;;
+	*) turn_off "$unit" ;;
+	esac >/dev/null 2>&1
+}
+
+unit_state() {
+	local words=""
+	systemctl is-enabled --quiet "$1.service" 2>/dev/null && words="enabled "
+	systemctl is-active --quiet "$1.service" && words+="active"
+	printf '%s' "$words"
+}
+
 # Runs when "configure" ends before its success: refused, failed or interrupted.
 # shellcheck disable=SC2329 # run by the EXIT trap
 roll_back() {
 	trap '' HUP INT TERM PIPE
 	trap - EXIT
-	local state unit failed=""
+	local unit items left=()
 	if [ -n "$site_before" ]; then
-		mv -f "$site_before" "$SITE" || failed=1
+		mv -f "$site_before" "$SITE" || left+=("$site_before → $SITE")
 	else
-		rm -f "$SITE" || failed=1
+		rm -f "$SITE" || left+=("$SITE")
 	fi
 	if ! mv -f "$config_before" "$CONFIG"; then
-		failed=1
+		left+=("$config_before → $CONFIG")
 	elif [ -n "$made_backup" ]; then
-		rm -f "$BACKUP" "$HEADSCALE_KEEP"
+		rm -f "$BACKUP" "$HEADSCALE_KEEP" || left+=("$BACKUP")
 	fi
 	if [ -n "$made_caddy_mark" ]; then
-		rm -f "$CADDY_MARK"
+		rm -f "$CADDY_MARK" || left+=("$CADDY_MARK")
 	fi
-	for state in "${units_before[@]}"; do
-		unit="${state%% *}.service"
-		case "$state" in
-		headscale*active) systemctl restart "$unit" ;;
-		*active) systemctl reload-or-restart "$unit" ;;
-		*) systemctl stop "$unit" ;;
-		esac
-		case "$state" in
-		*enabled*) ;;
-		*) systemctl disable "$unit" ;;
-		esac
-	done >/dev/null 2>&1
-	if [ -n "$failed" ]; then
-		say "$(gettext 'Some of the previous settings could not be put back. Copies are in /etc/headscale and /etc/caddy.')"
+	for unit in headscale caddy; do
+		[ -n "${units_before[$unit]+recorded}" ] || continue
+		restore_unit "$unit" "${units_before[$unit]}" || left+=("$unit.service")
+	done
+	if [ "${#left[@]}" = 0 ]; then
+		say "$(gettext 'The previous settings are put back.')"
+		return
 	fi
+	printf -v items '%s, ' "${left[@]}"
+	items="${items%, }"
+	say "$(eval_gettext 'These could not be put back: ${items}')"
+	echo "BRP_DATA NOT_RESTORED=${items}"
 }
 
 not_running() {
 	# shellcheck disable=SC2034 # read by eval_gettext
 	local program="${1^}"
-	say "$(eval_gettext '${program} did not start. The previous settings are put back.')"
+	say "$(eval_gettext '${program} did not start.')"
 	echo "BRP_DATA SERVICE=$1"
 	finish not_running 1
 }
@@ -261,7 +282,7 @@ caddy_accepts_config() {
 }
 
 cmd_configure() {
-	local host="$1" current listen base tmp unit state
+	local host="$1" current listen base tmp unit
 	valid_host "$host" || {
 		say "$(gettext 'This server address is not valid.')"
 		finish invalid 2
@@ -320,7 +341,7 @@ cmd_configure() {
 	fi
 
 	say "$(gettext 'Configuring…')"
-	trap 'rm -f "$config_before" "$site_before"' EXIT
+	trap 'rm -f "$config_before" "$site_before"; say "$(gettext "Nothing was changed.")"' EXIT
 	config_before="$(mktemp /etc/headscale/.config-before.XXXXXX)" || finish error 1
 	cp -p "$CONFIG" "$config_before" || finish error 1
 	if [ -e "$SITE" ]; then
@@ -380,13 +401,10 @@ cmd_configure() {
 	echo "BRP_PHASE 0.5"
 	say "$(gettext 'Starting…')"
 	for unit in headscale caddy; do
-		state="$unit"
-		systemctl is-enabled --quiet "$unit.service" 2>/dev/null && state="$state enabled"
-		systemctl is-active --quiet "$unit.service" && state="$state active"
-		units_before+=("$state")
+		units_before[$unit]="$(unit_state "$unit")"
 	done
 	# Remember whether Caddy was off before, so "unconfigure" can turn it off again.
-	if [[ "${units_before[1]}" != *enabled* ]] && [ ! -e "$CADDY_MARK" ]; then
+	if [[ "${units_before[caddy]}" != *enabled* ]] && [ ! -e "$CADDY_MARK" ]; then
 		made_caddy_mark=1
 		touch "$CADDY_MARK" || finish error 1
 	fi

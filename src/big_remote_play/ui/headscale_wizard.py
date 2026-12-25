@@ -1021,6 +1021,9 @@ class HeadscaleWizard:
         if result == "not_running" and data.get("SERVICE") == "caddy":
             title = _("Caddy did not start.")
             subtitle = _("Its log says why: {command}").format(command="journalctl -u caddy")
+        if left := data.get("NOT_RESTORED"):
+            # TRANSLATORS: {items} is a list of files and services; "copy → file" says where the copy of a file is.
+            subtitle += "\n" + _("These could not be put back: {items}").format(items=left)
         row = message_row(title, subtitle, "dialog-warning-symbolic")
         lines = list(getattr(helper, "lines", ()) or ())
         if lines:
