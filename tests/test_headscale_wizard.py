@@ -379,6 +379,18 @@ def test_the_local_server_is_configured_checked_and_its_network_created(ui, tmp_
     assert "LOCALKEY" not in (tmp_path / "setup.json").read_text()
 
 
+@pytest.mark.parametrize(("error", "said"), [(ApiErrorKind.UNAVAILABLE, "The Headscale server is not reachable."), (ApiErrorKind.AUTH, "The credential was refused.")])
+def test_a_new_server_key_is_tested_before_it_is_kept(ui, tmp_path, monkeypatch, error, said):
+    """Guards: persisted secret: the key made by the setup replaces the saved one only once it works."""
+    monkeypatch.setattr(FakeApi, "test", lambda self: ApiResult(False, error=error))
+    wiz = install_page(ui, tmp_path)
+    wiz.service.credentials.save(CredentialKind.HEADSCALE_API_KEY, "hskey-api-WORKING", scope=f"https://{DOMAIN}")
+    press(ui, "Set up the server")
+    assert wait(lambda: said in texts(visible(ui)))
+    assert wiz.service.credentials.secret(CredentialKind.HEADSCALE_API_KEY, f"https://{DOMAIN}") == "hskey-api-WORKING"
+    assert not wiz.progress.is_done("headscale") and wiz.setup_button.is_sensitive()
+
+
 def test_no_password_changes_nothing_and_says_so(ui, tmp_path):
     wiz = install_page(ui, tmp_path, local=FakeLocal(configure=HelperResult(False, "not_authorized")))
     press(ui, "Set up the server")

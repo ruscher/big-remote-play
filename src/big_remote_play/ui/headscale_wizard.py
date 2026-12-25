@@ -52,7 +52,7 @@ from big_remote_play.private_network.headscale_server import (
     valid_user_name,
     web_ports_in_use,
 )
-from big_remote_play.private_network.http import ApiErrorKind
+from big_remote_play.private_network.http import ApiErrorKind, ApiResult
 from big_remote_play.private_network.models import ProviderId
 from big_remote_play.utils.i18n import _
 from big_remote_play.utils.uri import open_uri
@@ -1109,16 +1109,22 @@ class HeadscaleWizard:
             key = self.local.run("create-apikey")
             if not key.ok or not key.secret:
                 return False, key
-            service = self.service_factory()
-            service.credentials.save(CredentialKind.HEADSCALE_API_KEY, key.secret, scope=origin)
             test = HeadscaleApi(self.progress.local_api, key.secret).test()
-            return test.ok, user
+            if test.ok:  # a key that does not work must not replace the one that does
+                self.service_factory().credentials.save(CredentialKind.HEADSCALE_API_KEY, key.secret, scope=origin)
+            return test.ok, test
 
         def done(result) -> None:
-            ok, helper = result
+            ok, answer = result
             if not ok:
                 self._phase("network", "failed")
-                self._replace(self.install_status, _group("", "", self._helper_problem(helper)))
+                if isinstance(answer, ApiResult):
+                    silent = answer.error in (ApiErrorKind.UNAVAILABLE, ApiErrorKind.TIMEOUT)
+                    title = _("The Headscale server is not reachable.") if silent else api_error_message(answer)
+                    problem: Gtk.Widget = message_row(title, _("Choose Set up the server to try again."), "dialog-warning-symbolic")
+                else:
+                    problem = self._helper_problem(answer)
+                self._replace(self.install_status, _group("", "", problem))
                 return
             self._phase("network", "done")
             self._save(replace(self.progress, user=name).mark("headscale"))
@@ -1547,6 +1553,7 @@ class HeadscaleWizard:
             from big_remote_play.private_network.headscale_api import HeadscaleApi
 
             key = self._api_key()
+            new_key = ""
             if not key and local:
                 user = self.local.run("create-user", name)
                 if not user.ok:
@@ -1554,17 +1561,18 @@ class HeadscaleWizard:
                 made = self.local.run("create-apikey")
                 if not made.ok or not made.secret:
                     return "", made
-                key = made.secret
-                try:
-                    self.service_factory().credentials.save(CredentialKind.HEADSCALE_API_KEY, key, scope=scope)
-                except Exception as error:  # still used now; Advanced offers saving it again
-                    _log.warning("Headscale API key not kept: %s", type(error).__name__)
+                key = new_key = made.secret
             if not key:
                 return "no-key", None
             api = HeadscaleApi(origin, key)
             users, result = api.users()
             if not result.ok:
                 return "", result
+            if new_key:
+                try:
+                    self.service_factory().credentials.save(CredentialKind.HEADSCALE_API_KEY, new_key, scope=scope)
+                except Exception as error:  # still used now; Advanced offers saving it again
+                    _log.warning("Headscale API key not kept: %s", type(error).__name__)
             user = next((item for item in users if item.name == name), None)
             if user is None:
                 user, result = api.create_user(name)
