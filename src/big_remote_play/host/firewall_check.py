@@ -45,6 +45,7 @@ class Network:
     kind: str  # "local" | "zerotier" | "tailscale"
     interface: str
     network: ipaddress.IPv4Network
+    address: ipaddress.IPv4Address  # this computer's own
 
 
 @dataclass(frozen=True)
@@ -71,14 +72,16 @@ def required_ports(base_port: int = SUNSHINE_DEFAULT_BASE_PORT) -> list[tuple[in
     return [(port, "tcp") for port in ports["tcp"]] + [(port, "udp") for port in ports["udp"]]
 
 
-def networks_from_ip_json(payload: str) -> list[Network]:
-    """The networks other computers can come from, from ``ip -j -4 addr``."""
+def networks_from_ip_json(payload: str) -> list[Network] | None:
+    """The networks other computers can come from, from ``ip -j -4 addr``; None when unreadable."""
     try:
-        interfaces = json.loads(payload or "[]")
+        interfaces = json.loads(payload)
     except ValueError:
-        return []
+        return None
+    if not isinstance(interfaces, list):
+        return None
     found: list[Network] = []
-    for item in interfaces if isinstance(interfaces, list) else []:
+    for item in interfaces:
         if not isinstance(item, dict):
             continue
         name = str(item.get("ifname") or "")
@@ -89,11 +92,10 @@ def networks_from_ip_json(payload: str) -> list[Network]:
             if not isinstance(address, dict) or address.get("family") not in (None, "inet"):
                 continue
             try:
-                network = ipaddress.ip_interface(f"{address.get('local')}/{address.get('prefixlen')}").network
+                own = ipaddress.IPv4Interface(f"{address.get('local')}/{address.get('prefixlen')}")
             except ValueError:
                 continue
-            if isinstance(network, ipaddress.IPv4Network):
-                found.append(Network(kind, name, network))
+            found.append(Network(kind, name, own.network, own.ip))
     return found
 
 
@@ -105,6 +107,7 @@ class UfwRule:
     action: str  # allow | deny | reject | limit
     proto: str  # tcp | udp | any
     ports: tuple[tuple[int, int], ...] | None  # None = any port
+    destination: ipaddress.IPv4Network | ipaddress.IPv6Network
     source: ipaddress.IPv4Network | ipaddress.IPv6Network
     interface: str  # "" = every interface
 
@@ -116,7 +119,7 @@ class UfwRule:
         if self.interface and self.interface != network.interface:
             return False
         # A rule for one address says nothing about the rest of its network.
-        return isinstance(self.source, ipaddress.IPv4Network) and network.network.subnet_of(self.source)
+        return isinstance(self.source, ipaddress.IPv4Network) and network.network.subnet_of(self.source) and network.address in self.destination
 
 
 def _ports(text: str) -> tuple[tuple[int, int], ...] | None:
@@ -141,15 +144,18 @@ def parse_ufw_rules(text: str) -> list[UfwRule]:
         tokens = [token for token in line[len("### tuple ###") :].split() if not token.startswith("comment=")]
         if len(tokens) < 7:
             continue
-        action, proto, dport, _dst, _sport, src = tokens[:6]
+        action, proto, dport, dst, sport, src = tokens[:6]
+        if action.startswith("route:") or sport != "any":
+            continue  # forwarded traffic, or only the packets sent from one port
         direction = next((_DIRECTION.match(token) for token in reversed(tokens[6:]) if _DIRECTION.match(token)), None)
         if direction is None:
-            continue  # outgoing or routed
+            continue  # outgoing
         try:
+            destination = ipaddress.ip_network(dst, strict=False)
             source = ipaddress.ip_network(src, strict=False)
         except ValueError:
             continue
-        rules.append(UfwRule(action.split("_")[0], proto, _ports(dport), source, direction.group(1) or ""))
+        rules.append(UfwRule(action.split("_")[0], proto, _ports(dport), destination, source, direction.group(1) or ""))
     return rules
 
 
@@ -212,6 +218,12 @@ def _firewalld_ports(runner: Runner, zone: str) -> str | None:
     return " ".join(ports)
 
 
+def _has_rich_rules(runner: Runner, zone: str) -> bool:
+    """Whether the zone has rules this check does not judge (or they cannot be read)."""
+    rules = _run(runner, ["firewall-cmd", f"--zone={zone}", "--list-rich-rules"])
+    return rules is None or rules.returncode != 0 or bool(rules.stdout.strip())
+
+
 def _firewalld_zone_allows(zone_ports: str, target: str, port: int, proto: str) -> bool:
     if target.upper() == "ACCEPT":
         return True
@@ -252,6 +264,8 @@ def check_firewall(
     ports = required_ports(base_port)
     result = _run(runner, ["ip", "-j", "-4", "addr"])
     networks = networks_from_ip_json(result.stdout if result is not None and result.returncode == 0 else "")
+    if networks is None:
+        return FirewallReport("unknown")
 
     # firewall-cmd waits ~10 s for a firewalld that is not running; ask systemd first.
     firewalld_unit = _run(runner, ["systemctl", "is-active", "--quiet", "firewalld"])
@@ -274,11 +288,12 @@ def check_firewall(
             if zone_ports is None:
                 return FirewallReport("unknown", True)
             zone_target = target.stdout.strip() if target is not None and target.returncode == 0 else ("ACCEPT" if zone == "trusted" else "")
-            for port, proto in ports:
-                if not _firewalld_zone_allows(zone_ports, zone_target, port, proto):
-                    entries = blocked.setdefault(network.kind, [])
-                    if f"{port}/{proto}" not in entries:
-                        entries.append(f"{port}/{proto}")
+            closed = [f"{port}/{proto}" for port, proto in ports if not _firewalld_zone_allows(zone_ports, zone_target, port, proto)]
+            if closed and _has_rich_rules(runner, zone):
+                return FirewallReport("unknown", True)
+            if closed:
+                entries = blocked.setdefault(network.kind, [])
+                entries += [item for item in closed if item not in entries]
         return FirewallReport("firewalld", True, {kind: tuple(entries) for kind, entries in blocked.items()})
 
     conf = read(UFW_CONF)

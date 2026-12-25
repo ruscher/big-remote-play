@@ -186,9 +186,9 @@ def test_a_malformed_pairing_id_is_never_sent(tmp_path):
 
 # ── the firewall of the sharing computer ───────────────────────────────────
 
-LAN = fc.Network("local", "enp7s0", ipaddress.ip_network("192.168.0.0/24"))
-ZT = fc.Network("zerotier", "ztabc123", ipaddress.ip_network("10.147.17.0/24"))
-TS = fc.Network("tailscale", "tailscale0", ipaddress.ip_network("100.64.0.0/10"))
+LAN = fc.Network("local", "enp7s0", ipaddress.ip_network("192.168.0.0/24"), ipaddress.ip_address("192.168.0.10"))
+ZT = fc.Network("zerotier", "ztabc123", ipaddress.ip_network("10.147.17.0/24"), ipaddress.ip_address("10.147.17.1"))
+TS = fc.Network("tailscale", "tailscale0", ipaddress.ip_network("100.64.0.0/10"), ipaddress.ip_address("100.101.1.2"))
 PORTS = fc.required_ports(47989)
 
 BRP_RULES = """### tuple ### allow tcp 47984,47989,48010 0.0.0.0/0 any 0.0.0.0/0 in comment=4269672052656d6f746520506c6179
@@ -313,6 +313,7 @@ def test_firewalld_without_the_ports_blocks():
             ("firewall-cmd", "--get-default-zone"): (0, "public\n"),
             ("firewall-cmd", "--zone=public", "--list-ports"): (0, "\n"),
             ("firewall-cmd", "--zone=public", "--list-services"): (0, "\n"),
+            ("firewall-cmd", "--zone=public", "--list-rich-rules"): (0, "\n"),
             ("firewall-cmd", "--permanent", "--zone=public", "--get-target"): (0, "default\n"),
         },
     )
@@ -326,10 +327,18 @@ def test_firewalld_without_the_ports_blocks():
         "allow any any 0.0.0.0/0 any 192.168.0.9 in",  # one computer, not the network
         "allow any any 0.0.0.0/0 any 0.0.0.0/0 out",
         "allow any any ::/0 any ::/0 in",
+        "route:allow any any 0.0.0.0/0 any 0.0.0.0/0 in_enp7s0 out_ztabc123",  # traffic that only passes through
+        "allow any any 0.0.0.0/0 53 0.0.0.0/0 in",  # only what leaves the other computer's port 53
+        "allow any any 192.168.0.77 any 0.0.0.0/0 in",  # another address of the network
     ],
 )
 def test_a_rule_for_something_else_opens_nothing(rule):
     assert "local" in blocked(f"### tuple ### {rule}\n")
+
+
+@pytest.mark.parametrize("destination", ["192.168.0.10", "192.168.0.0/24"])
+def test_a_rule_for_this_computers_address_counts(destination):
+    assert "local" not in blocked(f"### tuple ### allow any any {destination} any 0.0.0.0/0 in\n")
 
 
 FIREWALLD = {
@@ -339,6 +348,7 @@ FIREWALLD = {
     ("firewall-cmd", "--get-default-zone"): (0, "public\n"),
     ("firewall-cmd", "--zone=public", "--list-ports"): (0, "\n"),
     ("firewall-cmd", "--zone=public", "--list-services"): (0, "ssh sunshine\n"),
+    ("firewall-cmd", "--zone=public", "--list-rich-rules"): (0, "\n"),
     ("firewall-cmd", "--info-service=ssh"): (0, "ssh\n  ports: 22/tcp\n"),
     ("firewall-cmd", "--info-service=sunshine"): (0, "sunshine\n  ports: 47984/tcp 47989/tcp 48010/tcp 47998-48000/udp\n  protocols: \n"),
 }
@@ -352,7 +362,12 @@ def test_ports_open_through_a_firewalld_service_count():
 
 def test_a_firewalld_zone_bound_by_address_decides():
     zones = "public (default)\n  interfaces: enp7s0 ztabc123\nwork\n  sources: 192.168.0.0/16 aa:bb:cc:dd:ee:ff\n"
-    closed = {("firewall-cmd", "--get-active-zones"): (0, zones), ("firewall-cmd", "--zone=work", "--list-ports"): (0, "\n"), ("firewall-cmd", "--zone=work", "--list-services"): (0, "\n")}
+    closed = {
+        ("firewall-cmd", "--get-active-zones"): (0, zones),
+        ("firewall-cmd", "--zone=work", "--list-ports"): (0, "\n"),
+        ("firewall-cmd", "--zone=work", "--list-services"): (0, "\n"),
+        ("firewall-cmd", "--zone=work", "--list-rich-rules"): (0, "\n"),
+    }
     read, runner = fake_system({}, FIREWALLD | closed)
     assert set(fc.check_firewall(47989, runner=runner, read=read).blocked) == {"local"}
 
@@ -363,6 +378,16 @@ def test_a_firewalld_zone_bound_by_address_decides():
         ({}, FIREWALLD | {("firewall-cmd", "--get-default-zone"): (1, "")}),
         ({}, FIREWALLD | {("firewall-cmd", "--zone=public", "--list-ports"): (1, "")}),
         ({}, FIREWALLD | {("firewall-cmd", "--info-service=sunshine"): (1, "")}),
+        (
+            {},
+            FIREWALLD
+            | {
+                ("firewall-cmd", "--zone=public", "--list-services"): (0, "ssh\n"),
+                ("firewall-cmd", "--zone=public", "--list-rich-rules"): (0, 'rule family="ipv4" source address="192.168.0.0/24" accept\n'),
+            },
+        ),
+        # The networks of this computer cannot be listed.
+        ({fc.UFW_CONF: "ENABLED=yes\n", fc.UFW_DEFAULTS: 'DEFAULT_INPUT_POLICY="DROP"\n', fc.UFW_RULES: ""}, {("ip",): (1, ""), ("systemctl", "is-active", "--quiet", "ufw"): (0, "")}),
         # "ufw enable" loads the rules without the unit.
         ({fc.UFW_CONF: "ENABLED=yes\n", fc.UFW_DEFAULTS: 'DEFAULT_INPUT_POLICY="DROP"\n', fc.UFW_RULES: ""}, {("ip",): (0, IP_JSON)}),
         ({}, {("ip",): (0, IP_JSON), ("systemctl", "is-active", "--quiet", "nftables"): (0, "")}),
