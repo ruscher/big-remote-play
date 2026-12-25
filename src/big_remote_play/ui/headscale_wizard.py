@@ -39,12 +39,15 @@ from gi.repository import Adw, GLib, Gtk, Pango  # type: ignore
 from big_remote_play.private_network import dns_check, public_address
 from big_remote_play.private_network.headscale_server import (
     DEFAULT_USER,
+    HelperResult,
     LocalServer,
     ServerCheck,
     SetupProgress,
     SetupStore,
     check_server,
     parse_server_address,
+    pin_line,
+    pinned_names,
     preauth_key_kind,
     valid_user_name,
     web_ports_in_use,
@@ -54,7 +57,7 @@ from big_remote_play.utils.i18n import _
 from big_remote_play.utils.uri import open_uri
 
 from .components import note
-from .network_common import Worker, copy_row, in_stack, loading_row, message_row, push_page
+from .network_common import Worker, copy_row, in_stack, loading_row, message_row, notice, push_page, server_busy_words
 
 _log = logging.getLogger("big-remoteplay")
 
@@ -346,6 +349,8 @@ class HeadscaleWizard:
     def _confirm_restart(self) -> None:
         from .network_common import confirm
 
+        pinned = pinned_names()
+
         def restart() -> None:
             self.store.clear()
             self.progress = SetupProgress()
@@ -356,7 +361,34 @@ class HeadscaleWizard:
             if self.on_restart is not None:
                 GLib.idle_add(lambda: self.on_restart() and False)  # type: ignore[misc]
 
-        confirm(self.navigation, _("Start over?"), _("The finished steps are forgotten. Nothing on the server is removed."), _("Start over"), restart)
+        def start_over() -> None:
+            if not pinned:
+                restart()
+                return
+            self.worker.submit(self._unpin_earlier, lambda left: self._still_pinned_dialog(*left) if left else restart(), failed=lambda _error: self._still_pinned_dialog(pinned[0], "error"))
+
+        body = _("The finished steps are forgotten. Nothing on the server is removed.")
+        if pinned:
+            # TRANSLATORS: {servers} is one server name, or several separated by commas.
+            forgotten = _("This computer also forgets that {servers} runs here (a line in /etc/hosts). This asks for the administrator password.")
+            body += "\n\n" + forgotten.format(servers=", ".join(pinned))
+        confirm(self.navigation, _("Start over?"), body, _("Start over"), start_over)
+
+    def _unpin_earlier(self, keep: str = "") -> tuple[str, str] | None:
+        """Blocking: remove the /etc/hosts line of every server but ``keep``; the name whose line stayed and the helper's result."""
+        for name in pinned_names():
+            if name != keep and not (outcome := self.local.run("hosts-unpin", name)).ok:
+                return name, outcome.result
+        return None
+
+    def _still_pinned_dialog(self, name: str, result: str) -> None:
+        if result == "in_progress":
+            notice(self.navigation, *server_busy_words())
+            return
+        heading = _("/etc/hosts still says that {server} runs on this computer.").format(server=name)
+        # TRANSLATORS: {line} is a line of the file /etc/hosts.
+        body = _("Try again and give the administrator password, or remove this line yourself: {line}").format(line=pin_line(name))
+        notice(self.navigation, heading, body)
 
     def choose_this_computer(self) -> None:
         self._save(replace(self.progress, mode="this_computer"))
@@ -809,6 +841,7 @@ class HeadscaleWizard:
         self.setup_button.set_sensitive(False)
         self._components_ok = False
         self._ports_ok = False
+        self._ports_busy = False
         self.preflight_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         self.install_status = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         secure = note(_("Big Remote Play will configure HTTPS for you."), "brp-dialog-password-symbolic")
@@ -848,12 +881,13 @@ class HeadscaleWizard:
             self._run_local_setup()  # installed just now: go on without another click
 
     def _sync_setup_button(self) -> None:
-        self.setup_button.set_sensitive(self._components_ok and self._ports_ok)
+        # With busy ports the helper refuses, but as root it can name the program.
+        self.setup_button.set_sensitive(self._components_ok and (self._ports_ok or self._ports_busy))
 
     def _preflight(self) -> None:
         """Before installing anything: are the web ports free, and is a server already there?"""
         url = self.progress.server_url
-        self._ports_ok = False
+        self._ports_ok = self._ports_busy = False
         self._sync_setup_button()
         self._replace(self.preflight_box, _group("", "", loading_row(_("Checking this computer…"))))
 
@@ -873,6 +907,8 @@ class HeadscaleWizard:
                 )
                 return
             if busy:
+                self._ports_busy = True
+                self._sync_setup_button()
                 self._replace(
                     self.preflight_box,
                     _group(
@@ -918,9 +954,12 @@ class HeadscaleWizard:
             listen = configured.data.get("LISTEN", "")
             if listen.startswith("127.0.0.1:"):
                 save_listen(listen)
-            self._later(lambda: (self._phase("configure", "done"), self._phase("firewall", "working")))()
+            self._later(lambda: (self._phase("configure", "done", self._network_name_words(configured.data)), self._phase("firewall", "working")))()
             opened = self.local.run("firewall")  # the HTTPS check says whether it is reachable
-            self._later(lambda: (self._phase("firewall", "done" if opened.ok else "failed"), self._phase("https", "working")))()
+            kept = opened.data.get("KEPT_RULES", "")
+            # TRANSLATORS: {rules} is a rule as the firewall program ufw writes it, such as "deny 80/tcp".
+            said = _("The firewall keeps its own rule: {rules}").format(rules=kept) if kept else ""
+            self._later(lambda: (self._phase("firewall", "done" if opened.ok else "failed", said), self._phase("https", "working")))()
             deadline = self.deps.clock() + HTTPS_WAIT_SECONDS
             while True:
                 check = self.deps.check_server(url, "127.0.0.1")
@@ -929,6 +968,14 @@ class HeadscaleWizard:
                 self.deps.sleep(3)
 
         self.worker.submit(work, self._local_setup_done, failed=lambda error: self._local_setup_done(("configure", None, None)))
+
+    @staticmethod
+    def _network_name_words(data: dict) -> str:
+        """What the configuration step says when the network name someone chose had to change, else ``""``."""
+        if not data.get("OLD_NETWORK_NAME"):
+            return ""
+        words = _("Done. The network name changed from {old} to {new}, because the server's own address ends with {old}.")
+        return words.format(old=data["OLD_NETWORK_NAME"], new=data.get("NETWORK_NAME", ""))
 
     def _local_setup_done(self, result) -> None:
         stage, helper, check = result
@@ -948,6 +995,7 @@ class HeadscaleWizard:
 
     def _helper_problem(self, helper) -> Gtk.Widget:
         result = getattr(helper, "result", "error")
+        data = getattr(helper, "data", {})
         words = {
             "not_available": (_("This needs the installed Big Remote Play package."), _("The server setup is not available when Big Remote Play runs from its source folder.")),
             "not_authorized": (_("The password was not given."), _("Nothing was changed. Choose Set up the server to try again.")),
@@ -956,6 +1004,7 @@ class HeadscaleWizard:
             "custom_listen": (_("Headscale on this computer has its own settings."), _("Nothing was changed. See Advanced on the Headscale page.")),
             "caddy_conflict": (_("Caddy already has a site with the same file name."), _("Nothing was changed.")),
             "hosts_conflict": (_("This name is already set in /etc/hosts."), _("Nothing was changed.")),
+            "in_progress": server_busy_words(),
             "ports_busy": (
                 _("Another program already uses the web ports (80 and 443) on this computer."),
                 _("Big Remote Play cannot add a secure address next to it. Use another server, or stop that program first."),
@@ -964,6 +1013,16 @@ class HeadscaleWizard:
             "not_running": (_("Headscale did not start."), _("See its log in Advanced on the Headscale page.")),
         }
         title, subtitle = words.get(result, (_("The server could not be set up."), _("See the technical details.")))
+        programs = ", ".join(dict.fromkeys(name for name in data.get("BUSY_BY", "").split(",") if name))
+        if result == "ports_busy" and programs:
+            # TRANSLATORS: {programs} is one program name, or several separated by commas, such as "nginx".
+            subtitle += "\n" + _("In use by: {programs}").format(programs=programs)
+        if result == "not_running" and data.get("SERVICE") == "caddy":
+            title = _("Caddy did not start.")
+            subtitle = _("Its log says why: {command}").format(command="journalctl -u caddy")
+        if left := data.get("NOT_RESTORED"):
+            # TRANSLATORS: {items} is a list of files and services; "copy → file" says where the copy of a file is.
+            subtitle += "\n" + _("These could not be put back: {items}").format(items=left)
         row = message_row(title, subtitle, "dialog-warning-symbolic")
         lines = list(getattr(helper, "lines", ()) or ())
         if lines:
@@ -1132,7 +1191,14 @@ class HeadscaleWizard:
                         "brp-computer-symbolic",
                     )
                 )
-            on_next = self._pin_and_continue if here and not address.is_ip else (lambda: self._push(self._this_computer_page()))
+            host = "" if address.is_ip else address.host
+            pin = here and bool(host)
+            earlier = [name for name in pinned_names() if name != host]
+            if earlier:
+                # TRANSLATORS: {servers} is one server name, or several separated by commas.
+                forgets = _("This computer still keeps {servers} as a server that runs here (a line in /etc/hosts). Next removes it and asks for the administrator password.")
+                widgets.append(note(forgets.format(servers=", ".join(earlier)), "brp-dialog-password-symbolic"))
+            on_next = (lambda: self._point_names_and_continue(host, pin=pin)) if pin or earlier else (lambda: self._push(self._this_computer_page()))
             widgets.append(_actions(_button(_("Next"), on_next, suggested=True)))
         else:
             sentence, detail = server_problem_words(check)
@@ -1148,21 +1214,27 @@ class HeadscaleWizard:
         widgets.append(self._technical(list(check.details)))
         self._replace(self.remote_status, *widgets)
 
-    def _pin_and_continue(self) -> None:
-        """Point the server's name at this computer (127.0.0.1), then go on.
+    def _point_names_and_continue(self, host: str, *, pin: bool) -> None:
+        """Forget the servers that ran here before and, with ``pin``, point ``host`` at this computer; then go on.
 
-        The Tailscale app and the API calls use the public name; without this
-        line the router would answer them itself.
+        The Tailscale app and the API calls use the public name; without its
+        line in /etc/hosts the router would answer them itself.
         """
-        host = self.progress.domain
 
-        def done(result) -> None:
-            if getattr(result, "ok", False):
-                self._push(self._this_computer_page())
-            else:
+        def work():
+            result = self.local.run("hosts-pin", host) if pin else HelperResult(True)
+            return result, self._unpin_earlier(keep=host) if result.ok else None
+
+        def done(outcome) -> None:
+            result, left = outcome
+            if not result.ok:
                 self._replace(self.remote_status, _group("", "", self._helper_problem(result)))
+                return
+            self._push(self._this_computer_page())
+            if left:
+                self._still_pinned_dialog(*left)
 
-        self.worker.submit(lambda: self.local.run("hosts-pin", host), done, failed=lambda _error: done(None))
+        self.worker.submit(work, done, failed=lambda _error: done((HelperResult(False, "error"), None)))
 
     def _different_address(self) -> None:
         self.remote_entry.set_text("")
@@ -1398,8 +1470,6 @@ class HeadscaleWizard:
                 self._replace(self.this_status, _group("", "", message_row(_("No API key for this server yet."), _("Choose one of the options above."), "dialog-warning-symbolic")))
                 return
             if not preauth:
-                from big_remote_play.private_network.headscale_server import HelperResult
-
                 problem = (
                     self._helper_problem(outcome)
                     if isinstance(outcome, HelperResult)

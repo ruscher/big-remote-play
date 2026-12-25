@@ -280,6 +280,23 @@ def serves_here(server_url: str, *, config: Path = LOCAL_CONFIG, active: Callabl
     return listen if active() else ""
 
 
+HOSTS = Path("/etc/hosts")
+
+
+def pin_line(name: str) -> str:
+    """The line that the helper's ``hosts-pin`` adds: ``name`` leads to this computer."""
+    return f"127.0.0.1 {name} # big-remote-play headscale"
+
+
+def pinned_names(hosts: Path = HOSTS) -> tuple[str, ...]:
+    """The server names that ``hosts-pin`` leads to this computer. Read without root."""
+    try:
+        lines = hosts.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return ()
+    return tuple(name for line in lines for name in line.split(" ")[1:2] if line == pin_line(name))
+
+
 @dataclass(frozen=True)
 class HelperResult:
     ok: bool
@@ -536,6 +553,8 @@ __all__ = [
     "HelperResult",
     "LocalServer",
     "approve_here",
+    "pin_line",
+    "pinned_names",
     "STEPS",
     "ServerAddress",
     "ServerCheck",
