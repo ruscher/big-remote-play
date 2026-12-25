@@ -24,8 +24,9 @@ KEYRING_TIMEOUT_SECONDS = 10.0
 # After a call that did not answer, further calls fail at once for a while
 # instead of each one waiting again (and stacking unlock prompts).
 KEYRING_RETRY_SECONDS = 60.0
-# D-Bus errors that say nobody provides the service; it can also fail to start.
-_NO_SERVICE = ("org.freedesktop.DBus.Error.ServiceUnknown", "org.freedesktop.DBus.Error.NameHasNoOwner")
+# D-Bus errors that say nobody provides the service, or that whoever owns its
+# name implements none of it; it can also fail to start.
+_NO_SERVICE = tuple(f"org.freedesktop.DBus.Error.{name}" for name in ("ServiceUnknown", "NameHasNoOwner", "UnknownObject", "UnknownInterface", "UnknownMethod"))
 
 
 class SecretStoreUnavailable(RuntimeError):
@@ -37,7 +38,7 @@ class SecretStoreTimeout(SecretStoreUnavailable):
 
 
 class SecretServiceMissing(SecretStoreUnavailable):
-    """This session has no Secret Service at all, unlike one that is locked or refuses."""
+    """This session has no working Secret Service, unlike one that is locked or refuses."""
 
 
 def _unavailable(message: str, error: Exception) -> SecretStoreUnavailable:

@@ -199,6 +199,8 @@ def test_late_unlock_clears_nothing():
         ("org.freedesktop.DBus.Error.ServiceUnknown", True),
         ("org.freedesktop.DBus.Error.NameHasNoOwner", True),
         ("org.freedesktop.DBus.Error.Spawn.ChildExited", True),
+        ("org.freedesktop.DBus.Error.UnknownObject", True),
+        ("org.freedesktop.DBus.Error.UnknownMethod", True),
         ("org.freedesktop.Secret.Error.IsLocked", False),
         ("org.freedesktop.DBus.Error.NoReply", False),
         ("org.freedesktop.DBus.Error.AccessDenied", False),
