@@ -483,6 +483,21 @@ def test_a_server_set_up_here_uses_the_usual_port(ui, tmp_path):
     assert wiz.progress.server_url == f"https://{DOMAIN}"
 
 
+def test_a_new_domain_does_not_keep_the_port_of_another_server(ui, tmp_path):
+    wiz = wizard(ui, tmp_path)
+    other = SetupProgress(mode="another_server", domain="old.example.test", address_kind="domain", port=8443)
+    wiz.progress = other
+    wiz._push(wiz._domain_entry_page())
+    wiz.domain_entry.set_text(DOMAIN)
+    wiz._submit_domain()
+    assert wiz.progress.server_url == f"https://{DOMAIN}"
+    wiz.progress = other
+    wiz._push(wiz._get_domain_page())
+    wiz.registered_entry.set_text("mydomain.dpdns.org")
+    wiz._digitalplat_to_cloudflare()
+    assert wiz.progress.server_url == "https://headscale.mydomain.dpdns.org"
+
+
 def test_api_and_pre_auth_keys_cannot_be_swapped(ui, tmp_path):
     wiz = wizard(ui, tmp_path)
     wiz.progress = SetupProgress(mode="another_server", domain=DOMAIN, address_kind="domain")

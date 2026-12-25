@@ -544,7 +544,7 @@ class HeadscaleWizard:
             return
         self.domain_entry.remove_css_class("error")
         manager = "cloudflare" if self.cloudflare_check.get_active() else "other"
-        self._save(replace(self.progress, domain=domain, has_domain=True, dns_manager=manager, registrar=""))
+        self._save(replace(self.progress, domain=domain, port=443, has_domain=True, dns_manager=manager, registrar=""))
         self._replace(self.domain_status, _group("", "", loading_row(_("Checking your domain…"))))
 
         def work():
@@ -623,7 +623,7 @@ class HeadscaleWizard:
             self.toast(_("Type the domain you registered, for example mydomain.dpdns.org."))
             return
         self._zone = registered
-        self._save(replace(self.progress, domain=f"headscale.{registered}", has_domain=False, registrar="digitalplat", dns_manager="cloudflare"))
+        self._save(replace(self.progress, domain=f"headscale.{registered}", port=443, has_domain=False, registrar="digitalplat", dns_manager="cloudflare"))
         self._push(self._cloudflare_page())
 
     # ── Cloudflare ─────────────────────────────────────────────────────────
