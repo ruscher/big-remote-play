@@ -41,6 +41,10 @@ class Manager:
     def __init__(self, service):
         self.service = service
         self.joins = []
+        self.cancelled = threading.Event()
+
+    def cancel_sign_in(self):
+        self.cancelled.set()
 
     def list_tailscale_profiles(self):
         return SimpleNamespace(profiles=(), selected=SimpleNamespace(profile_id="hs1"))
@@ -137,6 +141,7 @@ def wizard(ui, tmp_path, *, service=None, local=None, **deps):
         record=lambda name, expected, rtype: dns_check.RecordCheck("ready", (expected,)) if rtype == "A" else dns_check.RecordCheck("missing"),
         check_server=lambda address, connect_host: HEALTHY,
         web_ports=lambda: (),
+        account_manager=lambda: service.manager,
         open_uri=lambda widget, url: opened.append(url),
         sleep=lambda seconds: None,
         clock=lambda: 0.0,
@@ -657,9 +662,19 @@ def test_api_and_pre_auth_keys_cannot_be_swapped(ui, tmp_path):
     assert wiz.service.manager.joins == [(f"https://{DOMAIN}", "hskey-auth-abcdef123456")]
 
 
-@pytest.mark.parametrize(("error", "said"), [(ApiErrorKind.AUTH, "did not accept this API key"), (ApiErrorKind.TIMEOUT, "took longer than expected")])
-def test_refused_api_key_keeps_the_saved_one(ui, tmp_path, monkeypatch, error, said):
-    """Guards: persisted secret: only a key the server accepts replaces the saved one."""
+@pytest.mark.parametrize(
+    ("error", "said", "typed"),
+    [
+        (ApiErrorKind.AUTH, "did not accept this API key", ""),
+        (ApiErrorKind.FORBIDDEN, "did not accept this API key", ""),
+        (ApiErrorKind.TIMEOUT, "took longer than expected", "hskey-api-MISTYPED"),
+        (ApiErrorKind.UNAVAILABLE, "could not be reached", "hskey-api-MISTYPED"),
+        (ApiErrorKind.RATE_LIMITED, "asked to wait", "hskey-api-MISTYPED"),
+        (ApiErrorKind.INVALID_RESPONSE, "something unexpected", "hskey-api-MISTYPED"),
+    ],
+)
+def test_refused_api_key_keeps_the_saved_one(ui, tmp_path, monkeypatch, error, said, typed):
+    """Guards: persisted secret: only a key the server accepts replaces the saved one, and only a refused one is typed again."""
     wiz = wizard(ui, tmp_path)
     wiz.progress = SetupProgress(mode="another_server", domain=DOMAIN, address_kind="domain")
     wiz.service.credentials.save(CredentialKind.HEADSCALE_API_KEY, "hskey-api-WORKING", scope=f"https://{DOMAIN}")
@@ -669,7 +684,7 @@ def test_refused_api_key_keeps_the_saved_one(ui, tmp_path, monkeypatch, error, s
     press(ui, "Use the API key")
     assert wait(lambda: said in texts(visible(ui)))
     assert wiz.service.credentials.secret(CredentialKind.HEADSCALE_API_KEY, f"https://{DOMAIN}") == "hskey-api-WORKING"
-    assert wiz.api_entry.get_text() == "" and wiz.service.manager.joins == []
+    assert wiz.api_entry.get_text() == typed and wiz.service.manager.joins == []
 
 
 def join_page(ui, tmp_path, monkeypatch, *, local=None, here=False):
@@ -758,6 +773,131 @@ def test_asking_the_owner_shows_the_approval_command(ui, tmp_path):
     finally:
         approved.set()
     assert wait(buttons(visible(ui), "Ask to join")[0].is_sensitive)
+
+
+class WaitingManager(Manager):
+    """Like ``tailscale up``: it waits for the owner until it is cancelled."""
+
+    def connect_tailscale(self, *, login_server="", auth_key="", on_auth_url=None, **_kwargs):
+        self.joins.append((login_server, auth_key))
+        if on_auth_url is not None:
+            self.show_link = lambda: on_auth_url(f"{login_server}/register/hskey-authreq-ABCDEFGHIJKLMNOPQRSTUVWX")
+            self.show_link()
+        self.cancelled.wait(5)
+        return TailscaleConnection(False)
+
+
+def waiting_for_the_owner(ui, tmp_path):
+    """The page that adds this computer, opened from the server check, with a request that waits; its Tailscale clients."""
+    clients = []
+
+    def client():
+        clients.append(WaitingManager(None))
+        return clients[-1]
+
+    service = WizardService()
+    service.manager = WaitingManager(None)
+    wiz = wizard(ui, tmp_path, service=service, account_manager=client)
+    wiz.choose_another_server()
+    wiz.remote_entry.set_text(DOMAIN)
+    press(ui, "Check server")
+    assert wait(lambda: bool(buttons(visible(ui), "Next")))
+    press(ui, "Next")
+    press(ui, "Ask to join")
+    assert wait(lambda: "Waiting for the server owner" in texts(visible(ui)))
+    return wiz, clients
+
+
+@pytest.mark.parametrize("leave", ["cancel", "back", "past it", "close"])
+def test_a_request_ends_with_its_page(ui, tmp_path, leave):
+    """Guards: concurrency: an owner's later approval must not switch this computer to that server."""
+    wiz, clients = waiting_for_the_owner(ui, tmp_path)
+    try:
+        if leave == "cancel":
+            press(ui, "Cancel")
+        elif leave == "back":
+            ui.network_navigation.pop()
+        elif leave == "past it":
+            ui.network_navigation.pop_to_tag("providers")
+        else:
+            wiz.close()
+        assert [client.cancelled.is_set() for client in clients] == [True]
+        if leave == "close":
+            return  # the page stays drawn, nothing answers on it
+        clients[0].show_link()  # printed just before it was stopped
+        assert not wait(lambda: "Waiting for the server owner" in texts(visible(ui)), timeout=0.3)
+        if leave == "cancel":
+            assert "Sign-in cancelled." in texts(visible(ui)) and not buttons(visible(ui), "Cancel")
+            assert ui.get_focus() is buttons(visible(ui), "Ask to join")[0]
+            press(ui, "Ask to join")
+            assert wait(lambda: len(clients) == 2 and "Waiting for the server owner" in texts(visible(ui)))
+            assert not clients[1].cancelled.is_set()
+    finally:
+        for client in (*clients, wiz.service.manager):
+            client.cancel_sign_in()
+
+
+def test_another_way_ends_the_request(ui, tmp_path):
+    wiz, clients = waiting_for_the_owner(ui, tmp_path)
+    try:
+        wiz.key_entry.set_text("hskey-auth-abcdef123456")
+        press(ui, "Use this key")
+        assert wait(lambda: len(clients) == 2 and bool(clients[1].joins))
+        assert clients[0].cancelled.is_set() and not clients[1].cancelled.is_set()
+        clients[0].show_link()
+        assert not wait(lambda: "Waiting for the server owner" in texts(visible(ui)), timeout=0.3)
+        assert clients[1].joins == [(f"https://{DOMAIN}", "hskey-auth-abcdef123456")]
+    finally:
+        for client in (*clients, wiz.service.manager):
+            client.cancel_sign_in()
+
+
+@pytest.mark.parametrize(("entry", "label", "key"), [("api_entry", "Use the API key", "hskey-auth-abcdef123456"), ("api_entry", "Use the API key", ""), ("key_entry", "Use this key", "hskey-auth")])
+def test_a_wrong_key_leaves_the_request_waiting(ui, tmp_path, entry, label, key):
+    wiz, clients = waiting_for_the_owner(ui, tmp_path)
+    try:
+        before = rows(wiz.this_status)
+        getattr(wiz, entry).set_text(key)
+        press(ui, label)
+        assert not wait(lambda: rows(wiz.this_status) != before, timeout=0.3)
+        assert not buttons(visible(ui), "Ask to join")[0].is_sensitive()
+        assert not clients or not clients[0].cancelled.is_set()
+        field = getattr(wiz, entry)
+        assert field.has_css_class("error") and isinstance(field.get_next_sibling(), Adw.ActionRow)  # said under the field
+    finally:
+        for client in (*clients, wiz.service.manager):
+            client.cancel_sign_in()
+
+
+@pytest.mark.parametrize("broken", ["state", "error"])
+def test_an_unread_tailscale_state_joins_nothing(ui, tmp_path, monkeypatch, broken):
+    """Only a state that was read says whether joining switches Tailscale away."""
+    wiz = join_page(ui, tmp_path, monkeypatch)
+    wiz.service._statuses[P.TAILSCALE] = ProviderStatus(P.TAILSCALE, S.ERROR, technical_detail="invalid status JSON")
+    if broken == "error":
+        monkeypatch.setattr(wiz.service, "status", lambda provider: 1 / 0)
+    wiz.key_entry.set_text("hskey-auth-abcdef123456")
+    press(ui, "Use this key")
+    assert wait(lambda: "The state of Tailscale could not be read." in texts(visible(ui)))
+    assert wiz.service.manager.joins == [] and wiz.key_entry.get_text() == "hskey-auth-abcdef123456"
+
+
+def test_a_switch_answered_too_late_joins_nothing(ui, tmp_path, monkeypatch):
+    from test_connect_your_devices import TS_CONNECTED
+
+    dialogs = []
+    monkeypatch.setattr(Adw.AlertDialog, "present", lambda self, parent: dialogs.append(self))
+    wiz = wizard(ui, tmp_path, service=WizardService([TS_CONNECTED]))
+    wiz.choose_another_server()
+    wiz.remote_entry.set_text(DOMAIN)
+    press(ui, "Check server")
+    assert wait(lambda: bool(buttons(visible(ui), "Next")))
+    press(ui, "Next")
+    press(ui, "Ask to join")
+    assert wait(lambda: bool(dialogs))
+    ui.network_navigation.pop()
+    dialogs[0].emit("response", "switch")
+    assert not wait(lambda: bool(wiz.service.manager.joins), timeout=0.3)
 
 
 def test_joining_headscale_while_tailscale_is_on_asks_first(ui, tmp_path, monkeypatch):
@@ -1266,7 +1406,6 @@ def test_the_owner_gets_real_commands_never_a_placeholder_user(ui, tmp_path):
     wiz.progress = SetupProgress(mode="another_server", domain=DOMAIN, address_kind="domain")
     wiz._push(wiz._this_computer_page())
     assert "sudo headscale apikeys create --expiration 90d" in texts(visible(ui))
-    wiz.join_pressed = "ask"
     wiz._show_approval(f"https://{DOMAIN}/register/hskey-authreq-ABCDEFGHIJKLMNOPQRSTUVWX")
     content = texts(visible(ui))
     assert "sudo headscale users create player" in content

@@ -402,7 +402,9 @@ says so. Big Remote Play does not connect to another computer: no SSH is used.
     run on the server (`sudo headscale apikeys create --expiration 90d`, with
     **Copy**); paste the **API key** it prints. It is tested, saved only when the
     server accepts it (a mistyped key never replaces the one that works), and then
-    used like above (creating the user if needed);
+    used like above (creating the user if needed).
+    When the server does not answer, or asks to wait, the typed key stays in the
+    field for another try;
   - *I have a key from the server owner*: a **pre-auth key**, used once and
     never saved;
   - *Ask the server owner to approve*: this computer asks to join. The page
@@ -412,9 +414,15 @@ says so. Big Remote Play does not connect to another computer: no SSH is used.
     itself once it is approved.
 - The answer appears right under the button used. The buttons are off while an
   attempt runs, because each attempt makes a key on the server; only while the
-  owner's approval is awaited can one of the two keys still be used instead.
+  owner's approval is awaited can one of the two keys still be used instead,
+  which ends the request. A key of the wrong kind is refused under its own field
+  and ends nothing.
+- **Cancel**, Back and leaving the setup end the attempt: a later approval does
+  not switch this computer to that server (see [Limits](#limits) for the
+  exception).
 - If Tailscale is active, the wizard first asks **Switch from Tailscale to
   Headscale?**. Joining adds a new profile; the Tailscale account stays saved.
+  When the state of Tailscale cannot be read, the page says so and joins nothing.
 - The profile is recorded as Headscale (`provider`, `login_server`), so the
   cards and pages attribute it correctly.
 
@@ -536,12 +544,17 @@ detail in an expander, for example *tcp 203.0.113.10:443: refused*.
   - healthy server then joining with a one-time key; keys not swappable; owner approval command;
   - a server behind Cloudflare's proxy is not ready; marks belong to the address checked;
   - a refused API key leaving the saved one; one attempt to join at a time, answered beside its button;
-  - switching from Tailscale asks first; another device and its short-lived key;
+  - Cancel, Back, another way of joining and closing the setup each end a waiting request;
+  - switching from Tailscale asks first, and nothing is joined when its state is unread; another device and its short-lived key;
   - resume after restart; start over, also when the progress file cannot be removed; no check mark without a check;
   - Back during a check stays back; returning to the server check after setting up its domain; Advanced Test connection.
 
 ## Limits
 
+- On a computer that already has an account in the Tailscale app, the sign-in
+  runs as administrator, and this user cannot stop it. After **Cancel** it ends by
+  itself within five minutes; an approval given before that still adds the
+  computer.
 - This computer often runs other services. When ports 80/443 are already
   served by something else (another Caddy, nginx, a container), Big Remote
   Play does not try to share them. Use another server, or add Headscale to that
