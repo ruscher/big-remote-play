@@ -92,6 +92,11 @@ def test_leaving_the_page_ends_the_sign_in(sign_in):
     assert not wait(lambda: sign_in.opened or sign_in.toasts, timeout=0.5)
 
 
+def test_closing_the_window_ends_the_sign_in(ui, sign_in):
+    ui._shutdown_resources()
+    assert sign_in.manager.cancelled.is_set()
+
+
 def test_a_sign_in_can_be_cancelled_on_its_page(sign_in):
     page = sign_in.page
     assert page._btn_cancel.get_visible()

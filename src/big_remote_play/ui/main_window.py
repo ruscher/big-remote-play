@@ -293,6 +293,9 @@ class MainWindow(Adw.ApplicationWindow):
         if self._status_timer_id:
             GLib.source_remove(self._status_timer_id)
             self._status_timer_id = None
+        # Leaving a page ends what it started: a sign-in, a join, a search.
+        for navigation in (self.home_navigation, self.network_navigation):
+            navigation.pop_to_page(navigation.get_navigation_stack().get_item(0))
         # One adapter failing cleanup must not prevent the other from flushing
         # its pending settings or cancelling in-flight UI operations.
         for name in ("host_view", "guest_view"):

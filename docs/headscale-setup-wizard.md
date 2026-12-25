@@ -552,7 +552,7 @@ detail in an expander, for example *tcp 203.0.113.10:443: refused*.
 ## Limits
 
 - On a computer that already has an account in the Tailscale app, the sign-in
-  runs as administrator, and this user cannot stop it. After **Cancel** it ends by
+  runs as administrator, and this user cannot stop it. **Cancel** says so; it ends by
   itself within five minutes; an approval given before that still adds the
   computer.
 - This computer often runs other services. When ports 80/443 are already

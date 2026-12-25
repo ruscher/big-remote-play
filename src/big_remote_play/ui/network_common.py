@@ -426,6 +426,10 @@ def notice(parent: Gtk.Widget, heading: str, body: str) -> None:
     dialog.present(parent)
 
 
+def administrator_sign_in_words() -> str:
+    return _("This sign-in runs as administrator and cannot be stopped here. It ends by itself within five minutes; then you can sign in again.")
+
+
 def server_busy_words() -> tuple[str, str]:
     """What happened and what to do when the server helper answers ``in_progress``."""
     return _("Another change to the server is still running."), _("Nothing was changed. Wait a minute and try again.")

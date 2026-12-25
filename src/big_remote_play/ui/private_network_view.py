@@ -18,7 +18,7 @@ from big_remote_play.utils.secret_store import SecretKey, SecretStore, SecretSto
 from big_remote_play.utils.uri import open_uri
 from big_remote_play.utils.vpn_accounts import APPROVAL_LINE, TailscaleConnection, VPNAccountManager, valid_zerotier_network_id
 from .components import content_dialog, content_page, action_row, boxed_rows, intro, note, name_icon_button, weakly
-from .network_common import WindowNavigator, Worker, copy_row, in_stack, push_page, turn_on_again
+from .network_common import WindowNavigator, Worker, administrator_sign_in_words, copy_row, in_stack, push_page, turn_on_again
 
 
 def show_simple_instructions(parent, title_text, items, *, navigation: Adw.NavigationView | None = None):
@@ -739,7 +739,7 @@ class ConnectPage(Adw.Bin):
         if self._sign_in is not None and not self._sign_in.cancel_sign_in():
             # Another sign-in now would meet this one: its own end turns the button on.
             self._btn_cancel.set_visible(False)
-            self._c_progress.update(self._c_phase, _("This sign-in runs as administrator and cannot be stopped here. It ends by itself within five minutes; then you can sign in again."))
+            self._c_progress.update(self._c_phase, administrator_sign_in_words())
             return
         self._sign_in_worker.cancel()
         self._show_signing_in(False)

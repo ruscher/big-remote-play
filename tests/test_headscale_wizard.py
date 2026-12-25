@@ -45,6 +45,7 @@ class Manager:
 
     def cancel_sign_in(self):
         self.cancelled.set()
+        return True
 
     def list_tailscale_profiles(self):
         return SimpleNamespace(profiles=(), selected=SimpleNamespace(profile_id="hs1"))
@@ -835,6 +836,15 @@ def test_a_request_ends_with_its_page(ui, tmp_path, leave):
     finally:
         for client in (*clients, wiz.service.manager):
             client.cancel_sign_in()
+
+
+def test_an_administrator_request_is_not_called_cancelled(ui, tmp_path):
+    wiz, clients = waiting_for_the_owner(ui, tmp_path)
+    stop = clients[0].cancel_sign_in
+    clients[0].cancel_sign_in = lambda: not stop()
+    press(ui, "Cancel")
+    assert "runs as administrator" in texts(visible(ui)) and "Sign-in cancelled." not in texts(visible(ui))
+    assert buttons(visible(ui), "Ask to join")[0].is_sensitive()
 
 
 def test_another_way_ends_the_request(ui, tmp_path):

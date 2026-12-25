@@ -60,7 +60,7 @@ from big_remote_play.utils.uri import open_uri
 from big_remote_play.utils.vpn_accounts import VPNAccountManager
 
 from .components import note, release_widgets, weakly
-from .network_common import RowGroup, Worker, api_error_message, copy_row, in_stack, loading_row, message_row, notice, push_page, server_busy_words, turn_on_again
+from .network_common import RowGroup, Worker, administrator_sign_in_words, api_error_message, copy_row, in_stack, loading_row, message_row, notice, push_page, server_busy_words, turn_on_again
 
 _log = logging.getLogger("big-remoteplay")
 
@@ -1477,22 +1477,21 @@ class HeadscaleWizard:
         self._replace(self.this_status, _group("", "", loading_row(_("Adding this computer…"))), self._cancel_action())
         _scroll_to(self.this_status)
 
-    def _end_join(self) -> None:
-        """Stop the attempt in progress, if any; nothing it started answers any more."""
+    def _end_join(self) -> bool:
+        """End the attempt in progress, if any; nothing it started answers any more. False: its sign-in goes on by itself."""
         if not self._joining:
-            return
+            return True
         self._joining = False
         self.worker.cancel()
-        if self._sign_in is not None:
-            self._sign_in.cancel_sign_in()
-            self._sign_in = None
+        sign_in, self._sign_in = self._sign_in, None
+        return sign_in is None or sign_in.cancel_sign_in()
 
     def _cancel_action(self) -> Gtk.FlowBox:
         return _actions(_button(_("Cancel"), self.cancel_join))
 
     def cancel_join(self) -> None:
-        self._end_join()
-        self._show_join_answer(_group("", "", message_row(_("Sign-in cancelled."), "", "brp-dialog-information-symbolic")))
+        text = _("Sign-in cancelled.") if self._end_join() else administrator_sign_in_words()
+        self._show_join_answer(_group("", "", message_row(text, "", "brp-dialog-information-symbolic")))
         self.join_buttons[self.join_pressed].grab_focus()
 
     @staticmethod
