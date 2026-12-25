@@ -132,12 +132,55 @@ def test_ports_the_router_no_longer_lists_are_reported_as_open():
             answers["lists"] += 1
             if answers["lists"] > answers["good"]:
                 return subprocess.CompletedProcess(argv, 1, "", "")
+        if "-d" in argv:
+            return subprocess.CompletedProcess(argv, 0, "UPNP_DeletePortMapping() failed with code : 501\n", "")
         return result
 
     for good, left in ((1, {(47984, "TCP")}), (0, set(rp.wanted_ports()))):
         answers.update(lists=0, good=good)
         outcome = rp.close_ports(rp.wanted_ports(), **(router.kwargs() | {"runner": run}))
         assert set(outcome.failed) == left and not outcome.opened
+
+
+def test_a_router_that_refuses_its_list_still_closes_the_ports():
+    """upnpc 2.3.3 exits 0 and writes the UPnP error of a refused list."""
+    router = Router(refuse={(48010, "TCP")})
+
+    def run(argv, **kwargs):
+        result = router.run(argv, **kwargs)
+        if argv[-1] == "-l":
+            return subprocess.CompletedProcess(argv, 0, " i protocol exPort->inAddr:inPort description remoteHost leaseTime\nGetGenericPortMappingEntry() returned 606 (Action not authorized)\n", "")
+        if "-e" in argv and "48010" in argv:
+            return subprocess.CompletedProcess(argv, 0, "AddPortMapping(48010, 48010, 192.168.0.235) failed with code 718 (ConflictInMappingEntry)\n", "")
+        return result
+
+    kwargs = router.kwargs() | {"runner": run}
+    outcome = rp.open_ports(rp.wanted_ports(), **kwargs)
+    assert outcome.state.problem == "refused" and not outcome.opened
+    assert set(outcome.asked) == set(rp.wanted_ports()) - {(48010, "TCP")}
+    closed = rp.close_ports(outcome.asked, **kwargs)
+    assert not router.mappings and not closed.failed
+    assert ["-d", "48010", "TCP"] not in [call[3:] for call in router.calls]
+
+
+def test_an_empty_list_is_not_a_refusal():
+    router = Router()
+
+    def run(argv, **kwargs):
+        result = router.run(argv, **kwargs)
+        if argv[-1] == "-l":
+            result.stdout += "\nGetGenericPortMappingEntry() returned 713 (SpecifiedArrayIndexInvalid)\n"
+        return result
+
+    kwargs = router.kwargs() | {"runner": run}
+    assert rp.open_ports(rp.wanted_ports(), **kwargs).ok
+    assert not rp.close_ports(rp.wanted_ports(), **kwargs).failed
+
+
+def test_a_router_that_is_gone_closed_nothing():
+    router = Router()
+    router.fetch = lambda url: (_ for _ in ()).throw(OSError("no"))
+    assert rp.close_ports([(47984, "TCP")], **router.kwargs()).failed == ((47984, "TCP"),)
 
 
 def test_something_else_on_a_router_port_does_not_end_the_search():
@@ -153,7 +196,9 @@ def test_something_else_on_a_router_port_does_not_end_the_search():
     assert rp.find_router("192.168.0.1", runner=router.run, fetch=fetch) == ("http://192.168.0.1:5000/rootDesc.xml", "ZTE F6645P")
 
 
-@pytest.mark.parametrize("url", ["http://192.168.0.7:80/desc.xml", "http://192.168.0.7/x//192.168.0.1:1/", "http://192.168.0.1:80@192.168.0.7/", "http://[broken/"])
+@pytest.mark.parametrize(
+    "url", ["http://192.168.0.7:80/desc.xml", "http://192.168.0.7/x//192.168.0.1:1/", "http://192.168.0.1:80@192.168.0.7/", "http://192.168.0.7@192.168.0.1:5000/rootDesc.xml", "http://[broken/"]
+)
 def test_another_machine_never_answers_for_the_router(url):
     asked = []
 
