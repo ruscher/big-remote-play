@@ -51,6 +51,8 @@ class PinResult(NamedTuple):
 # certificate is checked by its fingerprint (see _trust_fingerprint).
 API_HOST = "127.0.0.1"
 BASE_PORTS = range(1024 - 5, 65535 - 21 + 1)  # what Sunshine accepts as port: its others are counted from it
+# In quotes or not. Sunshine reads hexadecimal digits in pairs and drops an odd one.
+_PORT_NUMBER = re.compile(r"(?P<quote>\"?)(?:0x(?P<hex>(?:[0-9A-Fa-f]{2}){1,4})|(?P<decimal>[0-9]{1,9}))(?P=quote)")
 
 
 def sunshine_executable() -> str | None:
@@ -192,10 +194,13 @@ class SunshineHost:
 
     @property
     def base_port(self) -> int:
-        """The port Sunshine counts its others from; its default when it cannot use the one in the file."""
-        port = self._config_value("port", "")
-        # Not int() alone, which accepts the space before a comment that spoils the number for Sunshine.
-        return int(port) if port.isascii() and port.isdigit() and int(port) in BASE_PORTS else SUNSHINE_DEFAULT_BASE_PORT
+        """The port Sunshine counts its others from; its default when the file has no number it accepts.
+
+        Not ``int()`` alone, which takes the space before a comment: for Sunshine that space spoils the number.
+        """
+        number = _PORT_NUMBER.fullmatch(self._config_value("port", ""))
+        port = 0 if number is None else int(number["hex"], 16) if number["hex"] else int(number["decimal"])
+        return port if port in BASE_PORTS else SUNSHINE_DEFAULT_BASE_PORT
 
     @property
     def api_port(self) -> int:

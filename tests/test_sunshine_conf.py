@@ -109,6 +109,26 @@ def test_a_start_keeps_what_a_page_just_saved(tmp_path, monkeypatch):
     assert sunshine_conf.values((tmp_path / "sunshine.conf").read_text()) == {"file_apps": "mine.json", "encoder": "vaapi"}
 
 
+@pytest.mark.parametrize(
+    "written, port",
+    [
+        ("48100", 48100),
+        ('"48100"', 48100),
+        ("0xBBE4", 48100),
+        ('"0xbbe4"', 48100),
+        ("0XBBE4", 47989),  # only a lowercase x marks hexadecimal
+        ("1018", 47989),
+        ("65515", 47989),
+        ("0xFFFF", 47989),
+        ("", 47989),
+    ],
+)
+def test_the_port_is_the_one_sunshine_listens_on(tmp_path, written, port):
+    """Expected values: ``parse_config_integer`` and the range of ``port`` in Sunshine's config.cpp."""
+    (tmp_path / "sunshine.conf").write_text(f"port = {written}\n")
+    assert SunshineHost(tmp_path).base_port == port
+
+
 def test_an_option_after_an_unclosed_list_reaches_sunshine():
     """Older versions cut a list to ``[``, which gave Sunshine the rest of the file as its value."""
     assert sunshine_conf.values("global_prep_cmd = [\nport = 48100\n") == {"port": "48100"}
