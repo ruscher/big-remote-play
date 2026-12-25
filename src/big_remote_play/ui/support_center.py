@@ -24,8 +24,9 @@ from gi.repository import Adw, Gtk, Pango  # type: ignore
 
 from big_remote_play.host import health_checks as hc
 from big_remote_play.utils.i18n import _, ngettext
+from big_remote_play.utils.icons import create_icon_widget
 
-from .components import set_row_icon
+from .components import WrapRow
 from .network_common import Worker
 
 # Full-colour (never recoloured) yellow exclamation: shown on Share's Support
@@ -166,7 +167,7 @@ class SupportCenter(Gtk.Box):
         self._facts: hc.Facts | None = None
         self.attention: list[hc.Check] = []
         self._detail_dialog: Adw.Dialog | None = None
-        self._check_rows: list[tuple[Gtk.Widget, str]] = []
+        self._check_rows: list[tuple[Gtk.Widget, hc.Check]] = []
 
         self.checks_group = Adw.PreferencesGroup(title=_("Check this computer"), description=self._idle_description())
         self.recheck_button = Gtk.Button(label=_("Check again"), valign=Gtk.Align.CENTER)
@@ -181,6 +182,7 @@ class SupportCenter(Gtk.Box):
         self.checks_list.add_css_class("boxed-list")
         self.checks_list.add_css_class("brp-boxed")
         self.checks_list.set_accessible_role(Gtk.AccessibleRole.LIST)
+        self.checks_list.connect("row-activated", lambda _list, row: self._open_row(row))
         self.checks_group.add(self.checks_list)
         self._placeholder(_("Checking this computer…"), "")
         self.append(self.checks_group)
@@ -240,12 +242,12 @@ class SupportCenter(Gtk.Box):
         self.checks_spinner.set_visible(False)
         # Keep keyboard focus on the same check when the rows are replaced.
         focused = self.get_root().get_focus() if self.get_root() is not None else None
-        focused_key = next((key for row, key in self._check_rows if focused is not None and (focused is row or focused.is_ancestor(row))), None)
+        focused_key = next((check.key for row, check in self._check_rows if focused is not None and (focused is row or focused.is_ancestor(row))), None)
         self._clear()
         rows = hc.checks(facts)
         for check in rows:
             row = self._check_row(check, openable=True)
-            self._check_rows.append((row, check.key))
+            self._check_rows.append((row, check))
             self.checks_list.append(row)
             if check.key == focused_key:
                 row.grab_focus()
@@ -264,33 +266,29 @@ class SupportCenter(Gtk.Box):
         if self._on_attention is not None:
             self._on_attention(list(self.attention))
 
-    def _check_row(self, check: hc.Check, *, openable: bool = False, with_action: bool = True) -> Adw.ActionRow:
-        row = Adw.ActionRow(title=check.title, subtitle=check.detail, use_markup=False)
-        row.set_title_lines(0)
-        row.set_subtitle_lines(0)
-        set_row_icon(row, _STATE_ICONS.get(check.state, "brp-dialog-information-symbolic"))
-        state = Gtk.Label(label=hc.state_label(check.state), valign=Gtk.Align.CENTER)
+    def _check_row(self, check: hc.Check, *, openable: bool = False, with_action: bool = True) -> WrapRow:
+        state = Gtk.Label(label=hc.state_label(check.state))
         state.add_css_class("state-pill")
         state.add_css_class(_STATE_TONES.get(check.state, "offline"))
-        row.add_suffix(state)
+        controls: list[Gtk.Widget] = [state]
         callback = self._actions.get(check.action) if with_action else None
         if check.action and callback is not None:
-            button = Gtk.Button(label=check.action_label, valign=Gtk.Align.CENTER)
-            # A long action wraps, so the explanation keeps its width in a narrow window.
-            text = button.get_child()
-            text.set_wrap(True)
-            text.set_max_width_chars(12)
-            text.set_justify(Gtk.Justification.CENTER)
+            button = Gtk.Button(label=check.action_label, can_shrink=False)
+            button.get_child().set_wrap(True)
             button.update_property([Gtk.AccessibleProperty.DESCRIPTION], [check.title])
             button.connect("clicked", lambda _button, run=callback: run())
-            row.add_suffix(button)
+            controls.append(button)
+        icon = create_icon_widget(_STATE_ICONS.get(check.state, "brp-dialog-information-symbolic"), size=18, css_class="brp-row-icon")
+        row = WrapRow(check.title, check.detail, icon, controls, opens=openable)
         if openable:
-            row.set_activatable(True)
-            row.add_suffix(Gtk.Image(icon_name="go-next-symbolic", accessible_role=Gtk.AccessibleRole.PRESENTATION))
-            row.connect("activated", lambda _row, item=check: self.open_check(item))
             row.set_tooltip_text(_("What is happening and what to do"))
         row.update_property([Gtk.AccessibleProperty.DESCRIPTION], [f"{hc.state_label(check.state)}: {check.detail}"])
         return row
+
+    def _open_row(self, activated: Gtk.ListBoxRow) -> None:
+        for row, check in self._check_rows:
+            if row is activated:
+                self.open_check(check)
 
     # ── one check, explained ─────────────────────────────────────────────
     def open_check(self, check: hc.Check) -> Adw.Dialog:

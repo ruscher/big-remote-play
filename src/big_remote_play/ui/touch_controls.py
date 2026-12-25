@@ -238,7 +238,10 @@ class TouchControls:
             text += " " + _("The keyboard opens beside the controller; touching anywhere else moves the pointer.")
         self.mode_text.set_label(text)
         self.mode_row.update_property([Gtk.AccessibleProperty.DESCRIPTION], [text])
-        self.open_row.set_visible(backend.uses_controller(effective))
+        # Taken out rather than hidden: a list with no visible row still draws a line.
+        shown = self.open_row.get_parent() is not None
+        if backend.uses_controller(effective) != shown:
+            (self.controller_group.remove if shown else self.controller_group.add)(self.open_row)
 
     # ── checks ─────────────────────────────────────────────────────────────
     def refresh(self) -> None:
@@ -338,7 +341,11 @@ class TouchControls:
             return None
 
         def failed(error: BaseException) -> None:
-            self.summary_row.set_title(_("Could not use the on-screen controller: {error}").format(error=error))
+            text = _("Could not use the on-screen controller: {error}").format(error=error)
+            if self.dialog is not None and self.dialog.get_mapped():
+                self.summary_row.set_title(text)
+            else:
+                self._notify(text)
 
         self._actions.submit(work, lambda _result: self.refresh() if self.dialog is not None and self.dialog.get_mapped() else None, failed=failed, keep_previous=True)
 

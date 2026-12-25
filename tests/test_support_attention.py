@@ -97,10 +97,10 @@ def test_every_row_opens_what_is_happening_and_what_to_do(ui):
     _quiet(ui.host_view)
     center._show(PENDING)
     drain()
-    for row, key in list(center._check_rows):
-        check = next(item for item in hc.checks(PENDING) if item.key == key)
+    assert [check for _row, check in center._check_rows] == hc.checks(PENDING)
+    for row, check in list(center._check_rows):
         assert row.get_activatable()
-        row.emit("activated")
+        row.activate()
         drain()
         dialog = center._detail_dialog
         assert dialog is not None and dialog.get_title() == check.title
