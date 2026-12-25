@@ -933,8 +933,18 @@ def test_a_corrected_record_is_read_again(tmp_path):
     assert sorted(ran) == sorted([*ONE_READING, "tailscale switch --list --json"])
 
 
-@pytest.mark.parametrize("answer,problem", [((401, b"{}"), "auth"), ((429, b"{}"), "rate_limited"), (OSError("no route"), "unavailable")])
-def test_a_failed_member_list_is_asked_once_a_minute(tmp_path, monkeypatch, answer, problem):
+@pytest.mark.parametrize(
+    "answer,problem,remembered",
+    [
+        ((401, b"{}"), "auth", True),
+        ((403, b"{}"), "forbidden", True),
+        ((429, b"{}"), "rate_limited", True),
+        (OSError("no route"), "unavailable", False),
+        (TimeoutError(), "timeout", False),
+        ((503, b"{}"), "unavailable", False),
+    ],
+)
+def test_a_refused_member_list_is_asked_once_a_minute(tmp_path, monkeypatch, answer, problem, remembered):
     monkeypatch.setattr(service_module, "_zerotier_counts", {})
     service, _ran = counted_service(tmp_path, "https://controlplane.tailscale.com", "tailscale")
     asked, now = [], [1000.0]
@@ -952,6 +962,9 @@ def test_a_failed_member_list_is_asked_once_a_minute(tmp_path, monkeypatch, answ
     first = len(asked)
     now[0] += 30
     assert service._zerotier_card_listing(status, "").problem == problem
+    if not remembered:
+        assert len(asked) == 2 * first
+        return
     assert len(asked) == first
     now[0] += 31
     service._zerotier_card_listing(status, "")

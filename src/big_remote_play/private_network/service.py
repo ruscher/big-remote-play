@@ -49,8 +49,11 @@ SERVICE_ANSWER_SECONDS = 15.0
 
 # The cards refresh every few seconds; ZeroTier Central is asked at most this often.
 ZEROTIER_COUNT_SECONDS = 60.0
-# A refused or failed listing counts too; the date of the token makes a new one asked at once.
+# A refusal counts too; the date of the token makes a new one asked at once.
 _zerotier_counts: dict[tuple[str, float], tuple[float, DeviceListing]] = {}
+
+
+_REFUSALS = frozenset({ApiErrorKind.AUTH.value, ApiErrorKind.FORBIDDEN.value, ApiErrorKind.RATE_LIMITED.value})
 
 
 def _installed(check: Callable[[], bool]) -> bool:
@@ -580,7 +583,7 @@ class PrivateNetworkService:
         return cards
 
     def _zerotier_card_listing(self, status: ProviderStatus, network_id: str) -> DeviceListing:
-        """Central's member list, remembered for a minute; never asked without a token."""
+        """Central's member list, or its refusal, remembered for a minute; never asked without a token."""
         try:
             token = self.credentials.info(CredentialKind.ZEROTIER_API_TOKEN)
         except Exception:
@@ -594,7 +597,8 @@ class PrivateNetworkService:
         if cached is not None and self._clock() - cached[0] < ZEROTIER_COUNT_SECONDS:
             return cached[1]
         listing = self._zerotier_listing(status, chosen)
-        _zerotier_counts[key] = (self._clock(), listing)
+        if not listing.problem or listing.problem in _REFUSALS:
+            _zerotier_counts[key] = (self._clock(), listing)
         return listing
 
     def remove_device(self, provider: ProviderId, device_id: str, network_id: str = "") -> ApiResult:
