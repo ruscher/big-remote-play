@@ -709,6 +709,12 @@ def test_the_helper_refusing_busy_ports_is_explained(ui, tmp_path):
     assert not wiz.progress.is_done("https")
 
 
+def test_changed_network_name_is_said(ui, tmp_path):
+    install_page(ui, tmp_path, local=FakeLocal(configure=HelperResult(True, "ok", {"LISTEN": "127.0.0.1:8080", "OLD_NETWORK_NAME": "example.net", "NETWORK_NAME": "brp.internal"})))
+    press(ui, "Set up the server")
+    assert wait(lambda: "from example.net to brp.internal" in texts(visible(ui)))
+
+
 def test_setup_still_running_is_explained(ui, tmp_path):
     install_page(ui, tmp_path, local=FakeLocal(configure=HelperResult(False, "in_progress")))
     press(ui, "Set up the server")

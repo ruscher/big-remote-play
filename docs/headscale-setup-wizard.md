@@ -244,7 +244,8 @@ Then it shows Headscale and Caddy with **Installed** or **Not installed**. It re
    - moves `dns.base_domain` to `brp.internal` when it is the package's
      `example.com` in settings nobody changed yet, or when it contains the
      server's own name, which Headscale refuses. The network name an
-     administrator chose stays;
+     administrator chose stays otherwise, and the page says when it had to change
+     (`OLD_NETWORK_NAME=`, `NETWORK_NAME=`);
    - writes `/etc/caddy/conf.d/big-remote-play-headscale.caddy`
      (`<host> { reverse_proxy 127.0.0.1:<port> }`, with the port chosen
      above, for example `reverse_proxy 127.0.0.1:18080` when 8080 is taken),

@@ -962,7 +962,7 @@ class HeadscaleWizard:
                 save_listen(listen)
             if left := self._unpin_earlier(keep=host):
                 return "hosts", left, None
-            self._later(lambda: (self._phase("configure", "done"), self._phase("firewall", "working")))()
+            self._later(lambda: (self._phase("configure", "done", self._network_name_words(configured.data)), self._phase("firewall", "working")))()
             opened = self.local.run("firewall")  # the HTTPS check says whether it is reachable
             self._later(lambda: (self._phase("firewall", "done" if opened.ok else "failed"), self._phase("https", "working")))()
             deadline = self.deps.clock() + HTTPS_WAIT_SECONDS
@@ -973,6 +973,14 @@ class HeadscaleWizard:
                 self.deps.sleep(3)
 
         self.worker.submit(work, self._local_setup_done, failed=lambda error: self._local_setup_done(("configure", None, None)))
+
+    @staticmethod
+    def _network_name_words(data: dict) -> str:
+        """What the configuration step says when the network name someone chose had to change, else ``""``."""
+        if not data.get("OLD_NETWORK_NAME"):
+            return ""
+        words = _("Done. The network name changed from {old} to {new}, because the server's own address ends with {old}.")
+        return words.format(old=data["OLD_NETWORK_NAME"], new=data.get("NETWORK_NAME", ""))
 
     def _local_setup_done(self, result) -> None:
         stage, helper, check = result

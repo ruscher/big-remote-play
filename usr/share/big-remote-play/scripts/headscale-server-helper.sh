@@ -286,7 +286,7 @@ caddy_accepts_config() {
 }
 
 cmd_configure() {
-	local host="$1" current listen base tmp unit state
+	local host="$1" current listen base newbase="" tmp unit state
 	valid_host "$host" || {
 		say "$(gettext 'This server address is not valid.')"
 		finish invalid 2
@@ -365,16 +365,24 @@ cmd_configure() {
 		cp -p "$CONFIG" "$BACKUP" || finish error 1
 	fi
 	base="$(awk '$1 == "base_domain:" { v = $2; gsub(/"|'\''/, "", v); print v; exit }' "$CONFIG")"
-	tmp="$(mktemp /etc/headscale/.config.XXXXXX)" || finish error 1
-	# Headscale refuses a MagicDNS domain that contains the server's own name.
 	# The package's example.com is replaced only in the package's own settings.
-	awk -v fresh="$([ "$current" = "$DEFAULT_URL" ] && echo 1)" -v url="https://${host}" -v host="$host" -v base="$base" -v newbase="$BASE_DOMAIN" \
+	if [ "$current" = "$DEFAULT_URL" ] && [ "$base" = example.com ]; then
+		newbase="$BASE_DOMAIN"
+	# Headscale refuses a network name that the server's own address ends with.
+	elif [ "$host" = "$base" ] || [[ "$host" == *."$base" ]]; then
+		newbase="$BASE_DOMAIN"
+		say "base_domain: ${base} → ${newbase}"
+		echo "BRP_DATA OLD_NETWORK_NAME=${base}"
+		echo "BRP_DATA NETWORK_NAME=${newbase}"
+	fi
+	tmp="$(mktemp /etc/headscale/.config.XXXXXX)" || finish error 1
+	awk -v url="https://${host}" -v newbase="$newbase" \
 		-v listen="$LOCAL_LISTEN" -v metrics="${metrics_port:+127.0.0.1:$metrics_port}" -v grpc="${grpc_port:+127.0.0.1:$grpc_port}" '
 		/^server_url:/ { print "server_url: " url; next }
 		/^listen_addr:/ { print "listen_addr: " listen; next }
 		/^metrics_listen_addr:/ && metrics != "" { print "metrics_listen_addr: " metrics; next }
 		/^grpc_listen_addr:/ && grpc != "" { print "grpc_listen_addr: " grpc; next }
-		/^[[:space:]]+base_domain:/ && ((fresh && base == "example.com") || base == host || (length(host) > length(base) && substr(host, length(host) - length(base)) == "." base)) {
+		/^[[:space:]]+base_domain:/ && newbase != "" {
 			sub(/base_domain:.*/, "base_domain: " newbase); print; next
 		}
 		{ print }
