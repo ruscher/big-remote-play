@@ -680,6 +680,8 @@ class CaptureSession:
         self.started_at = time.time()
         self._decorated = True
         self._buffer_width = self._buffer_height = 0
+        self._unverified = False  # sharing started before the window drew anything
+        self._new_token = ""  # the portal's permission, kept once the picture is the right window
         self._kwin_misses = 0
         self._fd = -1
         # Pictures the window has sent: tells a still or stopped game from a broken capture.
@@ -739,9 +741,8 @@ class CaptureSession:
         self.screen = (width, height)
         self._start_mirror(node)
         if self.spec.backend == "kwin":
+            self._new_token = token
             self._verify_window()
-            if token:
-                save_restore_token(self.spec.identity, token)
         self._activate_game()
         self._leave_if_asked()
         self._write_running()
@@ -915,6 +916,13 @@ class CaptureSession:
     def _picture_size(self, width: int, height: int) -> bool:
         changed = bool(self._buffer_width) and (width, height) != (self._buffer_width, self._buffer_height)
         self._buffer_width, self._buffer_height = width, height
+        if self._unverified and self.phase == "running" and not self.ended:
+            self.spec = self._live_spec(self.spec)  # it may have changed size while it drew nothing
+            try:
+                self._confirm_window()
+            except CaptureError as error:
+                self.end(error.reason, error.detail)
+                return False
         self._apply_crop()
         if changed and self.phase == "running" and not self.ended:
             # Fullscreen, a new resolution: the screen follows once the size settles.
@@ -934,7 +942,8 @@ class CaptureSession:
         return False
 
     def _verify_window(self) -> None:
-        """Wait for the first picture and check it is the chosen window's shape."""
+        """Wait for the first picture and check it; a later first picture is checked when it comes."""
+        self._unverified = False
         deadline = time.monotonic() + 5.0
         context = self.GLib.MainContext.default()
         while not self._buffer_width and time.monotonic() < deadline and not self.ended:
@@ -943,10 +952,21 @@ class CaptureSession:
             time.sleep(0.02)
         if self.ended:
             raise CaptureError(self.reason)
+        if self._buffer_width:
+            self._confirm_window()
+        else:
+            self._unverified = True
+
+    def _confirm_window(self) -> None:
+        """The picture has the chosen window's shape: only then is the permission to show it kept."""
+        self._unverified = False
         spec = self.spec
         expected = ((spec.width + spec.decoration[0] + spec.decoration[2]) * spec.scale, (spec.height + spec.decoration[1] + spec.decoration[3]) * spec.scale)
-        if self._buffer_width and not aspect_matches(expected, (self._buffer_width, self._buffer_height)):
+        if not aspect_matches(expected, (self._buffer_width, self._buffer_height)):
             raise CaptureError("different-window", f"stream {self._buffer_width}x{self._buffer_height}, window {expected[0]:.0f}x{expected[1]:.0f}")
+        if self._new_token:
+            save_restore_token(spec.identity, self._new_token)
+            self._new_token = ""
 
     # -- the game changed size ----------------------------------------------
 
@@ -1101,8 +1121,7 @@ class CaptureSession:
             self.spec = replace(self.spec, handle=window.handle, width=max(64, window.width), height=max(64, window.height), decoration=window.decoration, scale=window.scale)
             self.portal = _Portal(self.Gio, self.GLib, lambda: self._source_lost("portal-closed"))
             node, self._fd, token = self.portal.open(load_restore_token(self.spec.identity), timeout=REACQUIRE_PORTAL_TIMEOUT)
-            if token:
-                save_restore_token(self.spec.identity, token)
+            self._new_token = token
         self._node = node
         self._decorated = not window.fullscreen and any(self.spec.decoration)
         target = screen_size(self.spec)

@@ -7,12 +7,16 @@ boundaries (D-Bus portal, KWin, X11, process groups) are replaced by fakes.
 from __future__ import annotations
 
 import io
+import itertools
 import json
 import os
 import signal
 import subprocess
 import sys
+import threading
 import time
+from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from gi.repository import GLib
@@ -202,11 +206,13 @@ def test_restore_tokens_are_private_validated_and_bounded(tmp_path):
     assert oct(path.stat().st_mode & 0o777) == "0o600"
     assert wc.load_restore_token("steam:1", path) == "abc_DEF-123"
     wc.save_restore_token("steam:2", "has spaces", path)
-    assert wc.load_restore_token("steam:2", path) == ""
+    assert json.loads(path.read_text()) == {"steam:1": "abc_DEF-123"}
     assert wc.load_restore_token("", path) == ""
     for index in range(80):
         wc.save_restore_token(f"steam:{index + 10}", "t", path)
     assert len(json.loads(path.read_text())) == 64
+    path.write_text('{"steam:1": "has spaces", "steam:2": 7}')
+    assert wc.load_restore_token("steam:1", path) == wc.load_restore_token("steam:2", path) == ""
     path.write_text("[not a map")
     assert wc.load_restore_token("steam:1", path) == ""
 
@@ -336,6 +342,7 @@ def session(backend="kwin", **extra):
     item.started_at = time.time()
     item._decorated = True
     item._buffer_width = item._buffer_height = 0
+    item._unverified, item._new_token = False, ""
     item._kwin_misses = 0
     item._fd = -1
     item._frames = item._frames_seen = 0
@@ -374,6 +381,51 @@ def test_closed_window_stops_the_picture_at_once_and_never_shows_anything_else(m
     state = wc.read_state()
     assert state["state"] == "ended" and state["reason"] == "window-closed"
     assert not wc.helper_running(state)
+
+
+@pytest.mark.parametrize("late", [False, True])
+def test_a_picture_of_another_window_is_never_shown(monkeypatch, late):
+    """The person can pick another window in KDE's dialog, which may draw its first picture late."""
+    saved = []
+    monkeypatch.setattr(wc, "save_restore_token", lambda identity, token, path=None: saved.append(token))
+    monkeypatch.setattr(game_windows, "kwin_windows", lambda timeout_ms=4000: [])
+    monkeypatch.setattr(wc.CaptureSession, "_leave_if_asked", lambda self: None)
+    item = session(_new_token="other")  # a 16:9 window with a title bar
+    if late:
+        clock = itertools.count(step=6.0)
+        monkeypatch.setattr(wc, "time", SimpleNamespace(monotonic=clock.__next__, time=time.time, sleep=lambda _seconds: None))
+        item._verify_window()
+        assert not item.ended and saved == []
+        item._picture_size(1024, 768)
+        assert item.ended and item.reason == "different-window" and item.pipeline is None
+    else:
+        item._buffer_width, item._buffer_height = 1024, 768
+        with pytest.raises(wc.CaptureError) as error:
+            item._verify_window()
+        assert error.value.reason == "different-window"
+    assert saved == []
+
+
+def test_the_chosen_window_seen_late_keeps_its_permission(monkeypatch):
+    saved = []
+    monkeypatch.setattr(wc, "save_restore_token", lambda identity, token, path=None: saved.append((identity, token)))
+    bigger = raw(UUID, 4242, width=1024, height=768, fullscreen=True)  # it changed shape before it drew
+    monkeypatch.setattr(game_windows, "kwin_windows", lambda timeout_ms=4000: [bigger])
+    item = session(_unverified=True, _new_token="token")
+    item._picture_size(1024, 768)
+    assert not item.ended and saved == [("steam:750920", "token")]
+    item._picture_size(1024, 768)
+    assert len(saved) == 1
+
+
+def test_a_reused_pid_of_the_helper_is_left_alone():
+    other = _sleeper()
+    try:
+        wc.stop_helper({"state": "running", "pid": other.pid, "pgid": other.pid, "socket": SOCKET})
+        assert other.poll() is None
+    finally:
+        other.kill()
+        other.wait()
 
 
 def test_kwin_briefly_silent_is_tolerated_then_ends(monkeypatch):
@@ -658,6 +710,51 @@ def test_window_activation_never_builds_a_script_from_an_invalid_id(monkeypatch)
     assert UUID in scripts[0]
 
 
+def test_only_kwin_can_answer_with_the_window_list(monkeypatch, tmp_path):
+    from gi.repository import Gio, GLib
+
+    bus = subprocess.Popen(["dbus-daemon", "--session", "--nofork", "--print-address=1"], stdout=subprocess.PIPE, text=True)
+    context = GLib.MainContext.new()
+    loop = GLib.MainLoop.new(context, False)
+    scripting = "<node><interface name='org.kde.kwin.Scripting'><method name='loadScript'><arg type='s' direction='in'/><arg type='s' direction='in'/><arg type='i' direction='out'/></method><method name='unloadScript'><arg type='s' direction='in'/></method></interface></node>"
+    script = "<node><interface name='org.kde.kwin.Script'><method name='run'/></interface></node>"
+    reporter = []
+
+    def connect():
+        flags = Gio.DBusConnectionFlags.AUTHENTICATION_CLIENT | Gio.DBusConnectionFlags.MESSAGE_BUS_CONNECTION
+        return Gio.DBusConnection.new_for_address_sync(address, flags, None, None)
+
+    def on_call(_connection, _sender, _path, _interface, method, parameters, invocation):
+        if method == "loadScript":
+            reporter.append(Path(parameters.unpack()[0]).read_text())
+            invocation.return_value(GLib.Variant("(i)", (0,)))
+            return
+        invocation.return_value(None)
+        if method == "run":
+            for connection, text in ((intruder, "forged"), (kwin, "genuine")):
+                connection.call_sync(
+                    reporter[0], "/br/com/biglinux/remoteplay/Windows", "br.com.biglinux.remoteplay.Windows", "Report", GLib.Variant("(s)", (text,)), None, Gio.DBusCallFlags.NONE, 2000, None
+                )
+
+    try:
+        address = bus.stdout.readline().strip()
+        context.push_thread_default()
+        kwin, intruder = connect(), connect()
+        register = getattr(kwin, "register_object_with_closures2", None) or kwin.register_object
+        register("/Scripting", Gio.DBusNodeInfo.new_for_xml(scripting).interfaces[0], on_call, None, None)
+        register("/Scripting/Script0", Gio.DBusNodeInfo.new_for_xml(script).interfaces[0], on_call, None, None)
+        kwin.call_sync("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "RequestName", GLib.Variant("(su)", ("org.kde.KWin", 4)), None, Gio.DBusCallFlags.NONE, 2000, None)
+        context.pop_thread_default()
+        threading.Thread(target=loop.run, daemon=True).start()
+        monkeypatch.setenv("DBUS_SESSION_BUS_ADDRESS", address)
+        monkeypatch.setattr(game_windows, "_private_dir", lambda: tmp_path)
+        assert game_windows._run_kwin_script("%SERVICE%") == "genuine"
+    finally:
+        loop.quit()
+        bus.kill()
+        bus.communicate()
+
+
 def test_a_game_that_stops_drawing_is_reported_once_and_resuming_too(caplog):
     item = session()
     start = item._still_since
@@ -752,6 +849,7 @@ def test_the_same_games_only_new_window_is_found():
         ([raw(NEW_UUID, 5000, app_id="firefox")], "none"),  # another program: never shown
         ([raw(NEW_UUID, 4242, minimized=True)], "none"),  # no picture yet
         ([raw(NEW_UUID, 4242), raw(OTHER_UUID, 4242)], "ambiguous"),  # a launcher and the game: never guessed
+        ([raw(NEW_UUID, 4242), raw(OTHER_UUID, 4242, app_id="the.launcher")], "ambiguous"),
     ],
 )
 def test_no_window_or_two_candidates_are_never_guessed(windows, verdict):
