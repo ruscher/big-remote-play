@@ -87,7 +87,8 @@ def test_an_unreadable_history_file_is_left_alone(tmp_path):
     assert store.start("PC") == ""
     store.finish("some-id")
     assert path.read_text() == "{ not json"
-    assert store.summary().has_history is False
+    with pytest.raises(ValueError):
+        store.summary()  # not the same as no history
 
 
 def test_a_history_that_is_no_object_is_left_alone(tmp_path):
@@ -204,6 +205,20 @@ def test_with_no_history_the_card_says_so_instead_of_an_empty_chart(ui, tmp_path
     card.refresh()
     assert wait_for(lambda: card.stack.get_visible_child_name() == "empty")
     assert not card.clear_row.get_visible()
+
+
+def test_an_unreadable_history_is_told_and_can_be_started_again(ui, tmp_path, monkeypatch):
+    from big_remote_play.ui import connection_history
+
+    monkeypatch.setattr(connection_history, "confirm", lambda _parent, _heading, _body, _label, action: action())
+    store = history(tmp_path)
+    store.path.write_text("{ not json")
+    card = connection_history.ShareHistoryCard(store, clock=lambda: NOW)
+    card.refresh()
+    assert wait_for(lambda: card.stack.get_visible_child_name() == "unreadable")
+    card.stack.get_visible_child().get_last_child().emit("clicked")
+    assert wait_for(lambda: card.stack.get_visible_child_name() == "empty")
+    assert store.sessions() == []
 
 
 def test_with_history_the_card_shows_the_week_and_its_totals(ui, tmp_path):

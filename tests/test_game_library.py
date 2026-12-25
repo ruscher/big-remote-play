@@ -280,3 +280,44 @@ def test_the_library_opens_without_sharing_and_adds_only_the_chosen_games(ui, mo
     finally:
         dialog.close_workers()
         dialog.force_close()
+
+
+@pytest.fixture
+def library_dialog(ui, tmp_path, home):
+    from big_remote_play.host.game_library import GameLibrary as Library
+    from big_remote_play.ui.game_library_dialog import GameLibraryDialog
+
+    dialog = GameLibraryDialog(Library(FakeSunshine(tmp_path), lambda: None), GameDetector(home, which=_which({"steam", "lutris", "heroic"})))
+    assert _wait(lambda: dialog._games and dialog._library_rows)
+    yield dialog
+    dialog.close_workers()
+
+
+def test_chosen_games_stay_chosen_while_the_list_is_filtered(library_dialog):
+    keys = list(library_dialog._checks)[:2]
+    for key in keys:
+        library_dialog._checks[key].set_active(True)
+    library_dialog.search_entry.set_text("no such game")
+    assert _wait(lambda: not library_dialog._checks)
+    assert library_dialog.add_button.get_sensitive()
+    library_dialog.search_entry.set_text("")
+    assert _wait(lambda: library_dialog._checks)
+    assert [key for key, check in library_dialog._checks.items() if check.get_active()] == keys
+    library_dialog._checks[keys[0]].set_active(False)
+    assert [game.key for game in library_dialog._selected()] == keys[1:]
+
+
+def test_a_game_name_is_shown_as_it_is(library_dialog, monkeypatch):
+    toasts = []
+    monkeypatch.setattr(library_dialog._toast_overlay, "add_toast", toasts.append)
+    library_dialog._notify("Tom & Jerry <2>")
+    assert toasts[0].get_title() == "Tom & Jerry <2>" and not toasts[0].get_use_markup()
+
+
+def test_the_buttons_fit_a_narrow_window_in_any_language(library_dialog):
+    from gi.repository import Gtk
+
+    library_dialog.manual_button.set_label("Adicionar manualmente…")
+    library_dialog.add_button.set_label("Adicionar selecionados")
+    minimum, _natural, _min_baseline, _nat_baseline = library_dialog.add_button.get_parent().measure(Gtk.Orientation.HORIZONTAL, -1)
+    assert minimum <= 320

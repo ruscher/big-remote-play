@@ -666,6 +666,44 @@ def test_history_dialog_groups_sessions_and_clears_only_after_confirmation(tmp_p
     window.close()
 
 
+def test_an_unreadable_history_is_not_shown_as_empty(tmp_path):
+    from big_remote_play.ui.history_dialog import HistoryDialog
+
+    path = tmp_path / "sessions.json"
+    path.write_text("[1]")
+    history = SessionHistory(path)
+    assert history.recent_hosts() == []
+    window = Adw.ApplicationWindow()
+    dialog = HistoryDialog(window, history)
+    dialog.present()
+    assert wait_for(lambda: "The connection history could not be read" in texts(dialog.sessions))
+    assert not dialog.retention.get_sensitive() and path.read_text() == "[1]"
+    history.clear()
+    dialog.refresh()
+    assert wait_for(lambda: "No connections yet" in texts(dialog.sessions)) and dialog.retention.get_sensitive()
+    window.destroy()
+
+
+def test_a_retention_that_cannot_be_saved_goes_back(tmp_path, monkeypatch):
+    from big_remote_play.private_network import history as history_module
+    from big_remote_play.ui.history_dialog import HistoryDialog
+
+    def full(*_args):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(history_module, "secure_write_text", full)
+    said = []
+    window = Adw.ApplicationWindow()
+    dialog = HistoryDialog(window, SessionHistory(tmp_path / "sessions.json"), show_toast=said.append)
+    dialog.present()
+    assert wait_for(lambda: "No connections yet" in texts(dialog.sessions))
+    before = dialog.retention.get_selected()
+    dialog.retention.set_selected(2)
+    assert wait_for(lambda: said)
+    assert said == ["This choice could not be saved."] and dialog.retention.get_selected() == before
+    window.destroy()
+
+
 # ── Connect and Share integration ─────────────────────────────────────────
 
 

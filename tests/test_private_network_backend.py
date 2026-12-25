@@ -697,7 +697,9 @@ def test_history_that_is_no_history_file_stays_as_it_is(tmp_path, content):
     store = history(tmp_path, [1_000_000.0])
     store.path.parent.mkdir()
     store.path.write_text(content)
-    assert store.sessions() == []
+    assert store.recent_hosts() == []
+    with pytest.raises(ValueError):
+        store.sessions()
     with pytest.raises(ValueError):
         store.start(host_name="Desktop", host_address="100.64.0.2", port=47989)
     assert store.path.read_text() == content
@@ -753,7 +755,6 @@ def test_history_does_not_overwrite_a_malformed_file(tmp_path):
     with pytest.raises(ValueError):
         store.start(host_name="x", host_address="192.0.2.1", port=47989)
     assert store.path.read_text() == "{not json"
-    assert store.sessions() == []
 
 
 # ── Service ───────────────────────────────────────────────────────────────

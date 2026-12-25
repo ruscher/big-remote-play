@@ -68,6 +68,7 @@ class GameLibraryDialog(Adw.Dialog):
         self._games: list[Game] = []
         self._state = LibraryState((), FILE)
         self._present: set[str] = set()
+        self._chosen: set[str] = set()  # keys of the games to add, listed or filtered out
         self._checks: dict[str, Gtk.CheckButton] = {}
         self._library_worker = Worker()
         self._games_worker = Worker()
@@ -86,10 +87,12 @@ class GameLibraryDialog(Adw.Dialog):
         toolbar.set_content(self._toast_overlay)
 
         # Bottom bar: the one primary action of this sheet.
-        bottom = Gtk.Box(spacing=8, margin_top=8, margin_bottom=8, margin_start=12, margin_end=12)
+        bottom = Adw.WrapBox(child_spacing=8, line_spacing=8, justify=Adw.JustifyMode.SPREAD, justify_last_line=True)
+        for side in ("top", "bottom", "start", "end"):
+            getattr(bottom, f"set_margin_{side}")(8)
         self.manual_button = Gtk.Button(label=_("Add Manually…"))
         self.manual_button.connect("clicked", weakly(self._open_manual))
-        self.add_button = Gtk.Button(label=_("Add Selected"), hexpand=True, halign=Gtk.Align.END, sensitive=False)
+        self.add_button = Gtk.Button(label=_("Add Selected"), sensitive=False)
         self.add_button.add_css_class("suggested-action")
         self.add_button.add_css_class("pill")
         self.add_button.connect("clicked", weakly(self._add_selected))
@@ -142,7 +145,7 @@ class GameLibraryDialog(Adw.Dialog):
             worker.close()
 
     def _notify(self, text: str) -> None:
-        self._toast_overlay.add_toast(Adw.Toast(title=text))
+        self._toast_overlay.add_toast(Adw.Toast(title=text, use_markup=False))
 
     # ── the library ─────────────────────────────────────────────────────
     def refresh_library(self) -> None:
@@ -207,7 +210,7 @@ class GameLibraryDialog(Adw.Dialog):
         self.steam_row.add_prefix(create_icon_widget("brp-steam-symbolic", size=16))
         self.entries_group.add(self.steam_row)
 
-        self.screens_row = Adw.SwitchRow(title=_("One entry per screen"))
+        self.screens_row = Adw.SwitchRow(title=_("One entry per screen"), use_markup=False)
         self.screens_row.add_prefix(create_icon_widget("brp-video-display-symbolic", size=16))
         self.screens_row.set_subtitle_lines(0)
         self.entries_group.add(self.screens_row)
@@ -316,7 +319,6 @@ class GameLibraryDialog(Adw.Dialog):
         return [game for game in self._games if (not launcher or game.launcher == launcher) and (not query or query in game.name.casefold())]
 
     def _render_games(self) -> None:
-        checked = {key for key, check in self._checks.items() if check.get_active()}
         self.games_list.remove_all()
         self._checks = {}
         visible = self._visible_games()
@@ -334,8 +336,8 @@ class GameLibraryDialog(Adw.Dialog):
                 check.set_sensitive(False)
             else:
                 row.set_subtitle(platform)
-                check.set_active(game.key in checked)
-                check.connect("toggled", weakly(self._update_add_button))
+                check.set_active(game.key in self._chosen)
+                check.connect("toggled", weakly(self._choose, game.key, check))
                 self._checks[game.key] = check
                 row.set_activatable_widget(check)
             row.add_prefix(check)
@@ -343,8 +345,14 @@ class GameLibraryDialog(Adw.Dialog):
         self._update_add_button()
 
     def _selected(self) -> list[Game]:
-        keys = {key for key, check in self._checks.items() if check.get_active()}
-        return [game for game in self._games if game.key in keys]
+        return [game for game in self._games if game.key in self._chosen and game.key not in self._present]
+
+    def _choose(self, key: str, check: Gtk.CheckButton) -> None:
+        if check.get_active():
+            self._chosen.add(key)
+        else:
+            self._chosen.discard(key)
+        self._update_add_button()
 
     def _update_add_button(self) -> None:
         count = len(self._selected())
