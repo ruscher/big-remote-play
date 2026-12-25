@@ -754,12 +754,15 @@ class SunshineHost:
         try:
             # argv array, no shell; credentials are not logged.
             res = subprocess.run([sc, "--creds", new_username, new_password], capture_output=True, text=True, env=env, timeout=15)
-            if res.returncode == 0:
-                return True, _("Credentials reset successfully")
-            detail = (res.stderr or res.stdout or "").strip()
-            return False, _("Reset failed: {error}").format(error=detail[:200]) if detail else _("Reset failed")
-        except Exception as exc:
-            return False, _("Reset error: {error}").format(error=exc)
+        except subprocess.TimeoutExpired:
+            # Never the exception's own text: it holds the command, password included.
+            return False, _("Reset failed: {error}").format(error=_("Sunshine did not answer in time."))
+        except OSError as error:
+            return False, _("Reset error: {error}").format(error=error.strerror)
+        if res.returncode == 0:
+            return True, _("Credentials reset successfully")
+        detail = (res.stderr or res.stdout or "").strip()
+        return False, _("Reset failed: {error}").format(error=detail[:200]) if detail else _("Reset failed")
 
     def list_clients(self, auth: tuple[str, str] | None = None) -> list:
         """Lists paired devices (GET /api/clients/list).

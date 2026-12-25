@@ -247,6 +247,21 @@ def test_reset_credentials_reports_failure(host, monkeypatch) -> None:
     assert "boom" in msg
 
 
+@pytest.mark.parametrize("failure", ["timeout", "missing"])
+def test_a_failed_reset_never_shows_the_password(host, monkeypatch, failure) -> None:
+    import big_remote_play.host.sunshine_manager as sm
+
+    monkeypatch.setattr(shutil, "which", lambda _n: "/usr/bin/sunshine")
+
+    def fail(argv, **_kwargs):
+        raise sm.subprocess.TimeoutExpired(argv, 15) if failure == "timeout" else FileNotFoundError(2, "No such file or directory", argv[0])
+
+    monkeypatch.setattr(sm.subprocess, "run", fail)
+    ok, msg = host.reset_credentials("admin", "new-secret")
+    assert ok is False and msg
+    assert "new-secret" not in msg
+
+
 def test_reset_credentials_requires_nonempty(host, monkeypatch) -> None:
     import big_remote_play.host.sunshine_manager as sm
 
