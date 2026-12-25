@@ -57,7 +57,7 @@ from big_remote_play.utils.i18n import _
 from big_remote_play.utils.uri import open_uri
 
 from .components import note
-from .network_common import Worker, copy_row, in_stack, loading_row, message_row, push_page
+from .network_common import Worker, copy_row, in_stack, loading_row, message_row, notice, push_page, server_busy_words
 
 _log = logging.getLogger("big-remoteplay")
 
@@ -365,7 +365,7 @@ class HeadscaleWizard:
             if not pinned:
                 restart()
                 return
-            self.worker.submit(self._unpin_earlier, lambda left: self._still_pinned_dialog(left) if left else restart(), failed=lambda _error: self._still_pinned_dialog(pinned[0]))
+            self.worker.submit(self._unpin_earlier, lambda left: self._still_pinned_dialog(*left) if left else restart(), failed=lambda _error: self._still_pinned_dialog(pinned[0], "error"))
 
         body = _("The finished steps are forgotten. Nothing on the server is removed.")
         if pinned:
@@ -374,21 +374,21 @@ class HeadscaleWizard:
             body += "\n\n" + forgotten.format(servers=", ".join(pinned))
         confirm(self.navigation, _("Start over?"), body, _("Start over"), start_over)
 
-    def _unpin_earlier(self, keep: str = "") -> str:
-        """Blocking: remove the /etc/hosts line of every server but ``keep``; the name whose line stayed, or ``""``."""
+    def _unpin_earlier(self, keep: str = "") -> tuple[str, str] | None:
+        """Blocking: remove the /etc/hosts line of every server but ``keep``; the name whose line stayed and the helper's result."""
         for name in pinned_names():
-            if name != keep and not self.local.run("hosts-unpin", name).ok:
-                return name
-        return ""
+            if name != keep and not (outcome := self.local.run("hosts-unpin", name)).ok:
+                return name, outcome.result
+        return None
 
-    def _still_pinned_dialog(self, name: str) -> None:
+    def _still_pinned_dialog(self, name: str, result: str) -> None:
+        if result == "in_progress":
+            notice(self.navigation, *server_busy_words())
+            return
         heading = _("/etc/hosts still says that {server} runs on this computer.").format(server=name)
         # TRANSLATORS: {line} is a line of the file /etc/hosts.
         body = _("Try again and give the administrator password, or remove this line yourself: {line}").format(line=pin_line(name))
-        dialog = Adw.AlertDialog(heading=heading, body=body)
-        dialog.set_body_use_markup(False)
-        dialog.add_response("close", _("Close"))
-        dialog.present(self.navigation)
+        notice(self.navigation, heading, body)
 
     def choose_this_computer(self) -> None:
         self._save(replace(self.progress, mode="this_computer"))
@@ -1004,7 +1004,7 @@ class HeadscaleWizard:
             "custom_listen": (_("Headscale on this computer has its own settings."), _("Nothing was changed. See Advanced on the Headscale page.")),
             "caddy_conflict": (_("Caddy already has a site with the same file name."), _("Nothing was changed.")),
             "hosts_conflict": (_("This name is already set in /etc/hosts."), _("Nothing was changed.")),
-            "in_progress": (_("Another change to the server is still running."), _("Nothing was changed. Wait a minute and try again.")),
+            "in_progress": server_busy_words(),
             "ports_busy": (
                 _("Another program already uses the web ports (80 and 443) on this computer."),
                 _("Big Remote Play cannot add a secure address next to it. Use another server, or stop that program first."),
@@ -1223,7 +1223,7 @@ class HeadscaleWizard:
 
         def work():
             result = self.local.run("hosts-pin", host) if pin else HelperResult(True)
-            return result, self._unpin_earlier(keep=host) if result.ok else ""
+            return result, self._unpin_earlier(keep=host) if result.ok else None
 
         def done(outcome) -> None:
             result, left = outcome
@@ -1232,9 +1232,9 @@ class HeadscaleWizard:
                 return
             self._push(self._this_computer_page())
             if left:
-                self._still_pinned_dialog(left)
+                self._still_pinned_dialog(*left)
 
-        self.worker.submit(work, done, failed=lambda _error: done((HelperResult(False, "error"), "")))
+        self.worker.submit(work, done, failed=lambda _error: done((HelperResult(False, "error"), None)))
 
     def _different_address(self) -> None:
         self.remote_entry.set_text("")

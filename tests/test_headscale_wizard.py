@@ -609,6 +609,18 @@ def test_failed_unpin_keeps_the_steps(ui, tmp_path, monkeypatch):
     dialog.force_close()
 
 
+def test_busy_helper_is_named_on_start_over(ui, tmp_path, monkeypatch):
+    import big_remote_play.ui.network_common as common
+
+    monkeypatch.setattr(common, "confirm", lambda parent, heading, body, action, run: run())
+    SetupStore(tmp_path / "setup.json").save(SetupProgress(mode="another_server", domain=DOMAIN).mark("server"))
+    wizard(ui, tmp_path, local=PinnedHosts(monkeypatch, DOMAIN, **{"hosts-unpin": HelperResult(False, "in_progress")}))
+    press(ui, "Start over")
+    assert wait(lambda: ui.get_visible_dialog() is not None)
+    assert ui.get_visible_dialog().get_heading() == "Another change to the server is still running."
+    ui.get_visible_dialog().force_close()
+
+
 @pytest.mark.parametrize(("here", "calls"), [(False, [("hosts-unpin", OLD)]), (True, [("hosts-pin", DOMAIN), ("hosts-unpin", OLD)])])
 def test_new_address_unpins_the_earlier(ui, tmp_path, monkeypatch, here, calls):
     local = PinnedHosts(monkeypatch, OLD)
