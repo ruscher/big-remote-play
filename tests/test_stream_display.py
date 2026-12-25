@@ -356,3 +356,47 @@ def test_the_report_names_the_streamed_screen_without_kscreen_doctor(tmp_path) -
     display.prepare(request, target="DP-2", sdr_for_sdr_clients=True, report=report_path)
     report = stream_display.read_client_report(report_path)
     assert report is not None and report.screen == "DP-2" and report.width == 2400
+
+
+def test_a_failed_restore_keeps_the_persons_mode(tmp_path):
+    runner = Kscreen()
+    state = tmp_path / "state.json"
+    display = StreamDisplay(runner=runner, state=state, tool="kscreen-doctor")
+    # Left by a killed session: the person's own mode and HDR.
+    state.write_text(json.dumps({"undo": ["output.DP-1.mode.92", "output.DP-1.hdr.enable"]}))
+    runner.fail = True
+    assert display.restore() is False
+    display.prepare(Request(hdr=True, width=1920, height=1080, fps=60), target="DP-1", sdr_for_sdr_clients=False, resolution="client", report=tmp_path / "client.json")
+    runner.fail = False
+    assert display.restore() is True
+    assert runner.calls[-1] == ["kscreen-doctor", "output.DP-1.mode.92", "output.DP-1.hdr.enable"]
+
+
+def test_nothing_is_forgotten_without_kscreen_doctor(tmp_path):
+    state = tmp_path / "state.json"
+    state.write_text(json.dumps({"undo": ["output.DP-1.hdr.enable"]}))
+    assert StreamDisplay(runner=Kscreen(), state=state, tool="").restore() is False
+    assert state.exists()
+
+
+def test_a_tool_that_hangs_still_records_the_request(tmp_path):
+    def hangs(argv):
+        if argv[1:] == ["-j"]:
+            return subprocess.CompletedProcess(argv, 0, json.dumps(KSCREEN), "")
+        raise subprocess.TimeoutExpired(argv, 5)
+
+    report = tmp_path / "client.json"
+    StreamDisplay(runner=hangs, state=tmp_path / "state.json", tool="kscreen-doctor").prepare(
+        Request(width=1920, height=1080, fps=60), target="DP-1", sdr_for_sdr_clients=True, resolution="client", report=report
+    )
+    written = json.loads(report.read_text())
+    assert (written["screen_width"], written["screen_height"], written["screen_hdr"]) == (3440, 1440, True)  # nothing changed
+
+
+def test_an_odd_mode_id_is_never_an_argument():
+    screen = {"name": "DP-1", "enabled": True, "currentModeId": "1", "modes": [{"id": "5 --help", "size": {"width": 1920, "height": 1080}, "refreshRate": 60}]}
+    assert parse_outputs({"outputs": [screen]})[0].modes == ()
+
+
+def test_a_prep_command_that_is_no_list_is_left_alone():
+    assert merge_prep_commands('{"do": "mine"}', prep_command(target="DP-1", sdr_for_sdr_clients=True)) == '{"do": "mine"}'

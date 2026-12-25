@@ -1,0 +1,177 @@
+"""Who plays now: rows that stay, a worker that never holds the window, and Disconnect."""
+
+from __future__ import annotations
+
+import threading
+import time
+
+import pytest
+
+gi = pytest.importorskip("gi")
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import GLib, Gtk  # noqa: E402
+
+from big_remote_play.ui import performance_monitor as pm  # noqa: E402
+from big_remote_play.utils.connection_health import ConnectionInfo, Health, Quality  # noqa: E402
+
+from test_connection_history import draw  # noqa: E402
+from test_ui_task_flows import ui as _ui_fixture  # noqa: E402
+
+ui = _ui_fixture
+
+
+def wait(predicate, timeout=3.0):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        while GLib.MainContext.default().pending():
+            GLib.MainContext.default().iteration(False)
+        if predicate():
+            return True
+        time.sleep(0.01)
+    return predicate()
+
+
+def player(name, address, ms=None, started=1.0):
+    return ConnectionInfo(name, address, health=Health(Quality.GOOD, ms) if ms is not None else Health(Quality.NO_RESPONSE), started_at=started)
+
+
+class FakeSunshine:
+    def __init__(self, *, closes=True, unpairs=True):
+        self.closes, self.unpairs = closes, unpairs
+        self.calls: list[object] = []
+
+    def list_clients(self, auth=None):
+        return [{"uuid": "AAA", "name": "TV"}, {"uuid": "BBB", "name": "Notebook"}]
+
+    def unpair_client(self, uuid, auth=None):
+        self.calls.append(("unpair", uuid))
+        return self.unpairs
+
+    def close_app(self, auth=None):
+        self.calls.append("close")
+        return self.closes
+
+
+@pytest.fixture
+def told():
+    return []
+
+
+@pytest.fixture
+def monitor(ui, told):
+    """A second monitor in the real window, without its worker."""
+    widget = pm.PerformanceMonitor(sunshine=FakeSunshine(), notify=told.append, on_unpaired=lambda: told.append("refresh"))
+    ui.set_content(widget)
+    ui.present()
+    yield widget
+    widget.stop_monitoring()
+
+
+def buttons(monitor):
+    return [button for _row, _card, button in monitor._rows.values()]
+
+
+def test_an_update_keeps_the_focused_button(monitor) -> None:
+    monitor.update_connections([player("TV", "192.0.2.1", 10), player("Notebook", "192.0.2.2", 20)])
+    second = buttons(monitor)[1]
+    assert second.grab_focus()
+
+    monitor.update_connections([player("TV", "192.0.2.1", 11), player("Notebook", "192.0.2.2", 48)])
+    assert buttons(monitor)[1] is second and monitor.get_root().get_focus() is second
+    assert [card.latency.get_label() for _row, card, _button in monitor._rows.values()] == ["11 ms", "48 ms"]
+
+    monitor.update_connections([player("Notebook", "192.0.2.2", 48)])
+    assert buttons(monitor) == [second]
+
+
+def test_each_disconnect_button_names_its_device(monitor) -> None:
+    monitor.update_connections([player("TV", "192.0.2.1"), player("Notebook", "192.0.2.2")])
+    names = [button.get_tooltip_text() for button in buttons(monitor)]
+    assert "TV" in names[0] and "Notebook" in names[1]
+
+
+def test_devices_with_one_name_keep_their_own_latency(monitor) -> None:
+    monitor.update_connections([player("notebook", "192.0.2.1", 10), player("notebook", "192.0.2.2", 90)])
+    assert monitor.chart._history[-1] == {"192.0.2.1": 10, "192.0.2.2": 90}
+    assert monitor.metric_values["latency"].get_label() == "50 ms"
+
+
+def test_the_title_names_no_device_while_nobody_plays(monitor) -> None:
+    monitor.update_connections([])
+    assert "Sunshine" not in monitor._title_label.get_label()
+    monitor.update_connections([player("TV", "192.0.2.1")])
+    assert "TV" in monitor._title_label.get_label()
+
+
+def test_stopping_never_waits_for_a_ping(monitor, monkeypatch) -> None:
+    measuring, finish = threading.Event(), threading.Event()
+
+    def slow():
+        measuring.set()
+        finish.wait(5)
+        return [player("Late", "192.0.2.9")]
+
+    monkeypatch.setattr(monitor, "_measure", slow)
+    monitor.start_monitoring()
+    assert measuring.wait(3)
+
+    started = time.monotonic()
+    monitor.stop_monitoring()
+    assert time.monotonic() - started < 0.5
+
+    finish.set()
+    assert not wait(lambda: monitor.connections, timeout=0.5)  # the late result is dropped
+
+
+def test_a_restarted_monitor_shows_only_its_own_results(monitor, monkeypatch) -> None:
+    monkeypatch.setattr(monitor, "_measure", lambda: [player("TV", "192.0.2.1")])
+    monitor.start_monitoring()
+    monitor.stop_monitoring()
+    monitor.start_monitoring()
+    assert wait(lambda: monitor.connections)
+    assert len([thread for thread in threading.enumerate() if thread.name == "PerformanceMonitor-Worker"]) == 1
+
+
+@pytest.mark.parametrize("unpair, calls", [("", ["close"]), ("BBB", [("unpair", "BBB"), "close"])])
+def test_disconnecting_unpairs_before_the_game_ends(monitor, told, unpair, calls) -> None:
+    monitor._end_game(unpair)
+    assert wait(lambda: not monitor._ending)
+    assert monitor.sunshine.calls == calls
+    assert told == (["refresh"] if unpair else [])
+
+
+@pytest.mark.parametrize("sunshine, unpair", [(FakeSunshine(closes=False), ""), (FakeSunshine(unpairs=False), "BBB")])
+def test_a_failed_disconnection_is_told(monitor, told, sunshine, unpair) -> None:
+    monitor.sunshine = sunshine
+    monitor._end_game(unpair)
+    assert wait(lambda: told)
+    assert told != ["refresh"]
+
+
+def test_the_dialog_offers_each_pairing(monitor, monkeypatch) -> None:
+    ended = []
+    monkeypatch.setattr(monitor, "_end_game", ended.append)
+    monitor._prompt_disconnect("TV")
+    dialog = monitor.get_root().get_visible_dialog()
+    choice = dialog.get_extra_child().get_first_child()
+    assert wait(lambda: choice.get_model().get_n_items() == 3)
+    choice.set_selected(2)
+    dialog.emit("response", "end")
+    assert ended == ["BBB"]
+    dialog.emit("response", "cancel")
+    assert ended == ["BBB"]
+    dialog.force_close()
+
+
+def test_the_panel_fits_a_narrow_window(monitor) -> None:
+    monitor.update_connections([player("Device at 100.100.100.100", "100.100.100.100")])
+    assert monitor.measure(Gtk.Orientation.HORIZONTAL, -1)[0] <= 320
+
+
+def test_the_chart_draws_gaps_and_any_script(monitor) -> None:
+    chart = monitor.chart
+    chart.add({"192.0.2.1": 10}, {"192.0.2.1": "リビング"})
+    chart.add({"192.0.2.1": 12, "192.0.2.2": 40}, {"192.0.2.2": "<b>TV & sala</b>"})
+    chart._hover(299.0)
+    assert any(draw(chart, 320, 160)) and not chart._draw_failed

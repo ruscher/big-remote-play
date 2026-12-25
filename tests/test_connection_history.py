@@ -85,8 +85,24 @@ def test_an_unreadable_history_file_is_left_alone(tmp_path):
     path.write_text("{ not json")
     store = ShareHistory(path, clock=lambda: NOW)
     assert store.start("PC") == ""
+    store.finish("some-id")
     assert path.read_text() == "{ not json"
     assert store.summary().has_history is False
+
+
+def test_a_history_that_is_no_object_is_left_alone(tmp_path):
+    path = tmp_path / "shared.json"
+    path.write_text("[1, 2]")
+    store = ShareHistory(path, clock=lambda: NOW)
+    assert store.start("PC") == ""
+    store.finish("some-id")
+    assert path.read_text() == "[1, 2]"
+
+
+def test_a_credential_in_a_device_name_is_not_kept(tmp_path):
+    store = history(tmp_path)
+    store.start("tskey-auth-SECRETVALUE", started_at=NOW - 300)
+    assert "SECRETVALUE" not in (tmp_path / "shared.json").read_text()
 
 
 def test_the_file_is_private_and_holds_no_address(tmp_path):
@@ -205,13 +221,9 @@ def test_the_live_latency_chart_says_why_it_has_no_line(ui):
     from big_remote_play.utils.connection_health import ConnectionInfo, Health, Quality
 
     monitor = ui.host_view.perf_monitor
-    monitor.update_timer_active = True
-    try:
-        monitor.update_connections([ConnectionInfo("Phone", "10.0.0.5", health=Health(Quality.NO_RESPONSE))])
-        assert "does not answer pings" in monitor.chart._message
-        monitor.update_connections([])
-        assert "Nobody is playing" in monitor.chart._message
-        pixels = draw(monitor.chart, 300, 160)
-        assert any(pixels) and not monitor.chart._draw_failed
-    finally:
-        monitor.update_timer_active = False
+    monitor.update_connections([ConnectionInfo("Phone", "10.0.0.5", health=Health(Quality.NO_RESPONSE))])
+    assert "does not answer pings" in monitor.chart._message
+    monitor.update_connections([])
+    assert "Nobody is playing" in monitor.chart._message
+    pixels = draw(monitor.chart, 300, 160)
+    assert any(pixels) and not monitor.chart._draw_failed

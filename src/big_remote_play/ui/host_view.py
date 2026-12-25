@@ -557,7 +557,7 @@ class HostView(Gtk.Box):
 
         from .performance_monitor import PerformanceMonitor
 
-        self.perf_monitor = PerformanceMonitor(sunshine=self.sunshine, credentials=self.credentials)
+        self.perf_monitor = PerformanceMonitor(sunshine=self.sunshine, credentials=self.credentials, notify=self.show_toast, on_unpaired=self._refresh_paired_devices)
         self.perf_monitor.set_visible(True)
         self.perf_monitor.set_connection_status("Localhost", _("Sunshine Offline"), False)
 
@@ -4037,7 +4037,7 @@ class HostView(Gtk.Box):
             self._render_stream_audio()
         if self.is_hosting:
             self.session_summary_row.set_subtitle(self._describe_session())
-            self.perf_monitor.set_connection_status("Sunshine", _("Active - Waiting for Connections"), True)
+            self.perf_monitor.set_connection_status("", _("Active - Waiting for Connections"), True)
             self.perf_monitor.start_monitoring()
 
             # Button State: Hosting -> Stop

@@ -226,3 +226,12 @@ def test_missing_service_told_from_refusal(name, missing):
         with pytest.raises(SecretStoreUnavailable) as raised:
             call()
         assert isinstance(raised.value, SecretServiceMissing) is missing
+
+
+def test_an_empty_value_removes_the_saved_one():
+    backend = InMemorySecretBackend()
+    store = SecretStore(backend)
+    key = SecretKey("a", "b", "c")
+    store.store(key, "value", "label")
+    store.store(key, "", "label")
+    assert backend.lookup(key) is None

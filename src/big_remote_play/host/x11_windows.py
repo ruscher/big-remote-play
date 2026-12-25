@@ -15,6 +15,7 @@ from __future__ import annotations
 import ctypes
 import ctypes.util
 from dataclasses import dataclass
+import functools
 import logging
 from typing import Any
 
@@ -112,6 +113,7 @@ _ERROR_HANDLER = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_void_p, ctypes.c_void_p
 _IS_VIEWABLE = 2
 
 
+@functools.cache  # finding a library starts ldconfig, and a share asks twice a second
 def _load() -> ctypes.CDLL | None:
     name = ctypes.util.find_library("X11") or "libX11.so.6"
     try:
@@ -351,6 +353,7 @@ class _XcbExtensionReply(ctypes.Structure):
 _COMPOSITE_REDIRECT_AUTOMATIC = 0
 
 
+@functools.cache
 def _load_composite() -> tuple[Any, Any, Any] | None:
     """``libX11-xcb`` (from libx11) and ``libxcb-composite`` (from libxcb): no new package."""
     try:

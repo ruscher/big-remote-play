@@ -115,7 +115,8 @@ class UfwRule:
             return False
         if self.interface and self.interface != network.interface:
             return False
-        return self.source.version == 4 and self.source.overlaps(network.network)
+        # A rule for one address says nothing about the rest of its network.
+        return isinstance(self.source, ipaddress.IPv4Network) and network.network.subnet_of(self.source)
 
 
 def _ports(text: str) -> tuple[tuple[int, int], ...] | None:
@@ -180,6 +181,37 @@ def ufw_blocked(rules: Iterable[UfwRule], policy: str, networks: Iterable[Networ
 # ── firewalld ───────────────────────────────────────────────────────────────
 
 
+def _source_zone(active_zones: str, network: Network) -> str:
+    """The zone bound to this network by address: firewalld asks it before the interface's zone."""
+    zone = ""
+    for line in active_zones.splitlines():
+        if line and not line[0].isspace():
+            zone = line.split()[0]
+        elif line.strip().startswith("sources:"):
+            for source in line.split(":", 1)[1].split():
+                try:
+                    if network.network.subnet_of(ipaddress.IPv4Network(source, strict=False)):
+                        return zone
+                except ValueError:
+                    continue  # IPv6, a MAC address or an ipset
+    return ""
+
+
+def _firewalld_ports(runner: Runner, zone: str) -> str | None:
+    """Every ``port/proto`` the zone opens, by itself or through a service; None when it cannot be read."""
+    listing = _run(runner, ["firewall-cmd", f"--zone={zone}", "--list-ports"])
+    services = _run(runner, ["firewall-cmd", f"--zone={zone}", "--list-services"])
+    if listing is None or listing.returncode != 0 or services is None or services.returncode != 0:
+        return None
+    ports = [listing.stdout]
+    for service in services.stdout.split():
+        details = _run(runner, ["firewall-cmd", f"--info-service={service}"])
+        if details is None or details.returncode != 0:
+            return None
+        ports += [line.split(":", 1)[1] for line in details.stdout.splitlines() if line.strip().startswith("ports:")]
+    return " ".join(ports)
+
+
 def _firewalld_zone_allows(zone_ports: str, target: str, port: int, proto: str) -> bool:
     if target.upper() == "ACCEPT":
         return True
@@ -227,19 +259,23 @@ def check_firewall(
     if firewalld is not None and firewalld.returncode == 0 and firewalld.stdout.strip() == "running":
         default = _run(runner, ["firewall-cmd", "--get-default-zone"])
         default_zone = default.stdout.strip() if default is not None and default.returncode == 0 else ""
+        active = _run(runner, ["firewall-cmd", "--get-active-zones"])
+        active_zones = active.stdout if active is not None and active.returncode == 0 else ""
         blocked: dict[str, list[str]] = {}
         for network in networks:
-            zone_result = _run(runner, ["firewall-cmd", f"--get-zone-of-interface={network.interface}"])
-            zone = zone_result.stdout.strip() if zone_result is not None and zone_result.returncode == 0 else default_zone
+            zone = _source_zone(active_zones, network)
+            if not zone:
+                zone_result = _run(runner, ["firewall-cmd", f"--get-zone-of-interface={network.interface}"])
+                zone = zone_result.stdout.strip() if zone_result is not None and zone_result.returncode == 0 else default_zone
             if not zone:
                 return FirewallReport("unknown", True)
-            listing = _run(runner, ["firewall-cmd", f"--zone={zone}", "--list-ports"])
+            zone_ports = _firewalld_ports(runner, zone)
             target = _run(runner, ["firewall-cmd", "--permanent", f"--zone={zone}", "--get-target"])
-            if listing is None or listing.returncode != 0:
+            if zone_ports is None:
                 return FirewallReport("unknown", True)
             zone_target = target.stdout.strip() if target is not None and target.returncode == 0 else ("ACCEPT" if zone == "trusted" else "")
             for port, proto in ports:
-                if not _firewalld_zone_allows(listing.stdout, zone_target, port, proto):
+                if not _firewalld_zone_allows(zone_ports, zone_target, port, proto):
                     entries = blocked.setdefault(network.kind, [])
                     if f"{port}/{proto}" not in entries:
                         entries.append(f"{port}/{proto}")
@@ -250,8 +286,8 @@ def check_firewall(
         if _setting(conf, "ENABLED").lower() != "yes":
             return FirewallReport("ufw", False)
         service = _run(runner, ["systemctl", "is-active", "--quiet", "ufw"])
-        if service is not None and service.returncode != 0:
-            return FirewallReport("ufw", False)
+        if service is None or service.returncode != 0:
+            return FirewallReport("unknown", True)  # "ufw enable" loads the rules without its unit
         rules_text = read(UFW_RULES)
         defaults = read(UFW_DEFAULTS)
         if rules_text is None or defaults is None:
@@ -259,4 +295,5 @@ def check_firewall(
         policy = _setting(defaults, "DEFAULT_INPUT_POLICY") or "DROP"
         return FirewallReport("ufw", True, ufw_blocked(parse_ufw_rules(rules_text), policy, networks, ports))
 
-    return FirewallReport("unknown" if firewalld is not None else "none")
+    own_rules = _run(runner, ["systemctl", "is-active", "--quiet", "nftables", "iptables"])
+    return FirewallReport("unknown" if firewalld is not None or (own_rules is not None and own_rules.returncode == 0) else "none")

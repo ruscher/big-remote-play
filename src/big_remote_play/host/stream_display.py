@@ -292,19 +292,21 @@ class StreamDisplay:
             return []
 
     def prepare(self, request: Request, *, target: str | None, sdr_for_sdr_clients: bool, resolution: str = "", report: Path | None = None) -> Plan:
-        # A session that ended without "restore" (Sunshine killed) is undone first.
+        # A session that ended without "restore" (Sunshine killed) is undone first. What
+        # could not be undone is still the person's own setting: it wins over the mode
+        # that session left on the screen.
         self.restore()
+        pending = self._read_undo()
         outputs = self.outputs()
         plan = plan_session(outputs, request, target=target, sdr_for_sdr_clients=sdr_for_sdr_clients, resolution=resolution)
         for note in plan.notes:
             _log.info("Stream display: %s", note)
         applied = True
         if plan.apply:
-            self._write_state(plan.undo)
-            result = self._runner([self._tool, *plan.apply])
-            applied = result.returncode == 0
-            if not applied:
-                _log.warning("Stream display: kscreen-doctor failed: %s", (result.stderr or result.stdout).strip()[:300])
+            settings = {_setting(item) for item in pending}
+            undo = pending + [item for item in plan.undo if _setting(item) not in settings]
+            self._write_state(sorted(undo, key=lambda item: _setting(item)[1] != "mode"))  # the mode comes back before HDR
+            applied = self._change(plan.apply)
         self._write_report(request, outputs, target, plan if applied else Plan(), report)
         return plan
 
@@ -334,21 +336,29 @@ class StreamDisplay:
 
     def restore(self) -> bool:
         """Put back what ``prepare`` changed; ``True`` when something was restored."""
-        try:
-            payload = json.loads(self._state.read_text(encoding="utf-8"))
-        except FileNotFoundError:
-            return False
-        except (OSError, ValueError):
-            self._state.unlink(missing_ok=True)
-            return False
-        undo = [str(item) for item in payload.get("undo", []) if isinstance(item, str) and _valid_argument(item)] if isinstance(payload, dict) else []
-        if undo and self.available:
-            result = self._runner([self._tool, *undo])
-            if result.returncode != 0:
-                _log.warning("Stream display: restoring failed: %s", (result.stderr or result.stdout).strip()[:300])
-                return False
+        undo = self._read_undo()
+        if undo and not (self.available and self._change(undo)):
+            return False  # kept for the next attempt
         self._state.unlink(missing_ok=True)
         return bool(undo)
+
+    def _change(self, arguments: list[str]) -> bool:
+        try:
+            result = self._runner([self._tool, *arguments])
+        except (OSError, subprocess.SubprocessError) as error:
+            _log.warning("Stream display: kscreen-doctor failed: %s", error)
+            return False
+        if result.returncode != 0:
+            _log.warning("Stream display: kscreen-doctor failed: %s", (result.stderr or result.stdout).strip()[:300])
+        return result.returncode == 0
+
+    def _read_undo(self) -> list[str]:
+        try:
+            payload = json.loads(self._state.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return []
+        undo = payload.get("undo") if isinstance(payload, dict) else None
+        return [item for item in undo if isinstance(item, str) and _valid_argument(item)] if isinstance(undo, list) else []
 
     def _write_state(self, undo: list[str]) -> None:
         from big_remote_play.utils.secure_io import secure_write_text
@@ -360,6 +370,12 @@ class StreamDisplay:
 def _valid_argument(value: str) -> bool:
     parts = value.split(".")
     return len(parts) in (3, 4) and parts[0] == "output" and _OUTPUT_RE.fullmatch(parts[1]) is not None and all(_MODE_ID_RE.fullmatch(part) for part in parts[2:])
+
+
+def _setting(argument: str) -> tuple[str, str]:
+    """What an argument sets: the output and its property (mode, hdr, wcg)."""
+    _output, name, prop = argument.split(".")[:3]
+    return name, prop
 
 
 def prep_command(*, target: str | None, sdr_for_sdr_clients: bool, resolution: str = "") -> dict[str, object] | None:
