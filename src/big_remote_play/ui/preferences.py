@@ -196,7 +196,7 @@ class PreferencesWindow(Adw.Window):
     def _confirm_restore(self, archive_path: Path) -> None:
         confirm = Adw.AlertDialog(
             heading=_("Replace the current settings?"),
-            body=_("The settings in the file you chose take the place of the current ones. Big Remote Play closes when it finishes; open it again to use them."),
+            body=_("The settings in the file you chose take the place of the current ones. Big Remote Play closes when it finishes; open it again to use them. Restore only a backup you made yourself: one from someone else can run programs on this computer."),
         )
         confirm.add_response("cancel", _("Cancel"))
         confirm.add_response("restore", _("Restore"))

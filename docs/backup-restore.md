@@ -22,7 +22,9 @@ the utility module owns archive validation, atomic writes and rollback.
 | Caches | User cache directory | No | Never restored |
 
 The archive itself may contain private certificates and pairing identity. It is
-created mode `0600` and must still be stored as a secret.
+created mode `0600` and must still be stored as a secret. Sunshine runs the
+commands its restored settings name, so the restore dialog asks for a backup the
+person made: one from someone else can run programs on this computer.
 
 ## Versioned archive contract
 
