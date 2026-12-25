@@ -105,7 +105,7 @@ def test_busy_ports_name_the_programs(computer):
     assert data["BUSY_PORTS"] == "80,443" and data["BUSY_BY"] == "nginx,docker-proxy"
 
 
-VALIDATE = "caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile"
+VALIDATE = "caddy: caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile"
 FAILURES = {
     "caddy refuses the site": ([VALIDATE], "caddy_invalid", None),
     "headscale is not enabled": (["systemctl enable headscale.service"], "not_running", "headscale"),
@@ -171,6 +171,20 @@ def test_original_copy_survives_failed_attempt(computer):
     computer.fail(VALIDATE)
     assert computer.run(HELPER, "configure", HOST).returncode == 1
     assert (computer.etc / "headscale/config.yaml.brp-backup").read_text() == PACKAGE_CONFIG
+
+
+def test_caddy_logs_belong_to_its_service(computer):
+    """Caddy creates a site's log file while it validates: as the service's user, never as root."""
+    logs = computer.var / "log/caddy"
+    logs.mkdir(parents=True)
+    for name, mode in (("access.log", 0o600), ("shared.log", 0o644)):
+        (logs / name).touch()
+        (logs / name).chmod(mode)
+    (logs / "link.log").symlink_to("/etc/hosts")
+    assert computer.run(HELPER, "configure", HOST).returncode == 0
+    assert VALIDATE in computer.commands and VALIDATE.removeprefix("caddy: ") not in computer.commands
+    given = [line for line in computer.commands if line.startswith("chown -h")]
+    assert given == ["chown -h --from=root caddy:caddy ./access.log"]
 
 
 def test_undo_leaves_other_setups_alone(computer):

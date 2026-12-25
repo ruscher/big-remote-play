@@ -60,6 +60,7 @@ CADDY_MARK=/etc/headscale/.brp-enabled-caddy
 # Present when headscale.service was already enabled before setup: undoing the
 # setup then leaves it enabled.
 HEADSCALE_KEEP=/etc/headscale/.brp-headscale-was-enabled
+CADDY_LOGS=/var/log/caddy
 HOSTS=/etc/hosts
 HOSTS_MARK="# big-remote-play headscale"
 LOCAL_PORT=""
@@ -205,6 +206,18 @@ not_running() {
 	finish not_running 1
 }
 
+# As the user of caddy.service: Caddy creates the log files a site names while
+# it validates, and the service cannot open one that root created.
+caddy_accepts_config() {
+	# Give back the logs an earlier validation as root left behind. -execdir
+	# and -h: the directory belongs to caddy, so nothing in it is followed.
+	if [ -d "$CADDY_LOGS" ]; then
+		find "$CADDY_LOGS" -type f -uid 0 -perm 0600 -execdir chown -h --from=root caddy:caddy {} +
+	fi
+	runuser -u caddy -- env HOME=/var/lib/caddy XDG_DATA_HOME=/var/lib \
+		caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null 2>&1
+}
+
 cmd_configure() {
 	local host="$1" current listen base tmp unit state
 	valid_host "$host" || {
@@ -315,7 +328,7 @@ cmd_configure() {
 		rm -f "$tmp"
 		finish error 1
 	fi
-	if ! caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null 2>&1; then
+	if ! caddy_accepts_config; then
 		say "$(gettext 'The HTTPS configuration was not accepted. Nothing was enabled.')"
 		finish caddy_invalid 1
 	fi
