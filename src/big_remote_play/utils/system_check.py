@@ -2,6 +2,7 @@
 System component verification
 """
 
+import os
 import subprocess
 import shutil
 from big_remote_play.utils.i18n import _
@@ -87,7 +88,7 @@ class SystemCheck:
     def is_sunshine_running(self) -> bool:
         """Checks if Sunshine process is running"""
         try:
-            result = subprocess.run(["pgrep", "-x", "sunshine"], capture_output=True, timeout=2)
+            result = subprocess.run(["pgrep", "-u", str(os.getuid()), "-x", "sunshine"], capture_output=True, timeout=2, check=False)
             return result.returncode == 0
         except Exception:
             return False
@@ -112,7 +113,7 @@ class SystemCheck:
             for process_name in ["moonlight", "moonlight-qt"]:
                 # Get PIDs
                 result = subprocess.run(
-                    ["pgrep", "-x", process_name],
+                    ["pgrep", "-u", str(os.getuid()), "-x", process_name],
                     capture_output=True,
                     text=True,  # Important to read output as text
                     timeout=2,
