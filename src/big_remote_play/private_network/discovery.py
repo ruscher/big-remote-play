@@ -265,15 +265,19 @@ def search(
         return cancel.is_set() or late.is_set()
 
     def ask(address: str) -> FoundComputer | None:
+        silent = None  # something listens there, but it is not Sunshine
         for port in dict.fromkeys((ports.get(address, SUNSHINE_DEFAULT_BASE_PORT), SUNSHINE_DEFAULT_BASE_PORT)):
             if ended():
-                return None
+                break
             if not connect(address, port):
                 continue
             answer = probe(address, port, timeout=PROBE_SECONDS)
+            computer = FoundComputer(address, area.network_id, answer.hostname, answer.uniqueid, bool(answer.answered), time.time(), port)
+            if answer.answered:
+                return computer
             if answer.listening:
-                return FoundComputer(address, area.network_id, answer.hostname, answer.uniqueid, bool(answer.answered), time.time(), port)
-        return None
+                silent = silent or computer
+        return silent
 
     pending: set[Future] = set()
     queue = iter(addresses)

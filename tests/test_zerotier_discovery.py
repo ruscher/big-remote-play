@@ -146,6 +146,18 @@ def answering(port: int):
     return run_search
 
 
+def test_another_program_on_the_known_port_does_not_hide_sunshine():
+    def probe(_address, port, timeout=0):
+        return SunshineProbe(True, answered=port == 47989)
+
+    area = search_area(network("10.0.0.1/29"))
+    connect = lambda a, p: a == "10.0.0.3" and p in (50000, 47989)  # noqa: E731
+    result = search(area, ports={"10.0.0.3": 50000}, connect=connect, probe=probe)
+    assert [(c.port, c.sharing) for c in result.found] == [(47989, True)]
+    silent = search(area, ports={"10.0.0.3": 50000}, connect=connect, probe=lambda *_args, **_kwargs: SunshineProbe(True))
+    assert [(c.port, c.sharing) for c in silent.found] == [(50000, False)]
+
+
 NOTHING = lambda *_args, **_kwargs: SimpleNamespace(stdout="[]")  # noqa: E731
 
 
