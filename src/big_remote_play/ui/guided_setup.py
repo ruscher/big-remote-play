@@ -241,7 +241,7 @@ class GuidedSetup:
         name = network or plan.provider.display_name
         row = Adw.ActionRow(title=plan.provider.display_name, subtitle=name if name != plan.provider.display_name else "", use_markup=False)
         row.add_prefix(icon_tile(PROVIDER_ICONS[plan.provider]))
-        buttons = Gtk.Box(spacing=12)
+        buttons = Adw.WrapBox(child_spacing=12, line_spacing=8)
         other = Gtk.Button(label=_("Choose another option"))
         other.add_css_class("pill")
         other.connect("clicked", lambda _button: self.choose_method())

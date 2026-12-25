@@ -131,6 +131,15 @@ def test_internet_with_a_ready_connection_uses_it_and_returns_to_the_task(ui):
     assert ui._network_return_page == "host"
 
 
+def test_a_found_connection_fits_a_narrow_window(ui):
+    start(ui, HubService([ZT_CONNECTED]))
+    choose(ui, "Share my game")
+    choose(ui, "Somewhere else")
+    assert wait_for(lambda: bool(buttons(ui, "Use this connection")))
+    minimum = ui.home_navigation.get_visible_page().measure(Gtk.Orientation.HORIZONTAL, -1).minimum
+    assert minimum <= 360
+
+
 def test_internet_without_any_connection_asks_how_with_a_recommendation(ui):
     start(ui, HubService())
     choose(ui, "Connect to another computer")
