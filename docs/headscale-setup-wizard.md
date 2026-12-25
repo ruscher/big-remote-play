@@ -400,6 +400,9 @@ another computer: no SSH is used.
     placeholder: `sudo headscale users create <user>` (once) and
     `sudo headscale auth register --auth-id <id> --user <user>`, and continues by
     itself once it is approved.
+- The answer appears right under the button used. The buttons are off while an
+  attempt runs, because each attempt makes a key on the server; only while the
+  owner's approval is awaited can one of the two keys still be used instead.
 - If Tailscale is active, the wizard first asks **Switch from Tailscale to
   Headscale?**. Joining adds a new profile; the Tailscale account stays saved.
 - The profile is recorded as Headscale (`provider`, `login_server`), so the

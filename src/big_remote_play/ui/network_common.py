@@ -322,6 +322,14 @@ def message_row(title: str, subtitle: str = "", icon: str = "brp-dialog-informat
     return row
 
 
+def turn_on_again(button: Gtk.Button) -> None:
+    """The request ``button`` was turned off for has ended; the keyboard focus it lost meanwhile returns."""
+    button.set_sensitive(True)
+    root = button.get_root()
+    if isinstance(root, Gtk.Window) and root.get_focus() is None:
+        button.grab_focus()
+
+
 class RowGroup(Adw.PreferencesGroup):
     """A preferences group whose dynamic rows can be replaced safely."""
 

@@ -549,6 +549,72 @@ def test_refused_api_key_keeps_the_saved_one(ui, tmp_path, monkeypatch, error, s
     assert wiz.api_entry.get_text() == "" and wiz.service.manager.joins == []
 
 
+def join_page(ui, tmp_path, monkeypatch, *, local=None, here=False):
+    """The page that adds this computer, in a window as low as a small notebook's."""
+    if here:
+        monkeypatch.setattr("big_remote_play.private_network.headscale_server.serves_here", lambda url, **kwargs: "127.0.0.1:8080")
+    wiz = wizard(ui, tmp_path, local=local)
+    wiz.progress = SetupProgress(mode="another_server", domain=DOMAIN, address_kind="domain")
+    page = wiz._push(wiz._this_computer_page())
+    assert wait(lambda: page.get_mapped() and page.get_height() > 0)
+    return wiz
+
+
+def in_view(page, title):
+    """Is the row on screen, and not only on the page?"""
+    row = next((row for row in rows(page) if row.get_title() == title), None)
+    if row is None or not row.get_mapped():
+        return False
+    _found, bounds = row.compute_bounds(page)
+    return bounds.get_height() > 0 and 0 <= bounds.get_y() and bounds.get_y() + bounds.get_height() <= page.get_height()
+
+
+@pytest.mark.parametrize(("entry", "label", "key"), [("api_entry", "Use the API key", "hskey-api-MISTYPED"), ("key_entry", "Use this key", "hskey-auth-abcdef123456")])
+def test_joining_answers_beside_its_button(ui, tmp_path, monkeypatch, entry, label, key):
+    checked = threading.Event()
+    answer = lambda *_args, **_kwargs: checked.wait(5) and TailscaleConnection(False)  # noqa: E731
+    monkeypatch.setattr(FakeApi, "test", lambda self: answer() and None or ApiResult(False, error=ApiErrorKind.AUTH))
+    ui.set_default_size(700, 620)
+    wiz = join_page(ui, tmp_path, monkeypatch)
+    wiz.service.manager.connect_tailscale = answer
+    getattr(wiz, entry).set_text(key)
+    button = buttons(visible(ui), label)[0]
+    button.grab_focus()
+    try:
+        button.emit("clicked")
+        assert wait(lambda: in_view(visible(ui), "Adding this computer…"))
+        assert not any(found.is_sensitive() for name in ("Use the API key", "Use this key", "Ask to join") for found in buttons(visible(ui), name))
+    finally:
+        checked.set()
+    refused = "The server did not accept this API key." if entry == "api_entry" else "This computer could not join."
+    assert wait(lambda: in_view(visible(ui), refused))
+    assert button.is_sensitive() and ui.get_focus() is button
+
+
+def test_adding_twice_makes_one_key(ui, tmp_path, monkeypatch):
+    allowed = threading.Event()
+
+    class Slow(FakeLocal):
+        def run(self, command, *args, **kwargs):
+            allowed.wait(5)
+            return super().run(command, *args, **kwargs)
+
+    local = Slow()
+    wiz = join_page(ui, tmp_path, monkeypatch, local=local, here=True)
+    button = buttons(visible(ui), "Add this computer")[0]
+    try:
+        for _press in range(2):
+            if button.is_sensitive():
+                button.emit("clicked")
+            wait(lambda: False, timeout=0.1)
+    finally:
+        allowed.set()
+    assert wait(lambda: "This computer is connected" in texts(visible(ui)))
+    wait(lambda: False, timeout=0.3)
+    assert local.calls == [("create-user", "player"), ("create-apikey",)]  # one password
+    assert len(FakeApi.created) == 1 and len(wiz.service.manager.joins) == 1
+
+
 def test_asking_the_owner_shows_the_approval_command(ui, tmp_path):
     wiz = wizard(ui, tmp_path)
     wiz.progress = SetupProgress(mode="another_server", domain=DOMAIN, address_kind="domain", user="friends")
@@ -564,8 +630,11 @@ def test_asking_the_owner_shows_the_approval_command(ui, tmp_path):
     press(ui, "Ask to join")
     try:
         assert wait(lambda: "sudo headscale auth register --auth-id hskey-authreq-ABCDEFGHIJKLMNOPQRSTUVWX --user friends" in texts(visible(ui)))
+        # Asked once; a key received meanwhile can still be used.
+        assert [buttons(visible(ui), name)[0].is_sensitive() for name in ("Ask to join", "Use this key", "Use the API key")] == [False, True, True]
     finally:
         approved.set()
+    assert wait(buttons(visible(ui), "Ask to join")[0].is_sensitive)
 
 
 def test_joining_headscale_while_tailscale_is_on_asks_first(ui, tmp_path, monkeypatch):
@@ -597,6 +666,23 @@ def test_another_device_gets_the_address_and_a_short_lived_key(ui, tmp_path):
     press(ui, "Check for the other device")
     assert wait(lambda: "No other device yet" in texts(visible(ui)))
     assert not wiz.progress.is_done("another_device")
+
+
+def test_other_checks_do_not_lose_a_new_key(ui, tmp_path, monkeypatch):
+    wiz = approval_page(ui, tmp_path)
+    allowed = threading.Event()
+    make = FakeApi.create_preauth_key
+    monkeypatch.setattr(FakeApi, "create_preauth_key", lambda *args, **kwargs: allowed.wait(5) and make(*args, **kwargs))
+    assert wait(wiz.key_box.get_visible)
+    press(ui, "Create a one-time key")
+    try:
+        assert not buttons(visible(ui), "Create a one-time key")[0].is_sensitive()  # each press would make another key
+        press(ui, "Check for the other device")
+        assert wait(lambda: "No other device yet" in texts(visible(ui)))
+    finally:
+        allowed.set()
+    assert wait(lambda: "Key created" in texts(visible(ui)))
+    assert len(FakeApi.created) == 1
 
 
 @pytest.mark.parametrize("saved", (True, False))
@@ -1006,6 +1092,7 @@ def test_the_owner_gets_real_commands_never_a_placeholder_user(ui, tmp_path):
     wiz.progress = SetupProgress(mode="another_server", domain=DOMAIN, address_kind="domain")
     wiz._push(wiz._this_computer_page())
     assert "sudo headscale apikeys create --expiration 90d" in texts(visible(ui))
+    wiz.join_pressed = "ask"
     wiz._show_approval(f"https://{DOMAIN}/register/hskey-authreq-ABCDEFGHIJKLMNOPQRSTUVWX")
     content = texts(visible(ui))
     assert "sudo headscale users create player" in content
