@@ -9,7 +9,6 @@ import select
 import socket
 import ssl
 import time
-import urllib.parse
 from pathlib import Path
 from collections.abc import Callable
 from typing import NamedTuple
@@ -1004,19 +1003,3 @@ class SunshineHost:
         """
         status, _data = self._api_request("POST", "/api/restart", {}, auth)
         return status in (200, 0)
-
-    def browse(self, path: str, type_filter: str = "any", auth: tuple[str, str] | None = None) -> dict:
-        """Browses the host filesystem (GET /api/browse).
-
-        type_filter: directory | executable | file | any. Returns
-        {path, parent, entries:[{name,type,path}]}, or {} on failure.
-        """
-        query = urllib.parse.urlencode({"path": path or "", "type": type_filter})
-        status, data = self._api_request("GET", f"/api/browse?{query}", auth=auth)
-        if status != 200 or not data:
-            return {}
-        try:
-            obj = json.loads(data)
-        except Exception:
-            return {}
-        return obj if isinstance(obj, dict) else {}

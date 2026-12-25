@@ -11,7 +11,6 @@ import logging
 _log = logging.getLogger("big-remoteplay")
 
 import subprocess, random, string, json, socket, os, time
-import re
 import shlex
 from pathlib import Path
 from big_remote_play.utils.game_detector import GameDetector
@@ -58,12 +57,6 @@ _SOURCE_ICONS = {
 _GAME_WINDOW_REFRESH_SECONDS = 8
 # A closed Game Window game is started again at most this often (launchers can be slow).
 _GAME_REOPEN_SECONDS = 45.0
-
-
-def display_controllers(lspci_output: str) -> str:
-    """The graphics lines of ``lspci`` (VGA, 3D and display controllers), lower-cased."""
-    lines = [line for line in lspci_output.splitlines() if re.search(r"\b(vga compatible controller|3d controller|display controller)\b", line, re.IGNORECASE)]
-    return "\n".join(lines).lower()
 
 
 def _parse_xrandr_monitor_names(output: str) -> list[str]:
@@ -539,7 +532,7 @@ class HostView(Gtk.Box):
         if not is_wayland:
             # Xrandr (Reinforcement for X11)
             try:
-                res = subprocess.check_output(["xrandr", "--listmonitors"], text=True, timeout=5)
+                res = subprocess.check_output(["xrandr", "--current", "--listmonitors"], text=True, timeout=5)
                 for n in _parse_xrandr_monitor_names(res):
                     if n and n not in names:
                         label = monitor_label("", "", n, edid=edids.get(self._kms_connectors.get(n, n), b"")) or _("Monitor / Display")
@@ -570,7 +563,7 @@ class HostView(Gtk.Box):
         from big_remote_play.host.display_connectors import drm_connector_edids, kms_connector_names, parse_xrandr_edids
 
         try:
-            props = subprocess.run(["xrandr", "--props"], capture_output=True, text=True, timeout=5, check=False).stdout
+            props = subprocess.run(["xrandr", "--current", "--props"], capture_output=True, text=True, timeout=5, check=False).stdout
             return kms_connector_names(parse_xrandr_edids(props), drm_connector_edids())
         except (OSError, subprocess.SubprocessError) as exc:
             _log.debug("Cannot pair X11 outputs with kernel connectors: %s", exc)
@@ -583,32 +576,17 @@ class HostView(Gtk.Box):
         return output
 
     def detect_gpus(self):
-        gpus = []
-        try:
-            # Only display controllers count: on many AMD and NVIDIA machines the
-            # chipset (bridges, SMBus, USB) is "Intel Corporation", which offered
-            # "Intel Quick Sync" on computers without any Intel graphics.
-            lspci = display_controllers(subprocess.check_output(["lspci"], text=True, timeout=5))
-            if "nvidia" in lspci:
-                try:
-                    subprocess.check_call(["nvidia-smi"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5)
-                    gpus.append({"label": "NVENC (NVIDIA)", "encoder": "nvenc", "adapter": "auto"})
-                except Exception:
-                    pass
-            if "intel" in lspci:
-                gpus.append({"label": "VAAPI (Intel Quick Sync)", "encoder": "vaapi", "adapter": "/dev/dri/renderD128"})
-        except Exception:
-            pass
-        try:
-            from pathlib import Path
+        from big_remote_play.host.graphics_cards import has_nvenc, render_nodes
 
-            if Path("/dev/dri").exists():
-                for node in sorted(list(Path("/dev/dri").glob("renderD*"))):
-                    if not any(str(node) == g["adapter"] for g in gpus):
-                        # TRANSLATORS: {device} is a render node name such as renderD129.
-                        gpus.append({"label": _("VAAPI (device {device})").format(device=node.name), "encoder": "vaapi", "adapter": str(node)})
-        except Exception:
-            pass
+        gpus = [{"label": "NVENC (NVIDIA)", "encoder": "nvenc", "adapter": "auto"}] if has_nvenc() else []
+        nodes = render_nodes()
+        quick_sync = next((node for node in nodes if node.intel), None)
+        if quick_sync is not None:
+            gpus.append({"label": "VAAPI (Intel Quick Sync)", "encoder": "vaapi", "adapter": quick_sync.device})
+        for node in nodes:
+            if node is not quick_sync:
+                # TRANSLATORS: {device} is a render node name such as renderD129.
+                gpus.append({"label": _("VAAPI (device {device})").format(device=os.path.basename(node.device)), "encoder": "vaapi", "adapter": node.device})
         gpus.extend(
             [
                 {"label": _("Vulkan (experimental)"), "encoder": "vulkan", "adapter": "auto"},
@@ -695,7 +673,7 @@ class HostView(Gtk.Box):
         browse_btn.set_valign(Gtk.Align.CENTER)
         browse_btn.set_tooltip_text(_("Browse this computer for an executable"))
         browse_btn.update_property([Gtk.AccessibleProperty.LABEL], [_("Browse files on this computer")])
-        browse_btn.connect("clicked", lambda b: self.open_host_browse_dialog())
+        browse_btn.connect("clicked", lambda _button: self.choose_custom_program())
         self.custom_cmd_entry.add_suffix(browse_btn)
         self.custom_app_expander.add_row(self.custom_cmd_entry)
         game_group.add(self.custom_app_expander)
@@ -2844,8 +2822,7 @@ class HostView(Gtk.Box):
             self._credentials_need_keyring = True
             return None
         self._credentials_created = True
-        ok, _message = self.sunshine.create_user(user, password)
-        if not ok:
+        if not self._may_have_created_user(user, password):
             try:
                 store.clear(SUNSHINE_PASSWORD_KEY)  # never keep a password Sunshine does not use
             except SecretStoreUnavailable:
@@ -2856,14 +2833,22 @@ class HostView(Gtk.Box):
         _log.info("Created the Sunshine user for this computer; its password is in the keyring.")
         return user, password
 
+    def _may_have_created_user(self, user: str, password: str) -> bool:
+        """Worker: create Sunshine's first user; False only when Sunshine is known not to have it.
+
+        A lost answer may hide a user that was created, whose password nobody
+        else has. If it was not, the next upkeep creates it from the saved one.
+        """
+        ok, _message = self.sunshine.create_user(user, password)
+        return ok or self.sunshine.pending_pairings((user, password))[1] in (200, 0)
+
     def _create_sunshine_user_locally(self, user: str, password: str) -> tuple[str, str] | None:
         """Worker: first Sunshine and no keyring at all; the owner-only file first, Sunshine second."""
         if not self.credentials.save_local(user, password):
             self._credentials_need_keyring = True
             return None
         self._credentials_created = True
-        ok, _message = self.sunshine.create_user(user, password)
-        if not ok:
+        if not self._may_have_created_user(user, password):
             self.credentials.forget_local()  # never keep a password Sunshine does not use
             return None
         self._credentials_need_keyring = False
@@ -5666,109 +5651,20 @@ class HostView(Gtk.Box):
         dialog.present(self)
         return dialog
 
-    # --- Host file browser (browse API) ----------------------------------
+    def choose_custom_program(self) -> None:
+        dialog = Gtk.FileDialog(title=_("Select executable"))
 
-    def open_host_browse_dialog(self):
-        if not self.sunshine.is_running():
-            self.show_error_dialog(_("Sharing is off"), _("Start sharing first to browse this PC."))
-            return
+        def on_chosen(file_dialog, result) -> None:
+            try:
+                chosen = file_dialog.open_finish(result)
+            except GLib.Error:
+                return  # cancelled
+            path = chosen.get_path() if chosen is not None else None
+            if path is not None:
+                # The command is split as a shell line is: a space would end the path.
+                self.custom_cmd_entry.set_text(shlex.quote(path))
 
-        group = Adw.PreferencesGroup()
-        self._browse_group = group
-        self._browse_rows = []
-
-        scroll = Gtk.ScrolledWindow()
-        scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
-        scroll.set_min_content_height(360)
-        scroll.set_child(group)
-        dialog = content_dialog(_("Select executable"), scroll)
-        self._browse_dialog = dialog
-
-        import os
-
-        self._browse_load(os.path.expanduser("~"))
-        dialog.present(self)
-
-    def _browse_load(self, path: str) -> None:
-        if getattr(self, "_browse_group", None) is None:
-            return
-        import threading
-
-        def work() -> None:
-            auth = self._get_sunshine_creds()  # worker: may wait for the keyring
-            data = self.sunshine.browse(path, "any", auth=auth)
-            GLib.idle_add(self._browse_populate, data)
-
-        threading.Thread(target=work, daemon=True).start()
-
-    def _create_browse_button(
-        self,
-        title: str,
-        icon_name: str,
-        description: str,
-        on_activate: Callable[[str], None],
-        target: str,
-    ) -> Adw.ActionRow:
-        # Native rows share the rounded group, keyboard focus and plain-text
-        # semantics. Each callback closes over its own target, not the loop value.
-        return action_row(title, description, icon_name, lambda: on_activate(target))
-
-    def _browse_populate(self, data: dict | None) -> bool:
-        group = getattr(self, "_browse_group", None)
-        if group is None:
-            return False
-        for row in getattr(self, "_browse_rows", []):
-            group.remove(row)
-        self._browse_rows = []
-
-        if not data:
-            empty = Adw.ActionRow(title=_("Cannot browse (no access or credentials)"))
-            group.add(empty)
-            self._browse_rows.append(empty)
-            return False
-
-        group.set_title(data.get("path", ""))
-        parent = data.get("parent")
-        if parent:
-            up = self._create_browse_button(
-                _("Up one level"),
-                "go-up-symbolic",
-                _("Open parent folder"),
-                self._browse_load,
-                parent,
-            )
-            group.add(up)
-            self._browse_rows.append(up)
-
-        for entry in data.get("entries", []):
-            name = entry.get("name", "")
-            etype = entry.get("type", "")
-            epath = entry.get("path", "")
-            if etype == "directory":
-                row = self._create_browse_button(
-                    name,
-                    "brp-folder-open-symbolic",
-                    _("Open folder"),
-                    self._browse_load,
-                    epath,
-                )
-            else:
-                row = self._create_browse_button(
-                    name,
-                    "application-x-executable-symbolic",
-                    _("Select executable"),
-                    self._browse_pick,
-                    epath,
-                )
-            group.add(row)
-            self._browse_rows.append(row)
-        return False
-
-    def _browse_pick(self, path: str) -> None:
-        self.custom_cmd_entry.set_text(path)
-        if getattr(self, "_browse_dialog", None) is not None:
-            self._browse_dialog.close()
-        self.show_toast(_("Selected: {name}").format(name=path))
+        dialog.open(self._root_window(), None, on_chosen)
 
     # --- Server password (change / reset) --------------------------------
 

@@ -882,16 +882,6 @@ def test_public_ip_diagnostics_are_lazy_and_do_not_overlap(ui, monkeypatch):
     assert host.field_widgets["ipv6_global"]["real_value"] == "[2001:db8::1]"
 
 
-def test_browser_rows_bind_their_own_target_and_accept_literal_names(ui):
-    callback = Mock()
-    first = ui.host_view._create_browse_button("A & B", "brp-folder-open-symbolic", "Open folder", callback, "/games/a")
-    second = ui.host_view._create_browse_button("C <D>", "brp-folder-open-symbolic", "Open folder", callback, "/games/c")
-    assert isinstance(first, Adw.ActionRow) and not first.get_use_markup()
-    first.emit("activated")
-    second.emit("activated")
-    assert [call.args[0] for call in callback.call_args_list] == ["/games/a", "/games/c"]
-
-
 def test_failed_reconnect_never_leaves_a_success_shortcut(ui, monkeypatch):
     import big_remote_play.ui.private_network_view as pnv
 

@@ -452,34 +452,6 @@ def test_restart_via_api_tolerates_connection_drop(host) -> None:
     assert host.restart_via_api() is True
 
 
-# --- browse ---------------------------------------------------------------
-
-
-def test_browse_builds_query_and_parses_entries(host) -> None:
-    calls = _capture(
-        host,
-        200,
-        json.dumps(
-            {
-                "path": "/home",
-                "parent": "/",
-                "entries": [{"name": "g", "type": "file", "path": "/home/g"}],
-            }
-        ).encode(),
-    )
-    out = host.browse("/home", "executable")
-    assert out["entries"][0]["name"] == "g"
-    assert calls[0]["method"] == "GET"
-    assert calls[0]["path"].startswith("/api/browse?")
-    assert "path=%2Fhome" in calls[0]["path"]
-    assert "type=executable" in calls[0]["path"]
-
-
-def test_browse_empty_on_error(host) -> None:
-    _capture(host, 0)
-    assert host.browse("/home") == {}
-
-
 def test_a_reused_pid_in_a_stale_pid_file_is_not_a_running_sunshine(tmp_path, monkeypatch):
     """After Sunshine exits the kernel may give its PID to another process."""
     import os

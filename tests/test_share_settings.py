@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
+import shlex
+
 import pytest
 
 pytest.importorskip("gi")
 
-from gi.repository import Gtk  # noqa: E402
+from gi.repository import Gio, Gtk  # noqa: E402
 
 from big_remote_play import paths  # noqa: E402
-from big_remote_play.ui import sunshine_preferences  # noqa: E402
+from big_remote_play.ui import host_view, sunshine_preferences  # noqa: E402
 from big_remote_play.utils import sunshine_conf  # noqa: E402
 from test_performance_monitor import wait  # noqa: E402
 from test_ui_task_flows import ui as _ui_fixture  # noqa: E402
@@ -173,3 +175,12 @@ def test_sunshine_keeps_its_own_port_forwarding_off(host):
     host.upnp_row.set_active(True)
     host.save_host_settings()
     assert sunshine_conf.values(sunshine_conf.read(paths.SUNSHINE_CONFIG_DIR / "sunshine.conf"))["upnp"] == "disabled"
+
+
+def test_a_program_in_a_folder_with_a_space_is_one_word_of_the_command(ui, monkeypatch):
+    host = ui.host_view
+    program = "/games/My Games/run.sh"
+    monkeypatch.setattr(host_view.Gtk.FileDialog, "open", lambda dialog, _parent, _cancellable, chosen: chosen(dialog, None))
+    monkeypatch.setattr(host_view.Gtk.FileDialog, "open_finish", lambda _dialog, _result: Gio.File.new_for_path(program))
+    host.choose_custom_program()
+    assert shlex.split(host.custom_cmd_entry.get_text()) == [program]
