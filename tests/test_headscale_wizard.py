@@ -602,6 +602,13 @@ def test_the_helper_refusing_busy_ports_is_explained(ui, tmp_path):
     assert not wiz.progress.is_done("https")
 
 
+def test_failed_service_is_named(ui, tmp_path):
+    install_page(ui, tmp_path, local=FakeLocal(configure=HelperResult(False, "not_running", {"SERVICE": "caddy"})))
+    press(ui, "Set up the server")
+    assert wait(lambda: "Caddy did not start." in texts(visible(ui)))
+    assert "journalctl -u caddy" in texts(visible(ui)) and "Headscale did not start." not in texts(visible(ui))
+
+
 def test_a_headscale_already_answering_at_the_address_is_offered_instead(ui, tmp_path):
     local = FakeLocal()
     wiz = install_page(ui, tmp_path, ready=False, local=local, check_server=lambda address, host: HEALTHY)

@@ -8,6 +8,7 @@ found them.
 from __future__ import annotations
 
 from pathlib import Path
+import signal
 import xml.etree.ElementTree as ET
 
 import pytest
@@ -102,6 +103,74 @@ def test_busy_ports_name_the_programs(computer):
     (computer.state / "listening").write_text("80 nginx 41\n443 docker-proxy 42\n")
     data = markers(computer.run(HELPER, "configure", HOST))
     assert data["BUSY_PORTS"] == "80,443" and data["BUSY_BY"] == "nginx,docker-proxy"
+
+
+VALIDATE = "caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile"
+FAILURES = {
+    "caddy refuses the site": ([VALIDATE], "caddy_invalid", None),
+    "headscale is not enabled": (["systemctl enable headscale.service"], "not_running", "headscale"),
+    "caddy is not enabled": (["systemctl enable caddy.service"], "not_running", "caddy"),
+    "headscale does not start": (["systemctl restart headscale.service"], "not_running", "headscale"),
+    "caddy does not start": (["systemctl reload-or-restart caddy.service"], "not_running", "caddy"),
+    "headscale does not answer": (["curl -fsS --max-time 2 http://127.0.0.1:8080/health"], "not_running", "headscale"),
+}
+
+
+@pytest.mark.parametrize("failure", FAILURES)
+def test_failed_first_setup_is_undone(computer, failure):
+    commands, result, service = FAILURES[failure]
+    computer.fail(*commands)
+    before = computer.files()
+    failed = computer.run(HELPER, "configure", HOST)
+    assert (failed.returncode, markers(failed)["RESULT"], markers(failed).get("SERVICE")) == (1, result, service)
+    assert computer.files() == before
+    assert computer.unit_states() == set()
+
+
+@pytest.mark.parametrize("failure", FAILURES)
+def test_failed_attempt_keeps_the_working_server(computer, failure):
+    assert computer.run(HELPER, "configure", HOST).returncode == 0
+    # A line of the person's own shows whether the earlier file came back.
+    site(computer).write_text(site(computer).read_text() + "extra.example.net {\n}\n")
+    before, units = computer.files(), computer.unit_states()
+    computer.fail(*FAILURES[failure][0])
+    assert computer.run(HELPER, "configure", HOST).returncode == 1
+    assert computer.files() == before
+    assert computer.unit_states() == units
+
+
+def test_interrupted_setup_is_undone(computer):
+    before = computer.files()
+    (computer._bin / "caddy").write_text(f"#!/usr/bin/bash\nkill -{int(signal.SIGTERM)} $PPID\n")
+    assert computer.run(HELPER, "configure", HOST).returncode != 0
+    assert computer.files() == before
+
+
+def test_unwritable_site_changes_nothing(computer):
+    before = computer.files()
+    (computer._bin / "mv").write_text('#!/usr/bin/bash\ncase "${!#}" in *.caddy) exit 1 ;; esac\nexec /host-bin/mv "$@"\n')
+    failed = computer.run(HELPER, "configure", HOST)
+    assert (failed.returncode, markers(failed)["RESULT"]) == (1, "error")
+    assert computer.files() == before
+
+
+def test_undo_keeps_an_earlier_headscale_running(computer):
+    """A first attempt that Caddy refuses must not hide what was enabled from the second."""
+    computer.units(headscale="enabled active")
+    computer.fail(VALIDATE)
+    assert computer.run(HELPER, "configure", HOST).returncode == 1
+    computer.fail()
+    assert computer.run(HELPER, "configure", HOST).returncode == 0
+    assert computer.run(HELPER, "unconfigure").returncode == 0
+    assert computer.unit_states() == {"enabled-headscale", "active-headscale"}
+    assert config(computer) == PACKAGE_CONFIG
+
+
+def test_original_copy_survives_failed_attempt(computer):
+    assert computer.run(HELPER, "configure", HOST).returncode == 0
+    computer.fail(VALIDATE)
+    assert computer.run(HELPER, "configure", HOST).returncode == 1
+    assert (computer.etc / "headscale/config.yaml.brp-backup").read_text() == PACKAGE_CONFIG
 
 
 def test_undo_leaves_other_setups_alone(computer):

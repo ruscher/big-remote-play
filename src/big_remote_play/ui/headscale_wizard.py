@@ -948,6 +948,7 @@ class HeadscaleWizard:
 
     def _helper_problem(self, helper) -> Gtk.Widget:
         result = getattr(helper, "result", "error")
+        data = getattr(helper, "data", {})
         words = {
             "not_available": (_("This needs the installed Big Remote Play package."), _("The server setup is not available when Big Remote Play runs from its source folder.")),
             "not_authorized": (_("The password was not given."), _("Nothing was changed. Choose Set up the server to try again.")),
@@ -964,6 +965,9 @@ class HeadscaleWizard:
             "not_running": (_("Headscale did not start."), _("See its log in Advanced on the Headscale page.")),
         }
         title, subtitle = words.get(result, (_("The server could not be set up."), _("See the technical details.")))
+        if result == "not_running" and data.get("SERVICE") == "caddy":
+            title = _("Caddy did not start.")
+            subtitle = _("Its log says why: {command}").format(command="journalctl -u caddy")
         row = message_row(title, subtitle, "dialog-warning-symbolic")
         lines = list(getattr(helper, "lines", ()) or ())
         if lines:

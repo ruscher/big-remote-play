@@ -21,6 +21,7 @@
 #     the package's default address, or the address this helper wrote;
 #   * an existing Caddy site file is replaced only when this helper wrote it;
 #   * the original configuration is kept once as config.yaml.brp-backup;
+#   * a "configure" that is refused or fails puts back everything it changed;
 #   * Headscale keeps listening on 127.0.0.1 only; Caddy is the only listener
 #     on the network (ports 80 and 443).
 #
@@ -63,6 +64,12 @@ HOSTS=/etc/hosts
 HOSTS_MARK="# big-remote-play headscale"
 LOCAL_PORT=""
 LOCAL_LISTEN=""
+# What roll_back needs to know about the "configure" in progress.
+config_before=""
+site_before=""
+made_backup=""
+made_caddy_mark=""
+units_before=()
 
 say() { printf '%s\n' "$1"; }
 finish() {
@@ -155,8 +162,51 @@ wait_health() {
 	return 1
 }
 
+# Runs when "configure" ends before its success: refused, failed or interrupted.
+# shellcheck disable=SC2329 # run by the EXIT trap
+roll_back() {
+	local state unit failed=""
+	trap - EXIT
+	if [ -n "$site_before" ]; then
+		mv -f "$site_before" "$SITE" || failed=1
+	else
+		rm -f "$SITE" || failed=1
+	fi
+	if ! mv -f "$config_before" "$CONFIG"; then
+		failed=1
+	elif [ -n "$made_backup" ]; then
+		rm -f "$BACKUP" "$HEADSCALE_KEEP"
+	fi
+	if [ -n "$made_caddy_mark" ]; then
+		rm -f "$CADDY_MARK"
+	fi
+	for state in "${units_before[@]}"; do
+		unit="${state%% *}.service"
+		case "$state" in
+		headscale*active) systemctl restart "$unit" ;;
+		*active) systemctl reload-or-restart "$unit" ;;
+		*) systemctl stop "$unit" ;;
+		esac
+		case "$state" in
+		*enabled*) ;;
+		*) systemctl disable "$unit" ;;
+		esac
+	done >/dev/null 2>&1
+	if [ -n "$failed" ]; then
+		say "$(gettext 'Some of the previous settings could not be put back. Copies are in /etc/headscale and /etc/caddy.')"
+	fi
+}
+
+not_running() {
+	# shellcheck disable=SC2034 # read by eval_gettext
+	local program="${1^}"
+	say "$(eval_gettext '${program} did not start. The previous settings are put back.')"
+	echo "BRP_DATA SERVICE=$1"
+	finish not_running 1
+}
+
 cmd_configure() {
-	local host="$1" current listen base tmp
+	local host="$1" current listen base tmp unit state
 	valid_host "$host" || {
 		say "$(gettext 'This server address is not valid.')"
 		finish invalid 2
@@ -214,19 +264,26 @@ cmd_configure() {
 	fi
 
 	say "$(gettext 'Configuring…')"
-	# The first setup keeps the original; only then is the state before Big
-	# Remote Play known.
-	first_setup=0
-	if [ ! -e "$BACKUP" ]; then
-		cp -p "$CONFIG" "$BACKUP" || finish error 1
-		first_setup=1
+	trap 'rm -f "$config_before" "$site_before"' EXIT
+	config_before="$(mktemp /etc/headscale/.config-before.XXXXXX)" || finish error 1
+	cp -p "$CONFIG" "$config_before" || finish error 1
+	if [ -e "$SITE" ]; then
+		# Outside conf.d: the Caddyfile may import everything in that folder.
+		site_before="$(mktemp /etc/caddy/.brp-site-before.XXXXXX)" || finish error 1
+		cp -p "$SITE" "$site_before" || finish error 1
 	fi
-	# This run's starting point, put back when the HTTPS part is refused.
-	before="$(mktemp /etc/headscale/.config-before.XXXXXX)" || finish error 1
-	cp -p "$CONFIG" "$before" || {
-		rm -f "$before"
-		finish error 1
-	}
+	trap roll_back EXIT
+	# The first setup keeps the original, and with it whether Headscale was
+	# already enabled; later the state before Big Remote Play is not known.
+	if [ ! -e "$BACKUP" ]; then
+		made_backup=1
+		if systemctl is-enabled --quiet headscale.service 2>/dev/null; then
+			touch "$HEADSCALE_KEEP" || finish error 1
+		else
+			rm -f "$HEADSCALE_KEEP" || finish error 1
+		fi
+		cp -p "$CONFIG" "$BACKUP" || finish error 1
+	fi
 	base="$(awk '$1 == "base_domain:" { v = $2; gsub(/"|'\''/, "", v); print v; exit }' "$CONFIG")"
 	tmp="$(mktemp /etc/headscale/.config.XXXXXX)" || finish error 1
 	# The MagicDNS domain must not contain the server's own name.
@@ -249,40 +306,43 @@ cmd_configure() {
 		finish error 1
 	fi
 
-	mkdir -p /etc/caddy/conf.d
-	tmp="$(mktemp /etc/caddy/conf.d/.brp.XXXXXX)" || finish error 1
-	{
-		printf '%s: Headscale behind HTTPS. Remove this file to undo.\n' "$MARKER"
-		printf '%s {\n\treverse_proxy %s\n}\n' "$host" "$LOCAL_LISTEN"
-	} >"$tmp"
-	chmod 0644 "$tmp"
-	mv -f "$tmp" "$SITE"
+	[ -d "${SITE%/*}" ] || mkdir -m 0755 "${SITE%/*}" || finish error 1
+	tmp="$(mktemp /etc/caddy/.brp-site.XXXXXX)" || finish error 1
+	if ! {
+		printf '%s: Headscale behind HTTPS. Remove this file to undo.\n%s {\n\treverse_proxy %s\n}\n' "$MARKER" "$host" "$LOCAL_LISTEN" >"$tmp" &&
+			chmod 0644 "$tmp" && mv -f "$tmp" "$SITE"
+	}; then
+		rm -f "$tmp"
+		finish error 1
+	fi
 	if ! caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null 2>&1; then
-		rm -f "$SITE"
-		mv -f "$before" "$CONFIG"
 		say "$(gettext 'The HTTPS configuration was not accepted. Nothing was enabled.')"
 		finish caddy_invalid 1
 	fi
-	rm -f "$before"
 
 	echo "BRP_PHASE 0.5"
 	say "$(gettext 'Starting…')"
+	for unit in headscale caddy; do
+		state="$unit"
+		systemctl is-enabled --quiet "$unit.service" 2>/dev/null && state="$state enabled"
+		systemctl is-active --quiet "$unit.service" && state="$state active"
+		units_before+=("$state")
+	done
 	# Remember whether Caddy was off before, so "unconfigure" can turn it off again.
-	if ! systemctl is-enabled --quiet caddy.service 2>/dev/null; then
-		touch "$CADDY_MARK"
+	if [[ "${units_before[1]}" != *enabled* ]] && [ ! -e "$CADDY_MARK" ]; then
+		made_caddy_mark=1
+		touch "$CADDY_MARK" || finish error 1
 	fi
-	if [ "$first_setup" = 1 ] && systemctl is-enabled --quiet headscale.service 2>/dev/null; then
-		touch "$HEADSCALE_KEEP"
-	fi
-	systemctl enable headscale.service caddy.service >/dev/null 2>&1
-	systemctl restart headscale.service
-	systemctl reload-or-restart caddy.service
+	for unit in headscale caddy; do
+		systemctl enable "$unit.service" >/dev/null 2>&1 || not_running "$unit"
+	done
+	systemctl restart headscale.service || not_running headscale
+	systemctl reload-or-restart caddy.service || not_running caddy
 	echo "BRP_PHASE 0.7"
 	say "$(gettext 'Checking…')"
-	if ! wait_health; then
-		say "$(gettext 'Headscale did not start. See its log under Advanced.')"
-		finish not_running 1
-	fi
+	wait_health || not_running headscale
+	trap - EXIT
+	rm -f "$config_before" "$site_before"
 	echo "BRP_DATA LISTEN=${LOCAL_LISTEN}"
 	echo "BRP_PHASE 1.0"
 	finish ok
