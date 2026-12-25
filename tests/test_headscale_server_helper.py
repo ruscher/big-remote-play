@@ -311,6 +311,15 @@ def test_linked_configuration_stays_a_link(computer):
     assert link.is_symlink() and target.read_text() == PACKAGE_CONFIG
 
 
+def test_every_undo_keeps_its_own_copy(computer):
+    for edit in ("log_level: debug\n", "log_level: trace\n"):
+        assert computer.run(HELPER, "configure", HOST).returncode == 0
+        (computer.etc / "headscale/config.yaml").write_text(config(computer) + edit)
+        assert computer.run(HELPER, "unconfigure").returncode == 0
+    copies = {path.name: path.read_text().splitlines()[-1] for path in (computer.etc / "headscale").glob("*.brp-before-undo*")}
+    assert copies == {"config.yaml.brp-before-undo": "log_level: trace", "config.yaml.brp-before-undo.~1~": "log_level: debug"}
+
+
 def test_undo_leaves_other_setups_alone(computer):
     computer.units(headscale="enabled active", caddy="enabled active")
     site(computer).write_text("someone.else.example {\n}\n")

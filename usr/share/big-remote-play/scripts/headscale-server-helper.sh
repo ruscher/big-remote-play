@@ -603,7 +603,7 @@ cmd_unconfigure() {
 	fi
 	if [ -f "$BACKUP" ] && [ "$(<"$BACKUP")" != "$([ -f "$CONFIG" ] && cat "$CONFIG")" ]; then
 		# Changes made after setup are kept beside it, then the original goes back.
-		if [ -f "$CONFIG" ] && ! cp -p "$CONFIG" "$BEFORE_UNDO"; then
+		if [ -f "$CONFIG" ] && ! cp -p --backup=numbered "$CONFIG" "$BEFORE_UNDO"; then
 			finish error 1
 		fi
 		tmp="$(mktemp /etc/headscale/.config.XXXXXX)" || finish error 1
