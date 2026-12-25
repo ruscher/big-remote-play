@@ -523,29 +523,30 @@ class SunshineHost:
         the person when the existing file cannot be read: it is left as it is.
         """
         config_file = self.config_dir / "sunshine.conf"
-        try:
-            current = sunshine_conf.values(sunshine_conf.read(config_file))
-        except OSError as error:
-            _log.error("Error reading Sunshine's configuration: %s", error)
-            raise OSError(_("Sunshine's settings file could not be read, so it was left as it is. Check its permissions or contents.")) from error
-        try:
-            # Options emitted by older Big Remote Play versions, ignored by Sunshine.
-            changes: dict[str, str | None] = dict.fromkeys(
-                ("platform", "wayland.display", "fps", "bitrate", "videocodec", "webserver", "enable_api_endpoints", "audio", "log_level", "min_bitrate", "apps_file")
-            )
-            changes.update((key, None if value is None else str(value)) for key, value in settings.items() if key != "brp_stream_display")
-            if "brp_stream_display" in settings:
-                # Our prep command replaces only our own entry.
-                from big_remote_play.host.stream_display import merge_prep_commands
+        with sunshine_conf.lock:
+            try:
+                current = sunshine_conf.values(sunshine_conf.read(config_file))
+            except OSError as error:
+                _log.error("Error reading Sunshine's configuration: %s", error)
+                raise OSError(_("Sunshine's settings file could not be read, so it was left as it is. Check its permissions or contents.")) from error
+            try:
+                # Options emitted by older Big Remote Play versions, ignored by Sunshine.
+                changes: dict[str, str | None] = dict.fromkeys(
+                    ("platform", "wayland.display", "fps", "bitrate", "videocodec", "webserver", "enable_api_endpoints", "audio", "log_level", "min_bitrate", "apps_file")
+                )
+                changes.update((key, None if value is None else str(value)) for key, value in settings.items() if key != "brp_stream_display")
+                if "brp_stream_display" in settings:
+                    # Our prep command replaces only our own entry.
+                    from big_remote_play.host.stream_display import merge_prep_commands
 
-                changes["global_prep_cmd"] = merge_prep_commands(current.get("global_prep_cmd"), settings["brp_stream_display"])
-            # Sunshine's documented key is file_apps; leave an explicit path intact.
-            changes.setdefault("file_apps", current.get("file_apps", current.get("apps_file", "apps.json")))
-            sunshine_conf.update(config_file, changes)
-            return True
-        except OSError as e:
-            _log.error("Error configuring Sunshine: %s", e)
-            return False
+                    changes["global_prep_cmd"] = merge_prep_commands(current.get("global_prep_cmd"), settings["brp_stream_display"])
+                # Sunshine's documented key is file_apps; leave an explicit path intact.
+                changes.setdefault("file_apps", current.get("file_apps", current.get("apps_file", "apps.json")))
+                sunshine_conf.update(config_file, changes)
+                return True
+            except OSError as e:
+                _log.error("Error configuring Sunshine: %s", e)
+                return False
 
     def _own_certificate_fingerprint(self) -> str:
         """Of the certificate this user's Sunshine keeps in its own file; ``""`` when it cannot be read."""

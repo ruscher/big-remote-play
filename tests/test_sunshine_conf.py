@@ -91,6 +91,24 @@ def test_two_writers_never_undo_each_other(tmp_path, monkeypatch):
     assert (written["port"], written["upnp"], written["encoder"]) == ("48100", "disabled", "vaapi")
 
 
+def test_a_start_keeps_what_a_page_just_saved(tmp_path, monkeypatch):
+    monkeypatch.setattr(paths, "SUNSHINE_CONFIG_DIR", tmp_path)
+    (tmp_path / "sunshine.conf").write_text("file_apps = apps.json\n")
+    manager, update = SunshineConfigManager(), sunshine_conf.update
+    page = threading.Thread(target=manager.set, args=("file_apps", "mine.json"))
+
+    def update_while_the_page_saves(path, changes):
+        if not page.ident:
+            page.start()
+            page.join(0.3)
+        update(path, changes)
+
+    monkeypatch.setattr(sunshine_conf, "update", update_while_the_page_saves)
+    assert SunshineHost(tmp_path).configure({"encoder": "vaapi"})
+    page.join()
+    assert sunshine_conf.values((tmp_path / "sunshine.conf").read_text()) == {"file_apps": "mine.json", "encoder": "vaapi"}
+
+
 def test_an_option_after_an_unclosed_list_reaches_sunshine():
     """Older versions cut a list to ``[``, which gave Sunshine the rest of the file as its value."""
     assert sunshine_conf.values("global_prep_cmd = [\nport = 48100\n") == {"port": "48100"}
