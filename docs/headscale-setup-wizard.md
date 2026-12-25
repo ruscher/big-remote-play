@@ -245,8 +245,10 @@ Then it shows Headscale and Caddy with **Installed** or **Not installed**. It re
      (`<host> { reverse_proxy 127.0.0.1:<port> }`, with the port chosen
      above, for example `reverse_proxy 127.0.0.1:18080` when 8080 is taken),
      validates the Caddy configuration, enables and starts both services, and
-     waits for `http://127.0.0.1:<port>/health`.
-2. `firewall`: allows HTTP and HTTPS in firewalld or ufw, when one is active.
+     waits for `http://127.0.0.1:<port>/health`. A service that does not start
+     is named (`RESULT=not_running`, `SERVICE=caddy` or `headscale`).
+2. `firewall`: allows HTTP and HTTPS in firewalld or ufw, when one is active, and
+   remembers which of the two it added.
 3. HTTPS check, for up to 90 s while Caddy obtains the certificate:
    `check_server(https://<host>, connect_host=127.0.0.1)`. The certificate is
    verified for the *name*, so success also proves that Let's Encrypt reached
@@ -293,11 +295,16 @@ active local session only):
   page says so;
 - the original configuration is kept once as `config.yaml.brp-backup`, and
   **Remove the server setup** (Advanced) restores it (the configuration as it
-  was then is kept as `config.yaml.brp-before-undo`), removes the site file,
-  and disables Headscale and Caddy again only when the helper was the one
-  that enabled them;
-- when Caddy refuses the HTTPS configuration, `config.yaml` goes back to how
-  it was before that attempt;
+  was then is kept as `config.yaml.brp-before-undo`), removes the site file and
+  the firewall rules the helper added, and disables Headscale and Caddy again
+  only when the helper was the one that enabled them. If a step fails, the
+  helper answers `RESULT=error` and a new attempt finishes the rest;
+- a `configure` that is refused, fails or is interrupted puts back everything it
+  changed: `config.yaml`, the site file of an earlier setup, the backup when
+  that run made it, and the two services;
+- Caddy validates as the `caddy` user, because it creates the log files a site
+  names while it does. Logs left by an earlier validation as root (owned
+  by root, mode 0600, in `/var/log/caddy`) are given back to `caddy`;
 - a symlinked `/etc/hosts` is written through to its target, never replaced by
   a regular file, and only a line that is exactly the helper's is removed;
 - files are written atomically with the original owner and mode;

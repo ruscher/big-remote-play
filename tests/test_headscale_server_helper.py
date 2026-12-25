@@ -205,6 +205,17 @@ def test_caddy_logs_belong_to_its_service(computer):
     assert given == ["chown -h --from=root caddy:caddy ./access.log"]
 
 
+@pytest.mark.parametrize("step", ["systemctl disable --now headscale.service", "systemctl disable --now caddy.service"])
+def test_unfinished_undo_can_be_repeated(computer, step):
+    assert computer.run(HELPER, "configure", HOST).returncode == 0
+    computer.fail(step)
+    failed = computer.run(HELPER, "unconfigure")
+    assert (failed.returncode, markers(failed)["RESULT"]) == (1, "error")
+    computer.fail()
+    assert markers(computer.run(HELPER, "unconfigure")) == {"RESULT": "ok"}
+    assert computer.unit_states() == set() and config(computer) == PACKAGE_CONFIG
+
+
 def test_undo_leaves_other_setups_alone(computer):
     computer.units(headscale="enabled active", caddy="enabled active")
     site(computer).write_text("someone.else.example {\n}\n")
@@ -212,6 +223,34 @@ def test_undo_leaves_other_setups_alone(computer):
     assert markers(computer.run(HELPER, "unconfigure")) == {"RESULT": "nothing"}
     assert computer.files() == before
     assert computer.unit_states() == {"enabled-headscale", "active-headscale", "enabled-caddy", "active-caddy"}
+
+
+def test_undo_first_keeps_present_settings(computer):
+    assert computer.run(HELPER, "configure", HOST).returncode == 0
+    before = computer.files()
+    (computer._bin / "cp").unlink()
+    (computer._bin / "cp").write_text('#!/usr/bin/bash\ncase "${!#}" in *.brp-before-undo) exit 1 ;; esac\nexec /host-bin/cp "$@"\n')
+    (computer._bin / "cp").chmod(0o755)
+    failed = computer.run(HELPER, "unconfigure")
+    assert (failed.returncode, markers(failed)["RESULT"]) == (1, "error")
+    assert computer.files() == before
+
+
+@pytest.mark.parametrize("tool", ["firewalld", "ufw"])
+def test_undo_closes_only_opened_ports(computer, tool):
+    if tool == "firewalld":
+        computer.units(firewalld="active")
+        rules, mine, added = computer.state / "permanent", "service=http", "service=https"
+        (computer.state / "running").write_text(mine + "\n")
+    else:
+        rules, mine, added = computer.state / "ufw", "allow 80/tcp", "allow 443/tcp"
+    rules.write_text(mine + "\n")
+    assert computer.run(HELPER, "configure", HOST).returncode == 0
+    assert markers(computer.run(HELPER, "firewall")) == {"FIREWALL": tool, "RESULT": "ok"}
+    assert added in rules.read_text().splitlines()
+    assert computer.run(HELPER, "unconfigure").returncode == 0
+    left = set(rules.read_text().split("\n")) - {""}
+    assert left == {mine}
 
 
 def test_refused_firewall_rule_fails(computer):

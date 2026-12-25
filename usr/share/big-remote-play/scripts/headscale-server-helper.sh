@@ -10,7 +10,8 @@
 #   register NAME CODE    approve the device waiting with CODE (hskey-authreq-…)
 #                         for the user NAME, creating NAME first when missing
 #   status                report the services and the configured address
-#   unconfigure           undo "configure" (restores the saved configuration)
+#   unconfigure           undo "configure" and "firewall" (restores the saved
+#                         configuration)
 #   hosts-pin HOST        make HOST reach this computer directly (127.0.0.1 in
 #                         /etc/hosts) when the router does not send this
 #                         computer's own traffic back to it ("hairpin NAT")
@@ -69,6 +70,8 @@ CADDY_MARK=/etc/headscale/.brp-enabled-caddy
 # Present when headscale.service was already enabled before setup: undoing the
 # setup then leaves it enabled.
 HEADSCALE_KEEP=/etc/headscale/.brp-headscale-was-enabled
+# One "TOOL RULE" line for each firewall rule this helper added.
+FIREWALL_MARK=/etc/headscale/.brp-opened-firewall
 CADDY_LOGS=/var/log/caddy
 HOSTS=/etc/hosts
 HOSTS_MARK="# big-remote-play headscale"
@@ -181,6 +184,12 @@ wait_health() {
 		sleep 1
 	done
 	return 1
+}
+
+# Turn a unit off; one that is already off, or not installed, is no failure.
+turn_off() {
+	systemctl disable --now "$1" >/dev/null 2>&1
+	! systemctl is-active --quiet "$1" && ! systemctl is-enabled --quiet "$1" 2>/dev/null
 }
 
 # Runs when "configure" ends before its success: refused, failed or interrupted.
@@ -382,23 +391,55 @@ cmd_configure() {
 	finish ok
 }
 
+# Remember a firewall rule before adding it, for "unconfigure".
+remember_rule() {
+	grep -qxF "$1" "$FIREWALL_MARK" 2>/dev/null || printf '%s\n' "$1" >>"$FIREWALL_MARK"
+}
+
 cmd_firewall() {
+	local rule added
 	if systemctl is-active --quiet firewalld; then
+		for rule in http https; do
+			firewall-cmd --quiet --permanent --query-service="$rule" || remember_rule "firewalld $rule" || finish error 1
+		done
 		if ! { firewall-cmd --quiet --permanent --add-service=http --add-service=https && firewall-cmd --quiet --add-service=http --add-service=https; }; then
 			finish error 1
 		fi
 		echo "BRP_DATA FIREWALL=firewalld"
 		finish ok
 	fi
-	if command -v ufw >/dev/null 2>&1 && ufw status 2>/dev/null | grep -q '^Status: active'; then
-		if ! { ufw allow 80/tcp >/dev/null && ufw allow 443/tcp >/dev/null; }; then
-			finish error 1
-		fi
+	if command -v ufw >/dev/null 2>&1 && LC_ALL=C ufw status 2>/dev/null | grep -q '^Status: active'; then
+		added="$(ufw show added 2>/dev/null)"
+		for rule in 80/tcp 443/tcp; do
+			grep -qxF "ufw allow $rule" <<<"$added" || remember_rule "ufw $rule" || finish error 1
+			ufw allow "$rule" >/dev/null || finish error 1
+		done
 		echo "BRP_DATA FIREWALL=ufw"
 		finish ok
 	fi
 	echo "BRP_DATA FIREWALL=none"
 	finish ok
+}
+
+# Remove the firewall rules this helper added. A missing firewall has none.
+close_firewall() {
+	local tool rule failed=0
+	[ -f "$FIREWALL_MARK" ] || return 0
+	while read -r tool rule; do
+		case "$tool" in
+		firewalld)
+			command -v firewall-cmd >/dev/null 2>&1 || continue
+			if ! { firewall-cmd --quiet --permanent --remove-service="$rule" && firewall-cmd --quiet --remove-service="$rule"; }; then
+				failed=1
+			fi
+			;;
+		ufw)
+			command -v ufw >/dev/null 2>&1 || continue
+			ufw delete allow "$rule" >/dev/null || failed=1
+			;;
+		esac
+	done <"$FIREWALL_MARK"
+	[ "$failed" = 0 ] && rm -f "$FIREWALL_MARK"
 }
 
 cmd_create_user() {
@@ -515,35 +556,42 @@ cmd_hosts_unpin() {
 }
 
 cmd_unconfigure() {
+	local tmp ours="" failed=""
 	# Only what this helper set up is undone.
-	if ! { [ -e "$SITE" ] && grep -qF "$MARKER" "$SITE"; } && [ ! -f "$BACKUP" ]; then
+	if [ -e "$SITE" ] && grep -qF "$MARKER" "$SITE"; then
+		ours=1
+	elif [ ! -f "$BACKUP" ]; then
 		finish nothing
 	fi
-	if [ -e "$SITE" ] && grep -qF "$MARKER" "$SITE"; then
-		rm -f "$SITE"
-		systemctl reload-or-restart caddy.service >/dev/null 2>&1 || true
-	fi
-	if [ -f "$BACKUP" ]; then
+	if [ -f "$BACKUP" ] && [ "$(<"$BACKUP")" != "$([ -f "$CONFIG" ] && cat "$CONFIG")" ]; then
 		# Changes made after setup are kept beside it, then the original goes back.
-		cp -p "$CONFIG" "$CONFIG.brp-before-undo" 2>/dev/null
+		if [ -f "$CONFIG" ] && ! cp -p "$CONFIG" "$CONFIG.brp-before-undo"; then
+			finish error 1
+		fi
 		tmp="$(mktemp /etc/headscale/.config.XXXXXX)" || finish error 1
-		if cp -p "$BACKUP" "$tmp" && mv -f "$tmp" "$CONFIG"; then
-			rm -f "$BACKUP"
-		else
+		if ! { cp -p "$BACKUP" "$tmp" && mv -f "$tmp" "$CONFIG"; }; then
 			rm -f "$tmp"
 			finish error 1
 		fi
 	fi
+	if [ -n "$ours" ]; then
+		rm -f "$SITE" || failed=1
+	fi
 	if [ -e "$HEADSCALE_KEEP" ]; then
-		rm -f "$HEADSCALE_KEEP"
-		systemctl restart headscale.service >/dev/null 2>&1 || true
+		systemctl restart headscale.service || failed=1
 	else
-		systemctl disable --now headscale.service >/dev/null 2>&1 || true
+		turn_off headscale.service || failed=1
 	fi
 	if [ -f "$CADDY_MARK" ]; then
-		systemctl disable --now caddy.service >/dev/null 2>&1 || true
-		rm -f "$CADDY_MARK"
+		turn_off caddy.service || failed=1
+	elif systemctl is-active --quiet caddy.service; then
+		systemctl reload-or-restart caddy.service || failed=1
 	fi
+	close_firewall || failed=1
+	# The backup and the marks stay until all of it is undone: the next run
+	# then finishes what this one could not.
+	[ -z "$failed" ] || finish error 1
+	rm -f "$BACKUP" "$HEADSCALE_KEEP" "$CADDY_MARK" || finish error 1
 	finish ok
 }
 
