@@ -435,8 +435,7 @@ def test_a_connected_tailscale_page_still_offers_another_tailnet(ui, monkeypatch
     drain()
     assert selected == [("tailscale", {"add_account": True})]
 
-    for provider in ("headscale", "zerotier"):
-        assert pnv.ConnectPage(provider, ui)._accounts is None
+    assert pnv.ConnectPage("zerotier", ui)._accounts is None
 
     monkeypatch.setattr(pnv, "provider_connected", lambda *args: False)
     signed_out = pnv.ConnectPage("tailscale", ui)
@@ -767,11 +766,12 @@ def test_home_always_opens_the_connection_hub_first(ui):
 def test_join_page_never_prefills_a_secret_from_old_history(ui, monkeypatch):
     import big_remote_play.ui.private_network_view as pnv
 
-    old = [{"vpn": "headscale", "domain": "vpn.example.test", "auth_key": "hskey-auth-OLD"}]
+    old = [{"vpn": "zerotier", "network_id": "8056c2e21c000001", "api_key": "OLD-SECRET"}]
     monkeypatch.setattr(pnv, "_load_history", lambda: old)
-    page = pnv.ConnectPage("headscale", ui)
-    assert page._e_domain.get_text() == "vpn.example.test"
-    assert page._e_key.get_text() == ""
+    page = pnv.ConnectPage("zerotier", ui)
+    assert page._e_netid.get_text() == "8056c2e21c000001"
+    page._refresh_history()
+    assert not any("OLD-SECRET" in (row.get_subtitle() or "") for row in _walk_widgets(page._hist_list) if isinstance(row, Adw.ActionRow))
 
 
 def test_unreadable_network_list_reported(ui, monkeypatch):

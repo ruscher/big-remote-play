@@ -164,3 +164,23 @@ def test_every_state_has_words_and_one_action():
         icon, _tone, title, body = panel_module.join_words(snapshot)
         assert icon and title and body
         assert panel_module.action_for(value)
+
+
+def test_an_automatic_check_leaves_the_field_to_the_person(monkeypatch):
+    monkeypatch.setattr(panel_module, "FAST_CHECK_SECONDS", 1)
+    remembered = []
+    monkeypatch.setattr("big_remote_play.ui.private_network_view._remember_network", lambda entry, _toast: remembered.append(entry["network_id"]))
+    service = FakeZeroTier(["ACCESS_DENIED"])
+    panel, window = make_panel(service)
+    panel.join(NETWORK)
+    assert wait_for(lambda: phase(panel) is JoinPhase.WAITING_AUTHORIZATION and panel._timer)
+    busy = []
+    panel.entry.connect("notify::sensitive", lambda entry, _spec: busy.append(entry.get_sensitive()))
+    row = panel._device_rows[0]
+    checks = panel._checks
+    assert wait_for(lambda: panel._checks > checks and panel._timer, timeout=4)
+    assert busy == [] and panel._device_rows[0] is row
+    assert remembered == [NETWORK]
+    panel.button.emit("clicked")  # asked by the person: this one shows
+    assert busy == [False]
+    window.destroy()

@@ -464,27 +464,14 @@ class HubService(FakeService):
         return self._act("start_service", provider)
 
 
-def test_simple_join_form_uses_network_code_and_hides_auth_keys(ui):
+def test_the_join_form_uses_the_network_code(ui):
     from big_remote_play.ui.private_network_view import ConnectPage
 
     zerotier = ConnectPage("zerotier", ui)
     assert zerotier._e_netid.get_title() == "Network code"
     tailscale = ConnectPage("tailscale", ui)
-    assert not tailscale._auth_key_expander.get_visible()
     log_buttons = [button for button in _buttons(tailscale) if button.get_tooltip_text()]
     assert any(button.get_tooltip_text() == "Connection Log" for button in log_buttons)
-
-
-def test_advanced_join_form_restores_exact_provider_controls(ui):
-    from big_remote_play.ui.private_network_view import ConnectPage
-
-    ui.network_advanced_mode = True
-    zerotier = ConnectPage("zerotier", ui)
-    assert zerotier._e_netid.get_title() == "Network ID (16 characters)"
-    tailscale = ConnectPage("tailscale", ui)
-    assert tailscale._auth_key_expander.get_visible()
-    headscale = ConnectPage("headscale", ui)
-    assert headscale._headscale_key_expander.get_visible()
 
 
 def test_api_error_is_explained_without_leaking_detail_secrets():
@@ -617,9 +604,6 @@ def test_simple_join_pages_ask_for_one_thing_in_plain_words(ui):
     zerotier._on_connect(None)
     assert joined == ["8056c2e21c000001"]  # spaces and dashes from a copied code are ignored
 
-    headscale = pnv.ConnectPage("headscale", ui)
-    assert "I don't have a server yet" in texts(headscale)
-
 
 def test_a_failed_pairing_explains_and_offers_to_try_again(ui, monkeypatch):
     """After Sunshine refused a retry ("a pairing session already exists"), the
@@ -681,7 +665,7 @@ def test_after_installing_tailscale_the_sign_in_starts_by_itself(ui, monkeypatch
 
     started = _tailscale_missing(monkeypatch, set())
     signed_in = []
-    monkeypatch.setattr(pnv.ConnectPage, "_connect_tailnet", lambda self, **kwargs: signed_in.append(kwargs))
+    monkeypatch.setattr(pnv.ConnectPage, "_sign_in_with_browser", lambda self: signed_in.append(True))
     page = pnv.ConnectPage("tailscale", ui)
     assert wait_for(lambda: page._install_slot.get_visible())
     section = page._install_slot.get_first_child()

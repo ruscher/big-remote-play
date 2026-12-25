@@ -1,0 +1,382 @@
+"""What the connection pages say and do when something fails, waits or is left.
+
+Services are fakes built on the offline service (see test_connect_your_devices);
+no VPN client, browser, API or keyring is reached.
+"""
+
+from __future__ import annotations
+
+import json
+import threading
+from types import SimpleNamespace
+
+import gi
+import pytest
+
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import Adw, Gtk  # noqa: E402
+
+import big_remote_play.ui.private_network_view as pnv  # noqa: E402
+from big_remote_play.private_network import service as service_module  # noqa: E402
+from big_remote_play.private_network.http import ApiResult  # noqa: E402
+from big_remote_play.private_network.models import ConnectionState as S, ProviderId as P, ProviderStatus  # noqa: E402
+from big_remote_play.ui import vpn_accounts_dialog  # noqa: E402
+from big_remote_play.ui.components import WrapRow  # noqa: E402
+from big_remote_play.utils.vpn_accounts import CommandResult, TailscaleConnection, TailscaleProfile, TailscaleProfiles, ZeroTierNetworks  # noqa: E402
+
+from test_connect_cards import CardService, hub  # noqa: E402
+from test_connect_your_devices import TS_CONNECTED, TS_OFF, ZT_CONNECTED, Service, buttons, open_page, texts, wait  # noqa: E402
+from test_private_network_ui import _tailscale_missing  # noqa: E402
+from test_ui_task_flows import ui as _ui_fixture  # noqa: E402
+
+ui = _ui_fixture
+
+LOGIN = "https://login.tailscale.com/a/abc"
+
+
+class WaitingSignIn:
+    """A sign-in that waits for the browser until it is cancelled or released."""
+
+    def __init__(self, _system_check=None):
+        self.asked = threading.Event()
+        self.go_on = threading.Event()
+        self.cancelled = threading.Event()
+        self.result = TailscaleConnection(False, "NeedsLogin", auth_url=LOGIN)
+
+    def connect_tailscale(self, *, add_account, on_auth_url, on_output):
+        self.asked.set()
+        self.go_on.wait(5)
+        on_auth_url(LOGIN)
+        return self.result
+
+    def cancel_sign_in(self):
+        self.cancelled.set()
+
+
+@pytest.fixture
+def sign_in(ui, monkeypatch, tmp_path):
+    """The Tailscale set-up page with a sign-in that has just been started."""
+    _tailscale_missing(monkeypatch, {"tailscale"})
+    monkeypatch.setattr(pnv, "HISTORY_FILE", str(tmp_path / "history.json"))
+    monkeypatch.setattr(pnv, "provider_connected", lambda *_args: False)
+    manager = WaitingSignIn()
+    monkeypatch.setattr(pnv, "VPNAccountManager", lambda _check: manager)
+    opened, toasts = [], []
+    monkeypatch.setattr(pnv, "open_uri", lambda _widget, url: opened.append(url))
+    monkeypatch.setattr(ui, "show_toast", toasts.append)
+    owner = open_page(ui, Service([TS_OFF]))
+    owner.show_setup()
+    page = owner.setup_page.get_child()
+    page._btn_connect.emit("clicked")
+    assert manager.asked.wait(5)
+    yield SimpleNamespace(page=page, manager=manager, opened=opened, toasts=toasts, navigation=ui.network_navigation)
+    manager.go_on.set()
+
+
+def test_the_client_has_the_last_word_on_a_sign_in(sign_in):
+    """A reachable sign-in address is not membership."""
+    sign_in.manager.go_on.set()
+    assert wait(lambda: sign_in.toasts)
+    assert sign_in.opened == [LOGIN]
+    assert sign_in.toasts == ["Sign-in was not completed in the browser."]
+    assert sign_in.page._btn_connect.get_sensitive() and not sign_in.page._btn_cancel.get_visible()
+
+
+def test_leaving_the_page_ends_the_sign_in(sign_in):
+    sign_in.navigation.pop()
+    assert sign_in.manager.cancelled.wait(2)
+    sign_in.manager.go_on.set()
+    assert not wait(lambda: sign_in.opened or sign_in.toasts, timeout=0.5)
+
+
+def test_a_sign_in_can_be_cancelled_on_its_page(sign_in):
+    page = sign_in.page
+    assert page._btn_cancel.get_visible()
+    page._btn_cancel.emit("clicked")
+    assert sign_in.manager.cancelled.is_set()
+    sign_in.manager.go_on.set()
+    assert not wait(lambda: sign_in.opened or sign_in.toasts, timeout=0.5)
+    assert page._btn_connect.get_sensitive() and page._c_lbl.get_label() == "Sign in with browser"
+    assert not page._btn_cancel.get_visible() and not page._c_spinner.get_visible()
+
+
+def test_a_refused_permission_is_the_reason_given(sign_in):
+    sign_in.manager.result = TailscaleConnection(False, "Stopped", detail="Access denied: prefs write access denied", denied=True)
+    sign_in.manager.go_on.set()
+    assert wait(lambda: sign_in.toasts)
+    assert "permission" in sign_in.toasts[0]
+    assert wait(lambda: "prefs write access denied" in texts(sign_in.page._c_progress))
+
+
+def test_leaving_the_zerotier_page_ends_the_join(ui, monkeypatch, tmp_path):
+    _tailscale_missing(monkeypatch, {"zerotier"})
+    monkeypatch.setattr(pnv, "HISTORY_FILE", str(tmp_path / "history.json"))
+    monkeypatch.setattr(pnv, "provider_connected", lambda *_args: False)
+    owner = open_page(ui, Service([ZT_CONNECTED]), "zerotier")
+    owner.show_setup()
+    panel = owner.setup_page.get_child()._zt_panel
+    started, seen = threading.Event(), []
+
+    class Joiner:
+        def join(self, network_id, *, report, cancelled):
+            started.set()
+            wait_until = threading.Event()
+            while not cancelled() and len(seen) < 500:
+                seen.append(False)
+                wait_until.wait(0.01)
+            seen.append(cancelled())
+            return pnv_snapshot(network_id)
+
+    def pnv_snapshot(network_id):
+        from big_remote_play.private_network.zerotier_join import JoinPhase, JoinSnapshot
+
+        return JoinSnapshot(JoinPhase.CONNECTED, network_id=network_id)
+
+    toasts = []
+    monkeypatch.setattr(ui, "show_toast", toasts.append)
+    panel._joiner_factory = Joiner
+    panel.join("8056c2e21c000001")
+    assert started.wait(2)
+    ui.network_navigation.pop()
+    assert wait(lambda: seen and seen[-1])
+    assert not wait(lambda: toasts, timeout=0.3)
+
+
+def test_a_server_of_its_own_makes_a_saved_network_headscale(monkeypatch, tmp_path):
+    saved = tmp_path / "history.json"
+    monkeypatch.setattr(pnv, "HISTORY_FILE", str(saved))
+    entries = [{"id": 1, "vpn": "tailscale", "domain": "tailscale.com"}, {"id": 2, "vpn": "tailscale", "domain": "vpn.example.test"}, {"id": 3, "vpn": "tailscale", "domain": "https://["}]
+    saved.write_text(json.dumps({"history": entries}))
+    assert [(entry["vpn"], entry["domain"]) for entry in pnv._load_history()] == [("tailscale", "tailscale.com"), ("headscale", "vpn.example.test"), ("headscale", "https://[")]
+
+
+# ── the cards ─────────────────────────────────────────────────────────────
+
+
+def test_a_failure_is_forgotten_once_the_connection_is_up(ui):
+    service = CardService([TS_OFF], fail={P.TAILSCALE})
+    page = hub(ui, service)
+    card = page.cards[P.TAILSCALE]
+    card.switch.set_active(True)
+    assert wait(lambda: not card.busy)
+    assert "Could not connect" in texts(card)
+    service._statuses[P.TAILSCALE] = TS_CONNECTED
+    page.refresh()
+    assert wait(lambda: card.switch.get_active())
+    assert "Could not connect" not in texts(card) and "See what happened" not in texts(card)
+
+
+def test_see_what_happened_opens_a_page_that_says_it(ui):
+    service = CardService([TS_OFF], fail={P.TAILSCALE})
+    card = hub(ui, service).cards[P.TAILSCALE]
+    card.switch.set_active(True)
+    assert wait(lambda: not card.busy)
+    card.body.emit("clicked")
+    opened = ui.provider_page
+    assert opened.failed_row.get_visible() and "could not be started" in opened.failed_row.get_title()
+    service._statuses[P.TAILSCALE] = TS_CONNECTED
+    opened.refresh()
+    assert wait(lambda: not opened.failed_row.get_visible())
+
+
+def test_changing_your_mind_puts_the_zerotier_switch_back(ui, monkeypatch):
+    dialogs = []
+    monkeypatch.setattr(Adw.AlertDialog, "present", lambda self, _parent: dialogs.append(self))
+    service = CardService([ZT_CONNECTED])
+    card = hub(ui, service).cards[P.ZEROTIER]
+    card.switch.set_active(False)
+    [dialog] = dialogs
+    dialog.emit("response", "cancel")
+    assert card.switch.get_active() and card.switch.get_state() and service.calls == []
+
+
+# ── a method's page ───────────────────────────────────────────────────────
+
+
+def test_an_unreadable_state_is_said_once_and_in_its_place(ui, monkeypatch):
+    toasts = []
+    monkeypatch.setattr(ui, "show_toast", toasts.append)
+
+    class Broken(Service):
+        reads = 0
+
+        def status(self, provider):
+            self.reads += 1
+            raise RuntimeError("no")
+
+    service = Broken()
+    service_module.set_default_factory(lambda: service)
+    page = ui.open_provider("tailscale")
+    for _tick in range(3):
+        page._tick()
+        assert wait(lambda: "could not be read" in page.connection_row.get_title())
+    assert toasts == []
+    assert page.connection_button.get_visible() and page.connection_label.get_label() == "Try again"
+    read = service.reads
+    page.connection_button.emit("clicked")
+    assert wait(lambda: service.reads > read)
+
+
+def test_a_network_created_but_not_joined_offers_to_join_it(ui, monkeypatch):
+    code = "8056c2e21c0000aa"
+    dialogs, toasts = [], []
+    monkeypatch.setattr(Adw.AlertDialog, "present", lambda self, _parent: dialogs.append(self))
+    monkeypatch.setattr(ui, "show_toast", toasts.append)
+
+    class Central:
+        def create_network(self, name, _subnet):
+            return SimpleNamespace(network_id=code, name=name), ApiResult(True, 200)
+
+        def list_members(self, _network_id):
+            return [], ApiResult(True, 200)
+
+    service = Service([ZT_CONNECTED], central=Central())
+    service.join_zerotier = lambda _network: CommandResult(1, "refused")
+    service.manager = SimpleNamespace(zerotier_info=lambda: SimpleNamespace(address=""), set_zerotier_name=lambda *_args: None)
+    page = open_page(ui, service, "zerotier")
+    page._run_create("Games")
+    assert wait(lambda: dialogs)
+    assert code in dialogs[0].get_body() and "Network created" not in toasts
+    asked = []
+    monkeypatch.setattr(page, "show_setup", lambda **kwargs: asked.append(kwargs))
+    dialogs[0].emit("response", "confirm")
+    assert asked == [{"prefill": {"vpn": "zerotier", "network_id": code}}]
+
+
+def test_the_server_details_show_where_headscale_listens(ui):
+    page = open_page(ui, Service([ProviderStatus(P.HEADSCALE, S.CONNECTED)]), "headscale")
+    progress = SimpleNamespace(started=True, complete=True, local_listen="127.0.0.1:18080")
+    page._show_headscale_server(("https://vpn.example.test", True, {"headscale": "active"}, progress))
+    assert "127.0.0.1:18080" in texts(page.headscale_group)
+
+
+@pytest.mark.parametrize("width, narrow", [(300, True), (700, False)])
+def test_controls_go_under_the_text_only_in_a_narrow_row(width, narrow):
+    row = WrapRow(
+        "Sunshine rejected the saved password", "Sharing works, but this app cannot approve devices.", Gtk.Box(), [Gtk.Label(label="Needs attention"), Gtk.Button(label="Enter the password")]
+    )
+    minimum = row.measure(Gtk.Orientation.HORIZONTAL, -1)[0]
+    assert minimum <= 300
+    window = Gtk.Window(child=Gtk.ListBox(), default_width=width, default_height=500)
+    window.get_child().append(row)
+    window.set_size_request(width, -1)
+    window.present()
+    title = next(widget for widget in _walk(row) if isinstance(widget, Gtk.Label) and widget.get_label().startswith("Sunshine rejected"))
+    button = next(widget for widget in _walk(row) if isinstance(widget, Gtk.Button))
+    assert wait(lambda: title.get_width() > 0)
+    assert title.get_width() >= 180
+    below = button.compute_point(row, _origin())[1].y >= title.compute_point(row, _origin())[1].y + title.get_height()
+    assert below is narrow
+    window.destroy()
+
+
+def _walk(widget):
+    yield widget
+    child = widget.get_first_child()
+    while child is not None:
+        yield from _walk(child)
+        child = child.get_next_sibling()
+
+
+def _origin():
+    from gi.repository import Graphene
+
+    return Graphene.Point.zero()
+
+
+# ── the accounts ──────────────────────────────────────────────────────────
+
+PROFILES = TailscaleProfiles((TailscaleProfile("one", "me@example.com", "me.ts.net", selected=True), TailscaleProfile("two", "maria@example.com", "maria.ts.net")), switching_supported=True)
+
+
+class Accounts:
+    def __init__(self, profiles=PROFILES, networks=ZeroTierNetworks(())):
+        self.profiles, self.networks = profiles, networks
+        self.names = []
+        self.switching = threading.Event()
+        self.switching.set()
+
+    def list_tailscale_profiles(self):
+        if isinstance(self.profiles, Exception):
+            raise self.profiles
+        return self.profiles
+
+    def list_zerotier_networks(self, *, allow_privileged=False):
+        return self.networks
+
+    def switch_tailscale_profile(self, _profile_id):
+        self.switching.wait(5)
+        return CommandResult(1, "", "refused")
+
+    def set_tailscale_metadata(self, profile_id, *, friendly_name):
+        self.names.append((profile_id, friendly_name))
+
+
+def accounts_group(manager, toasts):
+    from big_remote_play.ui.tailscale_accounts import TailscaleAccountsGroup
+
+    group = TailscaleAccountsGroup(lambda: manager, on_another_tailnet=lambda: None, on_changed=lambda: None, show_toast=toasts.append)
+    group.refresh()
+    return group
+
+
+def accounts_page(ui, manager, toasts):
+    nothing = lambda: None  # noqa: E731
+    page = vpn_accounts_dialog.VPNAccountsDialog(ui, manager, on_add_tailscale=nothing, on_add_headscale=nothing, on_join_zerotier=nothing, show_toast=toasts.append)
+    page.refresh()
+    return page
+
+
+def test_accounts_that_cannot_be_read_are_not_called_missing(ui):
+    manager = Accounts(TailscaleProfiles((), switching_supported=False, error="failed to connect to local tailscaled"), ZeroTierNetworks((), error="connection refused"))
+    group = accounts_group(manager, [])
+    page = accounts_page(ui, manager, [])
+    assert wait(lambda: "could not be read" in texts(group) and "could not be read" in texts(page.content))
+    for shown in (texts(group), texts(page.content)):
+        assert "No account found" not in shown and "No network found" not in shown and "failed to connect to local tailscaled" in shown
+    assert "connection refused" in texts(page.content)
+    manager.profiles = PROFILES
+    buttons(group, "Try again")[0].emit("clicked")
+    assert wait(lambda: "maria.ts.net" in texts(group))
+
+
+def test_a_crash_while_listing_does_not_load_for_ever(ui):
+    page = accounts_page(ui, Accounts(RuntimeError("broken")), [])
+    assert wait(lambda: "could not be read" in texts(page.content))
+    assert "Loading" not in texts(page.content)
+
+
+def test_a_refused_switch_is_told_after_the_list_was_read_again(ui):
+    toasts: list[str] = []
+    manager = Accounts()
+    group = accounts_group(manager, toasts)
+    assert wait(lambda: buttons(group, "Switch"))
+    manager.switching.clear()
+    buttons(group, "Switch")[0].emit("clicked")
+    group.refresh()
+    manager.switching.set()
+    assert wait(lambda: len(toasts) == 2)
+    assert "did not accept" in toasts[1] and group.get_sensitive()
+
+
+def test_enter_saves_the_name_of_an_account(ui, monkeypatch):
+    dialogs = []
+    monkeypatch.setattr(Adw.AlertDialog, "present", lambda self, _parent: dialogs.append(self))
+    manager, toasts = Accounts(), []
+    page = accounts_page(ui, manager, toasts)
+    page._rename_tailscale(PROFILES.profiles[1])
+    [dialog] = dialogs
+    entry = dialog.get_extra_child()
+    assert entry.get_activates_default() and dialog.get_default_response() == "save"
+    entry.set_text("Maria")
+    dialog.emit("response", "save")
+    assert manager.names == [("two", "Maria")]
+
+    def full(*_args, **_kwargs):
+        raise OSError("disk full")
+
+    manager.set_tailscale_metadata = full
+    page._rename_tailscale(PROFILES.profiles[1])
+    dialogs[1].emit("response", "save")
+    assert toasts == ["Could not save the change."]

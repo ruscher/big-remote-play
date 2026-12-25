@@ -35,8 +35,8 @@ from big_remote_play.utils.i18n import _, ngettext, pgettext
 from big_remote_play.utils.icons import create_icon_widget
 from big_remote_play.utils.uri import open_uri
 
-from .components import action_row, icon_tile
-from .network_common import PROVIDER_ICONS, RowGroup, Worker, copy_row, copy_to_clipboard, loading_row, message_row
+from .components import WrapRow, action_row, icon_tile
+from .network_common import PROVIDER_ICONS, RowGroup, Worker, copy_row, copy_to_clipboard, loading_row, message_row, push_page
 
 if TYPE_CHECKING:
     from big_remote_play.private_network.service import PrivateNetworkService
@@ -325,6 +325,11 @@ class ProviderPage(Adw.NavigationPage):
         self.connection_button.connect("clicked", lambda _button: self._run_connection_action())
         self.connection_row.add_suffix(self.connection_button)
         self.connection.add(self.connection_row)
+        # What the switch of the card tried before this page was opened.
+        self._wanted_on: bool | None = None
+        self.failed_row = message_row("", _("Try again. The details are in Advanced."), "dialog-warning-symbolic")
+        self.failed_row.set_visible(False)
+        self.connection.add(self.failed_row)
         self.install_slot = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         box.append(self.connection)
         box.append(self.install_slot)
@@ -506,10 +511,7 @@ class ProviderPage(Adw.NavigationPage):
     def refresh(self, *, devices: bool = True) -> None:
         provider = self.provider
 
-        def failed(_error) -> None:
-            self.main_window.show_toast(_("The state of {name} could not be read.").format(name=provider.display_name))
-
-        self._status_worker.submit(lambda: self.service_factory().status(provider), self._apply_status, failed=failed)
+        self._status_worker.submit(lambda: self.service_factory().status(provider), self._apply_status, failed=lambda _error: self._show_unknown_state())
         if devices:
             self.refresh_devices()
 
@@ -523,7 +525,22 @@ class ProviderPage(Adw.NavigationPage):
             failed=lambda _error: self.devices.replace([message_row(_("The device list could not be read."), _("Select Refresh to try again."), "dialog-warning-symbolic")]),
         )
 
+    def _show_unknown_state(self) -> None:
+        """Said where the state belongs: this comes back every few seconds while the reading fails."""
+        self.connection_row.set_title(_("The state of {name} could not be read.").format(name=self.provider.display_name))
+        self.connection_row.set_subtitle("")
+        self._show_action("retry")
+
+    def show_failed_action(self, wanted_on: bool) -> None:
+        """The card's switch could not do what was asked: say so until it comes to be."""
+        self._wanted_on = wanted_on
+        text = _("{name} could not be started.") if wanted_on else _("{name} could not be stopped.")
+        self.failed_row.set_title(text.format(name=self.provider.display_name))
+        self.failed_row.set_visible(True)
+
     def _apply_status(self, status: ProviderStatus) -> None:
+        if status.connected == self._wanted_on:
+            self.failed_row.set_visible(False)
         was_connected = self.status is not None and self.status.connected
         self.status = status
         self.state = simple_state(status)
@@ -561,6 +578,14 @@ class ProviderPage(Adw.NavigationPage):
         sentence, detail, action = connection_words(self.provider, self.status, self.state)
         self.connection_row.set_title(sentence)
         self.connection_row.set_subtitle(detail)
+        self._show_action(action)
+        self._render_install(action == "install")
+        self._sync_quality()
+        self._render_ready()
+        self._render_add()
+        self._render_advanced()
+
+    def _show_action(self, action: str) -> None:
         self._action = action
         label = action_label(action, self.provider)
         self.connection_button.set_visible(bool(label) and action != "install")
@@ -570,12 +595,8 @@ class ProviderPage(Adw.NavigationPage):
         if action != "stop":
             self.connection_button.add_css_class("suggested-action")
         self.connection_button.set_sensitive(not self._busy)
-        self.connection_button.update_property([Gtk.AccessibleProperty.DESCRIPTION], [f"{sentence}. {detail}"])
-        self._render_install(action == "install")
-        self._sync_quality()
-        self._render_ready()
-        self._render_add()
-        self._render_advanced()
+        description = ". ".join(part for part in (self.connection_row.get_title(), self.connection_row.get_subtitle()) if part)
+        self.connection_button.update_property([Gtk.AccessibleProperty.DESCRIPTION], [description])
 
     def _render_install(self, needed: bool) -> None:
         child = self.install_slot.get_first_child()
@@ -664,49 +685,41 @@ class ProviderPage(Adw.NavigationPage):
         elif not listing.complete:
             # ZeroTier gives members no list of the others: search the network.
             rows.append(self._search_row(listing))
-            row = message_row(
-                _("Every member is listed on the ZeroTier website"),
-                _("Only the network owner's account sees all members. A ZeroTier API token in Advanced lists them here too."),
-                "brp-network-workgroup-symbolic",
-            )
+            controls: list[Gtk.Widget] = []
             if listing.manage_url:
-                button = Gtk.Button(label=_("Manage devices"), valign=Gtk.Align.CENTER)
+                button = Gtk.Button(label=_("Manage devices"))
                 button.add_css_class("flat")
                 button.connect("clicked", lambda widget: open_uri(widget, listing.manage_url))
-                row.add_suffix(button)
-            rows.append(row)
+                controls.append(button)
+            rows.append(
+                WrapRow(
+                    _("Every member is listed on the ZeroTier website"),
+                    _("Only the network owner's account sees all members. A ZeroTier API token in Advanced lists them here too."),
+                    create_icon_widget("brp-network-workgroup-symbolic", size=18, css_class="brp-row-icon"),
+                    controls,
+                )
+            )
         elif connected and len(listing.devices) == 1:
             rows.append(message_row(_("No other device yet"), _("Use Add device to connect another computer."), "brp-computer-symbolic"))
         self.devices.replace(rows)
 
     # ── ZeroTier: search the network for computers that share games ──────
-    def _search_row(self, listing: DeviceListing) -> Adw.ActionRow:
+    def _search_row(self, listing: DeviceListing) -> WrapRow:
         running = self._search_cancel is not None
         subtitle = self._search_progress if running else (self._search_text or _("Asks this network which computers share games. Nothing is changed on them."))
-        row = Adw.ActionRow(title=_("Find computers to play on"), subtitle=subtitle, use_markup=False)
-        row.set_title_lines(0)
-        row.set_subtitle_lines(0)
-        if running:
-            spinner = Adw.Spinner()
-            spinner.set_size_request(18, 18)
-            row.add_prefix(spinner)
-        else:
-            icon = create_icon_widget("brp-system-search-symbolic", size=18, css_class="brp-row-icon")
-            icon.set_valign(Gtk.Align.CENTER)
-            row.add_prefix(icon)
-        buttons = Gtk.Box(spacing=6, valign=Gtk.Align.CENTER)
+        prefix = Adw.Spinner(width_request=18, height_request=18) if running else create_icon_widget("brp-system-search-symbolic", size=18, css_class="brp-row-icon")
+        controls: list[Gtk.Widget] = []
         if not running and self._search_text and not any(device.found for device in listing.devices):
             add = Gtk.Button(label=_("Add by Address"))
             add.connect("clicked", lambda _b: self.add_by_address())
-            buttons.append(add)
+            controls.append(add)
         button = Gtk.Button(label=_("Cancel") if running else _("Search"))
         if not running:
             button.add_css_class("suggested-action")
         button.update_property([Gtk.AccessibleProperty.DESCRIPTION], [_("Asks the computers of this ZeroTier network whether they share games")])
         button.connect("clicked", lambda _b: self.cancel_search() if running else self.search_network())
-        buttons.append(button)
-        row.add_suffix(buttons)
-        self._search_row_widget = row
+        controls.append(button)
+        row = self._search_row_widget = WrapRow(_("Find computers to play on"), subtitle, prefix, controls)
         return row
 
     def search_network(self) -> None:
@@ -817,31 +830,18 @@ class ProviderPage(Adw.NavigationPage):
 
     def rename(self, device: ProviderDevice) -> Adw.AlertDialog:
         """A name only this computer uses; the provider's name is unchanged."""
-        dialog = Adw.AlertDialog(heading=_("Rename device"), body=_("Only this computer uses the new name."))
-        dialog.set_body_use_markup(False)
-        entry = Gtk.Entry(text=device.name, activates_default=True)
-        entry.update_property([Gtk.AccessibleProperty.LABEL], [_("Name")])
-        dialog.set_extra_child(entry)
-        dialog.add_response("cancel", _("Cancel"))
-        dialog.add_response("save", _("Save"))
-        dialog.set_response_appearance("save", Adw.ResponseAppearance.SUGGESTED)
-        dialog.set_default_response("save")
-        dialog.set_close_response("cancel")
+        from .network_common import ask_name
 
-        def respond(_dialog, response) -> None:
-            if response != "save":
-                return
+        def save(name: str) -> None:
             try:
-                self.preferences.rename(device.address, entry.get_text())
+                self.preferences.rename(device.address, name)
             except (OSError, ValueError):
                 self.main_window.show_toast(_("Could not save the change."))
                 return
             if self.listing is not None:
                 self._render_devices(self.listing)
 
-        dialog.connect("response", respond)
-        dialog.present(self)
-        return dialog
+        return ask_name(self, _("Rename device"), _("Only this computer uses the new name."), device.name, save)
 
     def _render_add(self) -> None:
         status = self.status
@@ -873,6 +873,7 @@ class ProviderPage(Adw.NavigationPage):
         action = getattr(self, "_action", "")
         if self._busy:
             return
+        self.failed_row.set_visible(False)
         if action == "start":
             self._background(
                 lambda service: service.start(self.provider), _("{name} is on").format(name=self.provider.display_name), _("{name} could not be started.").format(name=self.provider.display_name)
@@ -978,8 +979,7 @@ class ProviderPage(Adw.NavigationPage):
             return
         connect = ConnectPage(self.provider.value, self.main_window, add_account=add_account, auto_start=auto_start, navigator=self, prefill=prefill)
         title = _("Join a network") if self.provider is ProviderId.ZEROTIER else _("Set up {name}").format(name=self.provider.display_name)
-        self.setup_page = Adw.NavigationPage(title=title, child=connect, tag="setup")
-        self.navigation.push(self.setup_page)
+        self.setup_page = push_page(self.navigation, Adw.NavigationPage(title=title, child=connect, tag="setup"), on_closed=connect.close)
 
     def show_details(self) -> None:
         """Back to this method's devices."""
@@ -1160,7 +1160,7 @@ class ProviderPage(Adw.NavigationPage):
             rows.append(action_row(_("Continue setup"), _("The Headscale setup is not finished."), "brp-network-server-symbolic", lambda: self.show_setup()))
         if local:
             facts = (
-                ("listen_addr", "127.0.0.1:8080"),
+                ("listen_addr", progress.local_listen or "127.0.0.1:8080"),
                 (_("Configuration file"), "/etc/headscale/config.yaml"),
                 (_("HTTPS (Caddy)"), "/etc/caddy/conf.d/big-remote-play-headscale.caddy"),
                 (_("Database"), "/var/lib/headscale/db.sqlite"),
@@ -1216,7 +1216,10 @@ class ProviderPage(Adw.NavigationPage):
             self.test_outcome = title
             self.headscale_group.replace([*base, message_row(title, subtitle, icon), expander])
 
-        self._action_worker.submit(lambda: check_server(url, connect_host=connect_host), done, keep_previous=True)
+        def failed(_error) -> None:
+            self.headscale_group.replace([*base, message_row(_("The server could not be tested."), "", "dialog-warning-symbolic")])
+
+        self._action_worker.submit(lambda: check_server(url, connect_host=connect_host), done, failed=failed, keep_previous=True)
 
     def _headscale_log(self) -> None:
         import subprocess
@@ -1291,19 +1294,19 @@ class ProviderPage(Adw.NavigationPage):
         from big_remote_play.private_network.diagnostics import local_network_facts
         from big_remote_play.private_network.zerotier_api import choose_subnet
 
-        from .network_common import api_error_message
+        from .network_common import api_error_message, confirm
 
         def work():
             service = self.service_factory()
             central = service.zerotier_central()
             if central is None:
-                return None, None
+                return None, None, False
             facts = local_network_facts()
             status = service.status(ProviderId.ZEROTIER)
             in_use = [*facts.ipv4, *(address for network in status.networks for address in network.addresses)]
             network, result = central.create_network(name, choose_subnet([f"{address}/24" for address in in_use]))
             if network is None:
-                return None, result
+                return None, result, False
             joined = service.join_zerotier(network.network_id)
             node = service.manager.zerotier_info()
             if joined.returncode == 0 and node.address:
@@ -1313,12 +1316,21 @@ class ProviderPage(Adw.NavigationPage):
                 service.manager.set_zerotier_name(network.network_id, network.name or name)
             except OSError as error:  # the network exists either way; only its local name is missing
                 _log.warning("Cannot save the name of the new network: %s", error)
-            return network, result
+            return network, result, joined.returncode == 0
 
         def done(value) -> None:
-            network, result = value
+            network, result, joined = value
             if network is None:
                 self.main_window.show_toast(api_error_message(result) if result is not None else _("Add a ZeroTier API token first."))
+            elif not joined:
+                confirm(
+                    self,
+                    _("The network was created, but this computer did not join it"),
+                    _("Its code is {code}. Join it now, or later with this code.").format(code=network.network_id),
+                    _("Join network"),
+                    lambda: self.show_setup(prefill={"vpn": "zerotier", "network_id": network.network_id}),
+                    destructive=False,
+                )
             else:
                 self.main_window.show_toast(_("Network created"))
             self.changed()
