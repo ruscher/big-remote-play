@@ -515,6 +515,7 @@ def test_a_password_already_in_the_keyring_becomes_sunshines_first_user(host, mo
 
 def test_sharing_is_not_claimed_while_sunshine_does_not_answer(host, monkeypatch):
     """Seen on Big GNOME: the process ran, no port was open, the page said "Sharing"."""
+    monkeypatch.setattr(host.sunshine, "running_app_id", lambda: None)
     monkeypatch.setattr(host.sunshine, "_api_is_reachable", lambda: False)
     host.sync_ui_state()
     check(host)

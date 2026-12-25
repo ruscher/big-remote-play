@@ -30,6 +30,7 @@ from big_remote_play.host import touch_control
 
 if TYPE_CHECKING:
     from big_remote_play.host.health_checks import Facts
+from .connection_cards import DeviceConnectionCard, SessionKey, update_device_cards
 from .components import physical_size, action_row, boxed_rows, intro, preferences_dialog, set_row_icon, content_dialog, name_icon_button
 
 
@@ -244,6 +245,15 @@ class HostView(Gtk.Box):
         self._game_window_error = False
         self._game_window_timer_id = None
         self._game_window_rows: list[Gtk.Widget] = []
+        self._game_window_shown: tuple | None = None  # what those rows say
+        # While sharing: the readings in a row Sunshine did not answer, whether
+        # its list of waiting devices was empty, and the readings nobody played.
+        self._unanswered = 0
+        self._nobody_waited = False
+        self._quiet_readings = 0
+        self._device_cards: dict[SessionKey, DeviceConnectionCard] = {}
+        # This computer's private addresses on screen: (provider, device).
+        self._internet_endpoints: list = []
         self._capture_process = None
         self._capture_watch_id = None
         self._game_window_session: dict | None = None
@@ -347,7 +357,7 @@ class HostView(Gtk.Box):
         if not self.is_hosting or self.sharing_transition is not None:
             self._unanswered = 0
             return
-        self._unanswered = 0 if reachable else getattr(self, "_unanswered", 0) + 1
+        self._unanswered = 0 if reachable else self._unanswered + 1
         if self._unanswered >= 2:
             self._set_state_pill(_("Not responding"), "attention")
             self.overview_status_label.set_label(_("Sunshine is not answering yet. If the desktop asks which screen to share, choose one; otherwise Support → Server log shows why."))
@@ -355,9 +365,22 @@ class HostView(Gtk.Box):
                 self._check_sunshine_runs()
         elif reachable and self.overview_state_label.has_css_class("attention"):
             self._set_state_pill(pgettext("sharing state", "Sharing"), "online")
-            self.overview_status_label.set_label(_("Sharing. Other devices can connect now."))
+            self._show_sharing_words()
             # It just started serving: its capture and encoders are known now.
             self._check_cursor()
+
+    def _show_sharing_words(self) -> None:
+        """While sharing and answering: what the other devices find now."""
+        phase = (self._game_window_session or {}).get("phase")
+        if phase == "waiting":
+            words = _("Waiting for the game to open again…")
+        elif phase == "reacquiring":
+            words = _("Reconnecting to the game window…")
+        elif self._internet_endpoints:
+            words = _("Ready. This computer is also reachable over your private network.")
+        else:
+            words = _("Sharing. Other devices can connect now.")
+        self.overview_status_label.set_label(words)
 
     def follow_sunshine(self, running: bool) -> None:
         """Sunshine was seen running or not: follow it when it was started or ended elsewhere."""
@@ -1710,6 +1733,11 @@ class HostView(Gtk.Box):
 
     def _show_game_window_rows(self, windows, *, problem: tuple[str, str] | None = None) -> None:
         """Replace the listed rows, keeping keyboard focus on the chosen game when possible."""
+        shown = (problem, [(item.key, item.name, self._game_window_subtitle(item), item.details(), item.icon_name) for item in windows], self._game_window_key)
+        if shown == self._game_window_shown:
+            self._sync_game_window_summary()
+            return
+        self._game_window_shown = shown
         focus_key = ""
         root = self.get_root()
         focused = root.get_focus() if isinstance(root, Gtk.Window) else None
@@ -1749,8 +1777,11 @@ class HostView(Gtk.Box):
             # Rows go above the "Show all open windows" switch.
             self.game_window_expander.add_row(row)
             self._game_window_rows.append(row)
+        switch_focused = focused is not None and (focused is self.game_window_all_row or focused.is_ancestor(self.game_window_all_row))
         self._reorder_game_window_switch()
-        if focus_key:
+        if switch_focused:
+            focused.grab_focus()
+        elif focus_key:
             target = next((row for row in rows if getattr(row, "_brp_game_window_key", "") == focus_key), rows[0] if rows else None)
             if target is not None:
                 target.grab_focus()
@@ -1764,6 +1795,8 @@ class HostView(Gtk.Box):
         if not check.get_active():
             return
         self._game_window_key = key
+        if self._game_window_shown is not None:
+            self._game_window_shown = (*self._game_window_shown[:2], key)
         item = self._selected_game_window()
         if item is not None:
             self._game_window_identity = item.identity
@@ -1902,7 +1935,7 @@ class HostView(Gtk.Box):
             self.show_toast(_("{game} is shared again").format(game=session.get("name") or _("Game Window")))
         if phase == "reacquiring":
             _log.info("Game Window: waiting for the game's new window")
-            self.overview_status_label.set_label(_("Reconnecting to the game window…"))
+            self._show_sharing_words()
             return
         game_pid = state.get("game_pid")
         audio = self.audio_session
@@ -1920,7 +1953,7 @@ class HostView(Gtk.Box):
                 session["spec"] = replace(spec, handle=handle)
             except (TypeError, ValueError):
                 pass
-        self.overview_status_label.set_label(_("Active - Waiting for Connections"))
+        self._show_sharing_words()
 
     def _show_game_closed(self, closed: bool) -> None:
         """Game Window: say that the game was closed, and how it comes back."""
@@ -1936,9 +1969,8 @@ class HostView(Gtk.Box):
                 if recipe is not None
                 else _("Sharing goes on and shows nothing else. Open the game on this computer and it is shared again.")
             )
-            self.overview_status_label.set_label(_("Waiting for the game to open again…"))
-        elif self.is_hosting:
-            self.overview_status_label.set_label(_("Active - Waiting for Connections"))
+        if self.is_hosting:
+            self._show_sharing_words()
         self._sync_attention_group()
 
     def reopen_game(self) -> None:
@@ -2710,7 +2742,7 @@ class HostView(Gtk.Box):
 
         self._controllers_worker.submit(controller_report, self._show_controller_report, failed=lambda _error: self._show_controller_report(None))
 
-    def _pairing_upkeep(self) -> tuple[int | None, str, list | None, dict[str, str]]:
+    def _pairing_upkeep(self, ask_who_waits: bool = True) -> tuple[int | None, str, list | None, dict[str, str]]:
         """Worker: the open app, whether devices can be approved, who is waiting.
 
         With working credentials it also cancels pairing requests the device
@@ -2721,7 +2753,9 @@ class HostView(Gtk.Box):
         # The process can run without serving yet (a screen picker waiting
         # for an answer, an encoder probe that hangs): the page must not say
         # that devices can connect then.
-        self._api_reachable = self.sunshine._api_is_reachable()
+        self._api_reachable = app_id is not None or self.sunshine._api_is_reachable()
+        if not ask_who_waits:
+            return app_id, "", None, {}
         credentials = self._get_sunshine_creds() or self._create_sunshine_credentials()
         # ``None`` means "could not be read": requests on screen stay as
         # they are; only an answer from Sunshine can say nobody waits.
@@ -2836,12 +2870,12 @@ class HostView(Gtk.Box):
         _log.info("Created the Sunshine user for this computer; no keyring exists, its password is in a private file.")
         return user, password
 
-    def _check_pairing_busy(self) -> None:
+    def _check_pairing_busy(self, *, ask_who_waits: bool = True) -> None:
         """Show the way out when an open stream would block pairing (off the GTK thread)."""
-        self._check_controllers()
         if not self.is_hosting:
             self._pair_busy_worker.cancel()
             self._pair_busy_checking = False
+            self._nobody_waited = False
             self._show_pairing_busy(False)
             self._show_password_needed("")
             return
@@ -2852,6 +2886,8 @@ class HostView(Gtk.Box):
         def apply(result) -> None:
             self._pair_busy_checking = False
             app_id, password, pending, names = result
+            if ask_who_waits:
+                self._nobody_waited = pending == []
             self._show_server_answering(getattr(self, "_api_reachable", True))
             self._show_pairing_busy(self.is_hosting and bool(app_id))
             self._show_password_needed(password if self.is_hosting else "")
@@ -2863,7 +2899,7 @@ class HostView(Gtk.Box):
         def failed(_error) -> None:
             self._pair_busy_checking = False
 
-        self._pair_busy_worker.submit(self._pairing_upkeep, apply, failed=failed)
+        self._pair_busy_worker.submit(lambda: self._pairing_upkeep(ask_who_waits), apply, failed=failed)
 
     # ------------------------------------------------------------------
     # Pairing requests: shown by themselves, answered here.
@@ -3617,6 +3653,10 @@ class HostView(Gtk.Box):
         self.connected_devices_list.add_css_class("boxed-list")
         self.connected_devices_list.add_css_class("brp-boxed")
         self.connected_devices_list.set_accessible_role(Gtk.AccessibleRole.LIST)
+        nobody = Adw.ActionRow(title=_("No one is playing yet"), subtitle=_("When another device starts playing, it appears here with its connection quality."), use_markup=False)
+        nobody.set_subtitle_lines(0)
+        set_row_icon(nobody, "brp-client-symbolic")
+        self.connected_devices_list.set_placeholder(nobody)
         group.add(self.connected_devices_list)
         # Who has the mouse and keyboard now (Host input priority).
         group.add(self.input_priority.status_box)
@@ -3724,9 +3764,12 @@ class HostView(Gtk.Box):
         application.send_notification(notification_id, notification)
 
     def _show_connected_devices(self, infos) -> None:
-        from .connection_cards import DeviceConnectionCard
-
-        self._check_pairing_busy()
+        # With nobody playing or waiting, half the readings ask Sunshine who
+        # waits and one in ten looks at the controllers again.
+        self._quiet_readings = 0 if infos or not self.is_hosting else self._quiet_readings + 1
+        self._check_pairing_busy(ask_who_waits=not self._nobody_waited or self._quiet_readings % 2 == 0)
+        if infos or not self.is_hosting or self._quiet_readings % 10 == 1:
+            self._check_controllers()
         addresses = frozenset(info.address for info in infos)
         if addresses != getattr(self, "_cursor_checked_for", frozenset()):
             # Someone joined or left: Sunshine logs the capture it opened,
@@ -3739,20 +3782,7 @@ class HostView(Gtk.Box):
         if hasattr(self, "share_history_card") and (infos or self._history_sessions):
             self._record_history(infos)
         self._refocus_game_when_someone_joins(infos)
-        box = self.connected_devices_list
-        while child := box.get_first_child():
-            box.remove(child)
-        if not infos:
-            row = Adw.ActionRow(title=_("No one is playing yet"), subtitle=_("When another device starts playing, it appears here with its connection quality."), use_markup=False)
-            row.set_subtitle_lines(0)
-            set_row_icon(row, "brp-client-symbolic")
-            box.append(row)
-            return
-        for info in infos:
-            card = DeviceConnectionCard(info)
-            for edge in ("top", "bottom", "start", "end"):
-                getattr(card, f"set_margin_{edge}")(12)
-            box.append(Gtk.ListBoxRow(activatable=False, child=card))
+        update_device_cards(self.connected_devices_list, self._device_cards, infos, lambda: DeviceConnectionCard(margin=12))
 
     def _create_paired_devices_overview(self) -> Adw.PreferencesGroup:
         group = Adw.PreferencesGroup()
@@ -4124,7 +4154,7 @@ class HostView(Gtk.Box):
                     [_("Stop sharing"), _("Stop sharing the game from this PC")],
                 )
             if hasattr(self, "overview_status_label"):
-                self.overview_status_label.set_label(_("Waiting for the game to open again…") if game_closed else _("Sharing. Other devices can connect now."))
+                self._show_sharing_words()
             if hasattr(self, "overview_state_label"):
                 self._set_state_pill(pgettext("sharing state", "Sharing"), "online")
             if hasattr(self, "guest_pair_button"):
@@ -4149,6 +4179,7 @@ class HostView(Gtk.Box):
             self._check_firewall()
             if hasattr(self, "internet_access_group"):
                 self._internet_worker.cancel()
+                self._internet_endpoints = []
                 self.internet_access_group.set_visible(False)
             self._sync_router_ports()
             self.pin_code = None
@@ -4416,16 +4447,24 @@ class HostView(Gtk.Box):
         """How the other person reaches this PC over a private network, in plain words."""
         from big_remote_play.private_network.service import default_service
 
-        def apply(endpoints) -> None:
-            if not self.is_hosting:
-                return
-            rows = internet_access_rows(endpoints, toast=self.show_toast)
-            self.internet_access_group.replace(rows)
-            self.internet_access_group.set_visible(bool(rows))
-            if rows:
-                self.overview_status_label.set_label(_("Ready. This computer is also reachable over your private network."))
+        self._internet_worker.submit(lambda: default_service().share_endpoints(), self._show_internet_access)
 
-        self._internet_worker.submit(lambda: default_service().share_endpoints(), apply)
+    def follow_private_networks(self, statuses) -> None:
+        """The window read the private networks again: show the addresses they give now."""
+        if self.is_hosting:
+            from big_remote_play.private_network.service import default_service
+
+            self._internet_worker.cancel()  # a reading started before this one
+            self._show_internet_access(default_service().share_endpoints(statuses))
+
+    def _show_internet_access(self, endpoints) -> None:
+        if not self.is_hosting or endpoints == self._internet_endpoints:
+            return
+        self._internet_endpoints = endpoints
+        self.internet_access_group.replace(internet_access_rows(endpoints, toast=self.show_toast))
+        self.internet_access_group.set_visible(bool(endpoints))
+        if self.sharing_transition is None and not self.overview_state_label.has_css_class("attention"):
+            self._show_sharing_words()
 
     def populate_summary_fields(self):
         import socket, threading
@@ -4645,7 +4684,7 @@ class HostView(Gtk.Box):
         if status.host_muted_by_client and not status.bridges:
             self.audio_play_here_row.set_subtitle(_("The connected client asked Sunshine not to play sound on this computer."))
         else:
-            self.audio_play_here_row.set_subtitle(_("When off, only the other computer hears the game."))
+            self._sync_audio_controls()
         self._render_stream_audio()
         return False
 

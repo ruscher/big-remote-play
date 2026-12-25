@@ -72,7 +72,7 @@ def monitor(ui, told):
 
 
 def buttons(monitor):
-    return [button for _row, _card, button in monitor._rows.values()]
+    return [card.disconnect_button for card in monitor._cards.values()]
 
 
 def test_an_update_keeps_the_focused_button(monitor) -> None:
@@ -82,7 +82,7 @@ def test_an_update_keeps_the_focused_button(monitor) -> None:
 
     monitor.update_connections([player("TV", "192.0.2.1", 11), player("Notebook", "192.0.2.2", 48)])
     assert buttons(monitor)[1] is second and monitor.get_root().get_focus() is second
-    assert [card.latency.get_label() for _row, card, _button in monitor._rows.values()] == ["11 ms", "48 ms"]
+    assert [card.latency.get_label() for card in monitor._cards.values()] == ["11 ms", "48 ms"]
 
     monitor.update_connections([player("Notebook", "192.0.2.2", 48)])
     assert buttons(monitor) == [second]
