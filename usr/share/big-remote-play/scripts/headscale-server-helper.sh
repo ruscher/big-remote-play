@@ -299,14 +299,15 @@ cmd_configure() {
 	fi
 	base="$(awk '$1 == "base_domain:" { v = $2; gsub(/"|'\''/, "", v); print v; exit }' "$CONFIG")"
 	tmp="$(mktemp /etc/headscale/.config.XXXXXX)" || finish error 1
-	# The MagicDNS domain must not contain the server's own name.
-	awk -v url="https://${host}" -v host="$host" -v base="$base" -v newbase="$BASE_DOMAIN" \
+	# Headscale refuses a MagicDNS domain that contains the server's own name.
+	# The package's example.com is replaced only in the package's own settings.
+	awk -v fresh="$([ "$current" = "$DEFAULT_URL" ] && echo 1)" -v url="https://${host}" -v host="$host" -v base="$base" -v newbase="$BASE_DOMAIN" \
 		-v listen="$LOCAL_LISTEN" -v metrics="${metrics_port:+127.0.0.1:$metrics_port}" -v grpc="${grpc_port:+127.0.0.1:$grpc_port}" '
 		/^server_url:/ { print "server_url: " url; next }
 		/^listen_addr:/ { print "listen_addr: " listen; next }
 		/^metrics_listen_addr:/ && metrics != "" { print "metrics_listen_addr: " metrics; next }
 		/^grpc_listen_addr:/ && grpc != "" { print "grpc_listen_addr: " grpc; next }
-		/^[[:space:]]+base_domain:/ && (base == "example.com" || base == host || (length(host) > length(base) && substr(host, length(host) - length(base)) == "." base)) {
+		/^[[:space:]]+base_domain:/ && ((fresh && base == "example.com") || base == host || (length(host) > length(base) && substr(host, length(host) - length(base)) == "." base)) {
 			sub(/base_domain:.*/, "base_domain: " newbase); print; next
 		}
 		{ print }

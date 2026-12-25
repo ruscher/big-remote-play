@@ -173,6 +173,23 @@ def test_original_copy_survives_failed_attempt(computer):
     assert (computer.etc / "headscale/config.yaml.brp-backup").read_text() == PACKAGE_CONFIG
 
 
+@pytest.mark.parametrize(
+    ("server_url", "base", "expected"),
+    [
+        ("http://127.0.0.1:8080", "example.com", "brp.internal"),
+        (f"https://{HOST}", "example.com", "example.com"),  # an administrator's network keeps its names
+        (f"https://{HOST}", "example.net", "brp.internal"),  # Headscale refuses a base that contains the server
+        (f"https://{HOST}", HOST, "brp.internal"),
+        ("http://127.0.0.1:8080", "home.internal", "home.internal"),
+    ],
+)
+def test_network_name_changes_when_needed(computer, server_url, base, expected):
+    prepare_config(computer, "server_url: http://127.0.0.1:8080", f"server_url: {server_url}")
+    prepare_config(computer, "base_domain: example.com", f"base_domain: {base}")
+    assert computer.run(HELPER, "configure", HOST).returncode == 0
+    assert f"  base_domain: {expected}\n" in config(computer)
+
+
 def test_caddy_logs_belong_to_its_service(computer):
     """Caddy creates a site's log file while it validates: as the service's user, never as root."""
     logs = computer.var / "log/caddy"
