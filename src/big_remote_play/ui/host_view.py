@@ -1822,7 +1822,6 @@ class HostView(Gtk.Box):
         self._capture_watch_id = None
         _log.warning("Game Window: capture ended (%s); stopping the server", reason)
         heading, body = self._capture_stop_text(reason)
-        self._game_window_session = None
         self.stop_hosting()
         self.show_error_dialog(heading, body)
         return False
@@ -4777,7 +4776,9 @@ class HostView(Gtk.Box):
                 return
             if self.sunshine.is_running():
                 if not self.sunshine.stop():
-                    raise RuntimeError(_("{name} could not be stopped.").format(name="Sunshine"))
+                    # This start took nothing yet that it would have to give back.
+                    GLib.idle_add(self._on_hosting_error, _("{name} could not be stopped.").format(name="Sunshine"), self.sunshine.is_running())
+                    return
                 time.sleep(1)
 
             from big_remote_play.utils.network import NetworkDiscovery
@@ -4854,9 +4855,9 @@ class HostView(Gtk.Box):
                 _log.warning("Moonlight entries not updated: %s", exc)
             success, msg = self.sunshine.start(wayland_display=wayland_display) if wayland_display else self.sunshine.start()
             if self._closed:
-                if success:
-                    self.sunshine.stop()
-                self._rollback_start()
+                # One that does not stop is shared on without this window, as after any close.
+                if not success or self.sunshine.stop():
+                    self._rollback_start()
                 return
             if not success:
                 self._rollback_start()
@@ -4928,7 +4929,7 @@ class HostView(Gtk.Box):
             self.overview_status_label.set_label(_("Preparing the game window. If your system asks, choose the same game and select Share."))
         return False
 
-    def _on_hosting_error(self, message: str) -> bool:
+    def _on_hosting_error(self, message: str, sunshine_running: bool = False) -> bool:
         if self._closed:
             return False
         self.sharing_transition = None  # announced by sync_ui_state() below
@@ -4936,7 +4937,7 @@ class HostView(Gtk.Box):
         if hasattr(self, "overview_start_button"):
             self.overview_start_button.set_sensitive(True)
         self.show_error_dialog(_("Error"), message)
-        self.is_hosting = False
+        self.is_hosting = sunshine_running  # devices still reach one that did not stop
         self.sync_ui_state()
         return False
 
@@ -5043,29 +5044,21 @@ class HostView(Gtk.Box):
         self.loading_bar.pulse()
         self._set_sharing_transition(TRANSITION_STOPPING)
 
-        # Main-thread teardown: kill launched games, stop the GLib timers, drop
-        # the PIN listener. The blocking audio-restore + server stop go to a worker.
+        # Main-thread teardown: kill launched games, stop the GLib timers.
+        # The blocking audio-restore + server stop go to a worker.
         self._stop_game_direct()
         self._stop_audio_watch()
         self._stop_capture_watch()
-        self._game_window_session = None
         # Before Sunshine stops: the other device's keys are released while it can still see them.
         self.input_priority.sync(hosting=False, source=self._source())
         # No one can be playing now: the on-screen controller lets go of every button.
         self.touch_controls.on_connections(0)
 
-        if hasattr(self, "stop_pin_listener") and self.stop_pin_listener:
-            try:
-                self.stop_pin_listener()
-            except Exception:
-                pass
-            self.stop_pin_listener = None
-
         threading.Thread(target=self._run_stop_hosting, daemon=True).start()
 
     def _run_stop_hosting(self) -> None:
         self._close_router_ports()
-        session, self.audio_session = self.audio_session, None
+        session = self.audio_session
         if session is not None:
             try:
                 # Who plays into Sunshine's outputs, to reconnect after they go.
@@ -5077,6 +5070,14 @@ class HostView(Gtk.Box):
             stopped = self.sunshine.stop()
         except Exception as exc:
             _log.error("Error stopping Sunshine: %s", exc)
+        if not stopped:
+            # It still needs its private screen, its audio and the search listener; the next stop ends them.
+            GLib.idle_add(self._on_hosting_stopped, False)
+            return
+        self.audio_session = None
+        listener, self.stop_pin_listener = self.stop_pin_listener, None
+        if callable(listener):
+            listener()
         try:
             # After Sunshine: its private game screen may go only once it stopped.
             from big_remote_play.host import window_capture
@@ -5103,17 +5104,21 @@ class HostView(Gtk.Box):
                 session.end(sunshine_stopped=not self.sunshine.is_running())
             except Exception as exc:
                 _log.error("Error restoring audio: %s", exc)
-        GLib.idle_add(self._on_hosting_stopped, stopped)
+        GLib.idle_add(self._on_hosting_stopped, True)
 
     def _on_hosting_stopped(self, stopped: bool) -> bool:
         self.is_hosting = not stopped  # devices still reach a Sunshine that stayed
         self.sharing_transition = None  # announced by sync_ui_state() below
+        if stopped:
+            self._game_window_session = None
         self.sync_ui_state()
         self.loading_bar.set_visible(False)
         if hasattr(self, "overview_start_button"):
             self.overview_start_button.set_sensitive(True)
         if not stopped:
             self._restart_after_stop = False
+            if not self._closed:
+                self._watch_again()
             self.show_toast(_("{name} could not be stopped.").format(name="Sunshine"))
             return False
         if getattr(self, "_restart_after_stop", False) and not self._closed:
@@ -5123,6 +5128,16 @@ class HostView(Gtk.Box):
             return False
         self.show_toast(_("Sharing stopped"))
         return False
+
+    def _watch_again(self) -> None:
+        """Sharing goes on after a failed stop: so does what :meth:`stop_hosting` ended before it."""
+        from big_remote_play.host import window_capture
+
+        self._start_audio_watch()
+        # A helper that is gone was already told, and was the reason for the stop.
+        if self._game_window_session is not None and window_capture.helper_running():
+            self._watch_capture()
+        self.input_priority.sync(hosting=True, source=self._source())
 
     def get_ip_addresses(self):
         ipv4 = ipv6 = "None"
@@ -5738,7 +5753,9 @@ class HostView(Gtk.Box):
             if ok:
                 self._save_sunshine_creds(new_user, new_password)
                 if self.sunshine.is_running():
-                    self.sunshine.restart()
+                    restarted, problem = self.sunshine.restart()
+                    if not restarted:
+                        message = problem or message
             GLib.idle_add(self.show_toast, message)
             GLib.idle_add(self._show_credentials_state)
 

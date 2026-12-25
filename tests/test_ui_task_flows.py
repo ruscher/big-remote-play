@@ -1265,8 +1265,9 @@ def test_closed_game_stops_sharing_and_never_falls_back_to_the_desktop(ui, monke
     assert host._check_capture() is False
     assert stops == [True] and starts == []
     assert dialogs[0][0] == "The game window closed"
-    assert host._game_window_session is None
-    host.is_hosting = False
+    monkeypatch.setattr(host, "show_toast", lambda _message: None)
+    host._on_hosting_stopped(True)
+    assert not host.is_hosting and host._game_window_session is None
 
 
 def test_game_window_session_is_described_by_the_game(ui):

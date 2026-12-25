@@ -15,6 +15,7 @@ from gi.repository import Gtk, Adw, GLib
 from test_ui_task_flows import ui as _ui_fixture, drain
 from big_remote_play.utils.audio import AudioManager, SUNSHINE_STEREO_SINK
 from test_audio import FakePulse, HDMI, USB
+from test_pairing_requests import wait_for
 from big_remote_play.utils.network import NetworkDiscovery
 from big_remote_play.ui import connection_guides
 from big_remote_play.ui.host_view import _monitor_choice_label
@@ -393,13 +394,57 @@ def test_stopping_reconnects_an_effects_program_sunshine_left_unlinked(ui, monke
     # Linked after the last check: only the look right before stopping sees it.
     pulse.effects_program_plays_into(SUNSHINE_STEREO_SINK)
     monkeypatch.setattr(AudioRoutingSession, "RELINK_SETTLE_SECONDS", 0)
-    monkeypatch.setattr(h.sunshine, "stop", lambda: pulse.sunshine_exits(HDMI))
+    monkeypatch.setattr(h.sunshine, "stop", lambda: pulse.sunshine_exits(HDMI) or True)
     monkeypatch.setattr(h.sunshine, "is_running", lambda: False)
     with monkeypatch.context() as mp:
         mp.setattr(GLib, "idle_add", lambda *a, **kw: 0)
         h._run_stop_hosting()
     assert ("jdsp_@PwJamesDspPlugin_JamesDsp:output_FL", f"{HDMI}:playback_FL") in pulse.links.values()
     assert ("jdsp_@PwJamesDspPlugin_JamesDsp:output_FR", f"{HDMI}:playback_FR") in pulse.links.values()
+
+
+def test_a_failed_stop_keeps_the_private_screen_and_the_sound_for_the_next_one(ui, monkeypatch):
+    from big_remote_play.host import sunshine_manager, window_capture
+
+    h = ui.host_view
+    pulse = outputs(h, monkeypatch)
+    run_start(h, monkeypatch)
+    pulse.sunshine_starts_session(host_audio=False)
+    h.audio_session.reconcile()
+    # The helper of the private screen is this state and no process.
+    window_capture.write_state({"state": "running", "socket": "brp-game-test", "pid": 1})
+    monkeypatch.setattr(window_capture, "_is_helper", lambda pid: True)
+    monkeypatch.setattr(window_capture, "stop_helper", window_capture.clear_state)
+    for quiet in ("_refresh_paired_devices", "_check_firewall", "_refresh_internet_access"):
+        monkeypatch.setattr(h, quiet, lambda *_args: None)
+    monkeypatch.setattr(h.perf_monitor, "start_monitoring", lambda: None)
+    opened, listener = [], Mock()
+    monkeypatch.setattr(h, "_open_router_ports", lambda: opened.append(True))
+    h.upnp_row.set_active(True)
+    h.is_hosting, h.stop_pin_listener, h._game_window_session = True, listener, {"name": "Alpha"}
+    h.input_priority.sync = Mock()
+
+    monkeypatch.setattr(h.sunshine, "stop", lambda: False)
+    h.stop_hosting()
+    assert wait_for(lambda: h.sharing_transition is None)
+    assert h.is_hosting and h.audio_session is not None and h._game_window_session is not None
+    assert sunshine_manager.game_window_screen() == (True, "brp-game-test")  # where a restart would put Sunshine
+    assert h.audio_watcher is not None and h._capture_watch_id is not None
+    assert h.input_priority.sync.call_args.kwargs["hosting"]
+    listener.assert_not_called()
+
+    # This time it is gone, and left the output on its own as after a crash.
+    monkeypatch.setattr(h.sunshine, "stop", lambda: True)
+    monkeypatch.setattr(h.sunshine, "is_running", lambda: False)
+    assert pulse.default_sink == SUNSHINE_STEREO_SINK
+    h.stop_hosting()
+    assert wait_for(lambda: h.sharing_transition is None)
+    assert not h.is_hosting and h.audio_session is None and h._game_window_session is None
+    assert pulse.default_sink == HDMI and pulse.bridges() == []
+    assert sunshine_manager.game_window_screen() == (False, None)
+    assert h.audio_watcher is None and h._capture_watch_id is None
+    listener.assert_called_once_with()
+    assert opened == []  # a Game Window share asks the router for nothing
 
 
 def test_audio_details_state_the_microphone_is_not_sent(ui, monkeypatch):
