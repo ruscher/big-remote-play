@@ -40,6 +40,10 @@ copy, and obsolete Sunshine password/credential lines are removed from the
 archived `sunshine.conf`. Malformed legacy files that cannot be inspected are
 omitted. The live source file is never modified by creating a backup.
 
+A restore replaces those files, so it first moves the plaintext secrets still in
+them to the keyring or, without any, to the owner-only files above. A keyring
+that is locked or refuses them stops the restore before anything changes.
+
 Creation uses a random owner-only file beside the chosen destination, flushes
 it, validates the completed archive with the restore parser, atomically replaces
 the destination and flushes the parent directory. A failure leaves an existing

@@ -604,6 +604,55 @@ def test_pages_save_after_failed_restore(ui, preferences, monkeypatch, tmp_path)
     assert _wait_for(lambda: json.loads(Path(ui.config.config_file).read_text())["host"].get("bandwidth_mbps") == 44)
 
 
+LEGACY_CONF = "port = 1\nsunshine_user = me\nsunshine_password = SUN\n"
+LEGACY_HISTORY = '{"history": [{"id": 1, "vpn": "headscale", "auth_key": "AUTH"}]}'
+
+
+def _restore_over_legacy_secrets(window, tmp_path) -> None:
+    """Restore a backup of plain settings over settings where an older version left passwords."""
+    conf, history = paths.SUNSHINE_CONF, paths.CONFIG_DIR / "private_network" / "history.json"
+    for path, text in ((conf, "port = 2\n"), (history, '{"history": []}')):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+    window._write_backup(tmp_path / "backup.tar.gz")
+    conf.write_text(LEGACY_CONF)
+    history.write_text(LEGACY_HISTORY)
+    window._restore_backup(tmp_path / "backup.tar.gz")
+
+
+def test_restore_keeps_legacy_secrets_in_files(preferences, monkeypatch, tmp_path):
+    from big_remote_play.utils import secret_store
+    from big_remote_play.utils.sunshine_credentials import default_local_password_path, read_local_credentials
+
+    class Missing(secret_store.InMemorySecretBackend):
+        def _refuse(self, *_args):
+            raise secret_store.SecretServiceMissing("no keyring")
+
+        lookup = store = clear = _refuse
+
+    monkeypatch.setattr(secret_store, "default_backend_factory", Missing)
+    _restore_over_legacy_secrets(preferences.window, tmp_path)
+    assert paths.SUNSHINE_CONF.read_text() == "port = 2\n"
+    assert read_local_credentials(default_local_password_path()) == ("me", "SUN")
+    assert "AUTH" in (paths.CONFIG_DIR / "private_network" / "secrets.json").read_text()
+
+
+def test_restore_refused_while_secrets_would_go(preferences, monkeypatch, tmp_path):
+    from big_remote_play.utils import secret_store
+
+    class Locked(secret_store.InMemorySecretBackend):
+        def _refuse(self, *_args):
+            raise secret_store.SecretStoreUnavailable("locked")
+
+        lookup = store = clear = _refuse
+
+    monkeypatch.setattr(secret_store, "default_backend_factory", Locked)
+    with pytest.raises(secret_store.SecretStoreUnavailable):
+        _restore_over_legacy_secrets(preferences.window, tmp_path)
+    assert paths.SUNSHINE_CONF.read_text() == LEGACY_CONF
+    assert (paths.CONFIG_DIR / "private_network" / "history.json").read_text() == LEGACY_HISTORY
+
+
 def test_locked_keyring_stops_clear_everything(preferences, monkeypatch):
     from big_remote_play.utils import secret_store
 

@@ -208,7 +208,17 @@ class PreferencesWindow(Adw.Window):
         confirm.connect("response", lambda _dialog, response: self._start_restore(archive_path) if response == "restore" else None)
         confirm.present(self)
 
+    def _keep_legacy_secrets(self) -> None:
+        """Move the passwords that older versions left in settings a restore replaces (worker thread)."""
+        from big_remote_play.private_network.legacy import migrate_legacy_secrets
+        from big_remote_play.utils.sunshine_credentials import SunshineCredentials
+
+        sunshine = SunshineCredentials()
+        if migrate_legacy_secrets().kept_in_file or (sunshine.get() is not None and not sunshine.status().persisted):
+            raise SecretStoreUnavailable("A password is still in the settings that the restore replaces")
+
     def _restore_backup(self, archive_path: Path) -> None:
+        self._keep_legacy_secrets()
         self._backup_manager().restore(archive_path)
 
     def _start_restore(self, archive_path: Path) -> None:
