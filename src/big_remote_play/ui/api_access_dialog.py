@@ -114,7 +114,7 @@ class ApiAccessDialog:
         return row
 
     def _buttons(self, group: RowGroup, kind: CredentialKind, save: Callable[[], None]) -> tuple[Gtk.Button, Gtk.Button, Gtk.Button, Gtk.Button]:
-        box = Gtk.Box(spacing=8, halign=Gtk.Align.END, margin_top=8)
+        box = Adw.WrapBox(child_spacing=8, line_spacing=8, align=1.0, margin_top=8)
         save_button = Gtk.Button(label=_("Save"))
         save_button.add_css_class("suggested-action")
         save_button.connect("clicked", lambda _button: save())

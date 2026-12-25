@@ -240,6 +240,31 @@ def test_api_access_refuses_an_auth_key_and_explains_the_difference():
     window.close()
 
 
+def api_access_page(service):
+    from big_remote_play.ui.api_access_dialog import ApiAccessDialog
+
+    window, navigation = flow_window()
+    access = ApiAccessDialog(window, service, show_toast=lambda _message: None, navigation=navigation)
+    access.present()
+    assert wait_for(lambda: access.hs_buttons[0].is_sensitive() and "Checking the keyring" not in texts(access.page))
+    return window, access
+
+
+def test_saved_credentials_fit_a_narrow_window():
+    service = FakeService()
+    service.headscale_server = lambda reading=None: "https://vpn.example.test"
+    service.credentials.save(CredentialKind.ZEROTIER_API_TOKEN, "a" * 32)
+    service.credentials.save(CredentialKind.TAILSCALE_API_TOKEN, FAKE_TOKEN)
+    service.credentials.save(CredentialKind.HEADSCALE_API_KEY, "hskey-api-EXAMPLE12345", scope="https://vpn.example.test")
+    window, access = api_access_page(service)
+    assert all(button.get_visible() for button in (*access.zt_buttons[1:], *access.ts_buttons[1:], *access.hs_buttons[1:]))
+    assert access.page.measure(Gtk.Orientation.HORIZONTAL, -1).minimum <= 360
+    for replace_button in (access.zt_buttons[2], access.ts_buttons[2], access.hs_buttons[2]):
+        replace_button.emit("clicked")
+    assert access.page.measure(Gtk.Orientation.HORIZONTAL, -1).minimum <= 360
+    window.close()
+
+
 # ── Manage network / Add device ───────────────────────────────────────────
 
 
