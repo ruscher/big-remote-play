@@ -240,7 +240,7 @@ def test_domains_typed_by_people_are_cleaned(typed, domain):
     assert dns_check.normalize_domain(typed) == domain
 
 
-@pytest.mark.parametrize("typed", ["", "localhost", "203.0.113.10", "bad domain.com", "-x.example.com", "x.example.123", "a;b.com"])
+@pytest.mark.parametrize("typed", ["", "localhost", "203.0.113.10", "2001:db8::10", "[2001:db8::10]:443", "::ffff:203.0.113.10", "bad domain.com", "-x.example.com", "x.example.123", "a;b.com"])
 def test_invalid_domains_are_refused(typed):
     with pytest.raises(ValueError):
         dns_check.normalize_domain(typed)

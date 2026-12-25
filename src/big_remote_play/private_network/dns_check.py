@@ -80,17 +80,11 @@ def normalize_domain(value: str) -> str:
     if not text or any(character.isspace() for character in text):
         raise ValueError("empty or spaced domain")
     try:
-        ipaddress.ip_address(text.strip("[]"))
-    except ValueError:
-        pass
-    else:
-        raise ValueError("an address, not a domain")
-    try:
         ascii_name = text.encode("idna").decode("ascii")
     except UnicodeError as error:
         raise ValueError("invalid domain") from error
     labels = ascii_name.split(".")
-    if len(labels) < 2 or len(ascii_name) > 253 or not all(_LABEL_RE.match(label) for label in labels) or labels[-1].isdigit():
+    if len(labels) < 2 or len(ascii_name) > 253 or not all(_LABEL_RE.match(label) for label in labels) or labels[-1].isdigit():  # an IP address too
         raise ValueError("invalid domain")
     return ascii_name
 

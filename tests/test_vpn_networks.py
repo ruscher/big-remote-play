@@ -101,6 +101,23 @@ def test_legacy_plaintext_secrets_move_to_the_keyring_and_files_become_private(t
     assert migrate_legacy_secrets(SecretStore(backend), tmp_path).moved == 0  # idempotent
 
 
+def test_legacy_file_behind_a_link_is_left_alone(tmp_path):
+    from big_remote_play.private_network.legacy import migrate_legacy_secrets
+    from big_remote_play.utils.secret_store import InMemorySecretBackend, SecretStore
+
+    target = tmp_path / "elsewhere.json"
+    content = json.dumps({"history": [{"id": 1, "vpn": "headscale", "auth_key": "AUTHSECRET"}]})
+    target.write_text(content)
+    target.chmod(0o644)
+    folder = tmp_path / "private_network"
+    folder.mkdir()
+    (folder / "history.json").symlink_to(target)
+    backend = InMemorySecretBackend()
+    assert migrate_legacy_secrets(SecretStore(backend), folder).files == 0
+    assert target.read_text() == content and target.stat().st_mode & 0o777 == 0o644
+    assert (folder / "history.json").is_symlink() and backend._values == {}
+
+
 def test_legacy_migration_keeps_secrets_in_place_when_the_keyring_is_unavailable(tmp_path):
     import stat
 

@@ -154,6 +154,11 @@ def test_improper_public_address_answer_is_empty(peer):
     assert https_lookup(peer(b"not http at all\r\n\r\n").url) == ""
 
 
+@pytest.mark.parametrize("size,address", [(4096, "203.0.113.10"), (4097, "")])
+def test_public_address_answer_has_a_size_limit(peer, size, address):
+    assert https_lookup(peer(response(b"ip=203.0.113.10\n".ljust(size))).url) == address
+
+
 def test_null_answer_is_json(peer):
     result = client(peer(response(b"null")).url).post("/x")
     assert result.ok and result.data is None

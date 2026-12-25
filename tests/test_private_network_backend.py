@@ -283,6 +283,23 @@ def test_zerotier_new_central_creates_inside_a_network_group():
     assert body["config"]["v4IpAssignmentPools"][0]["ipRangeStart"] == "10.147.18.1"
 
 
+def test_zerotier_items_without_a_whole_id_are_skipped():
+    networks = [{"id": "8056c2e21c00000"}, {"id": "8056c2e21c0000011"}, {"name": "x"}, {"id": "8056C2E21C000001"}]
+    members = [{"nodeId": "a1b2c3d4e"}, {"nodeId": "a1b2c3d4e5f"}, {"name": "x"}, {"nodeId": "A1B2C3D4E5"}]
+    central = ZeroTierCentral(FAKE_ZT_TOKEN, flavor="legacy", transport=Transport({("GET", "/member"): (200, members), ("GET", "/network"): (200, networks)}))
+    assert [network.network_id for network in central.list_networks()[0]] == ["8056c2e21c000001"]
+    assert [member.node_id for member in central.list_members("8056c2e21c000001")[0]] == ["a1b2c3d4e5"]
+
+
+def test_zerotier_names_are_sent_printable():
+    transport = Transport({("POST", "/api/v1/network"): (200, {"id": "8056c2e21c000001"}), ("POST", "/api/v1/network/8056c2e21c000001"): (200, {}), ("POST", "/member/a1b2c3d4e5"): (200, {})})
+    central = ZeroTierCentral(FAKE_ZT_TOKEN, flavor="legacy", transport=transport)
+    central.create_network(" Sala\x1b\n\u202e ", "10.147.17.0/24")
+    assert json.loads(transport.calls[-1].body)["config"]["name"] == "Sala"
+    central.rename_member("8056c2e21c000001", "a1b2c3d4e5", "\tpc\x00")
+    assert json.loads(transport.calls[-1].body) == {"name": "pc"}
+
+
 def test_zerotier_members_parse_both_flavors_and_authorize_correctly():
     legacy = Transport(
         {
@@ -489,8 +506,40 @@ def test_tailscale_share_machine_and_invite_user_are_different_requests():
 @pytest.mark.parametrize("email", ["", "no-at-sign", "a@b", "<script>@x.test", "a b@example.test"])
 def test_tailscale_invalid_email_is_refused_before_any_request(email):
     transport = Transport({})
-    assert TailscaleApi(api_token=FAKE_TS_TOKEN, transport=transport).invite_user(email)[1].error is ApiErrorKind.BAD_REQUEST
+    api = TailscaleApi(api_token=FAKE_TS_TOKEN, transport=transport)
+    assert api.invite_user(email)[1].error is ApiErrorKind.BAD_REQUEST
+    if email:  # a device can be shared by link alone
+        assert api.share_device("dev123", email=email)[1].error is ApiErrorKind.BAD_REQUEST
     assert transport.calls == []
+
+
+@pytest.mark.parametrize("link", ["http://login.tailscale.com/x", "javascript:alert(1)", "file:///etc/passwd", None])
+def test_tailscale_invite_link_must_be_https(link):
+    transport = Transport({("POST", "/user-invites"): (200, [{"inviteUrl": link}]), ("POST", "/device-invites"): (200, [{"inviteUrl": link}])})
+    api = TailscaleApi(api_token=FAKE_TS_TOKEN, transport=transport)
+    assert api.invite_user("friend@example.test")[0] == "" and api.share_device("dev123")[0] == ""
+
+
+@pytest.mark.parametrize("role,sent", [("member", "member"), ("admin", "admin"), ("owner", "member")])
+def test_tailscale_invite_role(role, sent):
+    transport = Transport({("POST", "/user-invites"): (200, [])})
+    TailscaleApi(api_token=FAKE_TS_TOKEN, transport=transport).invite_user("friend@example.test", role=role)
+    assert json.loads(transport.calls[0].body)[0]["role"] == sent
+
+
+@pytest.mark.parametrize(
+    "url,expected",
+    [
+        ("https://controlplane.tailscale.com", True),
+        ("https://tailscale.com", True),
+        ("https://eviltailscale.com", False),
+        ("https://tailscale.com.example.test", False),
+        ("https://vpn.example.test/tailscale.com", False),
+        ("", False),
+    ],
+)
+def test_tailscale_control_server(url, expected):
+    assert tailscale.is_tailscale_control(url) is expected
 
 
 def test_tailscale_auth_key_is_single_use_preapproved_and_short_lived_by_default():
@@ -576,6 +625,13 @@ def test_headscale_registration_key_is_extracted_from_the_sign_in_url(text, key)
     assert registration_key(text) == key
 
 
+@pytest.mark.parametrize("user,code", [("ana", ""), ("ana", "not a code"), ("", "hskey-authreq-ABCDEFGHIJKLMNOPQRSTUVWX")])
+def test_headscale_approval_without_code_or_user_asks_nothing(user, code):
+    transport = Transport({})
+    assert HeadscaleApi("https://vpn.example.test", "k", transport=transport).register_node(user, code).error is ApiErrorKind.BAD_REQUEST
+    assert transport.calls == []
+
+
 # ── History ───────────────────────────────────────────────────────────────
 
 
@@ -592,6 +648,25 @@ def test_history_records_a_completed_session_with_duration(tmp_path):
     record = store.sessions()[0]
     assert record.duration_seconds == 5700 and record.provider == "tailscale" and record.fps == 60
     assert stat.S_IMODE(store.path.stat().st_mode) == 0o600
+
+
+def test_history_reads_an_unknown_provider_as_the_local_network(tmp_path):
+    store = history(tmp_path, [1_000_000.0])
+    store.path.parent.mkdir()
+    sessions = [{"started_at": 999_999.0, "ended_at": 1_000_000.0, "host_address": "192.0.2.4", "provider": provider} for provider in ("<b>x</b>", "zerotier")]
+    store.path.write_text(json.dumps({"sessions": sessions}))
+    assert [record.provider for record in store.sessions()] == ["lan", "zerotier"]
+
+
+@pytest.mark.parametrize("content", ["[]", "3", "{damaged"])
+def test_history_that_is_no_history_file_stays_as_it_is(tmp_path, content):
+    store = history(tmp_path, [1_000_000.0])
+    store.path.parent.mkdir()
+    store.path.write_text(content)
+    assert store.sessions() == []
+    with pytest.raises(ValueError):
+        store.start(host_name="Desktop", host_address="100.64.0.2", port=47989)
+    assert store.path.read_text() == content
 
 
 def test_history_drops_a_stream_that_failed_immediately(tmp_path):
@@ -915,6 +990,16 @@ def test_tailscale_interface_alone_is_not_cgnat():
 @pytest.mark.parametrize("value,ok", [("100.64.0.2", True), ("fd7a::1", True), ("game-pc.tail0.ts.net", True), ("-oProxyCommand", False), ("a b", False), ("x/y", False), ("", False)])
 def test_diagnostics_accept_only_hosts(value, ok):
     assert diagnostics.valid_host(value) is ok
+
+
+@pytest.mark.parametrize("address", ["-oProxyCommand=x", "", "a b", "host/path"])
+def test_diagnostics_connect_only_to_hosts(monkeypatch, address):
+    asked = []
+    monkeypatch.setattr(diagnostics.socket, "create_connection", lambda *args, **_kwargs: asked.append(args))
+    monkeypatch.setattr(diagnostics.http.client.HTTPConnection, "connect", lambda connection: asked.append(connection.host))
+    assert diagnostics.tcp_outcome(address, 47989) == "error"
+    assert diagnostics.probe_sunshine(address) == diagnostics.SunshineProbe(False)
+    assert asked == []
 
 
 @pytest.mark.parametrize("ms,label", [(12, "excellent"), (30, "excellent"), (45, "good"), (120, "high"), (None, "unknown")])
