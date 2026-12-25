@@ -365,7 +365,11 @@ class HeadscaleWizard:
         pinned = pinned_names()
 
         def restart() -> None:
-            self.store.clear()
+            try:
+                self.store.clear()
+            except OSError:
+                notice(self.navigation, _("The finished steps could not be forgotten."), _("Remove this file yourself, then try again: {path}").format(path=self.store.path))
+                return
             self.progress = SetupProgress()
             if self.root is not None and in_stack(self.navigation, self.root):
                 previous = self.navigation.get_previous_page(self.root)

@@ -534,7 +534,7 @@ detail in an expander, for example *tcp 203.0.113.10:443: refused*.
   - a server behind Cloudflare's proxy is not ready; marks belong to the address checked;
   - a refused API key leaving the saved one; one attempt to join at a time, answered beside its button;
   - switching from Tailscale asks first; another device and its short-lived key;
-  - resume after restart; start over; no check mark without a check;
+  - resume after restart; start over, also when the progress file cannot be removed; no check mark without a check;
   - returning to the server check after setting up its domain; Advanced Test connection.
 
 ## Limits

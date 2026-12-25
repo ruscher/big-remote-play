@@ -783,6 +783,28 @@ def test_start_over_forgets_the_steps(ui, tmp_path, monkeypatch):
     assert wait(lambda: restarted == [True])
 
 
+def test_steps_that_stay_are_said(ui, tmp_path, monkeypatch):
+    import big_remote_play.ui.network_common as common
+
+    monkeypatch.setattr(common, "confirm", lambda parent, heading, body, action, run: run())
+    store = SetupStore(tmp_path / "setup.json")
+    store.save(SetupProgress(mode="another_server", domain=DOMAIN).mark("server"))
+    wiz = wizard(ui, tmp_path)
+    restarted = []
+    wiz.on_restart = lambda: restarted.append(True)
+
+    def denied():
+        raise PermissionError
+
+    wiz.store.clear = denied
+    press(ui, "Start over")
+    assert wait(lambda: ui.get_visible_dialog() is not None)
+    dialog = ui.get_visible_dialog()
+    assert str(store.path) in dialog.get_body()
+    assert not wait(lambda: bool(restarted), timeout=0.2) and wiz.progress.is_done("server")
+    dialog.force_close()
+
+
 OLD = "old.example.net"
 
 

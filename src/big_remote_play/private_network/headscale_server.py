@@ -496,11 +496,8 @@ class SetupStore:
         secure_write_text(str(self.path), json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n")
 
     def clear(self) -> None:
+        self.path.unlink(missing_ok=True)
         self._load_error = None
-        try:
-            self.path.unlink()
-        except FileNotFoundError:
-            pass
 
 
 def web_ports_in_use(runner: Callable[..., subprocess.CompletedProcess] = subprocess.run) -> tuple[int, ...]:
