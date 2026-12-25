@@ -829,8 +829,8 @@ class SunshineHost:
     def close_app(self, auth: tuple[str, str] | None = None) -> bool:
         """Closes the currently streaming app (POST /api/apps/close).
 
-        Gentle stop: ends the app for the guest without root, unlike the
-        socket-level kill in drop_guest.sh which evicts a network address.
+        Sunshine then ends the stream of every device; it offers no way to
+        end only one.
         """
         status, _data = self._api_request("POST", "/api/apps/close", {}, auth)
         return status == 200

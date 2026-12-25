@@ -221,13 +221,9 @@ def test_the_live_latency_chart_says_why_it_has_no_line(ui):
     from big_remote_play.utils.connection_health import ConnectionInfo, Health, Quality
 
     monitor = ui.host_view.perf_monitor
-    monitor.update_timer_active = True
-    try:
-        monitor.update_connections([ConnectionInfo("Phone", "10.0.0.5", health=Health(Quality.NO_RESPONSE))])
-        assert "does not answer pings" in monitor.chart._message
-        monitor.update_connections([])
-        assert "Nobody is playing" in monitor.chart._message
-        pixels = draw(monitor.chart, 300, 160)
-        assert any(pixels) and not monitor.chart._draw_failed
-    finally:
-        monitor.update_timer_active = False
+    monitor.update_connections([ConnectionInfo("Phone", "10.0.0.5", health=Health(Quality.NO_RESPONSE))])
+    assert "does not answer pings" in monitor.chart._message
+    monitor.update_connections([])
+    assert "Nobody is playing" in monitor.chart._message
+    pixels = draw(monitor.chart, 300, 160)
+    assert any(pixels) and not monitor.chart._draw_failed
