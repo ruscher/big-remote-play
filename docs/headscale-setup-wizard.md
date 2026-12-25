@@ -351,8 +351,8 @@ headscale` to `/etc/hosts` (`hosts-pin`), so the API calls and the Tailscale app
 reach it directly too. A name someone else already set there is left alone.
 
 That line is removed again (`hosts-unpin`, administrator password) by **Start
-over**, and when another address is accepted: **Next** says so before it asks, and
-**Set up the server** does it once the new server is configured. A server that
+over**, and by **Next** when another address is accepted, which says so before it
+asks and goes on without it. A server that
 moved to another machine under the same name is found again after **Start over**.
 To remove the line by hand, delete the one that ends in
 `# big-remote-play headscale` from `/etc/hosts`.

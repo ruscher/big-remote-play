@@ -381,20 +381,10 @@ class HeadscaleWizard:
                 return name
         return ""
 
-    @staticmethod
-    def _still_pinned(name: str) -> tuple[str, str]:
-        return (
-            _("/etc/hosts still says that {server} runs on this computer.").format(server=name),
-            # TRANSLATORS: {line} is a line of the file /etc/hosts.
-            _("Try again and give the administrator password, or remove this line yourself: {line}").format(line=pin_line(name)),
-        )
-
-    def _still_pinned_group(self, name: str) -> Adw.PreferencesGroup:
-        title, subtitle = self._still_pinned(name)
-        return _group("", "", message_row(title, subtitle, "dialog-warning-symbolic"))
-
     def _still_pinned_dialog(self, name: str) -> None:
-        heading, body = self._still_pinned(name)
+        heading = _("/etc/hosts still says that {server} runs on this computer.").format(server=name)
+        # TRANSLATORS: {line} is a line of the file /etc/hosts.
+        body = _("Try again and give the administrator password, or remove this line yourself: {line}").format(line=pin_line(name))
         dialog = Adw.AlertDialog(heading=heading, body=body)
         dialog.set_body_use_markup(False)
         dialog.add_response("close", _("Close"))
@@ -964,8 +954,6 @@ class HeadscaleWizard:
             listen = configured.data.get("LISTEN", "")
             if listen.startswith("127.0.0.1:"):
                 save_listen(listen)
-            if left := self._unpin_earlier(keep=host):
-                return "hosts", left, None
             self._later(lambda: (self._phase("configure", "done", self._network_name_words(configured.data)), self._phase("firewall", "working")))()
             opened = self.local.run("firewall")  # the HTTPS check says whether it is reachable
             kept = opened.data.get("KEPT_RULES", "")
@@ -995,10 +983,6 @@ class HeadscaleWizard:
         if stage == "configure":
             self._phase("configure", "failed")
             self._replace(self.install_status, _group("", "", self._helper_problem(helper)))
-            return
-        if stage == "hosts":
-            self._phase("configure", "done")
-            self._replace(self.install_status, self._still_pinned_group(helper))
             return
         self.last_check = check
         if stage == "https":
@@ -1238,22 +1222,19 @@ class HeadscaleWizard:
         """
 
         def work():
-            left = self._unpin_earlier(keep=host)
-            return left, self.local.run("hosts-pin", host) if pin and not left else None
+            result = self.local.run("hosts-pin", host) if pin else HelperResult(True)
+            return result, self._unpin_earlier(keep=host) if result.ok else ""
 
         def done(outcome) -> None:
-            left, result = outcome
-            if left:
-                buttons = [_button(_("Check again"), self.check_remote)]
-                if not pin:
-                    buttons.append(_button(_("Continue anyway"), lambda: self._push(self._this_computer_page())))
-                self._replace(self.remote_status, self._still_pinned_group(left), _actions(*buttons))
-            elif result is None or result.ok:
-                self._push(self._this_computer_page())
-            else:
+            result, left = outcome
+            if not result.ok:
                 self._replace(self.remote_status, _group("", "", self._helper_problem(result)))
+                return
+            self._push(self._this_computer_page())
+            if left:
+                self._still_pinned_dialog(left)
 
-        self.worker.submit(work, done, failed=lambda _error: done(("", HelperResult(False, "error"))))
+        self.worker.submit(work, done, failed=lambda _error: done((HelperResult(False, "error"), "")))
 
     def _different_address(self) -> None:
         self.remote_entry.set_text("")

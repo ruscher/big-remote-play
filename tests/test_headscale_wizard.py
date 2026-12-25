@@ -591,7 +591,7 @@ def test_failed_unpin_keeps_the_steps(ui, tmp_path, monkeypatch):
     dialog.force_close()
 
 
-@pytest.mark.parametrize(("here", "calls"), [(False, [("hosts-unpin", OLD)]), (True, [("hosts-unpin", OLD), ("hosts-pin", DOMAIN)])])
+@pytest.mark.parametrize(("here", "calls"), [(False, [("hosts-unpin", OLD)]), (True, [("hosts-pin", DOMAIN), ("hosts-unpin", OLD)])])
 def test_new_address_unpins_the_earlier(ui, tmp_path, monkeypatch, here, calls):
     local = PinnedHosts(monkeypatch, OLD)
     wiz = wizard(ui, tmp_path, local=local, check_server=lambda address, host: HEALTHY if host or not here else ROUTER_ANSWERS)
@@ -614,9 +614,10 @@ def test_new_address_continues_without_unpinning(ui, tmp_path, monkeypatch):
     press(ui, "Check server")
     assert wait(lambda: "Server found" in texts(visible(ui)))
     press(ui, "Next")
-    assert wait(lambda: f"127.0.0.1 {OLD} # big-remote-play headscale" in texts(visible(ui)))
-    press(ui, "Continue anyway")
+    assert wait(lambda: ui.get_visible_dialog() is not None)
+    assert f"127.0.0.1 {OLD} # big-remote-play headscale" in ui.get_visible_dialog().get_body()
     assert visible(ui).get_tag() == "hs-this-computer"
+    ui.get_visible_dialog().force_close()
 
 
 def test_same_server_keeps_its_pin(ui, tmp_path, monkeypatch):
@@ -629,23 +630,6 @@ def test_same_server_keeps_its_pin(ui, tmp_path, monkeypatch):
     assert "administrator password" not in texts(visible(ui))
     press(ui, "Next")
     assert wait(lambda: visible(ui).get_tag() == "hs-this-computer") and local.calls == []
-
-
-def test_local_setup_unpins_the_earlier(ui, tmp_path, monkeypatch):
-    local = PinnedHosts(monkeypatch, OLD, DOMAIN)
-    install_page(ui, tmp_path, local=local)
-    press(ui, "Set up the server")
-    assert wait(lambda: "Your Headscale server is ready" in texts(visible(ui)))
-    assert local.calls[:3] == [("configure", DOMAIN), ("hosts-unpin", OLD), ("firewall",)]
-    assert local.names == [DOMAIN]
-
-
-def test_local_setup_shows_failed_unpin(ui, tmp_path, monkeypatch):
-    local = PinnedHosts(monkeypatch, OLD, **{"hosts-unpin": HelperResult(False, "error")})
-    wiz = install_page(ui, tmp_path, local=local)
-    press(ui, "Set up the server")
-    assert wait(lambda: f"/etc/hosts still says that {OLD} runs on this computer." in texts(visible(ui)))
-    assert wiz.setup_button.is_sensitive() and not wiz.progress.is_done("https")
 
 
 def test_no_check_mark_without_a_check(ui, tmp_path):
