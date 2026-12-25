@@ -1269,7 +1269,7 @@ class HostView(Gtk.Box):
         # read under the lock: an opening asked for before sharing stopped opens nothing after.
         self._router_lock = threading.Lock()
         self._router_wanted = False
-        self._router_ports_open: tuple[tuple[int, str], ...] = ()  # what the router accepted
+        self._router_ports_open: dict[tuple[int, str], float] = {}  # what the router accepted, and until when
         self._router_renew = 0
 
         # Register PIN for updates.
@@ -4093,9 +4093,7 @@ class HostView(Gtk.Box):
             if hasattr(self, "internet_access_group"):
                 self._internet_worker.cancel()
                 self.internet_access_group.set_visible(False)
-            if hasattr(self, "direct_access_group"):
-                self._stop_router_renewal()
-                self.direct_access_group.set_visible(False)
+            self._sync_router_ports()
             self.pin_code = None
             if hasattr(self, "overview_status_label"):
                 self.overview_status_label.set_label(_("Choose a source, then start sharing."))
@@ -4156,8 +4154,6 @@ class HostView(Gtk.Box):
         """GTK thread: open (and keep renewing) or close the router's game ports."""
         from .network_common import loading_row
 
-        if not hasattr(self, "direct_access_group"):
-            return
         self._router_wanted = self.is_hosting and self.upnp_row.get_active() and self._game_window_session is None
         if not self._router_wanted:
             self._stop_router_renewal()
@@ -4198,11 +4194,12 @@ class HostView(Gtk.Box):
             if not self._router_wanted:
                 return None
             wanted = router_ports.wanted_ports(base)
-            earlier = tuple(port for port in self._router_ports_open if port not in wanted)
+            earlier = [port for port in self._router_ports_open if port not in wanted]
             if earlier:  # Sunshine moved to another port
-                earlier = router_ports.close_ports(earlier).failed
+                self._close_forwards(earlier)
             outcome = router_ports.open_ports(wanted)
-            self._router_ports_open = (*earlier, *sorted({*outcome.asked, *outcome.opened}))
+            until = time.time() + router_ports.LEASE_SECONDS
+            self._router_ports_open.update(dict.fromkeys((*outcome.asked, *outcome.opened), until))
         public = ""
         try:
             public = cached_public_addresses().ipv4
@@ -4237,16 +4234,22 @@ class HostView(Gtk.Box):
         Returns the ports the router may still have open: they stay remembered, so the
         next time sharing stops tries again.
         """
-        from big_remote_play.host import router_ports
-
         with self._router_lock:
             if self._router_wanted or not self._router_ports_open:
                 return ()
             try:
-                self._router_ports_open = router_ports.close_ports(self._router_ports_open).failed
+                self._close_forwards(list(self._router_ports_open))
             except Exception as exc:
                 _log.warning("Router ports not removed: %s", exc)
-            return self._router_ports_open
+            return tuple(self._router_ports_open)
+
+    def _close_forwards(self, ports: list[tuple[int, str]]) -> None:
+        """Worker, holding the router lock: close these, and forget those closed or past their time."""
+        from big_remote_play.host import router_ports
+
+        left = router_ports.close_ports(ports).failed
+        now = time.time()
+        self._router_ports_open = {port: until for port, until in self._router_ports_open.items() if until > now and (port in left or port not in ports)}
 
     def _tell_ports_left_open(self, ports: tuple[tuple[int, str], ...]) -> bool:
         if ports and not self._closed:
@@ -5131,7 +5134,6 @@ class HostView(Gtk.Box):
             # It still needs its private screen, its audio and the search listener; the next stop ends them.
             GLib.idle_add(self._on_hosting_stopped, False)
             return
-        GLib.idle_add(self._tell_ports_left_open, self._close_router_ports())
         self.audio_session = None
         listener, self.stop_pin_listener = self.stop_pin_listener, None
         if callable(listener):
@@ -5162,6 +5164,8 @@ class HostView(Gtk.Box):
                 session.end(sunshine_stopped=not self.sunshine.is_running())
             except Exception as exc:
                 _log.error("Error restoring audio: %s", exc)
+        if self._closed:  # otherwise the window closes the router's ports, once it shows the stop
+            self._close_router_ports()
         GLib.idle_add(self._on_hosting_stopped, True)
 
     def _on_hosting_stopped(self, stopped: bool) -> bool:

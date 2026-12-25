@@ -81,6 +81,7 @@ class RouterState:
     connected: bool = False
     mappings: tuple[Mapping, ...] = ()
     problem: str = ""  # "" | no_upnpc | no_gateway | no_router | not_connected | refused
+    listed_all: bool = True  # False when the router refused its list, or a part of it
 
     @property
     def cgnat(self) -> bool:
@@ -212,14 +213,27 @@ def parse_mappings(text: str) -> tuple[Mapping, ...]:
 _END_OF_LIST = {"713", "714"}
 
 
-def _list_refused(text: str, mappings: tuple[Mapping, ...]) -> bool:
+def _listed_all(listing: subprocess.CompletedProcess) -> bool:
     """upnpc answers success for a list the router refused, with the UPnP error in its text."""
-    error = re.search(r"GetGenericPortMappingEntry\(\) returned (-?\d+)", text)
-    return not mappings and error is not None and error.group(1) not in _END_OF_LIST
+    error = re.search(r"GetGenericPortMappingEntry\(\) returned (-?\d+)", _said(listing))
+    return listing.returncode == 0 and (error is None or error.group(1) in _END_OF_LIST)
+
+
+def _said(result: subprocess.CompletedProcess) -> str:
+    return (result.stdout or "") + (result.stderr or "")
 
 
 def _done(result: subprocess.CompletedProcess) -> bool:
-    return result.returncode == 0 and "failed with code" not in (result.stdout or "") + (result.stderr or "")
+    return result.returncode == 0 and "failed with code" not in _said(result)
+
+
+def _added(result: subprocess.CompletedProcess) -> bool:
+    """upnpc also reports as failed a forward that was made but cannot be read back."""
+    return _done(result) or "GetSpecificPortMappingEntry() failed" in _said(result)
+
+
+def _removed(result: subprocess.CompletedProcess) -> bool:
+    return _done(result) or re.search(r"DeletePortMapping\(\) failed with code : 714\b", _said(result)) is not None  # it was not there
 
 
 def read_state(url: str, model: str = "", *, runner: Runner | None = None) -> RouterState:
@@ -228,10 +242,11 @@ def read_state(url: str, model: str = "", *, runner: Runner | None = None) -> Ro
         status = runner(["upnpc", "-u", url, "-s"]).stdout or ""
         listing = runner(["upnpc", "-u", url, "-l"])
     except (OSError, subprocess.SubprocessError):
-        return RouterState(found=True, url=url, model=model, problem="refused")
+        return RouterState(found=True, url=url, model=model, problem="refused", listed_all=False)
     mappings = parse_mappings(listing.stdout or "")
-    if listing.returncode or _list_refused((listing.stdout or "") + (listing.stderr or ""), mappings):
-        return RouterState(found=True, url=url, model=model, problem="refused")
+    listed_all = _listed_all(listing)
+    if not listed_all and not mappings:
+        return RouterState(found=True, url=url, model=model, problem="refused", listed_all=False)
     external = re.search(r"ExternalIPAddress = ([\d.]+)", status)
     connected = bool(re.search(r"Status : Connected", status)) if "Status :" in status else bool(external)
     return RouterState(
@@ -242,6 +257,7 @@ def read_state(url: str, model: str = "", *, runner: Runner | None = None) -> Ro
         connected=connected,
         mappings=mappings,
         problem="" if connected else "not_connected",
+        listed_all=listed_all,
     )
 
 
@@ -289,9 +305,12 @@ def open_ports(
             continue
         try:
             result = runner(["upnpc", "-u", state.url, "-e", DESCRIPTION, "-a", local, str(port), str(port), proto, str(int(lease))])
-            if _done(result):
+            if _added(result):
                 asked.append((port, proto))
             lines.extend(line for line in (result.stdout or "").splitlines() if "failed" in line.lower() or "error" in line.lower())
+        except subprocess.TimeoutExpired as error:
+            asked.append((port, proto))  # the router may have done it before it stopped answering
+            lines.append(str(error))
         except (OSError, subprocess.SubprocessError) as error:
             lines.append(str(error))
     after = read_state(state.url, state.model, runner=runner)
@@ -304,8 +323,8 @@ def open_ports(
 def close_ports(ports: Iterable[tuple[int, str]], *, runner: Runner | None = None, fetch: Fetcher | None = None, which: Callable[[str], str | None] | None = None) -> Outcome:
     """Remove the forwards Big Remote Play made for this computer, and nothing else.
 
-    ``ports`` are the ones the router accepted (:attr:`Outcome.asked`): when it refuses
-    to list them, they are removed without being seen.
+    ``ports`` are the ones the router accepted (:attr:`Outcome.asked`): those it refuses
+    to list are removed without being seen.
     """
     runner = runner or _run
     fetch = fetch or _fetch
@@ -314,17 +333,19 @@ def close_ports(ports: Iterable[tuple[int, str]], *, runner: Runner | None = Non
     state, local = locate(runner=runner, fetch=fetch, which=which)
     if not state.found or not local:
         return Outcome(state, failed=tuple(sorted(wanted)))
-    if state.problem != "refused":
-        wanted &= _open_for(state, local)
+    others = {(item.external_port, item.protocol) for item in state.mappings if not _ours(item, local)}
+    wanted = wanted & _open_for(state, local) if state.listed_all else wanted - others
     removed: set[tuple[int, str]] = set()
     for port, proto in sorted(wanted):
         try:
-            if _done(runner(["upnpc", "-u", state.url, "-d", str(port), proto])):
+            if _removed(runner(["upnpc", "-u", state.url, "-d", str(port), proto])):
                 removed.add((port, proto))
         except (OSError, subprocess.SubprocessError):
             pass
     after = read_state(state.url, state.model, runner=runner)
-    left = wanted - removed if after.problem == "refused" else wanted & _open_for(after, local)
+    left = wanted & _open_for(after, local)
+    if not after.listed_all:
+        left |= wanted - removed
     return Outcome(after, tuple(sorted(wanted - left)), tuple(sorted(left)))
 
 
