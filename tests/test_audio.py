@@ -13,6 +13,7 @@ import math
 import os
 import stat
 import subprocess
+import sys
 from dataclasses import dataclass, field
 
 import pytest
@@ -587,6 +588,40 @@ def test_recovery_removes_what_a_crashed_window_left_and_restores_the_output(pul
     assert pulse.bridges() == []
     assert pulse.default_sink == HDMI
     assert not (tmp_path / "audio-session.json").exists()
+
+
+@pytest.mark.parametrize("sunshine_running", [True, False])
+@pytest.mark.parametrize("ours", [True, False])
+def test_the_session_of_another_running_window_is_left_to_it(pulse, manager, tmp_path, monkeypatch, sunshine_running, ours):
+    session = session_for(manager, tmp_path)
+    session.begin(manager.snapshot())
+    pulse.sunshine_starts_session(host_audio=False)
+    session.reconcile()
+    path = tmp_path / "audio-session.json"
+    state = {**json.loads(path.read_text()), "owner_pid": os.getppid()}
+    path.write_text(json.dumps(state))
+    # A live process with that number that is another program: the number was reused.
+    monkeypatch.setattr(audio, "_is_this_app", lambda pid: ours and pid == os.getppid())
+
+    adopted = AudioRoutingSession.recover(manager, sunshine_running=sunshine_running, state_path=path)
+
+    if ours:
+        assert adopted is None and pulse.bridges()
+        assert json.loads(path.read_text()) == state
+    else:
+        assert (adopted is not None) == sunshine_running
+
+
+def test_this_program_is_recognized_by_its_command_line():
+    other = subprocess.Popen([sys.executable, "-c", "input()", "another program"], stdin=subprocess.PIPE)
+    window = subprocess.Popen([sys.executable, "-c", "input()", "/usr/bin/big-remote-play"], stdin=subprocess.PIPE)
+    try:
+        assert not audio._is_this_app(other.pid)
+        assert audio._is_this_app(window.pid)
+    finally:
+        for process in (other, window):
+            process.communicate(b"\n")
+    assert not audio._is_this_app(window.pid)
 
 
 def test_recovery_adopts_a_session_whose_sharing_is_still_running(pulse, manager, tmp_path):

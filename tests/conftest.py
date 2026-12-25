@@ -35,6 +35,18 @@ def pytest_sessionstart(session):
 
 
 @pytest.fixture(autouse=True)
+def _garbage_on_the_gtk_thread():
+    """As in the program: a worker that allocates must not destroy widgets."""
+    import gc
+
+    from big_remote_play.ui import garbage
+
+    gc.disable()
+    yield
+    garbage.collect_when_due()
+
+
+@pytest.fixture(autouse=True)
 def _isolated_user_config(tmp_path_factory, monkeypatch):
     """No test may read, migrate or delete the developer's real settings.
 
