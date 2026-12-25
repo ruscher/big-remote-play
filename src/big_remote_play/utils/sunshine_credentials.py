@@ -353,8 +353,6 @@ class SunshineCredentials:
                 _log.warning("Cannot read Sunshine's configuration: %s", type(error).__name__)
             user = config.get("sunshine_user", "").strip()
             try:
-                if not store.is_available():
-                    raise SecretStoreUnavailable("Secret Service unavailable")
                 # Asked even without a user name: the answer says whether the
                 # keyring really works, which decides the first-run setup.
                 password = store.lookup(SUNSHINE_PASSWORD_KEY)
@@ -540,9 +538,11 @@ class SunshineCredentials:
             else:
                 self._rejected = True
 
-    def mark_accepted(self) -> None:
-        """Sunshine took the held password: it replaces the other one, if there were two (worker thread)."""
+    def mark_accepted(self, credentials: tuple[str, str] | None) -> None:
+        """Sunshine took these: they replace the other saved ones, if there were two (worker thread)."""
         with self._state_lock:
+            if credentials != self._credentials:
+                return
             undecided, self._undecided, self._fallback = self._undecided, False, None
         if undecided:
             self.persist()

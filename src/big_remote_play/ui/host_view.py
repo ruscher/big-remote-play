@@ -2649,7 +2649,7 @@ class HostView(Gtk.Box):
             self.credentials.mark_rejected(credentials)
             return app_id, "" if self.credentials.cached() else "rejected", None, {}
         if status == 200:
-            self.credentials.mark_accepted()
+            self.credentials.mark_accepted(credentials)
         if status == 200 and pending:
             if self.sunshine.discard_abandoned_pairings(credentials):
                 pending, status = self.sunshine.pending_pairings(credentials)
@@ -3404,6 +3404,8 @@ class HostView(Gtk.Box):
             # A request the device abandoned would take this PIN.
             self.sunshine.discard_abandoned_pairings(credentials)
             outcome = self.sunshine.send_pin(pin, name=_("Other computer"), auth=credentials)
+            if outcome.ok:
+                self.credentials.mark_accepted(credentials)
             return credentials, outcome, "", self._pairing_blocked(outcome)
 
         self._pin_worker.submit(submit, finish, failed=lambda error: finish((None, None, str(error) or "error", False)))
@@ -3430,6 +3432,10 @@ class HostView(Gtk.Box):
             self._refresh_paired_devices()
         elif result.status == 401:
             self.credentials.mark_rejected(auth)
+            other = self.credentials.cached()
+            if other:  # a second saved password that Sunshine has not been asked about
+                self._send_pin_async(pin, _("Other computer"), other, success=success)
+                return
             self._show_password_needed("rejected")
             self.open_sunshine_credentials_dialog(then=lambda new_auth: self._send_pin_async(pin, _("Other computer"), new_auth))
         elif result.status == 307:
@@ -3491,6 +3497,8 @@ class HostView(Gtk.Box):
             if auth and pairing_id is None:
                 self.sunshine.discard_abandoned_pairings(auth)
             outcome = self.sunshine.send_pin(pin, name=name, auth=auth, pairing_id=pairing_id)
+            if outcome.ok:
+                self.credentials.mark_accepted(auth)
             return outcome, self._pairing_blocked(outcome)
 
         def failed(_error) -> None:

@@ -535,3 +535,33 @@ def test_upkeep_settles_which_password_is_right(ui, monkeypatch):
     assert host._pairing_upkeep()[1:3] == ("", [])
     assert SecretStore().lookup(SUNSHINE_PASSWORD_KEY) == "new"
     assert not default_local_password_path().exists()
+
+
+def test_pin_goes_again_with_second_password(ui, monkeypatch):
+    """A Sunshine that lists no requests settles the two passwords by the PIN it accepts."""
+    from big_remote_play.host.sunshine_manager import PinResult
+    from big_remote_play.utils.secret_store import SecretStore
+    from big_remote_play.utils.sunshine_credentials import SUNSHINE_PASSWORD_KEY, default_local_password_path, save_sunshine_credentials, write_local_credentials
+
+    host = ui.host_view
+    save_sunshine_credentials("sunshine", "new", conf_path=host._get_sunshine_conf_path())
+    write_local_credentials(default_local_password_path(), "sunshine", "old")
+    host.credentials.retry()
+    sent = []
+
+    def send_pin(pin, name="", auth=None, pairing_id=None):
+        sent.append((pin, auth[1]))
+        return PinResult(True, 200, "") if auth[1] == "new" else PinResult(False, 401, "")
+
+    monkeypatch.setattr(host.sunshine, "pending_pairings", lambda auth=None: (None, 404))
+    monkeypatch.setattr(host.sunshine, "discard_abandoned_pairings", lambda auth: False)
+    monkeypatch.setattr(host.sunshine, "send_pin", send_pin)
+    monkeypatch.setattr(host, "_pairing_blocked", lambda outcome: False)
+    monkeypatch.setattr(host, "is_hosting", True)
+    host.pair_entry.set_text("1234")
+    host.pair_with_entered_pin()
+    assert wait_for(lambda: len(sent) == 2 and not host._pairing_busy)
+    assert sent == [("1234", "old"), ("1234", "new")]
+    assert ui.get_visible_dialog() is None
+    assert SecretStore().lookup(SUNSHINE_PASSWORD_KEY) == "new"
+    assert not default_local_password_path().exists()

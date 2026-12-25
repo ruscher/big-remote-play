@@ -290,7 +290,9 @@ def _two_passwords(tmp_path: Path) -> tuple[InMemorySecretBackend, SunshineCrede
 
 def test_accepted_file_password_replaces_keyring(tmp_path: Path) -> None:
     backend, creds = _two_passwords(tmp_path)
-    creds.mark_accepted()
+    creds.mark_accepted(("someone", "else"))
+    assert backend.lookup(SUNSHINE_PASSWORD_KEY) == "in-keyring"
+    creds.mark_accepted(("sunshine", "in-file"))
     assert backend.lookup(SUNSHINE_PASSWORD_KEY) == "in-file"
     assert not (tmp_path / "private" / "api-password").exists()
     assert creds.status().location == LOCATION_KEYRING
@@ -301,7 +303,7 @@ def test_rejected_file_password_yields_to_keyring(tmp_path: Path) -> None:
     creds.mark_rejected(("sunshine", "in-file"))
     creds.mark_rejected(("sunshine", "in-file"))  # a second answer to the same password
     assert creds.get() == ("sunshine", "in-keyring") and not creds.status().rejected
-    creds.mark_accepted()
+    creds.mark_accepted(("sunshine", "in-keyring"))
     assert backend.lookup(SUNSHINE_PASSWORD_KEY) == "in-keyring"
     assert not (tmp_path / "private" / "api-password").exists()
 
