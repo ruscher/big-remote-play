@@ -39,7 +39,7 @@ Only one installation runs at a time in the whole application; a second button w
 `install_plan()` builds one of two plans; nothing runs until the person presses the button.
 
 1. **Pamac** (BigLinux, Manjaro): `pamac install --no-confirm <packages>` runs as the user. Pamac asks for the password itself through its PolicyKit action `org.manjaro.pamac.commit`, owns the transaction, waits for the package database lock and keeps its log. No terminal, no `sudo`, no password field in Big Remote Play.
-2. **pacman** without Pamac: `pkexec install-components.sh <component ids>`. The helper receives component ids, never package names; it maps them itself, installs with `pacman -S --needed --noconfirm` and enables the services, in the same authorization.
+2. **pacman** without Pamac: `pkexec install-components.sh <component ids>`. The helper receives component ids, never package names; it maps them itself, installs with `pacman -S --needed --noconfirm` and enables the services, in the same authorization. A service that does not start is named (`SERVICE_FAILED`) and the helper ends with exit code 5, never with its success marker.
 
 Package names are resolved to the **repository** package that provides them, with the read-only `pacman -Sp --print-format %n <name>`. This matters for Sunshine on BigLinux: the repositories have `sunshine-bin` (`provides=sunshine`) while the AUR has a source package literally named `sunshine`. An AUR helper would pick that source build, a long compilation that can conflict with `sunshine-bin`. A name no repository provides (Sunshine on Arch Linux) is reported before anything runs, with where it comes from, and nothing is installed; the `pkexec` helper refuses it the same way.
 

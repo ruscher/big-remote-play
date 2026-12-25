@@ -174,6 +174,20 @@ def test_services_start_only_after_the_component_is_really_there():
     assert outcome.ok and outcome.service_failed == ("tailscaled",)
 
 
+def test_failed_helper_service_is_reported():
+    plan = deps.InstallPlan("helper", ("pkexec", "/h.sh", "tailscale"), ("tailscale",), ("tailscale",), ())
+    lines: list[str] = []
+    outcome = deps.run_install(
+        plan,
+        on_line=lines.append,
+        popen=lambda argv, **kwargs: FakeProcess(["Installing…", "BRP_DATA SERVICE_FAILED=tailscaled"], 5),
+        probe=lambda ids: [deps.ComponentState("tailscale", True)],
+        resolve=lambda name: name,
+    )
+    assert outcome.ok and outcome.service_failed == ("tailscaled",)
+    assert lines == ["Installing…"]
+
+
 def test_a_dismissed_password_dialog_is_a_cancellation_not_an_error():
     plan = deps.InstallPlan("helper", ("pkexec", "/h.sh", "sunshine"), ("sunshine",), ("sunshine",), ())
     outcome = deps.run_install(plan, popen=lambda argv, **kwargs: FakeProcess([], 126), probe=lambda ids: [deps.ComponentState("sunshine", False)], resolve=lambda name: name)
@@ -271,3 +285,11 @@ def test_helper_reports_failed_transactions(computer):
     result = computer.run(HELPER, "tailscale")
     assert result.returncode == 1 and markers(result) == {}
     assert not [line for line in computer.commands if line.startswith("systemctl")]
+
+
+@needs_sandbox
+def test_helper_names_failed_services(computer):
+    computer.fail("systemctl enable --now tailscaled")
+    result = computer.run(HELPER, "tailscale", "zerotier")
+    assert (result.returncode, markers(result)) == (5, {"SERVICE_FAILED": "tailscaled"})
+    assert "enabled-zerotier-one" in computer.unit_states()

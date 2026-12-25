@@ -12,6 +12,8 @@
 # Emits machine-readable markers (see script_protocol.py):
 #   BRP_PHASE <fraction>          progress 0..1
 #   BRP_DATA INSTALL_RESULT=ok    success sentinel
+#   BRP_DATA SERVICE_FAILED=<units>  installed, but these services (separated by
+#                                 commas) are not enabled and running; exit 5
 # Other lines are human prose for the progress log.
 # eval_gettext expands variables in deliberately single-quoted translation templates.
 # shellcheck disable=SC2016
@@ -89,9 +91,15 @@ if ! pacman -S --needed --noconfirm "${resolved[@]}"; then
 fi
 
 echo "BRP_PHASE 0.8"
+failed=""
 for unit in "${units[@]}"; do
-	systemctl enable --now "$unit" || true
+	systemctl enable --now "$unit" || failed="${failed:+$failed,}$unit"
 done
+if [ -n "$failed" ]; then
+	printf '%s\n' "$(gettext 'Installed, but a background service did not start.')"
+	echo "BRP_DATA SERVICE_FAILED=${failed}"
+	exit 5
+fi
 
 echo "BRP_PHASE 1.0"
 echo "BRP_DATA INSTALL_RESULT=ok"
