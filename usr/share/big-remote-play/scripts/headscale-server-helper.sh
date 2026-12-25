@@ -75,7 +75,8 @@ GRPC_PORTS="50443 50444 50445 50446 50447 50448 50449"
 # Caddy was not enabled, Headscale was.
 CADDY_MARK=/etc/headscale/.brp-enabled-caddy
 HEADSCALE_KEEP=/etc/headscale/.brp-headscale-was-enabled
-# One "TOOL RULE" line for each firewall rule this helper added.
+# One line for each firewall rule this helper added: "ufw PORT/tcp" or
+# "firewalld ZONE permanent|running SERVICE".
 FIREWALL_MARK=/etc/headscale/.brp-opened-firewall
 CADDY_LOGS=/var/log/caddy
 HOSTS=/etc/hosts
@@ -450,15 +451,19 @@ ufw_rule() {
 }
 
 cmd_firewall() {
-	local rule port mine kept=""
+	local rule scope zone options port mine kept=""
 	take_lock
 	if systemctl is-active --quiet firewalld; then
-		for rule in http https; do
-			firewall-cmd --quiet --permanent --query-service="$rule" || remember_rule "firewalld $rule" || finish error 1
+		zone="$(firewall-cmd --get-default-zone)" || finish error 1
+		for scope in permanent running; do
+			options=(--quiet --zone="$zone")
+			[ "$scope" = running ] || options+=(--permanent)
+			for rule in http https; do
+				firewall-cmd "${options[@]}" --query-service="$rule" && continue
+				remember_rule "firewalld $zone $scope $rule" || finish error 1
+				firewall-cmd "${options[@]}" --add-service="$rule" || finish error 1
+			done
 		done
-		if ! { firewall-cmd --quiet --permanent --add-service=http --add-service=https && firewall-cmd --quiet --add-service=http --add-service=https; }; then
-			finish error 1
-		fi
 		echo "BRP_DATA FIREWALL=firewalld"
 		finish ok
 	fi
@@ -488,19 +493,26 @@ cmd_firewall() {
 
 # Remove the firewall rules this helper added. A missing firewall has none.
 close_firewall() {
-	local tool rule failed=0
+	local tool where scope rule failed=0
 	[ -f "$FIREWALL_MARK" ] || return 0
-	while read -r tool rule; do
-		case "$tool" in
-		firewalld)
+	while read -r tool where scope rule; do
+		case "$tool $scope" in
+		"firewalld permanent")
 			command -v firewall-cmd >/dev/null 2>&1 || continue
-			if ! { firewall-cmd --quiet --permanent --remove-service="$rule" && firewall-cmd --quiet --remove-service="$rule"; }; then
-				failed=1
+			if systemctl is-active --quiet firewalld; then
+				firewall-cmd --quiet --zone="$where" --permanent --remove-service="$rule" || failed=1
+			else
+				firewall-offline-cmd --zone="$where" --remove-service-from-zone="$rule" >/dev/null || failed=1
 			fi
 			;;
-		ufw)
+		"firewalld running")
+			# A stopped firewall has no running rules.
+			systemctl is-active --quiet firewalld || continue
+			firewall-cmd --quiet --zone="$where" --remove-service="$rule" || failed=1
+			;;
+		"ufw ")
 			command -v ufw >/dev/null 2>&1 || continue
-			ufw delete allow "$rule" >/dev/null || failed=1
+			ufw delete allow "$where" >/dev/null || failed=1
 			;;
 		esac
 	done <"$FIREWALL_MARK"

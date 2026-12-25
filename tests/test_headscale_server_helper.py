@@ -345,24 +345,62 @@ def test_undo_first_keeps_present_settings(computer):
     assert computer.files() == before
 
 
-@pytest.mark.parametrize("tool", ["firewalld", "ufw"])
-def test_undo_closes_only_opened_ports(computer, tool):
-    if tool == "firewalld":
-        computer.units(firewalld="active")
-        rules, mine, added = computer.state / "permanent", "service=http", "service=https"
-        (computer.state / "running").write_text(mine + "\n")
-    else:
-        rules, mine, added = computer.state / "ufw", "allow 80/tcp", "allow 443/tcp"
-    rules.write_text(mine + "\n")
+def firewalld_services(box, zone=""):
+    """The (scope, service) pairs a zone allows; the zone public has no name in the files."""
+    files = {scope: box.state / f"{scope}{zone}" for scope in ("permanent", "running")}
+    return {(scope, rule.removeprefix("service=")) for scope, file in files.items() if file.exists() for rule in file.read_text().split()}
+
+
+BOTH = {(scope, rule) for scope in ("permanent", "running") for rule in ("http", "https")}
+
+
+@pytest.mark.parametrize(
+    "mine",
+    [set(), {("permanent", "http")}, {("running", "https")}, {("permanent", "http"), ("running", "http")}, BOTH],
+    ids=["none", "permanent only", "running only", "one service", "both services"],
+)
+def test_undo_closes_only_opened_services(computer, mine):
+    computer.units(firewalld="active")
+    for scope, rule in sorted(mine):
+        with (computer.state / scope).open("a") as file:
+            file.write(f"service={rule}\n")
     assert computer.run(HELPER, "configure", HOST).returncode == 0
-    assert markers(computer.run(HELPER, "firewall")) == {"FIREWALL": tool, "RESULT": "ok"}
-    assert added in rules.read_text().splitlines()
-    assert computer.run(HELPER, "unconfigure").returncode == 0
-    left = set(rules.read_text().split("\n")) - {""}
-    assert left == {mine}
+    for _again in range(2):
+        assert markers(computer.run(HELPER, "firewall")) == {"FIREWALL": "firewalld", "RESULT": "ok"}
+    assert firewalld_services(computer) == BOTH
+    # Another default zone since then: what it allows is not ours.
+    (computer.state / "zone").write_text("home\n")
+    (computer.state / "permanent-home").write_text("service=http\n")
+    assert markers(computer.run(HELPER, "unconfigure")) == {"RESULT": "ok"}
+    assert firewalld_services(computer) == mine
+    assert firewalld_services(computer, "-home") == {("permanent", "http")}
 
 
-@pytest.mark.parametrize("mine", ["allow 80/tcp comment 'my site'", "allow log 80/tcp", "allow 80"])
+def test_undo_closes_a_stopped_firewalld(computer):
+    """The permanent rule would open the ports again when firewalld starts."""
+    computer.units(firewalld="active")
+    assert computer.run(HELPER, "configure", HOST).returncode == 0
+    assert computer.run(HELPER, "firewall").returncode == 0
+    (computer.state / "active-firewalld").unlink()
+    (computer.state / "running").unlink()
+    assert markers(computer.run(HELPER, "unconfigure")) == {"RESULT": "ok"}
+    assert firewalld_services(computer) == set()
+
+
+@pytest.mark.parametrize("scope", ["--permanent ", ""])
+def test_unclosed_service_fails_the_undo(computer, scope):
+    computer.units(firewalld="active")
+    assert computer.run(HELPER, "configure", HOST).returncode == 0
+    assert computer.run(HELPER, "firewall").returncode == 0
+    computer.fail(f"firewall-cmd --quiet --zone=public {scope}--remove-service=http")
+    assert markers(computer.run(HELPER, "unconfigure"))["RESULT"] == "error"
+    assert firewalld_services(computer) == {(scope.strip("- ") or "running", "http")}
+    computer.fail()
+    assert markers(computer.run(HELPER, "unconfigure")) == {"RESULT": "ok"}
+    assert firewalld_services(computer) == set()
+
+
+@pytest.mark.parametrize("mine", ["allow 80/tcp", "allow 80/tcp comment 'my site'", "allow log 80/tcp", "allow 80"])
 def test_open_ufw_port_keeps_its_rule(computer, mine):
     (computer.state / "ufw").write_text(mine + "\n")
     assert markers(computer.run(HELPER, "firewall")) == {"FIREWALL": "ufw", "RESULT": "ok"}

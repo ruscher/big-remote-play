@@ -72,18 +72,35 @@ status) echo "Status: active" ;;
     ;;
 esac
 """,
-    # /state/permanent and /state/running hold the services and ports allowed.
+    # /state/permanent and /state/running hold the services and ports allowed in the zone public;
+    # another zone, or another default one named in /state/zone, has files that end in its name.
     "firewall-cmd": """
-file=/state/running
+[ -e /state/active-firewalld ] || exit 252
+default=public
+[ ! -f /state/zone ] || read -r default </state/zone
+file=/state/running zone="$default"
 for word in "$@"; do
     case "$word" in
     --permanent) file=/state/permanent ;;
+    --zone=*) zone="${word#--zone=}" ;;
+    --get-default-zone) echo "$default" ;;
+    esac
+done
+[ "$zone" = public ] || file+="-$zone"
+for word in "$@"; do
+    case "$word" in
     --reload) /usr/bin/cat /state/permanent >/state/running ;;
     --add-*) echo "${word#--add-}" >>"$file" ;;
     --remove-*) kept="$(/usr/bin/grep -vxF "${word#--remove-}" "$file")"; printf '%s\\n' "$kept" >"$file" ;;
     --query-*) /usr/bin/grep -qxF "${word#--query-}" "$file" 2>/dev/null || exit 1 ;;
     esac
 done
+""",
+    # For a zone it calls the option --remove-service-from-zone, unlike firewall-cmd.
+    "firewall-offline-cmd": """
+[ "$1 ${2%=*}" = "--zone=public --remove-service-from-zone" ] || exit 2
+kept="$(/usr/bin/grep -vxF "service=${2#*=}" /state/permanent)"
+printf '%s\\n' "$kept" >/state/permanent
 """,
     "iptables": '[ "$1" != -C ] || exit 1\n',
     # /state/repository holds the "NAME PROVIDER" pairs this system can install.

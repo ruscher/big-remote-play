@@ -21,6 +21,7 @@ def test_invalid_base_port_is_refused(argv):
 def test_firewalld_keeps_temporary_rules(tmp_path):
     """A reload would drop what the person added to the running firewall alone."""
     computer = RootSandbox(tmp_path)
+    computer.units(firewalld="active")
     (computer.state / "running").write_text("port=8000/tcp\n")
     result = computer.run(SCRIPT, "47989")
     assert result.returncode == 0, result.stderr
@@ -31,6 +32,7 @@ def test_firewalld_keeps_temporary_rules(tmp_path):
 @needs_sandbox
 def test_refused_firewalld_rule_fails(tmp_path):
     computer = RootSandbox(tmp_path)
+    computer.units(firewalld="active")
     computer.fail("firewall-cmd " + " ".join(f"--add-{port}" for port in PORTS))
     assert computer.run(SCRIPT, "47989").returncode != 0
 
