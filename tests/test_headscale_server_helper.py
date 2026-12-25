@@ -1,0 +1,134 @@
+"""headscale-server-helper.sh, run for real in a sandbox: what it refuses, what it leaves behind.
+
+It changes a computer's settings as root, so each refusal is checked together
+with the files: a run that did not succeed leaves /etc and the services as it
+found them.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+import xml.etree.ElementTree as ET
+
+import pytest
+from root_sandbox import RootSandbox, markers, needs_sandbox
+
+from big_remote_play.private_network.headscale_server import HELPER as INSTALLED
+
+pytestmark = needs_sandbox
+
+HELPER = "headscale-server-helper.sh"
+HOST = "hs.example.net"
+PACKAGE_CONFIG = """server_url: http://127.0.0.1:8080
+listen_addr: 127.0.0.1:8080
+metrics_listen_addr: 127.0.0.1:9090
+grpc_listen_addr: 127.0.0.1:50443
+dns:
+  base_domain: example.com
+"""
+OURS = "# Written by Big Remote Play: Headscale behind HTTPS. Remove this file to undo.\n"
+PIN = f"127.0.0.1 {HOST} # big-remote-play headscale\n"
+
+
+@pytest.fixture
+def computer(tmp_path):
+    box = RootSandbox(tmp_path)
+    prepare(box)
+    return box
+
+
+def prepare(box, config=PACKAGE_CONFIG):
+    (box.etc / "headscale").mkdir()
+    (box.etc / "headscale/config.yaml").write_text(config)
+    (box.etc / "caddy/conf.d").mkdir(parents=True)
+    (box.etc / "caddy/Caddyfile").write_text("import /etc/caddy/conf.d/*\n")
+    (box.etc / "hosts").write_text("127.0.0.1 localhost\n")
+
+
+def config(box):
+    return (box.etc / "headscale/config.yaml").read_text()
+
+
+def site(box):
+    return box.etc / "caddy/conf.d/big-remote-play-headscale.caddy"
+
+
+def test_setup_then_undo_restores_the_original(computer):
+    result = computer.run(HELPER, "configure", HOST)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert result.stderr == "" and markers(result) == {"LISTEN": "127.0.0.1:8080", "RESULT": "ok"}
+    assert f"server_url: https://{HOST}\n" in config(computer) and "base_domain: brp.internal" in config(computer)
+    assert f"{HOST} {{\n\treverse_proxy 127.0.0.1:8080\n}}" in site(computer).read_text()
+    assert computer.unit_states() == {"enabled-headscale", "active-headscale", "enabled-caddy", "active-caddy"}
+    edited = config(computer) + "log_level: debug\n"
+    (computer.etc / "headscale/config.yaml").write_text(edited)
+
+    undone = computer.run(HELPER, "unconfigure")
+    assert undone.returncode == 0 and markers(undone) == {"RESULT": "ok"}
+    assert config(computer) == PACKAGE_CONFIG and not site(computer).exists()
+    # What the person changed after the setup is kept beside it.
+    assert (computer.etc / "headscale/config.yaml.brp-before-undo").read_text() == edited
+    assert sorted(computer.files()) == ["caddy/Caddyfile", "headscale/config.yaml", "headscale/config.yaml.brp-before-undo", "hosts"]
+    assert computer.unit_states() == set()
+
+
+@pytest.mark.parametrize(
+    ("change", "result", "exit_code"),
+    [
+        (lambda box: prepare_config(box, "server_url: http://127.0.0.1:8080", "server_url: https://other.example.net"), "other_server", 4),
+        (lambda box: prepare_config(box, "\nlisten_addr: 127.0.0.1:8080", "\nlisten_addr: 0.0.0.0:8080"), "custom_listen", 4),
+        (lambda box: site(box).write_text("someone.else.example {\n}\n"), "caddy_conflict", 4),
+        (lambda box: (box.state / "listening").write_text("80 nginx 41\n443 docker-proxy 42\n"), "ports_busy", 4),
+        (lambda box: (box.etc / "headscale/config.yaml").unlink(), "no_config", 3),
+    ],
+    ids=["another address", "a custom listen address", "someone else's site file", "busy web ports", "no configuration"],
+)
+def test_someone_elses_setup_is_refused(computer, change, result, exit_code):
+    change(computer)
+    before = computer.files()
+    refused = computer.run(HELPER, "configure", HOST)
+    assert (refused.returncode, markers(refused)["RESULT"]) == (exit_code, result)
+    assert computer.files() == before
+    assert not [line for line in computer.commands if line.startswith(("systemctl enable", "systemctl restart", "systemctl reload"))]
+
+
+def prepare_config(box, old, new):
+    text = config(box)
+    assert old in text
+    (box.etc / "headscale/config.yaml").write_text(text.replace(old, new))
+
+
+def test_busy_ports_name_the_programs(computer):
+    (computer.state / "listening").write_text("80 nginx 41\n443 docker-proxy 42\n")
+    data = markers(computer.run(HELPER, "configure", HOST))
+    assert data["BUSY_PORTS"] == "80,443" and data["BUSY_BY"] == "nginx,docker-proxy"
+
+
+def test_undo_leaves_other_setups_alone(computer):
+    computer.units(headscale="enabled active", caddy="enabled active")
+    site(computer).write_text("someone.else.example {\n}\n")
+    before = computer.files()
+    assert markers(computer.run(HELPER, "unconfigure")) == {"RESULT": "nothing"}
+    assert computer.files() == before
+    assert computer.unit_states() == {"enabled-headscale", "active-headscale", "enabled-caddy", "active-caddy"}
+
+
+def test_refused_firewall_rule_fails(computer):
+    computer.fail("ufw allow 443/tcp")
+    result = computer.run(HELPER, "firewall")
+    assert (result.returncode, markers(result)["RESULT"]) == (1, "error")
+
+
+def test_existing_hosts_name_is_refused(computer):
+    (computer.etc / "hosts").write_text(f"192.168.1.5 nas {HOST}\n")
+    refused = computer.run(HELPER, "hosts-pin", HOST)
+    assert (refused.returncode, markers(refused)["RESULT"]) == (4, "hosts_conflict")
+    assert (computer.etc / "hosts").read_text() == f"192.168.1.5 nas {HOST}\n"
+
+
+def test_policy_asks_an_administrator():
+    path = Path(__file__).resolve().parents[1] / "usr/share/polkit-1/actions/br.com.biglinux.remoteplay.headscale-server.policy"
+    (action,) = ET.parse(path).getroot().findall("action")
+    assert action.get("id") == "br.com.biglinux.remoteplay.headscale-server"
+    assert {rule.tag: rule.text for rule in action.find("defaults")} == {"allow_any": "no", "allow_inactive": "no", "allow_active": "auth_admin_keep"}
+    assert {note.get("key"): note.text for note in action.findall("annotate")} == {"org.freedesktop.policykit.exec.path": INSTALLED}
