@@ -146,6 +146,13 @@ def validate_secret(kind: CredentialKind, secret: str) -> str:
     return value
 
 
+def validate_client_id(client_id: str) -> str:
+    client = (client_id or "").strip()
+    if not client or any(character.isspace() for character in client):
+        raise CredentialError("empty")
+    return client
+
+
 def _secret_key(kind: CredentialKind, scope: str) -> SecretKey:
     if scope == "default" and kind in _LEGACY_KEYS:
         return _LEGACY_KEYS[kind]
@@ -286,9 +293,7 @@ class CredentialStore:
     def save(self, kind: CredentialKind, secret: str, *, scope: str = "default", client_id: str = "", tags: tuple[str, ...] = ()) -> CredentialInfo:
         value = validate_secret(kind, secret)
         if kind is CredentialKind.TAILSCALE_OAUTH_CLIENT:
-            client = (client_id or "").strip()
-            if not client or any(character.isspace() for character in client):
-                raise CredentialError("empty")
+            client = validate_client_id(client_id)
             stored = json.dumps({"client_id": client, "client_secret": value})
         else:
             client = ""

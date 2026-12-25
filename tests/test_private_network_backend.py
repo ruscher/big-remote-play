@@ -26,7 +26,7 @@ from big_remote_play.private_network.history import SessionHistory
 from big_remote_play.private_network.http import ApiErrorKind, JsonHttpClient
 from big_remote_play.private_network.models import ConnectionState, ProviderId, ProviderStatus, Recovery
 from big_remote_play.private_network.redaction import RedactingFilter, redact, redact_values
-from big_remote_play.private_network.service import PrivateNetworkService, recommended_status
+from big_remote_play.private_network.service import PrivateNetworkService, ReplacementRefused, recommended_status
 from big_remote_play.private_network.tailscale_api import TailscaleApi
 from big_remote_play.private_network.zerotier_api import ZeroTierCentral, choose_subnet
 from big_remote_play.utils.secret_store import InMemorySecretBackend, SecretKey, SecretServiceMissing, SecretStore
@@ -1149,3 +1149,53 @@ def test_the_record_decides_only_when_the_client_cannot_name_its_server(tmp_path
     )
     service.manager.set_tailscale_metadata("p1", provider="headscale")
     assert service.status(ProviderId.HEADSCALE).connected
+
+
+def credential_service(tmp_path, transport):
+    service = make_service(tmp_path, {})
+    service._transport = transport
+    return service
+
+
+OFFLINE = ConnectionRefusedError()
+WORKS = (200, {"user": {"id": "u"}})
+
+
+@pytest.mark.parametrize("answer, kept", [((401, {}), True), (OFFLINE, True), ((403, {}), False), (WORKS, False)], ids=["refused", "offline", "fewer permissions", "works"])
+def test_a_credential_is_replaced_only_by_one_that_works(tmp_path, answer, kept):
+    routes = {("GET", "/status"): answer, ("GET", "/org"): answer, ("GET", "/user"): answer, ("GET", "/devices"): answer, ("POST", "/oauth/token"): answer}
+    service = credential_service(tmp_path, Transport(routes))
+    server = "https://vpn.example.test"
+    kinds = {CredentialKind.ZEROTIER_API_TOKEN: "", CredentialKind.HEADSCALE_API_KEY: "hskey-api-", CredentialKind.TAILSCALE_API_TOKEN: "tskey-api-"}
+    for kind, prefix in kinds.items():
+        scope = server if kind is CredentialKind.HEADSCALE_API_KEY else "default"
+        value, new = prefix + "a" * 32, prefix + "b" * 32
+        service.credentials.save(kind, value, scope=scope)
+        if kept:
+            with pytest.raises(ReplacementRefused):
+                service.save_credential(kind, new, scope=scope)
+        else:
+            service.save_credential(kind, new, scope=scope)
+        assert service.credentials.secret(kind, scope) == (value if kept else new)
+
+
+def test_an_oauth_client_that_fails_keeps_the_token(tmp_path):
+    transport = Transport({("POST", "/oauth/token"): (401, {})})
+    service = credential_service(tmp_path, transport)
+    token = FAKE_TS_TOKEN
+    service.credentials.save(CredentialKind.TAILSCALE_API_TOKEN, token)
+    client = {"client_id": "kCLIENT", "tags": ("tag:gaming",)}
+    with pytest.raises(ReplacementRefused):
+        service.save_credential(CredentialKind.TAILSCALE_OAUTH_CLIENT, "tskey-client-" + "b" * 20, **client)
+    assert service.credentials.secret(CredentialKind.TAILSCALE_API_TOKEN) == token
+    assert service.credentials.info(CredentialKind.TAILSCALE_OAUTH_CLIENT) is None
+    transport.routes = {("POST", "/oauth/token"): (200, {"access_token": "t", "expires_in": 3600}), ("GET", "/devices"): (200, {"devices": []})}
+    service.save_credential(CredentialKind.TAILSCALE_OAUTH_CLIENT, "tskey-client-" + "b" * 20, **client)
+    assert service.credentials.secret(CredentialKind.TAILSCALE_API_TOKEN) == ""
+
+
+def test_a_first_credential_is_saved_without_asking_anyone(tmp_path):
+    transport = Transport({})
+    service = credential_service(tmp_path, transport)
+    service.save_credential(CredentialKind.ZEROTIER_API_TOKEN, "a" * 32)
+    assert service.credentials.secret(CredentialKind.ZEROTIER_API_TOKEN) == "a" * 32 and not transport.calls
