@@ -4,7 +4,7 @@
 # Pamac directly and this helper does not run.
 #
 # Arguments: component ids (sunshine, moonlight, tailscale, zerotier,
-# headscale_server, caddy), or one
+# headscale_server, caddy, big_keyboard), or one
 # id per stdin line. No package name comes from the caller: each id maps to a
 # package below, resolved to the repository package that provides it
 # (BigLinux ships Sunshine as sunshine-bin).
@@ -55,6 +55,7 @@ for component in "${ids[@]}"; do
 		;;
 	headscale_server) packages+=("headscale") ;;
 	caddy) packages+=("caddy") ;;
+	big_keyboard) packages+=("big-keyboard") ;;
 	*)
 		printf '%s\n' "$(eval_gettext 'Unknown component: ${component}')"
 		exit 2

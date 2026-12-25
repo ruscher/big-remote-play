@@ -238,6 +238,18 @@ def computer(tmp_path):
 
 
 @needs_sandbox
+@pytest.mark.parametrize("component", deps.COMPONENTS)
+def test_helper_knows_every_component(computer, component):
+    result = computer.run(HELPER, component)
+    package = {"sunshine": "sunshine-bin"}.get(component, deps.COMPONENTS[component].package)
+    assert (result.returncode, markers(result)) == (0, {"INSTALL_RESULT": "ok"})
+    assert f"pacman -S --needed --noconfirm {package}" in computer.commands
+    started = [line for line in computer.commands if line.startswith("systemctl")]
+    unit = deps.COMPONENTS[component].unit
+    assert started == ([f"systemctl enable --now {unit}"] if unit else [])
+
+
+@needs_sandbox
 @pytest.mark.parametrize("ids", [("sunshine", "sudo"), ("--config=/tmp/x",), ()])
 def test_helper_refuses_unknown_components(computer, ids):
     result = computer.run(HELPER, *ids)

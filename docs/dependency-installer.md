@@ -12,6 +12,9 @@ How Big Remote Play finds out which programs are missing and installs them witho
 | Moonlight | `moonlight-qt` or `moonlight` on `PATH` | `moonlight-qt` | none |
 | Tailscale (also for Headscale) | `tailscale` on `PATH`, or a Tailscale Flatpak | `tailscale` | `tailscaled` |
 | ZeroTier | `zerotier-cli` on `PATH`, or a ZeroTier Flatpak | `zerotier-one` | `zerotier-one` |
+| Headscale server | `headscale` on `PATH` | `headscale` | none (the server setup starts it) |
+| Caddy | `caddy` on `PATH` | `caddy` | none (the server setup starts it) |
+| On-screen controller | `big-keyboard` on `PATH` | `big-keyboard` | none |
 
 Share needs Sunshine, Connect needs Moonlight, and the secure connection adds its client only when the other computer is somewhere else. Detection is a lookup at the moment it is asked, never a cached answer: a program installed a second ago, by Big Remote Play or by any other tool, is seen at once.
 
