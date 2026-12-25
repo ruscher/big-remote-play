@@ -316,17 +316,17 @@ class ZeroTierJoinPanel(Gtk.Box):
         self._render(snapshot)
         if snapshot.phase is JoinPhase.CONNECTED:
             self._stop_checking()
-            from big_remote_play.ui.private_network_view import _save_history
+            from big_remote_play.ui.private_network_view import _remember_network
 
-            _save_history({"vpn": "zerotier", "network_id": snapshot.network_id})
+            _remember_network({"vpn": "zerotier", "network_id": snapshot.network_id}, self.main_window.show_toast)
             if self._on_connected is not None:
                 self._on_connected(snapshot)
         elif snapshot.phase.waiting:
             if snapshot.phase is JoinPhase.WAITING_AUTHORIZATION:
-                from big_remote_play.ui.private_network_view import _save_history
+                from big_remote_play.ui.private_network_view import _remember_network
 
                 # Remembered so the code is there next time; the request stays open.
-                _save_history({"vpn": "zerotier", "network_id": snapshot.network_id})
+                _remember_network({"vpn": "zerotier", "network_id": snapshot.network_id}, self.main_window.show_toast)
             self._schedule_check()
         else:
             self._stop_checking()

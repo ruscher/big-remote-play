@@ -39,7 +39,7 @@ from pathlib import Path
 
 from big_remote_play import paths
 from big_remote_play.integration_contracts import SUNSHINE_DEFAULT_BASE_PORT
-from big_remote_play.utils.secure_io import secure_write_text
+from big_remote_play.utils.secure_io import read_json_object, secure_write_text
 
 from .diagnostics import SunshineProbe, probe_sunshine
 
@@ -301,15 +301,11 @@ class FoundStore:
     clock: Callable[[], float] = time.time
 
     def load(self) -> dict[str, list[FoundComputer]]:
-        try:
-            data = json.loads(self.path.read_text(encoding="utf-8"))
-        except FileNotFoundError:
-            return {}
-        except (OSError, ValueError):
-            return {}
+        """``OSError`` when the file is there but cannot be read: saving over it would lose it."""
+        data = read_json_object(self.path) or {}
         result: dict[str, list[FoundComputer]] = {}
         now = self.clock()
-        for network_id, items in data.items() if isinstance(data, dict) else ():
+        for network_id, items in data.items():
             if not valid_network_id(str(network_id)) or not isinstance(items, list):
                 continue
             kept = []

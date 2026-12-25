@@ -19,6 +19,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import replace
+import logging
 import time
 from typing import TYPE_CHECKING
 
@@ -39,6 +40,8 @@ from .network_common import PROVIDER_ICONS, RowGroup, Worker, copy_row, copy_to_
 
 if TYPE_CHECKING:
     from big_remote_play.private_network.service import PrivateNetworkService
+
+_log = logging.getLogger("big-remoteplay")
 
 REFRESH_SECONDS = 6
 
@@ -1302,7 +1305,10 @@ class ProviderPage(Adw.NavigationPage):
             if joined.returncode == 0 and node.address:
                 time.sleep(2)  # joining registers the member; approving it is then allowed
                 central.set_authorized(network.network_id, node.address, True)
-            service.manager.set_zerotier_name(network.network_id, network.name or name)
+            try:
+                service.manager.set_zerotier_name(network.network_id, network.name or name)
+            except OSError as error:  # the network exists either way; only its local name is missing
+                _log.warning("Cannot save the name of the new network: %s", error)
             return network, result
 
         def done(value) -> None:

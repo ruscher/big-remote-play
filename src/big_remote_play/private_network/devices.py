@@ -9,11 +9,14 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import json
+import logging
 from pathlib import Path
 import threading
 
 from big_remote_play import paths
-from big_remote_play.utils.secure_io import secure_write_text
+from big_remote_play.utils.secure_io import read_json_object, secure_write_text
+
+_log = logging.getLogger("big-remoteplay")
 
 NAME_LIMIT = 64
 MAX_DEVICES = 500
@@ -49,13 +52,8 @@ class DevicePreferences:
         return self._path or (paths.CONFIG_DIR / "history" / "devices.json")
 
     def _read(self) -> dict[str, DevicePreference]:
-        try:
-            payload = json.loads(self.path.read_text(encoding="utf-8"))
-        except FileNotFoundError:
-            return {}
-        except (OSError, ValueError):
-            return {}
-        devices = payload.get("devices") if isinstance(payload, dict) else None
+        payload = read_json_object(self.path) or {}
+        devices = payload.get("devices")
         found: dict[str, DevicePreference] = {}
         for key, value in (devices or {}).items() if isinstance(devices, dict) else ():
             if _valid_key(key) and isinstance(value, dict):
@@ -68,8 +66,13 @@ class DevicePreferences:
         secure_write_text(str(self.path), json.dumps(payload, indent=1, ensure_ascii=False))
 
     def all(self) -> dict[str, DevicePreference]:
+        """Every saved name, for showing: none when the file cannot be read."""
         with _LOCK:
-            return self._read()
+            try:
+                return self._read()
+            except OSError as error:
+                _log.warning("Cannot read the names given to computers: %s", error)
+                return {}
 
     def get(self, address: str) -> DevicePreference:
         return self.all().get(device_key(address), DevicePreference())
@@ -77,6 +80,7 @@ class DevicePreferences:
     def display_name(self, address: str, fallback: str) -> str:
         return self.get(address).name or fallback
 
+    # The three below raise OSError when the names could not be read or saved.
     def rename(self, address: str, name: str) -> None:
         self._update(address, name=_clean_name(name))
 

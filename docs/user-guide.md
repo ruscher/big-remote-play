@@ -288,7 +288,7 @@ Test public access from a genuinely different network. See [host and network pol
 
 Application data is under `$XDG_CONFIG_HOME/big-remote-play` (normally `~/.config/big-remote-play`). App-managed Sunshine configuration is stored below its `sunshine/` directory. Moonlight keeps its own native or Flatpak configuration.
 
-Backups may contain private certificates, Moonlight identity and other sensitive native configuration. Treat them as secrets. Keyring passwords, API tokens and authentication keys are not exported, so a restored setup may ask you to sign in again. Restore validates the complete archive before changing anything and rolls back changes if a file cannot be applied. Logs, caches and temporary session data are not included.
+Backups may contain private certificates, Moonlight identity and other sensitive native configuration. Treat them as secrets, and restore only a backup you made yourself: one from someone else can run programs on your computer. Saved passwords, API tokens and authentication keys are not exported, so a restored setup may ask you to sign in again. Restore validates the complete archive before changing anything and rolls back changes if a file cannot be applied. Logs, caches and temporary session data are not included.
 
 Do not run the UI with `sudo`. Privileged operations request narrowly scoped authorization when you choose them.
 

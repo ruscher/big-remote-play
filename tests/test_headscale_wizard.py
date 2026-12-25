@@ -516,6 +516,24 @@ def test_another_device_gets_the_address_and_a_short_lived_key(ui, tmp_path):
     assert not wiz.progress.is_done("another_device")
 
 
+@pytest.mark.parametrize("saved", (True, False))
+def test_key_offer_read_off_window(ui, tmp_path, monkeypatch, saved):
+    wiz = wizard(ui, tmp_path)
+    wiz.progress = SetupProgress(mode="another_server", domain=DOMAIN, address_kind="domain", user="player")
+    if saved:
+        wiz.service.credentials.save(CredentialKind.HEADSCALE_API_KEY, "hskey-api-REMOTEKEY", scope=f"https://{DOMAIN}")
+    readers = []
+    lookup = wiz.service.credentials.secret
+    monkeypatch.setattr(wiz.service.credentials, "secret", lambda *args: readers.append(threading.current_thread()) or lookup(*args))
+    wiz._push(wiz._another_device_page())
+    assert wait(lambda: wiz.key_box.get_visible() or not saved and bool(readers))
+    if saved:
+        press(ui, "Create a one-time key")
+        assert wait(lambda: "Key created" in texts(visible(ui)))
+    assert wiz.key_box.get_visible() is saved
+    assert threading.main_thread() not in readers
+
+
 # ── progress ───────────────────────────────────────────────────────────────
 
 
