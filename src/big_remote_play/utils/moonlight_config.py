@@ -110,6 +110,17 @@ def paired_host_certificate(address: str, paths: list[Path] | None = None, *, uu
     return ""
 
 
+def _settings_path() -> Path:
+    """The file of the Moonlight this program starts, or of the one that left settings when none is installed."""
+    from big_remote_play.guest.moonlight_client import moonlight_command
+
+    native, flatpak = moonlight_config_paths()
+    command = moonlight_command()
+    if command is None:
+        return flatpak if flatpak.is_file() and not native.is_file() else native
+    return native if isinstance(command, str) else flatpak
+
+
 class MoonlightConfigManager:
     _shared_state: dict[str, Any] = {}
     _lock = threading.RLock()
@@ -118,8 +129,7 @@ class MoonlightConfigManager:
         self.__dict__ = self._shared_state
         if hasattr(self, "cp"):
             return
-        candidates = moonlight_config_paths()
-        self.config_file: Path = next((p for p in candidates if p.is_file()), candidates[0])
+        self.config_file: Path = _settings_path()
         self.cp = self._parser()
         self._load_error = False
         self.load()
@@ -159,6 +169,7 @@ class MoonlightConfigManager:
     def load(self) -> None:
         with self._lock:
             self._load_error = False
+            self.config_file = _settings_path()  # Moonlight may have been installed since
             parser = self._parser()
             try:
                 if self.config_file.exists():
