@@ -870,12 +870,12 @@ class HubService(FakeService):
         return self._act("start_service", provider)
 
 
-def test_the_join_form_uses_the_network_code(ui):
+def test_the_join_form_uses_the_network_code(ui, navigator):
     from big_remote_play.ui.private_network_view import ConnectPage
 
-    zerotier = ConnectPage("zerotier", ui)
+    zerotier = ConnectPage("zerotier", ui, navigator=navigator)
     assert zerotier._e_netid.get_title() == "Network code"
-    tailscale = ConnectPage("tailscale", ui)
+    tailscale = ConnectPage("tailscale", ui, navigator=navigator)
     log_buttons = [button for button in _buttons(tailscale) if button.get_tooltip_text()]
     assert any(button.get_tooltip_text() == "Connection Log" for button in log_buttons)
 
@@ -996,10 +996,10 @@ def test_status_polling_checks_only_the_services_the_page_shows(ui, monkeypatch)
     assert "tailscale" not in probed and "zerotier" not in probed
 
 
-def test_simple_join_pages_ask_for_one_thing_in_plain_words(ui):
+def test_simple_join_pages_ask_for_one_thing_in_plain_words(ui, navigator):
     import big_remote_play.ui.private_network_view as pnv
 
-    zerotier = pnv.ConnectPage("zerotier", ui)
+    zerotier = pnv.ConnectPage("zerotier", ui, navigator=navigator)
     content = texts(zerotier)
     assert "Type the network code you received." in content
     assert "The person who created the network gives you this code." in content
@@ -1055,24 +1055,24 @@ def _tailscale_missing(monkeypatch, installed: set[str]):
     return started
 
 
-def test_browser_sign_in_is_not_offered_while_tailscale_is_missing(ui, monkeypatch):
+def test_browser_sign_in_is_not_offered_while_tailscale_is_missing(ui, navigator, monkeypatch):
     import big_remote_play.ui.private_network_view as pnv
 
     _tailscale_missing(monkeypatch, set())
-    page = pnv.ConnectPage("tailscale", ui)
+    page = pnv.ConnectPage("tailscale", ui, navigator=navigator)
     assert wait_for(lambda: page._install_slot.get_visible())
     assert not page._connect_form.get_visible()
     content = texts(page._install_slot)
     assert "Tailscale is not installed yet" in content and "Install and continue" in content and "Not now" in content
 
 
-def test_after_installing_tailscale_the_sign_in_starts_by_itself(ui, monkeypatch):
+def test_after_installing_tailscale_the_sign_in_starts_by_itself(ui, navigator, monkeypatch):
     import big_remote_play.ui.private_network_view as pnv
 
     started = _tailscale_missing(monkeypatch, set())
     signed_in = []
     monkeypatch.setattr(pnv.ConnectPage, "_sign_in_with_browser", lambda self: signed_in.append(True))
-    page = pnv.ConnectPage("tailscale", ui)
+    page = pnv.ConnectPage("tailscale", ui, navigator=navigator)
     assert wait_for(lambda: page._install_slot.get_visible())
     section = page._install_slot.get_first_child()
     assert wait_for(lambda: section.checklist.button.get_visible())

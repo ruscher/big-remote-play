@@ -239,9 +239,6 @@ class ZeroTierJoinPanel(Gtk.Box):
     def network_id(self) -> str:
         return "".join(self.entry.get_text().split()).replace("-", "").lower()
 
-    def set_code(self, code: str) -> None:
-        self.entry.set_text(code or "")
-
     def _open_website(self) -> None:
         open_uri(self, f"https://my.zerotier.com/network/{self.snapshot.network_id if self.snapshot else ''}")
 

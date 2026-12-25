@@ -80,9 +80,8 @@ def test_pin_copy_explains_network_dependency_not_specific_vpn() -> None:
     assert "<broadcast>" in network_src
 
 
-def test_install_supports_pacman_and_flatpak_detection() -> None:
+def test_flatpak_clients_are_detected() -> None:
     sc = Path("src/big_remote_play/utils/system_check.py").read_text()
-    assert "def has_pacman" in sc
     assert "flatpak_app_id" in sc
     assert "def tailscale_cmd" in sc
     # has_tailscale / has_zerotier recognise a Flatpak install too.

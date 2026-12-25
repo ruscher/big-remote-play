@@ -82,10 +82,6 @@ def tcp_outcome(address: str, port: int, *, timeout: float = 1.5) -> str:
         return "error"
 
 
-def probe_tcp(address: str, port: int, *, timeout: float = 1.5) -> bool:
-    return tcp_outcome(address, port, timeout=timeout) == "open"
-
-
 @dataclass(frozen=True)
 class SunshineProbe:
     listening: bool
@@ -198,13 +194,6 @@ def local_network_facts(runner: Runner = subprocess.run) -> NetworkFacts:
     except (OSError, subprocess.SubprocessError):
         return NetworkFacts()
     return parse_ip_json(result.stdout if result.returncode == 0 else "")
-
-
-def is_cgnat_address(address: str) -> bool:
-    try:
-        return ipaddress.ip_address(address) in _CGNAT
-    except ValueError:
-        return False
 
 
 def active_firewall(runner: Runner = subprocess.run, units: Sequence[str] = ("firewalld", "ufw")) -> str:

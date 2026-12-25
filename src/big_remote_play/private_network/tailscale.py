@@ -87,7 +87,6 @@ def parse_status(payload: str, *, provider: ProviderId = ProviderId.TAILSCALE) -
 
     backend = _text(data.get("BackendState"))
     state = _STATE_MAP.get(backend, ConnectionState.ERROR)
-    auth_url = _text(data.get("AuthURL"))
     raw_users = data.get("User")
     users = raw_users if isinstance(raw_users, dict) else {}
     raw_self = data.get("Self")
@@ -124,7 +123,6 @@ def parse_status(payload: str, *, provider: ProviderId = ProviderId.TAILSCALE) -
         # A stopped client still lists the peers it knew; they are not reachable.
         peers=tuple(peers) if state is ConnectionState.CONNECTED else (),
         technical_detail=detail,
-        auth_url=auth_url if state is ConnectionState.NEEDS_AUTHENTICATION else "",
         recovery=recovery,
     )
 

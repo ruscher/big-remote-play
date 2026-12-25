@@ -84,7 +84,6 @@ from big_remote_play.utils.sunshine_credentials import (  # noqa: E402
     SESSION_ONLY,
     SunshineCredentials,
     default_local_password_path,
-    ensure_sunshine_api_config,
     read_local_credentials,
     write_local_credentials,
 )
@@ -263,7 +262,7 @@ def test_a_configuration_without_legacy_secrets_is_left_untouched(tmp_path: Path
     conf = tmp_path / "sunshine.conf"
     conf.write_text("port = 47989\n# comment kept\n")
     before = (conf.read_bytes(), conf.stat().st_mtime_ns)
-    ensure_sunshine_api_config(conf_path=conf, secret_store=SecretStore(InMemorySecretBackend()))
+    load_sunshine_credentials(conf_path=conf, secret_store=SecretStore(InMemorySecretBackend()))
     assert (conf.read_bytes(), conf.stat().st_mtime_ns) == before
 
 

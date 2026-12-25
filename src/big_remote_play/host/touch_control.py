@@ -41,10 +41,6 @@ AUTOMATIC, MOUSE, TOUCH, GAMEPAD, HYBRID = "automatic", "mouse", "touch", "gamep
 MODES = (AUTOMATIC, MOUSE, TOUCH, GAMEPAD, HYBRID)
 DEFAULT_MODE = AUTOMATIC
 
-# Sunshine's virtual touchscreen (libvirtualhid). The older inputtino name
-# ("Touch passthrough") normalised to the whole desktop and is not used.
-SUNSHINE_TOUCHSCREEN = "libvirtualhid Touchscreen"
-
 
 def normalize_mode(value: object) -> str:
     return value if isinstance(value, str) and value in MODES else DEFAULT_MODE

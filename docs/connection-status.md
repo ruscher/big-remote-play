@@ -129,7 +129,8 @@ it leaves (`CLIENT DISCONNECTED`) the end is written, both on a worker.
   dropped.
 - A malformed entry, a start in the future or an end before its start is
   skipped, never repaired by rewriting the file; an unreadable file is left
-  untouched and nothing new is written to it.
+  untouched, nothing new is written to it and the card says so, with **Clear
+  history** to start again.
 - Closing Big Remote Play during a session ends that session at that moment.
 
 The card shows:

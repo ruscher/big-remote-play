@@ -828,10 +828,6 @@ def refresh(backend: str, *, include_other_windows: bool = False, steam_names: M
     return windows
 
 
-def with_steam_names(windows: Sequence[GameWindow], steam_names: Mapping[str, str]) -> list[GameWindow]:
-    return [replace(item, name=steam_names.get(item.launch.steam_app_id, item.name)) for item in windows]
-
-
 def _desktop_app_info_class():
     import gi
 

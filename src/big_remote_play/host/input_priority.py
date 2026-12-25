@@ -643,10 +643,6 @@ def helper_argv(
     return None
 
 
-def has_remote_devices(devices: Iterable[DeviceInfo] | None = None) -> bool:
-    return any(classify(device) == "remote" for device in (list_devices() if devices is None else devices))
-
-
 class PriorityProcess:
     """The running helper, seen from the application (no GTK here).
 

@@ -232,22 +232,6 @@ class SessionHistory:
             payload["sessions"] = []
             self._write(payload)
 
-    def forget_host(self, address: str, port: int | None = None) -> int:
-        """Remove every session with this computer; returns how many."""
-        target = (address or "").strip().lower()
-        with _LOCK:
-            try:
-                payload = self._read()
-            except (OSError, ValueError):
-                return 0
-            sessions = payload.get("sessions") or []
-            kept = [s for s in sessions if not (isinstance(s, dict) and str(s.get("host_address", "")).lower() == target and (port is None or s.get("port") == port))]
-            removed = len(sessions) - len(kept)
-            if removed:
-                payload["sessions"] = kept
-                self._write(payload)
-            return removed
-
     def recent_hosts(self, limit: int = 5) -> list[HostCandidate]:
         """The computers played on lately; none while the history cannot be read (History says so)."""
         seen: set[tuple[str, int]] = set()

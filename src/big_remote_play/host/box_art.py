@@ -404,9 +404,6 @@ def forget_unused(keep: Iterable[str]) -> int:
     return removed
 
 
-ArtMaker = Callable[..., str]
-
-
 # ── which picture each entry gets ─────────────────────────────────────────
 
 

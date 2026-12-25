@@ -420,10 +420,10 @@ def test_share_lists_devices_connected_now_apart_from_paired_ones(ui):
 # ── ZeroTier: being on one network never hides joining another ───────────
 
 
-def test_zerotier_join_form_stays_when_already_on_a_network(ui, monkeypatch):
+def test_zerotier_join_form_stays_when_already_on_a_network(ui, navigator, monkeypatch):
     import big_remote_play.ui.private_network_view as pnv
 
-    page = pnv.ConnectPage("zerotier", ui)
+    page = pnv.ConnectPage("zerotier", ui, navigator=navigator)
     page._apply_connected(True)
     assert page._connect_form.get_visible()
     assert page._zt_panel.entry.get_visible()

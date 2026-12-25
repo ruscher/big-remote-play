@@ -18,7 +18,7 @@ from big_remote_play.utils.secret_store import SecretKey, SecretStore, SecretSto
 from big_remote_play.utils.uri import open_uri
 from big_remote_play.utils.vpn_accounts import APPROVAL_LINE, TailscaleConnection, VPNAccountManager, valid_zerotier_network_id
 from .components import content_dialog, content_page, action_row, boxed_rows, intro, note, name_icon_button, weakly
-from .network_common import WindowNavigator, Worker, copy_row, in_stack, push_page, turn_on_again
+from .network_common import Worker, copy_row, in_stack, push_page, turn_on_again
 
 
 def show_simple_instructions(parent, title_text, items, *, navigation: Adw.NavigationView | None = None):
@@ -125,7 +125,6 @@ def show_create_zerotier_steps(parent, *, navigation: Adw.NavigationView | None 
 # directory; tests may point it at a file.
 HISTORY_FILE: str | None = None
 _SECRET_STORE = SecretStore()
-_HISTORY_SECRET_KEYS = {"auth_key", "api_key", "cf_token"}
 # Only what identifies a network is written; older fields such as public or
 # local IP addresses are not carried forward.
 _HISTORY_FIELDS = {"id", "timestamp", "vpn", "domain", "network_id", "name", "web_ui"}
@@ -439,12 +438,12 @@ class ConnectPage(Adw.Bin):
     Headscale has its own wizard (:mod:`headscale_wizard`).
     """
 
-    def __init__(self, vpn_id, main_window, add_account=False, auto_start=False, *, navigator=None, prefill: dict | None = None):
+    def __init__(self, vpn_id, main_window, add_account=False, auto_start=False, *, navigator, prefill: dict | None = None):
         super().__init__()
         self.vpn_id = vpn_id
         self.vpn = VPN_META[vpn_id]
         self.main_window = main_window
-        self.navigator = navigator or WindowNavigator(main_window, vpn_id)
+        self.navigator = navigator
         # "Add another account" is a deliberate second sign-in: the page must
         # keep its form even though this PC is already on a network.
         self._add_account = add_account
@@ -649,7 +648,7 @@ class ConnectPage(Adw.Bin):
 
     def _pages(self) -> Adw.NavigationView | None:
         """The navigation of Connect your devices when this page is one of its steps."""
-        return getattr(self.navigator, "navigation", None)
+        return self.navigator.navigation
 
     def _present_history(self) -> None:
         self._refresh_history()

@@ -14,7 +14,6 @@ import pytest
 
 from big_remote_play.private_network.devices import NAME_LIMIT, DevicePreferences
 from big_remote_play.private_network.diagnostics import NetworkFacts
-from big_remote_play.private_network.history import SessionHistory
 from big_remote_play.private_network.models import ConnectionState as S, PeerDevice, ProviderId as P, ProviderStatus, Recovery as R
 from big_remote_play.private_network.plan import PlanKind, plan_connection
 from big_remote_play.private_network.service import OfflinePrivateNetworkService
@@ -292,15 +291,6 @@ def test_a_damaged_preferences_file_is_ignored_not_trusted(tmp_path):
     assert found["y"].favorite is False
     path.write_text("{not json")
     assert DevicePreferences(path).all() == {}
-
-
-def test_removing_a_recent_connection_removes_only_that_computer(tmp_path):
-    history = SessionHistory(tmp_path / "s.json")
-    for address in ("100.64.0.2", "100.64.0.9", "100.64.0.2"):
-        history.finish(history.start(host_name="pc", host_address=address, port=47989, provider="tailscale"))
-    assert history.forget_host("100.64.0.2", 47989) == 2
-    assert [r.host_address for r in history.sessions()] == ["100.64.0.9"]
-    assert history.recent_hosts()[0].last_connected is not None
 
 
 def test_turn_on_without_operator_rights_asks_once_to_become_operator(monkeypatch):

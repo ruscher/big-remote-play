@@ -227,23 +227,6 @@ class PreferencesWindow(Adw.Window):
         dialog.add_response("ok", _("OK"))
         dialog.present(self)
 
-    def on_verbose_toggled(self, row, _param):
-        enabled = row.get_active()
-        self.config.set("verbose_logging", enabled)
-        self.logger = logger.Logger(force_new=True)
-        self.logger.set_verbose(enabled)
-        self.logger.info(f"Verbose logging {'enabled' if enabled else 'disabled'}")
-
-    def on_clear_logs_clicked(self, button):
-        self.logger.clear_old_logs()
-        diag = Adw.AlertDialog(heading=_("Logs Cleared"), body=_("Old log files have been removed."))
-        diag.add_response("ok", _("OK"))
-        diag.present(self)
-
-    def copy_config_path(self, btn):
-        self.get_clipboard().set(str(paths.CONFIG_DIR))
-        self.add_toast(Adw.Toast.new(_("Path copied!")))
-
     def on_restore_defaults_clicked(self):
         # Updated text as requested
         msg = _("All your changes in Big Remote Play will be restored! This includes Sunshine and Moonlight settings.")

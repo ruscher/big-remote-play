@@ -200,20 +200,6 @@ def load_sunshine_credentials(
     return legacy
 
 
-def ensure_sunshine_api_config(*, conf_path: Path | None = None, secret_store: SecretStore | None = None) -> None:
-    """Move legacy plain-text credentials out of ``sunshine.conf``.
-
-    Sunshine's own file is rewritten only when it still holds such a value;
-    a configuration without one is left byte-for-byte as it is.
-    """
-    path = conf_path or default_sunshine_conf_path()
-    if not path.exists():
-        return
-    if not LEGACY_SECRET_KEYS.intersection(_parse_config(sunshine_conf.read(path))):
-        return
-    load_sunshine_credentials(conf_path=path, secret_store=secret_store, migrate_legacy=True)
-
-
 # ── one owner for the credentials the app uses ─────────────────────────────
 
 KEYRING_UNKNOWN = "unknown"  # not asked yet

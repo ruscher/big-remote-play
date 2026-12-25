@@ -305,7 +305,7 @@ def test_a_source_named_like_a_monitor_is_not_trusted():
     graph = build_graph(sinks, sources, "", "", "", "odd", "odd.monitor")
     plan = capture_plan(graph)
     assert plan.monitor is None and plan.problem == "no-monitor"
-    assert [s.name for s in graph.microphones()] == ["odd.monitor"]
+    assert [s.name for s in graph.sources] == ["odd.monitor"]
 
 
 def test_system_audio_is_unavailable_instead_of_falling_back_to_a_microphone(pulse, manager):
@@ -314,7 +314,7 @@ def test_system_audio_is_unavailable_instead_of_falling_back_to_a_microphone(pul
     plan = capture_plan(graph)
     assert not plan.available and plan.problem == "no-output"
     assert plan.monitor is None
-    assert graph.microphones()  # a microphone exists, and is still not used
+    assert any(not s.is_monitor for s in graph.sources)  # a microphone exists, and is still not used
     assert capture_plan(None).problem == "no-sound-server"
 
 
@@ -406,7 +406,7 @@ def test_bridges_never_start_at_a_microphone_and_never_form_a_cycle(pulse, manag
         pulse = FakePulse()
         graph = graph_after(pulse, AudioManager(runner=pulse), **kwargs)
         bridges, _ = desired_bridges(graph, original_sink=HDMI, play_on_host=play)
-        microphones = {s.name for s in graph.microphones()}
+        microphones = {s.name for s in graph.sources if not s.is_monitor}
         for bridge in bridges:
             assert bridge.source not in microphones
             assert graph.source(bridge.source).monitor_of == bridge.source_sink

@@ -380,13 +380,13 @@ class InlineThread:
         self.target()
 
 
-def test_network_helper_failure_reenables_connect_and_stops_spinner(ui, monkeypatch):
+def test_network_helper_failure_reenables_connect_and_stops_spinner(ui, navigator, monkeypatch):
     import big_remote_play.ui.private_network_view as pnv
 
     monkeypatch.setattr(pnv.threading, "Thread", InlineThread)
     monkeypatch.setattr(pnv, "_load_history", lambda: [])
     monkeypatch.setattr(pnv.subprocess, "Popen", Mock(side_effect=FileNotFoundError("pkexec")))
-    page = pnv.ConnectPage("tailscale", ui)
+    page = pnv.ConnectPage("tailscale", ui, navigator=navigator)
     page._btn_connect.emit("clicked")
     drain()
     assert page._btn_connect.get_sensitive()
@@ -396,13 +396,13 @@ def test_network_helper_failure_reenables_connect_and_stops_spinner(ui, monkeypa
 
 
 @pytest.mark.parametrize("network_id", ["", "abcdefghijklmnop", "a1b2c3d4", "a1b2c3d4e5f6a7b8;ls"])
-def test_zerotier_id_is_validated_before_launch(ui, monkeypatch, network_id):
+def test_zerotier_id_is_validated_before_launch(ui, navigator, monkeypatch, network_id):
     import big_remote_play.ui.private_network_view as pnv
 
     monkeypatch.setattr(pnv, "_load_history", lambda: [])
     launch = Mock()
     monkeypatch.setattr(pnv.subprocess, "Popen", launch)
-    page = pnv.ConnectPage("zerotier", ui)
+    page = pnv.ConnectPage("zerotier", ui, navigator=navigator)
     page._e_netid.set_text(network_id)
     page._btn_connect.emit("clicked")
     drain()
@@ -413,13 +413,13 @@ def test_zerotier_id_is_validated_before_launch(ui, monkeypatch, network_id):
     assert page._btn_connect.get_sensitive()
 
 
-def test_join_page_states_the_connection_instead_of_asking_to_sign_in_again(ui, monkeypatch):
+def test_join_page_states_the_connection_instead_of_asking_to_sign_in_again(ui, navigator, monkeypatch):
     import big_remote_play.ui.private_network_view as pnv
 
     monkeypatch.setattr(pnv, "_load_history", lambda: [])
     monkeypatch.setattr(pnv, "provider_connected", lambda *args: True)
     monkeypatch.setattr(pnv.threading, "Thread", InlineThread)
-    page = pnv.ConnectPage("tailscale", ui)
+    page = pnv.ConnectPage("tailscale", ui, navigator=navigator)
     drain()
 
     assert not page._connect_form.get_visible()
@@ -427,7 +427,7 @@ def test_join_page_states_the_connection_instead_of_asking_to_sign_in_again(ui, 
     assert page._c_title.get_label() == "Already connected"
 
 
-def test_a_connected_tailscale_page_still_offers_another_tailnet(ui, monkeypatch):
+def test_a_connected_tailscale_page_still_offers_another_tailnet(ui, navigator, monkeypatch):
     """`tailscale up` never asks which tailnet: a new sign-in is the way to a friend's."""
     import big_remote_play.ui.private_network_view as pnv
 
@@ -436,7 +436,7 @@ def test_a_connected_tailscale_page_still_offers_another_tailnet(ui, monkeypatch
     monkeypatch.setattr(pnv.threading, "Thread", InlineThread)
     selected = []
     monkeypatch.setattr(ui, "_apply_vpn_selection", lambda provider, **kwargs: selected.append((provider, kwargs)))
-    page = pnv.ConnectPage("tailscale", ui)
+    page = pnv.ConnectPage("tailscale", ui, navigator=navigator)
     drain()
     row = page._accounts.another_row
     assert row.get_visible() and row.get_title() == "Use another tailnet"
@@ -444,10 +444,10 @@ def test_a_connected_tailscale_page_still_offers_another_tailnet(ui, monkeypatch
     drain()
     assert selected == [("tailscale", {"add_account": True})]
 
-    assert pnv.ConnectPage("zerotier", ui)._accounts is None
+    assert pnv.ConnectPage("zerotier", ui, navigator=navigator)._accounts is None
 
     monkeypatch.setattr(pnv, "provider_connected", lambda *args: False)
-    signed_out = pnv.ConnectPage("tailscale", ui)
+    signed_out = pnv.ConnectPage("tailscale", ui, navigator=navigator)
     drain()
     assert not signed_out._accounts.another_row.get_visible()  # the normal sign-in already asks
     assert signed_out._accounts.get_visible()  # yet switching back to a saved account stays possible
@@ -770,18 +770,18 @@ def test_home_always_opens_the_connection_hub_first(ui):
     assert ui.current_page == "vpn_selector"
 
 
-def test_join_page_never_prefills_a_secret_from_old_history(ui, monkeypatch):
+def test_join_page_never_prefills_a_secret_from_old_history(ui, navigator, monkeypatch):
     import big_remote_play.ui.private_network_view as pnv
 
     old = [{"vpn": "zerotier", "network_id": "8056c2e21c000001", "api_key": "OLD-SECRET"}]
     monkeypatch.setattr(pnv, "_load_history", lambda: old)
-    page = pnv.ConnectPage("zerotier", ui)
+    page = pnv.ConnectPage("zerotier", ui, navigator=navigator)
     assert page._e_netid.get_text() == "8056c2e21c000001"
     page._refresh_history()
     assert not any("OLD-SECRET" in (row.get_subtitle() or "") for row in _walk_widgets(page._hist_list) if isinstance(row, Adw.ActionRow))
 
 
-def test_unreadable_network_list_reported(ui, monkeypatch):
+def test_unreadable_network_list_reported(ui, navigator, monkeypatch):
     import big_remote_play.ui.private_network_view as pnv
 
     def unreadable():
@@ -790,7 +790,7 @@ def test_unreadable_network_list_reported(ui, monkeypatch):
     toasts: list[str] = []
     monkeypatch.setattr(ui, "show_toast", toasts.append)
     monkeypatch.setattr(pnv, "_load_history", unreadable)
-    page = pnv.ConnectPage("zerotier", ui)
+    page = pnv.ConnectPage("zerotier", ui, navigator=navigator)
     page._refresh_history()
     state = page._hist_list.get_first_child()
     assert isinstance(state, Adw.StatusPage)
@@ -891,11 +891,11 @@ def test_public_ip_diagnostics_are_lazy_and_do_not_overlap(ui, monkeypatch):
     assert host.field_widgets["ipv6_global"]["real_value"] == "[2001:db8::1]"
 
 
-def test_failed_reconnect_never_leaves_a_success_shortcut(ui, monkeypatch):
+def test_failed_reconnect_never_leaves_a_success_shortcut(ui, navigator, monkeypatch):
     import big_remote_play.ui.private_network_view as pnv
 
     monkeypatch.setattr(pnv, "_load_history", lambda: [])
-    page = pnv.ConnectPage("tailscale", ui)
+    page = pnv.ConnectPage("tailscale", ui, navigator=navigator)
     page._return_to_game.set_visible(True)
     page._c_done(False)
     assert not page._return_to_game.get_visible()
