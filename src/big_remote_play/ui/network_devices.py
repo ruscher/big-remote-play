@@ -27,7 +27,7 @@ from big_remote_play.utils.i18n import _
 from big_remote_play.utils.icons import create_icon_widget
 from big_remote_play.utils.uri import open_uri
 
-from .components import action_row, name_icon_button, note
+from .components import action_row, boxed_rows, name_icon_button, note
 from .network_common import RowGroup, Worker, add_qr_button, api_error_message, confirm, copy_row, in_stack, copy_to_clipboard, loading_row, message_row, technical_detail, turn_on_again
 
 ZEROTIER_DOWNLOAD = "https://www.zerotier.com/download/"
@@ -557,7 +557,7 @@ class AddDeviceFlow(_Flow):
         self._poll_source = 0
         self._polls = 0
         self.root_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
-        self.root_box.append(loading_row(_("Checking what this network allows…")))
+        self.root_box.append(boxed_rows(loading_row(_("Checking what this network allows…"))))
         super().__init__(parent, navigation, _page(_("Add another device"), self.root_box, tag="add-device"))
 
     def present(self) -> None:
@@ -601,7 +601,7 @@ class AddDeviceFlow(_Flow):
     def _build_zerotier(self) -> None:
         networks = [network for network in self.status.networks if network.state is ConnectionState.CONNECTED] or list(self.status.networks)
         if not networks:
-            self._set_root(message_row(_("Join or create a network first"), _("Then come back to add the other computer."), "brp-network-offline-symbolic"))
+            self._set_root(boxed_rows(message_row(_("Join or create a network first"), _("Then come back to add the other computer."), "brp-network-offline-symbolic")))
             return
         # The network chosen on the ZeroTier page, never another one.
         network = next((item for item in networks if item.network_id == self.network_id), networks[0])

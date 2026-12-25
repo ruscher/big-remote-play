@@ -503,6 +503,23 @@ def test_approving_a_computer_answers_on_the_page():
     window.close()
 
 
+@pytest.mark.parametrize("state", ["loading", "no network"])
+def test_add_device_messages_are_list_rows(state):
+    status = ProviderStatus(ProviderId.ZEROTIER, ConnectionState.DISCONNECTED)
+    service = FakeService([status])
+    if state == "loading":
+        answer = threading.Event()
+        service.capabilities = lambda provider: answer.wait(5) and None
+    window, flow = add_device_page(service, status)
+    title = "Checking what this network allows…" if state == "loading" else "Join or create a network first"
+    assert wait_for(lambda: title in texts(flow.root_box))
+    row = next(widget for widget in _walk(flow.root_box) if isinstance(widget, Adw.ActionRow))
+    assert isinstance(row.get_parent(), Gtk.ListBox)
+    if state == "loading":
+        answer.set()
+    window.close()
+
+
 def test_add_device_keeps_terminal_commands_in_advanced_mode():
     from big_remote_play.ui.network_devices import AddDeviceFlow
 
