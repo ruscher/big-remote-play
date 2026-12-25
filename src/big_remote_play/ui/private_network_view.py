@@ -922,7 +922,12 @@ class ConnectPage(Adw.Bin):
             elif connection is not None and connection.awaiting_authentication:
                 message = _("Sign-in was not completed in the browser.")
             elif connection is not None and connection.other_network:
-                message = _("This computer keeps settings of the network it was on. To join this one, choose “{action}”.").format(action=_("Use another account"))
+                action = _("Use another account")
+                if self._accounts is not None:
+                    # Hidden while the shared app is on a Headscale network.
+                    self._accounts.another_row.set_visible(True)
+                    action = self._accounts.another_row.get_title()
+                message = _("This computer keeps settings of the network it was on. To join this one, choose “{action}”.").format(action=action)
             self._return_to_game.set_visible(False)
             self._c_progress.update(0, message)
             self._c_lbl.set_label(_("Try again"))

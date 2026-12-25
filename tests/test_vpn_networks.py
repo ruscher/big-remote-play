@@ -69,10 +69,9 @@ def test_join_reports_success_only_when_the_daemon_is_connected(monkeypatch):
     [
         (TailscaleConnection(False, "NeedsMachineAuth", auth_url="https://login.tailscale.com/a/abc"), "The network owner still needs to approve this computer."),
         (TailscaleConnection(False, "NeedsLogin", auth_url="https://login.tailscale.com/a/abc"), "Sign-in was not completed in the browser."),
-        (TailscaleConnection(False, "Running", other_network=True), "Use another account"),
         (TailscaleConnection(False, "Stopped"), "Connection failed"),
     ],
-    ids=["approval", "sign-in", "other network", "failure"],
+    ids=["approval", "sign-in", "failure"],
 )
 def test_a_join_that_did_not_end_connected_says_why(monkeypatch, connection, expected):
     monkeypatch.setattr(pnv, "_load_history", lambda: [])
@@ -80,6 +79,24 @@ def test_a_join_that_did_not_end_connected_says_why(monkeypatch, connection, exp
     page = pnv.ConnectPage("tailscale", _window(show_toast=said.append))
     page._c_done(False, connection)
     assert len(said) == 1 and expected in said[0]
+
+
+def test_settings_of_the_old_network_offer_the_way_out_on_this_page(monkeypatch):
+    monkeypatch.setattr(pnv, "_load_history", lambda: [])
+    monkeypatch.setattr(pnv, "provider_connected", lambda *_args: False)  # Headscale holds the shared app
+    said = []
+    page = pnv.ConnectPage("tailscale", _window(show_toast=said.append))
+    row = page._accounts.another_row
+    assert not row.get_visible()
+    page._c_done(False, TailscaleConnection(False, "Running", other_network=True))
+    assert row.get_visible() and row.get_title() in said[0]
+
+
+def test_a_page_without_accounts_names_the_row_of_the_method(monkeypatch):
+    monkeypatch.setattr(pnv, "_load_history", lambda: [])
+    said = []
+    pnv.ConnectPage("headscale", _window(show_toast=said.append))._c_done(False, TailscaleConnection(False, "Running", other_network=True))
+    assert "Use another account" in said[0]
 
 
 def test_waiting_for_approval_stays_on_screen(monkeypatch):
