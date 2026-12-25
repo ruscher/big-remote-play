@@ -237,6 +237,31 @@ def test_closed_host_cannot_start_new_server(ui, monkeypatch):
     host._closed = False
 
 
+def test_a_server_that_does_not_stop_is_told(ui, monkeypatch):
+    host = ui.host_view
+    said, errors, start = [], [], Mock()
+    monkeypatch.setattr(host.sunshine, "is_running", lambda: True)
+    monkeypatch.setattr(host.sunshine, "stop", lambda: False)
+    monkeypatch.setattr(host.sunshine, "start", start)
+    monkeypatch.setattr(host, "show_toast", said.append)
+    monkeypatch.setattr(host, "show_error_dialog", lambda _heading, message: errors.append(message))
+    monkeypatch.setattr(host.perf_monitor, "start_monitoring", lambda: None)
+    monkeypatch.setattr(host, "_refresh_paired_devices", lambda: None)
+    monkeypatch.setattr(GLib, "idle_add", lambda callback, *args, **_kw: callback(*args) and 0)
+    host._run_start_hosting({"sunshine_config": {}})
+    assert len(errors) == 1 and "Sunshine" in errors[0]
+
+    host.is_hosting = host._restart_after_stop = True
+    host._run_stop_hosting()
+    assert said == errors
+    assert host.is_hosting and host.overview_start_button.get_sensitive()  # Stop sharing, again
+    start.assert_not_called()
+
+    monkeypatch.setattr(host.sunshine, "stop", lambda: True)
+    host._run_stop_hosting()
+    assert not host.is_hosting and said[1:] and said[1] != said[0]
+
+
 def test_first_passive_discovery_displays_an_empty_state(ui):
     guest = ui.guest_view
     guest._empty_container.set_visible(False)

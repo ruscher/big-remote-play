@@ -1530,8 +1530,7 @@ class MainWindow(Adw.ApplicationWindow):
         def work() -> None:
             server = SunshineHost()
             if action == "stop":
-                server.stop()
-                ok, detail = True, None
+                ok, detail = server.stop(), _("{name} could not be stopped.").format(name="Sunshine")
             elif action == "restart":
                 ok, detail = server.restart()
             else:

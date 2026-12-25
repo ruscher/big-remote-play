@@ -79,7 +79,7 @@ def test_a_server_that_ignores_the_request_is_ended(tmp_path, servers, monkeypat
 def test_another_program_with_the_saved_pid_is_left_alone(tmp_path, servers):
     other = servers("sleep", "60")
     assert sunshine_manager.end_sunshine_process(other.pid)
-    assert _host(tmp_path, other.pid).stop() is False
+    assert _host(tmp_path, other.pid).stop()
     assert other.poll() is None
 
 

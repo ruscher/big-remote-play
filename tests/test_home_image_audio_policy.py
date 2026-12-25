@@ -356,7 +356,7 @@ def test_stopping_default_sharing_does_not_claim_audio_ownership(ui, monkeypatch
     h = ui.host_view
     pulse = outputs(h, monkeypatch)
     _cfg, _configured = run_start(h, monkeypatch)
-    monkeypatch.setattr(h.sunshine, "stop", lambda: None)
+    monkeypatch.setattr(h.sunshine, "stop", lambda: True)
     monkeypatch.setattr(h.sunshine, "is_running", lambda: False)
     with monkeypatch.context() as mp:
         mp.setattr(GLib, "idle_add", lambda *a, **kw: 0)
@@ -373,7 +373,7 @@ def test_stopping_after_a_host_muting_client_removes_only_our_bridge(ui, monkeyp
     status = h.audio_session.reconcile()
     assert [(b.source_sink, b.target_sink) for b in status.bridges] == [(SUNSHINE_STEREO_SINK, HDMI)]
     pulse.sunshine_ends_session(HDMI)
-    monkeypatch.setattr(h.sunshine, "stop", lambda: None)
+    monkeypatch.setattr(h.sunshine, "stop", lambda: True)
     monkeypatch.setattr(h.sunshine, "is_running", lambda: False)
     with monkeypatch.context() as mp:
         mp.setattr(GLib, "idle_add", lambda *a, **kw: 0)

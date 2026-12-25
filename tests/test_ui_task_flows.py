@@ -8,6 +8,7 @@ from __future__ import annotations
 from pathlib import Path
 import json
 import threading
+import time
 from types import SimpleNamespace
 from unittest.mock import Mock
 import xml.etree.ElementTree as ET
@@ -1014,6 +1015,16 @@ def test_sunshine_without_a_systemd_unit_is_driven_by_its_own_manager(ui, monkey
         GLib.usleep(5000)
     drain()
     started.assert_called_once()
+
+    monkeypatch.setattr(SunshineHost, "stop", lambda self: False)
+    said = []
+    monkeypatch.setattr(ui, "show_toast", said.append)
+    ui._run_sunshine_action("stop", Gtk.Window())
+    deadline = time.monotonic() + 5
+    while not said and time.monotonic() < deadline:
+        drain()
+        time.sleep(0.005)
+    assert said == ["Sunshine could not be stopped."]
 
 
 # ── Game Window ─────────────────────────────────────────────────────────────

@@ -4765,7 +4765,8 @@ class HostView(Gtk.Box):
             if self._closed:
                 return
             if self.sunshine.is_running():
-                self.sunshine.stop()
+                if not self.sunshine.stop():
+                    raise RuntimeError(_("{name} could not be stopped.").format(name="Sunshine"))
                 time.sleep(1)
 
             from big_remote_play.utils.network import NetworkDiscovery
@@ -5060,8 +5061,9 @@ class HostView(Gtk.Box):
                 session.remember_feeders()
             except Exception as exc:
                 _log.warning("Could not read the audio links: %s", exc)
+        stopped = False
         try:
-            self.sunshine.stop()
+            stopped = self.sunshine.stop()
         except Exception as exc:
             _log.error("Error stopping Sunshine: %s", exc)
         try:
@@ -5090,15 +5092,19 @@ class HostView(Gtk.Box):
                 session.end(sunshine_stopped=not self.sunshine.is_running())
             except Exception as exc:
                 _log.error("Error restoring audio: %s", exc)
-        GLib.idle_add(self._on_hosting_stopped)
+        GLib.idle_add(self._on_hosting_stopped, stopped)
 
-    def _on_hosting_stopped(self) -> bool:
-        self.is_hosting = False
+    def _on_hosting_stopped(self, stopped: bool) -> bool:
+        self.is_hosting = not stopped  # devices still reach a Sunshine that stayed
         self.sharing_transition = None  # announced by sync_ui_state() below
         self.sync_ui_state()
         self.loading_bar.set_visible(False)
         if hasattr(self, "overview_start_button"):
             self.overview_start_button.set_sensitive(True)
+        if not stopped:
+            self._restart_after_stop = False
+            self.show_toast(_("{name} could not be stopped.").format(name="Sunshine"))
+            return False
         if getattr(self, "_restart_after_stop", False) and not self._closed:
             # A restart the person confirmed (a new capture method).
             self._restart_after_stop = False

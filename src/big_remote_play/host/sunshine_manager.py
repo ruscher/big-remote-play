@@ -410,7 +410,7 @@ class SunshineHost:
             return False, str(e)  # Return tuple (success, error_message)
 
     def stop(self) -> bool:
-        """Stop this user's Sunshine and wait until it has exited; whether one was running and is gone.
+        """Stop this user's Sunshine and wait until it has exited; False when it did not.
 
         The server this object started comes first, then the one of the PID
         file. Only when neither exists is a Sunshine looked for by its name.
@@ -418,7 +418,7 @@ class SunshineHost:
         pids = self._running_pids()
         if not pids:
             _log.info("Sunshine is not running")
-            return False
+            return True
         process = self.process
         if process is not None:
             stopped = self._stop_child(process)
@@ -453,7 +453,7 @@ class SunshineHost:
 
     def restart(self) -> tuple[bool, str | None]:
         """Stop then start the server; returns start()'s (ok, error) result."""
-        if self.is_running() and not self.stop() and self.is_running():
+        if not self.stop():
             return False, _("{name} could not be stopped.").format(name="Sunshine")
         return self.start()
 
