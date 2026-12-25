@@ -248,39 +248,24 @@ class SunshineSettings:
             self._save_changes(row, "value", key, int)
 
         elif type_ == "combo":
-            row = Adw.ComboRow(use_markup=False)
+            row = Adw.ComboRow(use_markup=False, use_subtitle=True)  # a long choice would be cut beside the title
             row.set_title(label)
 
-            # Check if choices are strings or tuples (key, label)
-            if choices and isinstance(choices[0], tuple):
-                display_values = [c[1] for c in choices]
-                keys = [c[0] for c in choices]
-            else:
-                display_values = choices
-                keys = choices
-
-            model = Gtk.StringList()
-            for c in display_values:
-                model.append(c)
-            row.set_model(model)
-
-            # Find index
-            try:
-                # current_val should be the key
-                idx = 0
-                if current_val in keys:
-                    idx = keys.index(current_val)
-            except Exception:
-                idx = 0
-            row.set_selected(idx)
+            choices = [choice if isinstance(choice, tuple) else (choice, choice) for choice in choices]
+            if current_val not in dict(choices):
+                choices.append((current_val, current_val))  # set by hand, or by a newer Sunshine
+            keys = [value for value, _name in choices]
+            row.set_model(Gtk.StringList.new([name for _value, name in choices]))
+            row.set_selected(keys.index(current_val))
 
             self._save_changes(row, "selected", key, keys.__getitem__)
 
         if row and description:
-            if isinstance(row, Adw.ActionRow):
-                row.set_subtitle(unescape(description))
+            if isinstance(row, (Adw.EntryRow, Adw.ComboRow)):  # no subtitle, or one that shows the choice
+                row.set_tooltip_text(unescape(description))
+                row.update_property([Gtk.AccessibleProperty.DESCRIPTION], [unescape(description)])
             else:
-                row.set_tooltip_text(description)
+                row.set_subtitle(unescape(description))
 
         return row
 
@@ -349,7 +334,7 @@ class SunshineSettings:
 
         for name, path, desc in files:
             exists = path.exists()
-            row = Adw.ActionRow(use_markup=False, title=name, subtitle_lines=2, tooltip_text=desc)
+            row = Adw.ActionRow(use_markup=False, title=name, tooltip_text=desc)
             row.set_subtitle(str(path) if exists else _("Not created yet: {path}").format(path=path))
 
             btn = Gtk.Button(valign=Gtk.Align.CENTER, sensitive=exists)
@@ -414,7 +399,9 @@ class SunshineSettings:
     def _toast(self, widget: Gtk.Widget, message: str) -> None:
         overlay = widget.get_ancestor(Adw.ToastOverlay)
         if overlay is not None:  # None once the sheet is closed
-            overlay.add_toast(Adw.Toast(title=message, use_markup=False))
+            label = Gtk.Label(label=message, wrap=True, max_width_chars=36, xalign=0)  # a plain title is cut to one line
+            label.add_css_class("heading")
+            overlay.add_toast(Adw.Toast(custom_title=label, timeout=10))
 
     def on_apply_live_clicked(self, btn: Gtk.Button) -> None:
         def ready() -> str | None:

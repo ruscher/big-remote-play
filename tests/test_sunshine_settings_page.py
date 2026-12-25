@@ -47,6 +47,17 @@ def wait_for(condition: Callable[[], object]) -> None:
             time.sleep(0.005)
 
 
+@pytest.mark.parametrize("value, shown", [("nl", "nl"), ("pt_BR", "pt_BR"), (None, "en")])
+def test_a_saved_choice_is_shown_even_when_it_is_not_listed(conf, value, shown):
+    if value:
+        conf.write_text(f"locale = {value}\n")
+    settings = SunshineSettings()
+    row = settings.create_option_row(next(option for option in settings.get_general_options() if option[0] == "locale"))
+    assert row.get_selected_item().get_string() == shown
+    row.set_selected(row.get_selected() - 1)
+    assert conf.read_text() == f"locale = {row.get_selected_item().get_string()}\n"
+
+
 def test_config_files_are_the_ones_sunshine_uses(conf, monkeypatch):
     opened = []
     monkeypatch.setattr("big_remote_play.utils.uri.open_uri", lambda widget, uri: opened.append((widget, uri)))
@@ -80,7 +91,7 @@ def page(conf):
     dialog.present(window)
     yield SimpleNamespace(
         row=lambda title: next(row for row in widgets(dialog, Adw.PreferencesRow) if row.get_title() == title),
-        messages=lambda: [toast.get_title() for toast in toasts],
+        messages=lambda: [toast.get_custom_title().get_label() for toast in toasts],
         dialog=dialog,
     )
     dialog.force_close()
@@ -149,7 +160,6 @@ def test_a_setting_that_cannot_be_saved_goes_back_and_says_so(page, conf):
 def open_category(page, category: str) -> None:
     row = next(row for row in widgets(page.dialog, Gtk.ListBoxRow) if getattr(row, "brp_category", "") == category)
     row.get_parent().select_row(row)
-    wait_for(page.row("Sunshine Runtime").get_mapped)
 
 
 def test_sunshine_is_asked_for_its_version_off_the_main_thread(page, monkeypatch):
@@ -195,6 +205,7 @@ def test_a_restart_while_a_device_may_be_playing_is_asked_first(page, server, mo
     asked = []
     monkeypatch.setattr(sunshine_preferences, "confirm", lambda _parent, _heading, _body, _label, on_confirm: asked.append(on_confirm))
     open_category(page, "Apply or reload")
+    wait_for(page.row("Apply to Running Server").get_mapped)
     server.playing = playing
     button = press(page, "Apply to Running Server")
     assert server.calls == [] and len(asked) == 1
@@ -219,3 +230,11 @@ def test_a_reload_that_was_not_saved_is_not_reported_as_done(page, server, conf)
     press(page, "Reload from Running Server")
     assert conf.read_bytes() == b"\xff\n"
     assert len(set(page.messages())) == 2
+
+
+def test_the_chosen_value_is_shown_whole(page):
+    open_category(page, "AMD AMF")
+    row = page.row("AMF Usage")
+    wait_for(lambda: row.get_mapped() and row.get_width())
+    value = next(label for label in widgets(row, Gtk.Label) if label.get_label() == "Ultra-low latency" and label.get_mapped())
+    assert not value.get_layout().is_ellipsized()

@@ -93,7 +93,7 @@ def test_defaults_keep_the_previous_behaviour(touch) -> None:
 def test_settings_round_trip_and_mode_explains_itself(touch) -> None:
     touch.load({"touch_mode": "gamepad", "touch_open_on_connect": False})
     assert touch.values() == {"touch_mode": "gamepad", "touch_open_on_connect": False}
-    assert touch.mode_row.get_subtitle() == mode_description("gamepad")
+    assert (touch.mode_row.get_subtitle(), touch.mode_text.get_label()) == ("On-screen controller", mode_description("gamepad"))
     assert touch.open_row.get_visible()
     touch.mode_row.set_selected(backend.MODES.index("mouse"))
     assert touch._saved and touch.values()["touch_mode"] == "mouse"
@@ -241,7 +241,7 @@ def test_on_wlmaker_automatic_opens_keyboard_and_controller_so_the_phone_has_a_m
     monkeypatch.setenv("XDG_CURRENT_DESKTOP", "wlmaker")
     touch.load({})
     assert touch.mode == "automatic" and touch.effective_mode == "hybrid"
-    assert "does not accept touch" in touch.mode_row.get_subtitle()
+    assert "does not accept touch" in touch.mode_text.get_label()
     touch.on_connections(1)
     assert wait(lambda: ("keyboard", True) in FakeKeyboard.log)
     # Every finger is big-keyboard's: on the controller it plays, elsewhere it
