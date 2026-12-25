@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: big-remote-play\n"
 "Report-Msgid-Bugs-To: https://github.com/biglinux/big-remote-play/issues\n"
-"POT-Creation-Date: 2026-12-25 23:42+0000\n"
+"POT-Creation-Date: 2026-12-25 23:57+0000\n"
 "PO-Revision-Date: 2026-09-16 00:00-0300\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Chinese (Traditional, Taiwan)\n"
@@ -27,7 +27,7 @@ msgid "+ {count} more network"
 msgid_plural "+ {count} more networks"
 msgstr[0] "+ 另外 {count} 個網路"
 
-#: src/big_remote_play/ui/headscale_wizard.py:411
+#: src/big_remote_play/ui/headscale_wizard.py:412
 #, python-brace-format
 msgid "/etc/hosts still says that {server} runs on this computer."
 msgstr ""
@@ -46,19 +46,19 @@ msgstr "1. 帳號"
 msgid "1. Check internet reachability"
 msgstr "1. 檢查網際網路連線"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1745
+#: src/big_remote_play/ui/headscale_wizard.py:1782
 msgid "1. Create the user (once)"
 msgstr "1. 建立使用者（僅一次）"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1440
+#: src/big_remote_play/ui/headscale_wizard.py:1441
 msgid "1. I manage this server (recommended)"
 msgstr "1. 我管理這台伺服器（建議）"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1759
+#: src/big_remote_play/ui/headscale_wizard.py:1796
 msgid "1. Install Big Remote Play"
 msgstr "1. 安裝 Big Remote Play"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1814
+#: src/big_remote_play/ui/headscale_wizard.py:1851
 msgid "1. Install the Tailscale app"
 msgstr "1. 安裝 Tailscale 應用程式"
 
@@ -78,7 +78,7 @@ msgstr "1440p · 60 FPS · 40 Mbps"
 msgid "1920 × 1080 — best for TVs"
 msgstr "1920 × 1080 — 最適合電視"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1746
+#: src/big_remote_play/ui/headscale_wizard.py:1783
 msgid "2. Approve this computer"
 msgstr "2. 核准這台電腦"
 
@@ -86,7 +86,7 @@ msgstr "2. 核准這台電腦"
 msgid "2. Choose a domain you control"
 msgstr "2. 選擇您擁有的網域"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1447
+#: src/big_remote_play/ui/headscale_wizard.py:1448
 msgid "2. I have a key from the server owner"
 msgstr "2. 我有伺服器擁有者給的金鑰"
 
@@ -94,19 +94,19 @@ msgstr "2. 我有伺服器擁有者給的金鑰"
 msgid "2. Network"
 msgstr "2. 網路"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1760
+#: src/big_remote_play/ui/headscale_wizard.py:1797
 msgid "2. Open Connect your devices"
 msgstr "2. 開啟「連接你的裝置」"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1816
+#: src/big_remote_play/ui/headscale_wizard.py:1853
 msgid "2. Use this server"
 msgstr "2. 使用此伺服器"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1453
+#: src/big_remote_play/ui/headscale_wizard.py:1454
 msgid "3. Ask the server owner to approve"
 msgstr "3. 請伺服器擁有者核准"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1761
+#: src/big_remote_play/ui/headscale_wizard.py:1798
 msgid "3. Choose Headscale"
 msgstr "3. 選擇 Headscale"
 
@@ -118,7 +118,7 @@ msgstr "3. 加入"
 msgid "3. Point the name to the game computer"
 msgstr "3. 將名稱指向遊戲電腦"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1821
+#: src/big_remote_play/ui/headscale_wizard.py:1858
 msgid "3. Sign in"
 msgstr "3. 登入"
 
@@ -134,11 +134,11 @@ msgstr "4. 只允許串流連接埠"
 msgid "4. Approve"
 msgstr "4. 核准"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1810
+#: src/big_remote_play/ui/headscale_wizard.py:1847
 msgid "4. In Moonlight, add this computer"
 msgstr "4. 在 Moonlight 中新增這台電腦"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1762
+#: src/big_remote_play/ui/headscale_wizard.py:1799
 msgid "4. Use this server"
 msgstr "4. 使用這台伺服器"
 
@@ -167,8 +167,8 @@ msgid ""
 "A Caddy site file with the same name already exists. Nothing was changed."
 msgstr "已有同名的 Caddy 網站檔案。沒有做任何變更。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:933
-#: src/big_remote_play/ui/headscale_wizard.py:941
+#: src/big_remote_play/ui/headscale_wizard.py:934
+#: src/big_remote_play/ui/headscale_wizard.py:942
 msgid "A Headscale server already answers at this address."
 msgstr "此位址已有 Headscale 伺服器在回應。"
 
@@ -212,7 +212,7 @@ msgstr "有裝置正在播放，但 Sunshine 尚未錄製聲音。"
 msgid "A device started playing on this computer."
 msgstr "有裝置開始在這台電腦上遊玩。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:529
+#: src/big_remote_play/ui/headscale_wizard.py:530
 msgid ""
 "A domain is a name like example.com. Your server gets a name inside it, like "
 "headscale.example.com."
@@ -220,11 +220,11 @@ msgstr ""
 "網域是像 example.com 這樣的名稱。你的伺服器會在其中取得一個名稱，例如 "
 "headscale.example.com。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1771
+#: src/big_remote_play/ui/headscale_wizard.py:1808
 msgid "A key for the other computer"
 msgstr "給另一台電腦的金鑰"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1447
+#: src/big_remote_play/ui/headscale_wizard.py:1448
 msgid ""
 "A key that adds one computer, starting with hskey-auth-. It is used once and "
 "not saved."
@@ -239,7 +239,7 @@ msgstr "有 Ctrl 和 Alt 鍵的鍵盤 App"
 msgid "A network code has 16 letters and numbers, like {example}."
 msgstr "網路代碼由 16 個英文字母和數字組成，例如 {example}。"
 
-#: src/big_remote_play/ui/network_devices.py:689
+#: src/big_remote_play/ui/network_devices.py:691
 msgid "A new device cannot use the network until it is approved."
 msgstr "新裝置在獲得核准前無法使用網路。"
 
@@ -273,7 +273,7 @@ msgstr ""
 msgid "A secure connection could not be made."
 msgstr "無法建立安全連線。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1337
+#: src/big_remote_play/ui/headscale_wizard.py:1338
 msgid "A small VPS is enough. Debian, Ubuntu and Arch are fine."
 msgstr "一台小型 VPS 就夠了。Debian、Ubuntu 和 Arch 都可以。"
 
@@ -352,7 +352,7 @@ msgid "API error: {status}"
 msgstr "API 錯誤：{status}"
 
 #: src/big_remote_play/ui/api_access_dialog.py:320
-#: src/big_remote_play/ui/headscale_wizard.py:1414
+#: src/big_remote_play/ui/headscale_wizard.py:1415
 msgid "API key"
 msgstr "API 金鑰"
 
@@ -469,7 +469,7 @@ msgstr "新增 Tailscale 帳號"
 msgid "Add a Game Manually"
 msgstr "手動新增遊戲"
 
-#: src/big_remote_play/ui/provider_page.py:1345
+#: src/big_remote_play/ui/provider_page.py:1352
 msgid "Add a ZeroTier API token first."
 msgstr "請先新增 ZeroTier API 權杖。"
 
@@ -481,8 +481,8 @@ msgstr "新增 ZeroTier API 權杖即可查看並核准成員"
 msgid "Add a device or invite a player"
 msgstr "新增裝置或邀請玩家"
 
-#: src/big_remote_play/ui/network_devices.py:810
-#: src/big_remote_play/ui/network_devices.py:913
+#: src/big_remote_play/ui/network_devices.py:812
+#: src/big_remote_play/ui/network_devices.py:915
 msgid "Add a person to my network"
 msgstr "邀請他人加入我的網路"
 
@@ -490,14 +490,14 @@ msgstr "邀請他人加入我的網路"
 msgid "Add an account or network"
 msgstr "新增帳號或網路"
 
-#: src/big_remote_play/ui/network_devices.py:816
-#: src/big_remote_play/ui/network_devices.py:927
+#: src/big_remote_play/ui/network_devices.py:818
+#: src/big_remote_play/ui/network_devices.py:929
 msgid "Add another computer of mine"
 msgstr "新增我的另一台電腦"
 
 #: src/big_remote_play/ui/headscale_wizard.py:84
-#: src/big_remote_play/ui/headscale_wizard.py:1799
-#: src/big_remote_play/ui/network_devices.py:629
+#: src/big_remote_play/ui/headscale_wizard.py:1836
+#: src/big_remote_play/ui/network_devices.py:631
 msgid "Add another device"
 msgstr "新增另一部裝置"
 
@@ -510,16 +510,16 @@ msgstr "依位址新增"
 msgid "Add device"
 msgstr "新增裝置"
 
-#: src/big_remote_play/ui/headscale_wizard.py:761
+#: src/big_remote_play/ui/headscale_wizard.py:762
 msgid "Add it where you manage your domain's DNS."
 msgstr "在管理你網域 DNS 的地方新增。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1436
-#: src/big_remote_play/ui/headscale_wizard.py:1460
+#: src/big_remote_play/ui/headscale_wizard.py:1437
+#: src/big_remote_play/ui/headscale_wizard.py:1461
 msgid "Add this computer"
 msgstr "新增這台電腦"
 
-#: src/big_remote_play/ui/headscale_wizard.py:779
+#: src/big_remote_play/ui/headscale_wizard.py:780
 msgid ""
 "Add this only if your router lets connections in over IPv6. A wrong IPv6 "
 "record can break the connection."
@@ -527,15 +527,15 @@ msgstr ""
 "只有在你的路由器允許透過 IPv6 傳入連線時才新增。錯誤的 IPv6 記錄可能導致無法"
 "連線。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:762
+#: src/big_remote_play/ui/headscale_wizard.py:763
 msgid "Add this record."
 msgstr "新增這筆記錄。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:762
+#: src/big_remote_play/ui/headscale_wizard.py:763
 msgid "Add this to Cloudflare."
 msgstr "將這個新增到 Cloudflare。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1093
+#: src/big_remote_play/ui/headscale_wizard.py:1094
 msgid "Add two rules"
 msgstr "新增兩條規則"
 
@@ -552,7 +552,7 @@ msgstr ""
 "「僅限 DNS」（灰色雲朵），不要使用橘色 HTTP Proxy。位址變更時請更新記錄。這不"
 "是 Cloudflare Tunnel，也不是 VPN。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:679
+#: src/big_remote_play/ui/headscale_wizard.py:680
 msgid "Add your domain to Cloudflare."
 msgstr "將你的網域新增到 Cloudflare。"
 
@@ -562,7 +562,7 @@ msgid "Add {count} Game"
 msgid_plural "Add {count} Games"
 msgstr[0] "新增 {count} 款遊戲"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1477
+#: src/big_remote_play/ui/headscale_wizard.py:1484
 msgid "Adding this computer…"
 msgstr "正在新增這台電腦…"
 
@@ -584,7 +584,7 @@ msgstr "位址、波動與遺失的回應"
 msgid "Address: {address}"
 msgstr "位址：{address}"
 
-#: src/big_remote_play/ui/headscale_wizard.py:800
+#: src/big_remote_play/ui/headscale_wizard.py:801
 msgid "Addresses like 192.168.x.x only work inside a home network."
 msgstr "像 192.168.x.x 這樣的位址只能在家用網路內使用。"
 
@@ -639,7 +639,7 @@ msgstr ""
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 77
 #: src/big_remote_play/ui/guest_view.py:665
-#: src/big_remote_play/ui/guided_setup.py:291
+#: src/big_remote_play/ui/guided_setup.py:290
 #: src/big_remote_play/ui/sunshine_preferences.py:176
 msgid "Advanced options"
 msgstr "進階選項"
@@ -657,7 +657,7 @@ msgstr "進階伺服器設定"
 msgid "Advanced settings in your browser (Sunshine)"
 msgstr "瀏覽器中的進階設定（Sunshine）"
 
-#: src/big_remote_play/ui/headscale_wizard.py:510
+#: src/big_remote_play/ui/headscale_wizard.py:511
 msgid ""
 "Advanced. HTTPS certificates can be harder to configure with an IP address."
 msgstr "進階。使用 IP 位址時，HTTPS 憑證可能比較難設定。"
@@ -758,7 +758,7 @@ msgid ""
 "without it."
 msgstr "只需允許一次。系統會要求輸入密碼；之後 Tailscale 不需密碼即可運作。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1359
+#: src/big_remote_play/ui/headscale_wizard.py:1360
 #, python-brace-format
 msgid ""
 "Allow ports 80 and {port} (TCP) in the server's firewall and in your VPS "
@@ -771,7 +771,7 @@ msgid ""
 "forward stops here."
 msgstr ""
 
-#: src/big_remote_play/ui/headscale_wizard.py:859
+#: src/big_remote_play/ui/headscale_wizard.py:860
 msgid "Allow web connections in the firewall"
 msgstr "在防火牆中允許網頁連線"
 
@@ -823,7 +823,7 @@ msgstr "允許您選擇熵編碼，以優先考慮品質或編碼速度。僅限
 msgid "Almost there"
 msgstr "快完成了"
 
-#: src/big_remote_play/ui/private_network_view.py:535
+#: src/big_remote_play/ui/private_network_view.py:536
 msgid "Already connected"
 msgstr "已連線"
 
@@ -902,8 +902,8 @@ msgstr "另一項安裝正在進行。完成後此頁面會自動繼續；技術
 msgid "Another network sits in front of the router"
 msgstr "路由器前面還有另一個網路"
 
-#: src/big_remote_play/ui/headscale_wizard.py:951
-#: src/big_remote_play/ui/headscale_wizard.py:1044
+#: src/big_remote_play/ui/headscale_wizard.py:952
+#: src/big_remote_play/ui/headscale_wizard.py:1045
 msgid ""
 "Another program already uses the web ports (80 and 443) on this computer."
 msgstr "這台電腦上的網頁連接埠（80 和 443）已被其他程式使用。"
@@ -921,8 +921,8 @@ msgid ""
 "needs. Close it, then start sharing again."
 msgstr ""
 
-#: src/big_remote_play/ui/headscale_wizard.py:333
-#: src/big_remote_play/ui/headscale_wizard.py:1152
+#: src/big_remote_play/ui/headscale_wizard.py:334
+#: src/big_remote_play/ui/headscale_wizard.py:1153
 msgid "Another server"
 msgstr "另一台伺服器"
 
@@ -1002,8 +1002,8 @@ msgstr "正在套用設定…"
 #: src/big_remote_play/ui/network_devices.py:312
 #: src/big_remote_play/ui/network_devices.py:364
 #: src/big_remote_play/ui/network_devices.py:470
-#: src/big_remote_play/ui/network_devices.py:759
-#: src/big_remote_play/ui/network_devices.py:1017
+#: src/big_remote_play/ui/network_devices.py:761
+#: src/big_remote_play/ui/network_devices.py:1019
 #: src/big_remote_play/ui/pairing_prompt.py:63
 #: src/big_remote_play/ui/pairing_prompt.py:159
 msgid "Approve"
@@ -1019,7 +1019,7 @@ msgid ""
 "people can play at once"
 msgstr "輸入 Moonlight 顯示的 PIN 即可核准新裝置；最多四人可同時遊玩"
 
-#: src/big_remote_play/ui/network_devices.py:1015
+#: src/big_remote_play/ui/network_devices.py:1017
 msgid "Approve a waiting computer"
 msgstr "核准等待中的電腦"
 
@@ -1027,11 +1027,11 @@ msgstr "核准等待中的電腦"
 msgid "Approve each computer"
 msgstr "核准每台電腦"
 
-#: src/big_remote_play/ui/network_devices.py:546
+#: src/big_remote_play/ui/network_devices.py:548
 msgid "Approve it on the server"
 msgstr "請在伺服器上核准"
 
-#: src/big_remote_play/ui/network_devices.py:713
+#: src/big_remote_play/ui/network_devices.py:715
 #: src/big_remote_play/ui/zerotier_join.py:206
 msgid "Approve on the ZeroTier website"
 msgstr "在 ZeroTier 網站上核准"
@@ -1044,17 +1044,17 @@ msgstr "在執行遊戲的電腦上核准"
 msgid "Approve routes"
 msgstr "核准路由"
 
-#: src/big_remote_play/ui/network_devices.py:689
 #: src/big_remote_play/ui/network_devices.py:691
+#: src/big_remote_play/ui/network_devices.py:693
 msgid "Approve the device"
 msgstr "核准裝置"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1821
+#: src/big_remote_play/ui/headscale_wizard.py:1858
 msgid ""
 "Approve the phone below when it asks to join, or give it a one-time key."
 msgstr "手機要求加入時，請在下方核准，或給它一組一次性金鑰。"
 
-#: src/big_remote_play/ui/network_devices.py:977
+#: src/big_remote_play/ui/network_devices.py:979
 msgid "Approve the sign-in"
 msgstr "核准登入"
 
@@ -1062,7 +1062,7 @@ msgstr "核准登入"
 msgid "Approve this device"
 msgstr "核准這個裝置"
 
-#: src/big_remote_play/ui/network_devices.py:540
+#: src/big_remote_play/ui/network_devices.py:542
 msgid ""
 "Approving on this computer needs the administrator password. Press Approve "
 "to try again."
@@ -1086,7 +1086,7 @@ msgstr "您完全確定嗎？"
 msgid "Ask the game PC to optimize the game for streaming"
 msgstr "要求遊戲電腦針對串流最佳化遊戲"
 
-#: src/big_remote_play/ui/guided_setup.py:349
+#: src/big_remote_play/ui/guided_setup.py:348
 msgid ""
 "Ask the person who created the ZeroTier network to send it. If nobody has a "
 "network yet, one of you creates it for free in ZeroTier Central, or you use "
@@ -1095,11 +1095,11 @@ msgstr ""
 "請向建立 ZeroTier 網路的人索取代碼。如果還沒有人建立網路，你們其中一人可以在 "
 "ZeroTier Central 免費建立，或改用最簡單的 Tailscale。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1458
+#: src/big_remote_play/ui/headscale_wizard.py:1459
 msgid "Ask to join"
 msgstr "要求加入"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1087
+#: src/big_remote_play/ui/headscale_wizard.py:1088
 msgid "Ask your router to send web connections to this computer:"
 msgstr "讓你的路由器把網頁連線轉送到這台電腦："
 
@@ -1271,7 +1271,7 @@ msgstr "平均時長"
 msgid "BW (target)"
 msgstr "頻寬（目標）"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1926
+#: src/big_remote_play/ui/headscale_wizard.py:1963
 #: src/big_remote_play/ui/main_window.py:739
 #: src/big_remote_play/ui/main_window.py:745
 msgid "Back"
@@ -1337,7 +1337,7 @@ msgid "Balanced (Default)"
 msgstr "平衡（預設）"
 
 #. TRANSLATORS: Tailscale app menu names; they can vary with the app version.
-#: src/big_remote_play/ui/headscale_wizard.py:1818
+#: src/big_remote_play/ui/headscale_wizard.py:1855
 #, python-brace-format
 msgid ""
 "Before signing in, open the app's menu (⋮ or Settings → Accounts), choose "
@@ -1359,8 +1359,8 @@ msgstr "效能最佳。"
 msgid "Big Remote Play can start it for you. Your password may be requested."
 msgstr "Big Remote Play 可以幫你啟動它。可能會要求輸入密碼。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:952
-#: src/big_remote_play/ui/headscale_wizard.py:1045
+#: src/big_remote_play/ui/headscale_wizard.py:953
+#: src/big_remote_play/ui/headscale_wizard.py:1046
 msgid ""
 "Big Remote Play cannot add a secure address next to it. Use another server, "
 "or stop that program first."
@@ -1377,7 +1377,7 @@ msgstr ""
 "Big Remote Play 無法在這個系統上安裝程式。請用軟體中心安裝這些套件："
 "{packages}"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1380
+#: src/big_remote_play/ui/headscale_wizard.py:1381
 msgid ""
 "Big Remote Play cannot reach into another computer. Follow these steps "
 "there; each one can be copied."
@@ -1389,11 +1389,11 @@ msgstr ""
 msgid "Big Remote Play cannot start"
 msgstr "Big Remote Play 無法啟動"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1094
+#: src/big_remote_play/ui/headscale_wizard.py:1095
 msgid "Big Remote Play checks it for you."
 msgstr "Big Remote Play 會幫你檢查。"
 
-#: src/big_remote_play/ui/guided_setup.py:186
+#: src/big_remote_play/ui/guided_setup.py:185
 msgid ""
 "Big Remote Play checks what this computer needs and installs what is "
 "missing. You may be asked for your password once."
@@ -1401,7 +1401,7 @@ msgstr ""
 "Big Remote Play 會檢查這台電腦需要什麼，並安裝缺少的部分。可能會要求輸入一次"
 "密碼。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:684
+#: src/big_remote_play/ui/headscale_wizard.py:685
 msgid "Big Remote Play checks your domain."
 msgstr "Big Remote Play 會檢查你的網域。"
 
@@ -1412,7 +1412,7 @@ msgid ""
 msgstr "Big Remote Play 會在第一次開始分享時建立並儲存 Sunshine 的密碼。"
 
 #. TRANSLATORS: {user} is the Headscale user name, such as "ruscher".
-#: src/big_remote_play/ui/headscale_wizard.py:1431
+#: src/big_remote_play/ui/headscale_wizard.py:1432
 #, python-brace-format
 msgid ""
 "Big Remote Play creates your network user “{user}” and a key for this "
@@ -1431,7 +1431,7 @@ msgstr ""
 "戲串流。它也能透過現有的 VPN，或依步驟設定 Tailscale、ZeroTier 或 Headscale，"
 "連接相隔遙遠的電腦。"
 
-#: src/big_remote_play/ui/network_devices.py:547
+#: src/big_remote_play/ui/network_devices.py:549
 msgid ""
 "Big Remote Play has no administrator key for this server. Send this command "
 "to the server's owner, or add a Headscale API key under API access."
@@ -1444,7 +1444,7 @@ msgstr ""
 msgid "Big Remote Play installs it for you. Your password may be requested."
 msgstr "Big Remote Play 會幫你安裝。可能會要求輸入密碼。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:891
+#: src/big_remote_play/ui/headscale_wizard.py:892
 msgid ""
 "Big Remote Play installs the server, gives it a secure address and starts "
 "it. Your password will be requested."
@@ -1464,7 +1464,7 @@ msgstr ""
 msgid "Big Remote Play is not installed completely"
 msgstr "Big Remote Play 沒有完整安裝"
 
-#: src/big_remote_play/ui/headscale_wizard.py:431
+#: src/big_remote_play/ui/headscale_wizard.py:432
 msgid ""
 "Big Remote Play looks for the address the internet sees for this computer."
 msgstr "Big Remote Play 會尋找網際網路看到的這台電腦位址。"
@@ -1488,7 +1488,7 @@ msgid ""
 "here. This happens after Sunshine was reinstalled or reset."
 msgstr ""
 
-#: src/big_remote_play/ui/headscale_wizard.py:875
+#: src/big_remote_play/ui/headscale_wizard.py:876
 msgid "Big Remote Play will configure HTTPS for you."
 msgstr "Big Remote Play 會幫你設定 HTTPS。"
 
@@ -1557,11 +1557,11 @@ msgstr ""
 "兩台電腦必須在同一個網路，或同一個私人網路（Tailscale、Headscale 或 "
 "ZeroTier）中。"
 
-#: src/big_remote_play/ui/guided_setup.py:288
+#: src/big_remote_play/ui/guided_setup.py:287
 msgid "Both computers must use the same option."
 msgstr "兩台電腦必須使用相同的方式。"
 
-#: src/big_remote_play/ui/guided_setup.py:148
+#: src/big_remote_play/ui/guided_setup.py:147
 msgid "Both devices are connected to the same Wi-Fi or router."
 msgstr "兩台裝置連線到同一個 Wi-Fi 或路由器。"
 
@@ -1609,11 +1609,11 @@ msgstr "CGNAT、IPv6、UPnP，以及什麼時候比較適合使用私人網路�
 msgid "CPU Encoding"
 msgstr "CPU 編碼"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1040
+#: src/big_remote_play/ui/headscale_wizard.py:1041
 msgid "Caddy already has a site with the same file name."
 msgstr "Caddy 中已有使用相同檔名的網站。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1056
+#: src/big_remote_play/ui/headscale_wizard.py:1057
 msgid "Caddy did not start."
 msgstr ""
 
@@ -1645,8 +1645,8 @@ msgstr "不需新的 PIN 即可連線"
 #: src/big_remote_play/ui/guest_view.py:1892
 #: src/big_remote_play/ui/guest_view.py:2258
 #: src/big_remote_play/ui/guest_view.py:2546
-#: src/big_remote_play/ui/headscale_wizard.py:1490
-#: src/big_remote_play/ui/headscale_wizard.py:1673
+#: src/big_remote_play/ui/headscale_wizard.py:1516
+#: src/big_remote_play/ui/headscale_wizard.py:1705
 #: src/big_remote_play/ui/host_view.py:2531
 #: src/big_remote_play/ui/host_view.py:3072
 #: src/big_remote_play/ui/host_view.py:3589
@@ -1658,12 +1658,12 @@ msgstr "不需新的 PIN 即可連線"
 #: src/big_remote_play/ui/preferences.py:252
 #: src/big_remote_play/ui/preferences.py:297
 #: src/big_remote_play/ui/preferences.py:307
-#: src/big_remote_play/ui/private_network_view.py:610
-#: src/big_remote_play/ui/private_network_view.py:933
-#: src/big_remote_play/ui/private_network_view.py:963
+#: src/big_remote_play/ui/private_network_view.py:611
+#: src/big_remote_play/ui/private_network_view.py:939
+#: src/big_remote_play/ui/private_network_view.py:969
 #: src/big_remote_play/ui/provider_page.py:723
 #: src/big_remote_play/ui/provider_page.py:922
-#: src/big_remote_play/ui/provider_page.py:1305
+#: src/big_remote_play/ui/provider_page.py:1312
 #: src/big_remote_play/ui/remote_connection.py:252
 #: src/big_remote_play/ui/vpn_accounts_dialog.py:274
 #: src/big_remote_play/ui/vpn_accounts_dialog.py:290
@@ -1708,7 +1708,7 @@ msgid ""
 "PC's display."
 msgstr "此處的變更只會影響下次連線，不會變更遊戲電腦的顯示設定。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1077
+#: src/big_remote_play/ui/headscale_wizard.py:1078
 msgid "Changing the router will probably not help. A VPS is the reliable way."
 msgstr "更換路由器可能沒有幫助。使用 VPS 才是可靠的方法。"
 
@@ -1717,15 +1717,15 @@ msgctxt "check state"
 msgid "Check"
 msgstr "注意"
 
-#: src/big_remote_play/ui/headscale_wizard.py:454
-#: src/big_remote_play/ui/headscale_wizard.py:684
-#: src/big_remote_play/ui/headscale_wizard.py:827
-#: src/big_remote_play/ui/headscale_wizard.py:934
-#: src/big_remote_play/ui/headscale_wizard.py:954
-#: src/big_remote_play/ui/headscale_wizard.py:1081
-#: src/big_remote_play/ui/headscale_wizard.py:1097
-#: src/big_remote_play/ui/headscale_wizard.py:1258
-#: src/big_remote_play/ui/headscale_wizard.py:1292
+#: src/big_remote_play/ui/headscale_wizard.py:455
+#: src/big_remote_play/ui/headscale_wizard.py:685
+#: src/big_remote_play/ui/headscale_wizard.py:828
+#: src/big_remote_play/ui/headscale_wizard.py:935
+#: src/big_remote_play/ui/headscale_wizard.py:955
+#: src/big_remote_play/ui/headscale_wizard.py:1082
+#: src/big_remote_play/ui/headscale_wizard.py:1098
+#: src/big_remote_play/ui/headscale_wizard.py:1259
+#: src/big_remote_play/ui/headscale_wizard.py:1293
 #: src/big_remote_play/ui/remote_connection.py:51
 #: src/big_remote_play/ui/remote_connection.py:57
 #: src/big_remote_play/ui/support_center.py:173
@@ -1745,7 +1745,7 @@ msgstr "檢查連線"
 msgid "Check for blocked connections automatically"
 msgstr "自動檢查被阻止的連線"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1798
+#: src/big_remote_play/ui/headscale_wizard.py:1835
 msgid "Check for the other device"
 msgstr "檢查另一台裝置"
 
@@ -1754,8 +1754,8 @@ msgstr "檢查另一台裝置"
 msgid "Check logs for details."
 msgstr "檢查記錄以取得詳細資訊。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1157
-#: src/big_remote_play/ui/headscale_wizard.py:1375
+#: src/big_remote_play/ui/headscale_wizard.py:1158
+#: src/big_remote_play/ui/headscale_wizard.py:1376
 msgid "Check server"
 msgstr "檢查伺服器"
 
@@ -1770,23 +1770,23 @@ msgid ""
 "reach each other."
 msgstr "確認遊戲電腦正在分享，而且兩台電腦可以互相存取。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:453
+#: src/big_remote_play/ui/headscale_wizard.py:454
 msgid "Check that this computer is connected to the internet."
 msgstr "檢查這台電腦是否已連上網際網路。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1883
+#: src/big_remote_play/ui/headscale_wizard.py:1920
 msgid ""
 "Check that this computer is connected to your Headscale network, then try "
 "again."
 msgstr ""
 
-#: src/big_remote_play/ui/headscale_wizard.py:1529
-#: src/big_remote_play/ui/headscale_wizard.py:1549
+#: src/big_remote_play/ui/headscale_wizard.py:1560
+#: src/big_remote_play/ui/headscale_wizard.py:1581
 msgid "Check that you copied all of it."
 msgstr "檢查是否已全部複製。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1633
-#: src/big_remote_play/ui/headscale_wizard.py:1873
+#: src/big_remote_play/ui/headscale_wizard.py:1665
+#: src/big_remote_play/ui/headscale_wizard.py:1910
 msgid "Check the API key in Advanced."
 msgstr "在「進階」中檢查 API 金鑰。"
 
@@ -1800,15 +1800,15 @@ msgstr "請檢查代碼後再試一次。如果代碼正確，這個網路可能
 msgid "Check the internet connection of this computer."
 msgstr "請檢查這台電腦的網際網路連線。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:726
+#: src/big_remote_play/ui/headscale_wizard.py:727
 msgid "Check the name you registered."
 msgstr "檢查你註冊的名稱。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:587
+#: src/big_remote_play/ui/headscale_wizard.py:588
 msgid "Check the name, or register it first."
 msgstr "檢查名稱，或先註冊它。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:860
+#: src/big_remote_play/ui/headscale_wizard.py:861
 msgid "Check the secure connection (HTTPS)"
 msgstr "檢查安全連線（HTTPS）"
 
@@ -1820,9 +1820,9 @@ msgstr "檢查這台電腦"
 msgid "Check this computer, or choose a problem to see what to try."
 msgstr "檢查這台電腦，或選擇一個問題來查看可以嘗試的方法。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:590
-#: src/big_remote_play/ui/headscale_wizard.py:728
-#: src/big_remote_play/ui/headscale_wizard.py:845
+#: src/big_remote_play/ui/headscale_wizard.py:591
+#: src/big_remote_play/ui/headscale_wizard.py:729
+#: src/big_remote_play/ui/headscale_wizard.py:846
 msgid "Check your internet connection and try again."
 msgstr "請檢查你的網路連線，然後再試一次。"
 
@@ -1845,7 +1845,7 @@ msgstr "分享時檢查：Sunshine 會回報是否能將指標繪製到畫面中
 msgid "Checking ZeroTier…"
 msgstr "正在檢查 ZeroTier…"
 
-#: src/big_remote_play/ui/headscale_wizard.py:714
+#: src/big_remote_play/ui/headscale_wizard.py:715
 msgid "Checking nameservers…"
 msgstr "正在檢查名稱伺服器…"
 
@@ -1870,23 +1870,23 @@ msgstr "正在檢查網路、電腦與 Sunshine…"
 msgid "Checking the path…"
 msgstr "正在檢查路徑…"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1175
+#: src/big_remote_play/ui/headscale_wizard.py:1176
 msgid "Checking the server…"
 msgstr "正在檢查伺服器…"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1810
+#: src/big_remote_play/ui/headscale_wizard.py:1847
 msgid "Checking this computer's private address…"
 msgstr "正在檢查這台電腦的私人位址…"
 
 #: src/big_remote_play/ui/dependency_installer.py:198
-#: src/big_remote_play/ui/headscale_wizard.py:920
+#: src/big_remote_play/ui/headscale_wizard.py:921
 #: src/big_remote_play/ui/provider_page.py:574
 #: src/big_remote_play/ui/remote_connection.py:49
 #: src/big_remote_play/ui/support_center.py:186
 msgid "Checking this computer…"
 msgstr "正在檢查這台電腦…"
 
-#: src/big_remote_play/ui/network_devices.py:636
+#: src/big_remote_play/ui/network_devices.py:638
 msgid "Checking what this network allows…"
 msgstr "正在檢查此網路允許的操作…"
 
@@ -1898,16 +1898,16 @@ msgstr "正在檢查哪些裝置已獲允許。"
 msgid "Checking with Sunshine…"
 msgstr "正在向 Sunshine 確認…"
 
-#: src/big_remote_play/ui/headscale_wizard.py:574
-#: src/big_remote_play/ui/headscale_wizard.py:807
+#: src/big_remote_play/ui/headscale_wizard.py:575
+#: src/big_remote_play/ui/headscale_wizard.py:808
 msgid "Checking your domain…"
 msgstr "正在檢查你的網域…"
 
-#: src/big_remote_play/ui/headscale_wizard.py:430
+#: src/big_remote_play/ui/headscale_wizard.py:431
 msgid "Checking your internet connection"
 msgstr "正在檢查你的網路連線"
 
-#: src/big_remote_play/ui/headscale_wizard.py:439
+#: src/big_remote_play/ui/headscale_wizard.py:440
 msgid "Checking your internet connection…"
 msgstr "正在檢查你的網路連線…"
 
@@ -1938,7 +1938,7 @@ msgstr "檢查中…"
 msgid "Checks the name, the port, HTTPS and Headscale itself."
 msgstr "檢查名稱、連接埠、HTTPS 以及 Headscale 本身。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:609
+#: src/big_remote_play/ui/headscale_wizard.py:610
 msgid ""
 "Choose Register, check the domain name you want, and read the current "
 "availability and rules shown by DigitalPlat."
@@ -1946,7 +1946,7 @@ msgstr ""
 "選擇「Register」，查詢你想要的網域名稱，並閱讀 DigitalPlat 顯示的目前可用狀況"
 "與規則。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1129
+#: src/big_remote_play/ui/headscale_wizard.py:1130
 msgid "Choose Set up the server to try again."
 msgstr ""
 
@@ -1969,7 +1969,7 @@ msgstr "設定分享用的密碼"
 msgid "Choose a source, then start sharing."
 msgstr "選擇來源，然後開始分享。"
 
-#: src/big_remote_play/ui/guided_setup.py:251
+#: src/big_remote_play/ui/guided_setup.py:250
 msgid "Choose another option"
 msgstr "選擇其他方式"
 
@@ -1994,7 +1994,7 @@ msgstr "選擇用於視訊編碼的硬體"
 msgid "Choose installed games below."
 msgstr "請在下方選擇已安裝的遊戲。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1627
+#: src/big_remote_play/ui/headscale_wizard.py:1659
 msgid "Choose one of the options above."
 msgstr "請從上方的選項中選擇一個。"
 
@@ -2078,8 +2078,8 @@ msgstr "要清除連線歷史記錄嗎？"
 msgid "Click and drag, for example to move a window"
 msgstr "點按並拖曳，例如移動視窗"
 
-#: src/big_remote_play/ui/headscale_wizard.py:835
-#: src/big_remote_play/ui/headscale_wizard.py:1213
+#: src/big_remote_play/ui/headscale_wizard.py:836
+#: src/big_remote_play/ui/headscale_wizard.py:1214
 msgid "Click the orange cloud in Cloudflare so it turns gray (DNS only)."
 msgstr "在 Cloudflare 中點選橘色雲朵，讓它變成灰色（DNS only）。"
 
@@ -2092,7 +2092,7 @@ msgstr "在 Cloudflare 中點選橘色雲朵，讓它變成灰色（DNS only）�
 #: src/big_remote_play/ui/guest_view.py:2082
 #: src/big_remote_play/ui/guest_view.py:2146
 #: src/big_remote_play/ui/guest_view.py:2161
-#: src/big_remote_play/ui/guided_setup.py:352
+#: src/big_remote_play/ui/guided_setup.py:351
 #: src/big_remote_play/ui/host_view.py:3379
 #: src/big_remote_play/ui/host_view.py:5322
 #: src/big_remote_play/ui/network_common.py:425
@@ -2108,8 +2108,8 @@ msgstr "串流結束時關閉遊戲電腦上的遊戲"
 msgid "Close the stream on every device so a new device can pair"
 msgstr "關閉所有裝置上的串流，讓新裝置可以配對"
 
-#: src/big_remote_play/ui/headscale_wizard.py:544
-#: src/big_remote_play/ui/headscale_wizard.py:688
+#: src/big_remote_play/ui/headscale_wizard.py:545
+#: src/big_remote_play/ui/headscale_wizard.py:689
 msgid "Cloudflare"
 msgstr "Cloudflare"
 
@@ -2117,19 +2117,19 @@ msgstr "Cloudflare"
 msgid "Cloudflare DNS-only documentation"
 msgstr "Cloudflare 僅限 DNS 說明文件"
 
-#: src/big_remote_play/ui/headscale_wizard.py:721
+#: src/big_remote_play/ui/headscale_wizard.py:722
 msgid "Cloudflare is now managing your domain"
 msgstr "Cloudflare 現在正在管理你的網域"
 
-#: src/big_remote_play/ui/headscale_wizard.py:688
+#: src/big_remote_play/ui/headscale_wizard.py:689
 msgid "Cloudflare will manage your domain's records. Its free plan is enough."
 msgstr "Cloudflare 會管理你網域的記錄。免費方案就夠了。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:682
+#: src/big_remote_play/ui/headscale_wizard.py:683
 msgid "Cloudflare will show two nameservers."
 msgstr "Cloudflare 會顯示兩個名稱伺服器。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:769
+#: src/big_remote_play/ui/headscale_wizard.py:770
 msgid ""
 "Cloudflare's proxy (the orange cloud) only passes ordinary web requests. "
 "Tailscale clients keep a long-lived, upgraded HTTP connection to Headscale, "
@@ -2140,8 +2140,8 @@ msgstr ""
 "Headscale 維持一條長時間、已升級的 HTTP 連線，Proxy 和 Cloudflare Tunnel 無法"
 "穩定地傳遞這種連線。使用 DNS only 時，名稱會直接指向你的伺服器。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:835
-#: src/big_remote_play/ui/headscale_wizard.py:1214
+#: src/big_remote_play/ui/headscale_wizard.py:836
+#: src/big_remote_play/ui/headscale_wizard.py:1215
 msgid "Cloudflare's proxy is on for this record."
 msgstr "這筆記錄已開啟 Cloudflare 的 Proxy。"
 
@@ -2157,7 +2157,7 @@ msgstr "編解碼器、HDR、資料限制與連線警告"
 msgid "Codecs, network, capture and recovery tools"
 msgstr "編解碼器、網路、擷取與復原工具"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1094
+#: src/big_remote_play/ui/headscale_wizard.py:1095
 msgid "Come back and check again"
 msgstr "稍後回來再檢查"
 
@@ -2172,19 +2172,19 @@ msgstr ""
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 186
 #: src/big_remote_play/ui/game_library_dialog.py:386
-#: src/big_remote_play/ui/headscale_wizard.py:1342
-#: src/big_remote_play/ui/headscale_wizard.py:1349
-#: src/big_remote_play/ui/headscale_wizard.py:1351
-#: src/big_remote_play/ui/headscale_wizard.py:1355
-#: src/big_remote_play/ui/headscale_wizard.py:1360
-#: src/big_remote_play/ui/headscale_wizard.py:1365
+#: src/big_remote_play/ui/headscale_wizard.py:1343
+#: src/big_remote_play/ui/headscale_wizard.py:1350
+#: src/big_remote_play/ui/headscale_wizard.py:1352
+#: src/big_remote_play/ui/headscale_wizard.py:1356
+#: src/big_remote_play/ui/headscale_wizard.py:1361
+#: src/big_remote_play/ui/headscale_wizard.py:1366
 #: src/big_remote_play/ui/host_view.py:664
-#: src/big_remote_play/ui/network_devices.py:953
+#: src/big_remote_play/ui/network_devices.py:955
 msgid "Command"
 msgstr "命令"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1443
-#: src/big_remote_play/ui/network_devices.py:554
+#: src/big_remote_play/ui/headscale_wizard.py:1444
+#: src/big_remote_play/ui/network_devices.py:556
 msgid "Command for the server"
 msgstr "在伺服器上執行的指令"
 
@@ -2196,7 +2196,7 @@ msgstr "常見問題"
 msgid "Compatibility"
 msgstr "相容性"
 
-#: src/big_remote_play/ui/private_network_view.py:752
+#: src/big_remote_play/ui/private_network_view.py:755
 msgid "Complete the sign-in in your browser."
 msgstr "請在瀏覽器中完成登入。"
 
@@ -2285,7 +2285,7 @@ msgstr "設定"
 msgid "Configure Firewall (IPv6)"
 msgstr "設定防火牆（IPv6）"
 
-#: src/big_remote_play/ui/headscale_wizard.py:858
+#: src/big_remote_play/ui/headscale_wizard.py:859
 msgid "Configure and start the server"
 msgstr "設定並啟動伺服器"
 
@@ -2400,8 +2400,8 @@ msgid ""
 msgstr "開始前先將控制器連接到另一台裝置，並讓 Moonlight 視窗保持在最前面。"
 
 #: src/big_remote_play/ui/network_common.py:204
-#: src/big_remote_play/ui/private_network_view.py:535
-#: src/big_remote_play/ui/private_network_view.py:543
+#: src/big_remote_play/ui/private_network_view.py:536
+#: src/big_remote_play/ui/private_network_view.py:544
 msgid "Connect this computer"
 msgstr "連線這台電腦"
 
@@ -2417,7 +2417,7 @@ msgstr "連線到其他 Headscale 伺服器"
 msgid "Connect to another computer"
 msgstr "連線到另一台電腦"
 
-#: src/big_remote_play/ui/network_devices.py:976
+#: src/big_remote_play/ui/network_devices.py:978
 msgid "Connect to this server"
 msgstr "連線到此伺服器"
 
@@ -2471,9 +2471,9 @@ msgstr "目前已連線"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1907
-#: src/big_remote_play/ui/private_network_view.py:713
-#: src/big_remote_play/ui/private_network_view.py:768
-#: src/big_remote_play/ui/private_network_view.py:775
+#: src/big_remote_play/ui/private_network_view.py:714
+#: src/big_remote_play/ui/private_network_view.py:771
+#: src/big_remote_play/ui/private_network_view.py:778
 msgid "Connected successfully!"
 msgstr "連線成功！"
 
@@ -2492,7 +2492,7 @@ msgid "Connecting to {name}…"
 msgstr "正在連線到 {name}…"
 
 #: src/big_remote_play/ui/guest_view.py:1022
-#: src/big_remote_play/ui/private_network_view.py:698
+#: src/big_remote_play/ui/private_network_view.py:699
 #: src/big_remote_play/ui/provider_page.py:84
 #: src/big_remote_play/ui/task_activity.py:84
 msgid "Connecting…"
@@ -2504,14 +2504,14 @@ msgstr "連線"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 863
-#: src/big_remote_play/ui/private_network_view.py:911
+#: src/big_remote_play/ui/private_network_view.py:917
 msgid "Connection Details"
 msgstr "連線詳情"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1498
-#: src/big_remote_play/ui/private_network_view.py:594
-#: src/big_remote_play/ui/private_network_view.py:982
+#: src/big_remote_play/ui/private_network_view.py:595
+#: src/big_remote_play/ui/private_network_view.py:988
 msgid "Connection Log"
 msgstr "連線記錄"
 
@@ -2531,8 +2531,8 @@ msgstr "連線錯誤：無法連上 Sunshine 或憑證不相符"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1913
-#: src/big_remote_play/ui/private_network_view.py:799
-#: src/big_remote_play/ui/private_network_view.py:813
+#: src/big_remote_play/ui/private_network_view.py:805
+#: src/big_remote_play/ui/private_network_view.py:819
 msgid "Connection failed"
 msgstr "連線失敗"
 
@@ -2613,18 +2613,18 @@ msgstr "用來像在區域網路中一樣透過網際網路遊玩的私人網路
 msgid "Contacting the service…"
 msgstr "正在聯繫服務…"
 
-#: src/big_remote_play/ui/guided_setup.py:176
-#: src/big_remote_play/ui/guided_setup.py:266
-#: src/big_remote_play/ui/guided_setup.py:318
-#: src/big_remote_play/ui/headscale_wizard.py:559
+#: src/big_remote_play/ui/guided_setup.py:175
+#: src/big_remote_play/ui/guided_setup.py:265
+#: src/big_remote_play/ui/guided_setup.py:317
+#: src/big_remote_play/ui/headscale_wizard.py:560
 msgid "Continue"
 msgstr "繼續"
 
-#: src/big_remote_play/ui/headscale_wizard.py:463
+#: src/big_remote_play/ui/headscale_wizard.py:464
 msgid "Continue anyway"
 msgstr "仍要繼續"
 
-#: src/big_remote_play/ui/headscale_wizard.py:329
+#: src/big_remote_play/ui/headscale_wizard.py:330
 #: src/big_remote_play/ui/provider_page.py:1172
 #: src/big_remote_play/ui/remote_connection.py:537
 msgid "Continue setup"
@@ -2717,7 +2717,7 @@ msgstr "複製 IP"
 msgid "Copy Path"
 msgstr "複製路徑"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1764
+#: src/big_remote_play/ui/headscale_wizard.py:1801
 #: src/big_remote_play/ui/network_devices.py:297
 msgid "Copy address"
 msgstr "複製位址"
@@ -2758,11 +2758,11 @@ msgstr "複製 {name} 的私人位址"
 msgid "Copy the {field} value to the clipboard"
 msgstr "將 {field} 的值複製到剪貼簿"
 
-#: src/big_remote_play/ui/headscale_wizard.py:673
+#: src/big_remote_play/ui/headscale_wizard.py:674
 msgid "Copy these two Cloudflare nameservers to DigitalPlat."
 msgstr "將這兩個 Cloudflare 名稱伺服器複製到 DigitalPlat。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:673
+#: src/big_remote_play/ui/headscale_wizard.py:674
 msgid ""
 "Copy these two Cloudflare nameservers to the company where you registered "
 "your domain."
@@ -2851,8 +2851,8 @@ msgid "Could not restore the backup"
 msgstr "無法還原備份"
 
 #: src/big_remote_play/ui/host_view.py:6211
-#: src/big_remote_play/ui/private_network_view.py:953
-#: src/big_remote_play/ui/private_network_view.py:974
+#: src/big_remote_play/ui/private_network_view.py:959
+#: src/big_remote_play/ui/private_network_view.py:980
 #: src/big_remote_play/ui/provider_page.py:847
 #: src/big_remote_play/ui/vpn_accounts_dialog.py:327
 msgid "Could not save the change."
@@ -2887,9 +2887,9 @@ msgstr "從這台電腦的滑鼠或鍵盤最後一次被使用時開始計算。
 msgid "Create"
 msgstr "建立"
 
-#: src/big_remote_play/ui/guided_setup.py:353
+#: src/big_remote_play/ui/guided_setup.py:352
 #: src/big_remote_play/ui/private_network_view.py:96
-#: src/big_remote_play/ui/provider_page.py:1303
+#: src/big_remote_play/ui/provider_page.py:1310
 msgid "Create a ZeroTier network"
 msgstr "建立 ZeroTier 網路"
 
@@ -2910,27 +2910,27 @@ msgstr "免費註冊帳號或登入。只有網路的擁有者需要這麼做。
 msgid "Create a network"
 msgstr "建立網路"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1775
+#: src/big_remote_play/ui/headscale_wizard.py:1812
 msgid "Create a one-time key"
 msgstr "建立一次性金鑰"
 
-#: src/big_remote_play/ui/network_devices.py:936
+#: src/big_remote_play/ui/network_devices.py:938
 msgid "Create a one-time sign-in key that expires in one hour."
 msgstr "建立一組一小時後失效的一次性登入金鑰。"
 
-#: src/big_remote_play/ui/network_devices.py:889
+#: src/big_remote_play/ui/network_devices.py:891
 msgid "Create invitation"
 msgstr "建立邀請"
 
-#: src/big_remote_play/ui/provider_page.py:1306
+#: src/big_remote_play/ui/provider_page.py:1313
 msgid "Create network"
 msgstr "建立網路"
 
-#: src/big_remote_play/ui/network_devices.py:959
+#: src/big_remote_play/ui/network_devices.py:961
 msgid "Create one-time key"
 msgstr "建立一次性金鑰"
 
-#: src/big_remote_play/ui/headscale_wizard.py:607
+#: src/big_remote_play/ui/headscale_wizard.py:608
 msgid "Create or sign in to your DigitalPlat account."
 msgstr "建立或登入你的 DigitalPlat 帳號。"
 
@@ -2938,11 +2938,11 @@ msgstr "建立或登入你的 DigitalPlat 帳號。"
 msgid "Create the API key on the server"
 msgstr "在伺服器上建立 API 金鑰"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1363
+#: src/big_remote_play/ui/headscale_wizard.py:1364
 msgid "Create your network and an API key"
 msgstr "建立你的網路和 API 金鑰"
 
-#: src/big_remote_play/ui/headscale_wizard.py:861
+#: src/big_remote_play/ui/headscale_wizard.py:862
 msgid "Create your private network"
 msgstr "建立你的私人網路"
 
@@ -3046,15 +3046,15 @@ msgid "Custom image settings"
 msgstr "自訂影像設定"
 
 #: src/big_remote_play/ui/headscale_wizard.py:80
-#: src/big_remote_play/ui/headscale_wizard.py:791
+#: src/big_remote_play/ui/headscale_wizard.py:792
 msgid "DNS"
 msgstr "DNS"
 
-#: src/big_remote_play/ui/headscale_wizard.py:543
+#: src/big_remote_play/ui/headscale_wizard.py:544
 msgid "DNS is where your domain's records live."
 msgstr "DNS 是存放你網域記錄的地方。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:758
+#: src/big_remote_play/ui/headscale_wizard.py:759
 msgid "DNS only — the cloud must be gray."
 msgstr "DNS only — 雲朵必須是灰色的。"
 
@@ -3066,7 +3066,7 @@ msgstr "深色"
 msgid "Database"
 msgstr "資料庫"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1348
+#: src/big_remote_play/ui/headscale_wizard.py:1349
 msgid ""
 "Debian 12, Ubuntu 24.04 and newer have Caddy. On an older system, add "
 "Caddy's own repository first (caddyserver.com)."
@@ -3078,8 +3078,8 @@ msgstr "預設麥克風"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1263
-#: src/big_remote_play/ui/private_network_view.py:870
-#: src/big_remote_play/ui/private_network_view.py:964
+#: src/big_remote_play/ui/private_network_view.py:876
+#: src/big_remote_play/ui/private_network_view.py:970
 msgid "Delete"
 msgstr "刪除"
 
@@ -3091,11 +3091,11 @@ msgstr "全部刪除"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1895
-#: src/big_remote_play/ui/private_network_view.py:962
+#: src/big_remote_play/ui/private_network_view.py:968
 msgid "Delete entry?"
 msgstr "要刪除項目嗎？"
 
-#: src/big_remote_play/ui/private_network_view.py:870
+#: src/big_remote_play/ui/private_network_view.py:876
 msgid "Delete this saved network"
 msgstr "刪除此已儲存網路"
 
@@ -3138,15 +3138,15 @@ msgstr "詳情"
 msgid "Details and a sound test are in Preferences."
 msgstr "詳細資訊和聲音測試位於「偏好設定」中。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:456
-#: src/big_remote_play/ui/headscale_wizard.py:458
+#: src/big_remote_play/ui/headscale_wizard.py:457
+#: src/big_remote_play/ui/headscale_wizard.py:459
 msgid "Detected automatically"
 msgstr "自動偵測"
 
 #: src/big_remote_play/ui/network_devices.py:314
 #: src/big_remote_play/ui/network_devices.py:366
-#: src/big_remote_play/ui/network_devices.py:789
-#: src/big_remote_play/ui/network_devices.py:1038
+#: src/big_remote_play/ui/network_devices.py:791
+#: src/big_remote_play/ui/network_devices.py:1040
 msgid "Device approved"
 msgstr "已核准裝置"
 
@@ -3211,7 +3211,7 @@ msgstr "曾在這台電腦上遊玩的裝置，只保存在這裡。"
 msgid "Devices updated"
 msgstr "裝置已更新"
 
-#: src/big_remote_play/ui/private_network_view.py:563
+#: src/big_remote_play/ui/private_network_view.py:564
 msgid "Devices, private address and how to add another computer."
 msgstr "裝置、私人位址，以及如何新增另一台電腦。"
 
@@ -3223,20 +3223,20 @@ msgstr "診斷"
 msgid "Diagnosis"
 msgstr "診斷結果"
 
-#: src/big_remote_play/ui/headscale_wizard.py:973
+#: src/big_remote_play/ui/headscale_wizard.py:974
 msgid "Did not work"
 msgstr "沒有成功"
 
-#: src/big_remote_play/ui/guided_setup.py:329
+#: src/big_remote_play/ui/guided_setup.py:328
 msgid "Did you receive a network code?"
 msgstr "你收到網路代碼了嗎？"
 
-#: src/big_remote_play/ui/headscale_wizard.py:619
+#: src/big_remote_play/ui/headscale_wizard.py:620
 msgid ""
 "DigitalPlat can provide domains that can be delegated to a DNS provider."
 msgstr "DigitalPlat 可以提供能委派給 DNS 供應商的網域。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:613
+#: src/big_remote_play/ui/headscale_wizard.py:614
 msgid ""
 "DigitalPlat needs the nameservers from your DNS provider. Cloudflare is "
 "free; Big Remote Play guides you."
@@ -3319,26 +3319,26 @@ msgstr "顯示模式"
 msgid "Displays latency, frame rate, and decoding information over the stream."
 msgstr "在串流畫面上顯示延遲、影格率與解碼資訊。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:528
+#: src/big_remote_play/ui/headscale_wizard.py:529
 msgid "Do you already have a domain?"
 msgstr "你已經有網域了嗎？"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1137
 #: src/big_remote_play/ui/headscale_wizard.py:79
-#: src/big_remote_play/ui/headscale_wizard.py:527
-#: src/big_remote_play/ui/headscale_wizard.py:552
-#: src/big_remote_play/ui/headscale_wizard.py:748
-#: src/big_remote_play/ui/private_network_view.py:877
-#: src/big_remote_play/ui/private_network_view.py:916
+#: src/big_remote_play/ui/headscale_wizard.py:528
+#: src/big_remote_play/ui/headscale_wizard.py:553
+#: src/big_remote_play/ui/headscale_wizard.py:749
+#: src/big_remote_play/ui/private_network_view.py:883
+#: src/big_remote_play/ui/private_network_view.py:922
 msgid "Domain"
 msgstr "網域"
 
-#: src/big_remote_play/ui/headscale_wizard.py:823
+#: src/big_remote_play/ui/headscale_wizard.py:824
 msgid "Domain is ready"
 msgstr "網域已準備就緒"
 
-#: src/big_remote_play/ui/headscale_wizard.py:536
+#: src/big_remote_play/ui/headscale_wizard.py:537
 msgid "Domain or subdomain"
 msgstr "網域或子網域"
 
@@ -3346,26 +3346,26 @@ msgstr "網域或子網域"
 msgid "Domain, router ports and security precautions."
 msgstr "網域、路由器連接埠與安全注意事項。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:308
-#: src/big_remote_play/ui/headscale_wizard.py:973
-#: src/big_remote_play/ui/network_devices.py:921
+#: src/big_remote_play/ui/headscale_wizard.py:309
+#: src/big_remote_play/ui/headscale_wizard.py:974
+#: src/big_remote_play/ui/network_devices.py:923
 msgid "Done"
 msgstr "完成"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1012
+#: src/big_remote_play/ui/headscale_wizard.py:1013
 #, python-brace-format
 msgid ""
 "Done. The network name changed from {old} to {new}, because the server's own "
 "address ends with {old}."
 msgstr ""
 
-#: src/big_remote_play/ui/network_devices.py:686
+#: src/big_remote_play/ui/network_devices.py:688
 msgid ""
 "Download it from the official website, or use Big Remote Play on that "
 "computer."
 msgstr "從官方網站下載，或在那台電腦上使用 Big Remote Play。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1346
+#: src/big_remote_play/ui/headscale_wizard.py:1347
 msgid ""
 "Download the .deb for your server from Headscale's releases page, then "
 "install it and Caddy."
@@ -3392,7 +3392,7 @@ msgid ""
 "Each finger touches this computer's screen, where the desktop accepts touch."
 msgstr "每根手指都會觸碰這台電腦的螢幕（需桌面支援觸控）。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:509
+#: src/big_remote_play/ui/headscale_wizard.py:510
 msgid "Easier and safer. Example: headscale.example.com"
 msgstr "更簡單、更安全。例如：headscale.example.com"
 
@@ -3402,7 +3402,7 @@ msgstr "從任何地方連接裝置的簡單方式。"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1704
-#: src/big_remote_play/ui/private_network_view.py:862
+#: src/big_remote_play/ui/private_network_view.py:868
 msgid "Edit"
 msgstr "編輯"
 
@@ -3418,11 +3418,11 @@ msgstr "編輯自訂解析度"
 msgid "Edit layout"
 msgstr "編輯配置"
 
-#: src/big_remote_play/ui/private_network_view.py:862
+#: src/big_remote_play/ui/private_network_view.py:868
 msgid "Edit this saved network"
 msgstr "編輯此已儲存網路"
 
-#: src/big_remote_play/ui/private_network_view.py:931
+#: src/big_remote_play/ui/private_network_view.py:937
 #, python-brace-format
 msgid "Edit – {name}"
 msgstr "編輯 – {name}"
@@ -3431,11 +3431,11 @@ msgstr "編輯 – {name}"
 msgid "Efficient video compression"
 msgstr "高效率視訊壓縮"
 
-#: src/big_remote_play/ui/network_devices.py:581
+#: src/big_remote_play/ui/network_devices.py:583
 msgid "Email"
 msgstr "電子郵件"
 
-#: src/big_remote_play/ui/network_devices.py:581
+#: src/big_remote_play/ui/network_devices.py:583
 msgid "Email (optional)"
 msgstr "電子郵件（選填）"
 
@@ -3544,7 +3544,7 @@ msgstr "輸入 Sunshine 密碼"
 msgid "Enter WIDTHxHEIGHT (e.g. 1920x1080):"
 msgstr "請輸入 寬度x高度（例如 1920x1080）："
 
-#: src/big_remote_play/ui/private_network_view.py:946
+#: src/big_remote_play/ui/private_network_view.py:952
 msgid "Enter a 16-character hexadecimal Network ID."
 msgstr "請輸入由 16 個十六進位字元組成的網路 ID。"
 
@@ -3552,7 +3552,7 @@ msgstr "請輸入由 16 個十六進位字元組成的網路 ID。"
 msgid "Enter a hostname or IP address, without a URL or spaces."
 msgstr "請輸入主機名稱或 IP 位址，不要包含網址或空格。"
 
-#: src/big_remote_play/ui/network_devices.py:594
+#: src/big_remote_play/ui/network_devices.py:596
 msgid "Enter a valid email address."
 msgstr "請輸入有效的電子郵件地址。"
 
@@ -3618,7 +3618,7 @@ msgstr "熵編碼模式"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1878
-#: src/big_remote_play/ui/private_network_view.py:956
+#: src/big_remote_play/ui/private_network_view.py:962
 msgid "Entry updated"
 msgstr "項目已更新"
 
@@ -3724,17 +3724,17 @@ msgstr "沒有它，其他功能仍可正常運作。"
 msgid "Everything is ready"
 msgstr "一切就緒"
 
-#: src/big_remote_play/ui/headscale_wizard.py:539
-#: src/big_remote_play/ui/headscale_wizard.py:568
+#: src/big_remote_play/ui/headscale_wizard.py:540
+#: src/big_remote_play/ui/headscale_wizard.py:569
 msgid "Example: headscale.example.com"
 msgstr "例如：headscale.example.com"
 
 #: src/big_remote_play/ui/headscale_wizard.py:92
-#: src/big_remote_play/ui/headscale_wizard.py:1156
+#: src/big_remote_play/ui/headscale_wizard.py:1157
 msgid "Example: headscale.example.com or 203.0.113.10"
 msgstr "例如：headscale.example.com 或 203.0.113.10"
 
-#: src/big_remote_play/ui/headscale_wizard.py:610
+#: src/big_remote_play/ui/headscale_wizard.py:611
 msgid "Example: mydomain.dpdns.org"
 msgstr "例如：mydomain.dpdns.org"
 
@@ -3836,7 +3836,7 @@ msgid ""
 "becomes a mouse click."
 msgstr "手指按下螢幕控制器的按鈕，可同時按多個。不會變成滑鼠點按。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1798
+#: src/big_remote_play/ui/headscale_wizard.py:1835
 msgid "Finish"
 msgstr "完成"
 
@@ -3868,7 +3868,7 @@ msgstr "防火牆服務"
 msgid "Fix"
 msgstr "修復"
 
-#: src/big_remote_play/ui/headscale_wizard.py:847
+#: src/big_remote_play/ui/headscale_wizard.py:848
 #, python-brace-format
 msgid "Fix it or delete it: {found}"
 msgstr "請修正或刪除它：{found}"
@@ -3915,7 +3915,7 @@ msgid ""
 "after asking for your password once."
 msgstr "為了使用螢幕控制器，Big Remote Play 會在詢問一次密碼後再安裝一個程式。"
 
-#: src/big_remote_play/ui/private_network_view.py:903
+#: src/big_remote_play/ui/private_network_view.py:909
 #, python-brace-format
 msgid "Form filled for {name}"
 msgstr "為{name}填寫的表單"
@@ -3942,7 +3942,7 @@ msgstr "影格率"
 msgid "Frames per second"
 msgstr "每秒影格數"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1814
+#: src/big_remote_play/ui/headscale_wizard.py:1851
 msgid "From Google Play or the App Store."
 msgstr "從 Google Play 或 App Store 取得。"
 
@@ -4055,7 +4055,7 @@ msgstr "遊戲可以辨識"
 msgid "Games the other device can start from Moonlight"
 msgstr "另一台裝置可從 Moonlight 啟動的遊戲"
 
-#: src/big_remote_play/ui/provider_page.py:1300
+#: src/big_remote_play/ui/provider_page.py:1307
 msgid "Gaming network"
 msgstr "遊戲網路"
 
@@ -4065,8 +4065,8 @@ msgstr "遊戲網路"
 msgid "General"
 msgstr "一般"
 
-#: src/big_remote_play/ui/headscale_wizard.py:623
 #: src/big_remote_play/ui/headscale_wizard.py:624
+#: src/big_remote_play/ui/headscale_wizard.py:625
 msgid "Get a domain"
 msgstr "取得網域"
 
@@ -4078,7 +4078,7 @@ msgstr "沒有實體鍵盤時，讓手機也能使用這些按鍵"
 msgid "Gives the server a secure HTTPS address."
 msgstr "為伺服器提供安全的 HTTPS 位址。"
 
-#: src/big_remote_play/ui/network_devices.py:769
+#: src/big_remote_play/ui/network_devices.py:771
 msgid "Go back and choose Add device again to keep looking."
 msgstr "返回後再次選擇「新增裝置」，即可繼續尋找。"
 
@@ -4136,16 +4136,16 @@ msgid_plural ""
 "them."
 msgstr[0] "你停止使用滑鼠和鍵盤 {count} 秒後，訪客會重新取得控制權。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1291
+#: src/big_remote_play/ui/headscale_wizard.py:1292
 msgid "Guided server setup"
 msgstr "引導式伺服器設定"
 
 #: src/big_remote_play/ui/guided_setup.py:121
-#: src/big_remote_play/ui/guided_setup.py:143
-#: src/big_remote_play/ui/guided_setup.py:184
-#: src/big_remote_play/ui/guided_setup.py:207
-#: src/big_remote_play/ui/guided_setup.py:286
-#: src/big_remote_play/ui/guided_setup.py:329
+#: src/big_remote_play/ui/guided_setup.py:142
+#: src/big_remote_play/ui/guided_setup.py:183
+#: src/big_remote_play/ui/guided_setup.py:206
+#: src/big_remote_play/ui/guided_setup.py:285
+#: src/big_remote_play/ui/guided_setup.py:328
 msgid "Guided setup"
 msgstr "引導式設定"
 
@@ -4195,29 +4195,29 @@ msgstr "Headscale API 金鑰"
 msgid "Headscale and Caddy must be installed first."
 msgstr "必須先安裝 Headscale 和 Caddy。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1232
+#: src/big_remote_play/ui/headscale_wizard.py:1233
 msgid "Headscale answers"
 msgstr "Headscale 有回應"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1048
+#: src/big_remote_play/ui/headscale_wizard.py:1049
 msgid "Headscale did not start."
 msgstr "Headscale 沒有啟動。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:335
+#: src/big_remote_play/ui/headscale_wizard.py:336
 msgid "Headscale gives you your own private network server."
 msgstr "Headscale 讓你擁有自己的私人網路伺服器。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:461
+#: src/big_remote_play/ui/headscale_wizard.py:462
 msgid "Headscale may work better on a VPS."
 msgstr "Headscale 在 VPS 上可能運作得更好。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:764
+#: src/big_remote_play/ui/headscale_wizard.py:765
 msgid ""
 "Headscale needs a direct connection to your server. Do not use Cloudflare "
 "Tunnel for it either."
 msgstr "Headscale 需要直接連線到你的伺服器。也不要為它使用 Cloudflare Tunnel。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1039
+#: src/big_remote_play/ui/headscale_wizard.py:1040
 msgid "Headscale on this computer has its own settings."
 msgstr "這台電腦上的 Headscale 有自己的設定。"
 
@@ -4228,7 +4228,7 @@ msgid ""
 "changed."
 msgstr "這台電腦上的 Headscale 已經為 ${current} 設定好。沒有做任何變更。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1038
+#: src/big_remote_play/ui/headscale_wizard.py:1039
 msgid "Headscale on this computer is already set up for another address."
 msgstr "這台電腦上的 Headscale 已經為另一個位址設定好。"
 
@@ -4237,7 +4237,7 @@ msgid ""
 "Headscale on this computer uses a custom listen address. Nothing was changed."
 msgstr "這台電腦上的 Headscale 使用自訂的監聽位址。沒有做任何變更。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1037
+#: src/big_remote_play/ui/headscale_wizard.py:1038
 msgid "Headscale or Caddy is not installed."
 msgstr "尚未安裝 Headscale 或 Caddy。"
 
@@ -4245,21 +4245,21 @@ msgstr "尚未安裝 Headscale 或 Caddy。"
 msgid "Headscale server"
 msgstr "Headscale 伺服器"
 
-#: src/big_remote_play/ui/headscale_wizard.py:304
+#: src/big_remote_play/ui/headscale_wizard.py:305
 msgid "Headscale setup"
 msgstr "Headscale 設定"
 
-#: src/big_remote_play/ui/network_devices.py:975
+#: src/big_remote_play/ui/network_devices.py:977
 msgid "Headscale uses the regular Tailscale client."
 msgstr "Headscale 使用一般的 Tailscale 用戶端。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1253
+#: src/big_remote_play/ui/headscale_wizard.py:1254
 #: src/big_remote_play/ui/provider_page.py:1222
 #, python-brace-format
 msgid "Headscale {version}"
 msgstr "Headscale {version}"
 
-#: src/big_remote_play/ui/provider_page.py:1289
+#: src/big_remote_play/ui/provider_page.py:1296
 msgid ""
 "Headscale's original settings come back and it stops. Devices on this server "
 "will no longer connect."
@@ -4273,12 +4273,12 @@ msgstr "說明"
 msgid "Help and diagnostics"
 msgstr "說明與診斷"
 
-#: src/big_remote_play/ui/headscale_wizard.py:531
+#: src/big_remote_play/ui/headscale_wizard.py:532
 msgid "Help me get one"
 msgstr "幫我取得一個"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1875
-#: src/big_remote_play/ui/network_devices.py:952
+#: src/big_remote_play/ui/headscale_wizard.py:1912
+#: src/big_remote_play/ui/network_devices.py:954
 msgid "Hidden. Use Copy."
 msgstr "已隱藏。請使用「複製」。"
 
@@ -4391,11 +4391,11 @@ msgstr "主機輸入優先"
 msgid "Host input priority is not working"
 msgstr "主機輸入優先未生效"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1438
+#: src/big_remote_play/ui/headscale_wizard.py:1439
 msgid "How do you want to add this computer?"
 msgstr "你想如何新增這台電腦？"
 
-#: src/big_remote_play/ui/guided_setup.py:287
+#: src/big_remote_play/ui/guided_setup.py:286
 msgid "How do you want to connect?"
 msgstr "你想要如何連線？"
 
@@ -4413,7 +4413,7 @@ msgid ""
 "down the stream"
 msgstr "關閉串流前等待 Moonlight 資料的時間（毫秒）"
 
-#: src/big_remote_play/ui/headscale_wizard.py:507
+#: src/big_remote_play/ui/headscale_wizard.py:508
 msgid "How should your Headscale server be reached?"
 msgstr "要如何連線到你的 Headscale 伺服器？"
 
@@ -4425,19 +4425,19 @@ msgstr "這台電腦的分享方式"
 msgid "How to approve"
 msgstr "如何核准"
 
-#: src/big_remote_play/ui/private_network_view.py:629
+#: src/big_remote_play/ui/private_network_view.py:630
 msgid "How to create a free network, step by step."
 msgstr "如何免費建立網路，逐步說明。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:787
+#: src/big_remote_play/ui/headscale_wizard.py:788
 msgid "I added the record"
 msgstr "我已新增記錄"
 
-#: src/big_remote_play/ui/headscale_wizard.py:530
+#: src/big_remote_play/ui/headscale_wizard.py:531
 msgid "I already own a domain"
 msgstr "我已經有網域"
 
-#: src/big_remote_play/ui/guided_setup.py:290
+#: src/big_remote_play/ui/guided_setup.py:289
 msgid "I already use ZeroTier"
 msgstr "我已經在用 ZeroTier"
 
@@ -4445,8 +4445,8 @@ msgstr "我已經在用 ZeroTier"
 msgid "I cannot connect"
 msgstr "無法連線"
 
-#: src/big_remote_play/ui/guided_setup.py:325
-#: src/big_remote_play/ui/private_network_view.py:628
+#: src/big_remote_play/ui/guided_setup.py:324
+#: src/big_remote_play/ui/private_network_view.py:629
 msgid "I don't have a code"
 msgstr "我沒有代碼"
 
@@ -4482,7 +4482,7 @@ msgstr "要繫結服務的 IP 位址"
 msgid "IP address: {address}"
 msgstr "IP 位址：{address}"
 
-#: src/big_remote_play/ui/headscale_wizard.py:755
+#: src/big_remote_play/ui/headscale_wizard.py:756
 msgid "IPv4 address"
 msgstr "IPv4 位址"
 
@@ -4498,7 +4498,7 @@ msgstr "僅 IPv4"
 msgid "IPv6"
 msgstr "IPv6"
 
-#: src/big_remote_play/ui/headscale_wizard.py:782
+#: src/big_remote_play/ui/headscale_wizard.py:783
 msgid "IPv6 address"
 msgstr "IPv6 位址"
 
@@ -4643,19 +4643,19 @@ msgid ""
 "pairing code."
 msgstr "在另一台電腦的 Big Remote Play 中選擇「使用代碼尋找」。這不是配對碼。"
 
-#: src/big_remote_play/ui/network_devices.py:976
+#: src/big_remote_play/ui/network_devices.py:978
 msgid ""
 "In Big Remote Play, open Connect your devices → Headscale and enter this "
 "server address."
 msgstr ""
 "在 Big Remote Play 中開啟「連接你的裝置」→ Headscale，然後輸入此伺服器位址。"
 
-#: src/big_remote_play/ui/network_devices.py:687
+#: src/big_remote_play/ui/network_devices.py:689
 msgid ""
 "In Big Remote Play, open Connect your devices → ZeroTier and type this code."
 msgstr "在 Big Remote Play 中開啟「連接你的裝置」→ ZeroTier，然後輸入此代碼。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:761
+#: src/big_remote_play/ui/headscale_wizard.py:762
 msgid "In Cloudflare: DNS → Records → Add record."
 msgstr "在 Cloudflare 中：DNS → Records → Add record。"
 
@@ -4700,12 +4700,12 @@ msgstr ""
 "在 ZeroTier Central 中開啟該網路，並在 Members 底下允許每台電腦。在那之前它會"
 "一直等待核准。"
 
-#: src/big_remote_play/ui/network_devices.py:893
+#: src/big_remote_play/ui/network_devices.py:895
 msgid ""
 "In the admin console, open Machines, choose this computer, then “Share…”."
 msgstr "在管理主控台中開啟 Machines，選擇這台電腦，再選擇「Share…」。"
 
-#: src/big_remote_play/ui/network_devices.py:911
+#: src/big_remote_play/ui/network_devices.py:913
 msgid "In the admin console, open Users and choose “Invite users”."
 msgstr "在管理主控台中開啟 Users，再選擇「Invite users」。"
 
@@ -4728,7 +4728,7 @@ msgstr ""
 "可縮放及移動畫面。"
 
 #. TRANSLATORS: {programs} is one program name, or several separated by commas, such as "nginx".
-#: src/big_remote_play/ui/headscale_wizard.py:1054
+#: src/big_remote_play/ui/headscale_wizard.py:1055
 #, python-brace-format
 msgid "In use by: {programs}"
 msgstr ""
@@ -4786,27 +4786,27 @@ msgstr "安裝"
 msgid "Install Big WM Virtual Keyboard (package {package})"
 msgstr "請安裝 Big WM Virtual Keyboard（套件 {package}）"
 
-#: src/big_remote_play/ui/headscale_wizard.py:889
 #: src/big_remote_play/ui/headscale_wizard.py:890
+#: src/big_remote_play/ui/headscale_wizard.py:891
 msgid "Install Headscale"
 msgstr "安裝 Headscale"
 
-#: src/big_remote_play/ui/headscale_wizard.py:857
-#: src/big_remote_play/ui/headscale_wizard.py:1340
+#: src/big_remote_play/ui/headscale_wizard.py:858
+#: src/big_remote_play/ui/headscale_wizard.py:1341
 msgid "Install Headscale and Caddy"
 msgstr "安裝 Headscale 和 Caddy"
 
-#: src/big_remote_play/ui/network_devices.py:919
-#: src/big_remote_play/ui/network_devices.py:975
+#: src/big_remote_play/ui/network_devices.py:921
+#: src/big_remote_play/ui/network_devices.py:977
 msgid "Install Tailscale"
 msgstr "安裝 Tailscale"
 
-#: src/big_remote_play/ui/network_devices.py:686
+#: src/big_remote_play/ui/network_devices.py:688
 msgid "Install ZeroTier"
 msgstr "安裝 ZeroTier"
 
-#: src/big_remote_play/ui/headscale_wizard.py:867
-#: src/big_remote_play/ui/private_network_view.py:500
+#: src/big_remote_play/ui/headscale_wizard.py:868
+#: src/big_remote_play/ui/private_network_view.py:501
 #: src/big_remote_play/ui/provider_page.py:618
 msgid "Install and continue"
 msgstr "安裝並繼續"
@@ -4819,7 +4819,7 @@ msgstr "請先安裝，然後加入網路。"
 msgid "Install the miniupnpc package, then start sharing again."
 msgstr "請安裝 miniupnpc 套件，然後重新開始分享。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1037
+#: src/big_remote_play/ui/headscale_wizard.py:1038
 msgid "Install them above first."
 msgstr "請先在上方安裝它們。"
 
@@ -4942,18 +4942,18 @@ msgstr "無效的啟動命令"
 msgid "Invalid port"
 msgstr "連接埠無效"
 
-#: src/big_remote_play/ui/network_devices.py:889
-#: src/big_remote_play/ui/network_devices.py:907
+#: src/big_remote_play/ui/network_devices.py:891
+#: src/big_remote_play/ui/network_devices.py:909
 msgid "Invitation"
 msgstr "邀請"
 
-#: src/big_remote_play/ui/network_devices.py:859
-#: src/big_remote_play/ui/network_devices.py:864
+#: src/big_remote_play/ui/network_devices.py:861
+#: src/big_remote_play/ui/network_devices.py:866
 msgid "Invitation created"
 msgstr "已建立邀請"
 
-#: src/big_remote_play/ui/network_devices.py:860
-#: src/big_remote_play/ui/network_devices.py:861
+#: src/big_remote_play/ui/network_devices.py:862
+#: src/big_remote_play/ui/network_devices.py:863
 msgid "Invitation link"
 msgstr "邀請連結"
 
@@ -4963,13 +4963,13 @@ msgid ""
 "Test it from another network, such as the phone on mobile data."
 msgstr ""
 
-#: src/big_remote_play/ui/headscale_wizard.py:1772
+#: src/big_remote_play/ui/headscale_wizard.py:1809
 msgid ""
 "It adds one computer and stops working after one hour. It is not an "
 "administrator key."
 msgstr "它只能新增一台電腦，並在一小時後失效。它不是管理員金鑰。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:876
+#: src/big_remote_play/ui/headscale_wizard.py:877
 msgid ""
 "It also allows ports 80 and 443 in this computer's firewall, when a firewall "
 "is active."
@@ -4983,7 +4983,7 @@ msgstr ""
 "它在網路上有回應，但 Sunshine 的連接埠沒有回應。請在遊戲電腦上開啟「分享」並"
 "選擇「在防火牆中允許」。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1890
+#: src/big_remote_play/ui/headscale_wizard.py:1927
 msgid "It appears here once it joins."
 msgstr "加入後就會顯示在這裡。"
 
@@ -4997,11 +4997,11 @@ msgstr "在 Flatpak 沙箱內無法看到其他應用程式的視窗。請使用
 msgid "It could not start. Stop and start sharing again."
 msgstr "無法啟動。請停止分享後再重新開始。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1876
+#: src/big_remote_play/ui/headscale_wizard.py:1913
 msgid "It is shown only now and is not stored."
 msgstr "它只會在現在顯示，不會儲存。"
 
-#: src/big_remote_play/ui/network_devices.py:950
+#: src/big_remote_play/ui/network_devices.py:952
 msgid ""
 "It is shown only now and is not stored. Save it in a file named in the "
 "command, run the command, then delete the file."
@@ -5014,7 +5014,7 @@ msgid ""
 "It is stored encrypted in the system keyring and unlocked with your session."
 msgstr "它會以加密形式保存在系統鑰匙圈中，並隨你的工作階段解鎖。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1888
+#: src/big_remote_play/ui/headscale_wizard.py:1925
 msgid ""
 "It joined this network before. Turn on Tailscale on it, then check again."
 msgstr ""
@@ -5029,7 +5029,7 @@ msgstr "它可能已鎖定。請解鎖後再試一次，或為這次工作階段
 msgid "It may be locked. Unlock it, then try again. Sharing still works."
 msgstr "它可能已鎖定。請解鎖後再試一次。分享仍可正常運作。"
 
-#: src/big_remote_play/ui/network_devices.py:562
+#: src/big_remote_play/ui/network_devices.py:564
 msgid ""
 "It may have expired: start the sign-in again on the other device and use the "
 "new code."
@@ -5052,7 +5052,7 @@ msgstr ""
 "需要 Sunshine {version} 或更新版本，才能擷取遊戲專用畫面。請更新 Sunshine，然"
 "後重新開啟 Big Remote Play。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:839
+#: src/big_remote_play/ui/headscale_wizard.py:840
 #, python-brace-format
 msgid "It points to {found}, not {expected}."
 msgstr "它指向 {found}，而不是 {expected}。"
@@ -5062,7 +5062,7 @@ msgstr "它指向 {found}，而不是 {expected}。"
 msgid "It reached this computer as {controllers}."
 msgstr "它以 {controllers} 的形式抵達這台電腦。"
 
-#: src/big_remote_play/ui/network_devices.py:689
+#: src/big_remote_play/ui/network_devices.py:691
 msgid "It shows up in the list below within a minute."
 msgstr "一分鐘內就會出現在下方清單中。"
 
@@ -5082,12 +5082,12 @@ msgstr "大約需要一分鐘。接著再新增你的其他裝置。"
 msgid "It will need to be added again before it can connect."
 msgstr "需要重新新增後才能連線。"
 
-#: src/big_remote_play/ui/provider_page.py:1350
+#: src/big_remote_play/ui/provider_page.py:1357
 #, python-brace-format
 msgid "Its code is {code}. Join it now, or later with this code."
 msgstr ""
 
-#: src/big_remote_play/ui/headscale_wizard.py:1057
+#: src/big_remote_play/ui/headscale_wizard.py:1058
 #, python-brace-format
 msgid "Its log says why: {command}"
 msgstr ""
@@ -5134,21 +5134,21 @@ msgstr "使用網路 ID 加入現有網路。"
 msgid "Join another network"
 msgstr "加入另一個網路"
 
-#: src/big_remote_play/ui/provider_page.py:1351
+#: src/big_remote_play/ui/provider_page.py:1358
 #: src/big_remote_play/ui/zerotier_join.py:107
 #: src/big_remote_play/ui/zerotier_join.py:177
 msgid "Join network"
 msgstr "加入網路"
 
-#: src/big_remote_play/ui/network_devices.py:679
+#: src/big_remote_play/ui/network_devices.py:681
 msgid "Join or create a network first"
 msgstr "請先加入或建立網路"
 
-#: src/big_remote_play/ui/network_devices.py:687
+#: src/big_remote_play/ui/network_devices.py:689
 msgid "Join this network"
 msgstr "加入此網路"
 
-#: src/big_remote_play/ui/guided_setup.py:290
+#: src/big_remote_play/ui/guided_setup.py:289
 msgid "Join using the code of your network."
 msgstr "使用你的網路代碼加入。"
 
@@ -5169,7 +5169,7 @@ msgstr "KDE 螢幕擷取（KWin）"
 msgid "KMS (Direct)"
 msgstr "KMS（直接）"
 
-#: src/big_remote_play/ui/headscale_wizard.py:764
+#: src/big_remote_play/ui/headscale_wizard.py:765
 msgid "Keep Proxy status = DNS only"
 msgstr "保持 Proxy status = DNS only"
 
@@ -5193,7 +5193,7 @@ msgid ""
 "starts again."
 msgstr "使用 VPN 時請關閉路由器連接埠轉送。變更會在重新開始分享時套用。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1364
+#: src/big_remote_play/ui/headscale_wizard.py:1365
 msgid ""
 "Keep the API key: Big Remote Play asks for it in the next step. It manages "
 "the server; never give it to a guest."
@@ -5234,12 +5234,12 @@ msgid ""
 "it."
 msgstr "只保留到關閉 Big Remote Play 為止：系統鑰匙圈沒有儲存它。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1876
-#: src/big_remote_play/ui/network_devices.py:950
+#: src/big_remote_play/ui/headscale_wizard.py:1913
+#: src/big_remote_play/ui/network_devices.py:952
 msgid "Key created"
 msgstr "已建立金鑰"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1415
+#: src/big_remote_play/ui/headscale_wizard.py:1416
 msgid "Key for this computer"
 msgstr "這台電腦的金鑰"
 
@@ -5378,11 +5378,11 @@ msgstr "不到一分鐘"
 msgid "Let Sunshine choose the screen capture again"
 msgstr "讓 Sunshine 重新選擇螢幕擷取方式"
 
-#: src/big_remote_play/ui/guided_setup.py:208
+#: src/big_remote_play/ui/guided_setup.py:207
 msgid "Let's create a secure connection"
 msgstr "一起建立安全連線吧"
 
-#: src/big_remote_play/ui/guided_setup.py:185
+#: src/big_remote_play/ui/guided_setup.py:184
 #: src/big_remote_play/ui/host_view.py:2685
 #: src/big_remote_play/ui/main_window.py:1292
 #: src/big_remote_play/ui/touch_controls.py:285
@@ -5493,7 +5493,7 @@ msgid ""
 msgstr ""
 "尋找 KWallet 或鑰匙圈視窗（可能在這個視窗後面），並用你的登入密碼解鎖。"
 
-#: src/big_remote_play/ui/guided_setup.py:203
+#: src/big_remote_play/ui/guided_setup.py:202
 msgid "Looking for a connection on this computer…"
 msgstr "正在這台電腦上尋找連線…"
 
@@ -5505,7 +5505,7 @@ msgstr "正在尋找已經可以使用的連線。"
 msgid "Looking for devices…"
 msgstr "正在尋找裝置…"
 
-#: src/big_remote_play/ui/network_devices.py:707
+#: src/big_remote_play/ui/network_devices.py:709
 msgid "Looking for new devices…"
 msgstr "正在尋找新裝置…"
 
@@ -5797,7 +5797,7 @@ msgstr "更多動作"
 msgid "More exposed than a private VPN"
 msgstr "比私人 VPN 暴露更多"
 
-#: src/big_remote_play/ui/private_network_view.py:584
+#: src/big_remote_play/ui/private_network_view.py:585
 msgid "More options"
 msgstr "更多選項"
 
@@ -5858,7 +5858,7 @@ msgstr "已靜音"
 msgid "My controller does not work"
 msgstr "我的控制器無法運作"
 
-#: src/big_remote_play/ui/private_network_view.py:563
+#: src/big_remote_play/ui/private_network_view.py:564
 msgid "My network"
 msgstr "我的網路"
 
@@ -5875,13 +5875,13 @@ msgid "NVIDIA NVENC"
 msgstr "NVIDIA NVENC"
 
 #: src/big_remote_play/ui/game_library_dialog.py:385
-#: src/big_remote_play/ui/headscale_wizard.py:754
-#: src/big_remote_play/ui/headscale_wizard.py:781
+#: src/big_remote_play/ui/headscale_wizard.py:755
+#: src/big_remote_play/ui/headscale_wizard.py:782
 #: src/big_remote_play/ui/network_common.py:410
 msgid "Name"
 msgstr "名稱"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1229
+#: src/big_remote_play/ui/headscale_wizard.py:1230
 msgid "Name found"
 msgstr "已找到名稱"
 
@@ -5889,7 +5889,7 @@ msgstr "已找到名稱"
 msgid "Name on the network"
 msgstr "網路上的名稱"
 
-#: src/big_remote_play/ui/headscale_wizard.py:696
+#: src/big_remote_play/ui/headscale_wizard.py:697
 msgid "Nameserver"
 msgstr "名稱伺服器"
 
@@ -5944,8 +5944,8 @@ msgstr "網路"
 # line: 1721
 # line: 1842
 #: src/big_remote_play/ui/network_devices.py:266
-#: src/big_remote_play/ui/private_network_view.py:878
-#: src/big_remote_play/ui/private_network_view.py:921
+#: src/big_remote_play/ui/private_network_view.py:884
+#: src/big_remote_play/ui/private_network_view.py:927
 #: src/big_remote_play/ui/provider_page.py:1070
 msgid "Network ID"
 msgstr "網路 ID"
@@ -5954,7 +5954,7 @@ msgstr "網路 ID"
 msgid "Network and access"
 msgstr "網路與存取"
 
-#: src/big_remote_play/ui/network_devices.py:696
+#: src/big_remote_play/ui/network_devices.py:698
 #: src/big_remote_play/ui/zerotier_join.py:150
 msgid "Network code"
 msgstr "網路代碼"
@@ -5965,11 +5965,11 @@ msgstr "找不到網路代碼"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 520
-#: src/big_remote_play/ui/provider_page.py:1356
+#: src/big_remote_play/ui/provider_page.py:1363
 msgid "Network created"
 msgstr "網路已建立"
 
-#: src/big_remote_play/ui/provider_page.py:1356
+#: src/big_remote_play/ui/provider_page.py:1363
 msgid ""
 "Network created. This computer still needs approval: open Manage network to "
 "approve it."
@@ -5980,7 +5980,7 @@ msgid "Network left"
 msgstr "已離開網路"
 
 #: src/big_remote_play/ui/provider_page.py:1063
-#: src/big_remote_play/ui/provider_page.py:1299
+#: src/big_remote_play/ui/provider_page.py:1306
 msgid "Network name"
 msgstr "網路名稱"
 
@@ -5993,7 +5993,7 @@ msgstr "找不到網路"
 msgid "Network: {name}"
 msgstr "網路：{name}"
 
-#: src/big_remote_play/ui/private_network_view.py:659
+#: src/big_remote_play/ui/private_network_view.py:660
 msgid "Networks this PC joined before."
 msgstr "這台電腦曾加入過的網路。"
 
@@ -6016,7 +6016,7 @@ msgstr "新密碼"
 msgid "New Username"
 msgstr "新使用者名稱"
 
-#: src/big_remote_play/ui/network_devices.py:986
+#: src/big_remote_play/ui/network_devices.py:988
 msgid "New computers belong to"
 msgstr "新電腦所屬使用者"
 
@@ -6024,7 +6024,7 @@ msgstr "新電腦所屬使用者"
 msgid "New connection request"
 msgstr "新的連線要求"
 
-#: src/big_remote_play/ui/network_devices.py:706
+#: src/big_remote_play/ui/network_devices.py:708
 msgid "New devices appear here while this page is open."
 msgstr "此頁面開啟期間，新裝置會顯示在這裡。"
 
@@ -6042,24 +6042,24 @@ msgstr ""
 msgid "New passwords do not match."
 msgstr "兩次輸入的新密碼不相符。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:308
-#: src/big_remote_play/ui/headscale_wizard.py:465
-#: src/big_remote_play/ui/headscale_wizard.py:722
-#: src/big_remote_play/ui/headscale_wizard.py:824
-#: src/big_remote_play/ui/headscale_wizard.py:1139
-#: src/big_remote_play/ui/headscale_wizard.py:1283
-#: src/big_remote_play/ui/headscale_wizard.py:1710
-#: src/big_remote_play/ui/headscale_wizard.py:1928
+#: src/big_remote_play/ui/headscale_wizard.py:309
+#: src/big_remote_play/ui/headscale_wizard.py:466
+#: src/big_remote_play/ui/headscale_wizard.py:723
+#: src/big_remote_play/ui/headscale_wizard.py:825
+#: src/big_remote_play/ui/headscale_wizard.py:1140
+#: src/big_remote_play/ui/headscale_wizard.py:1284
+#: src/big_remote_play/ui/headscale_wizard.py:1742
+#: src/big_remote_play/ui/headscale_wizard.py:1965
 msgid "Next"
 msgstr "下一步"
 
-#: src/big_remote_play/ui/headscale_wizard.py:531
-#: src/big_remote_play/ui/headscale_wizard.py:1236
+#: src/big_remote_play/ui/headscale_wizard.py:532
+#: src/big_remote_play/ui/headscale_wizard.py:1237
 #: src/big_remote_play/ui/host_view.py:4655
 msgid "No"
 msgstr "否"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1627
+#: src/big_remote_play/ui/headscale_wizard.py:1659
 msgid "No API key for this server yet."
 msgstr "這台伺服器還沒有 API 金鑰。"
 
@@ -6081,7 +6081,7 @@ msgstr "找不到帳號"
 msgid "No active connection found"
 msgstr "找不到作用中的連線"
 
-#: src/big_remote_play/ui/headscale_wizard.py:472
+#: src/big_remote_play/ui/headscale_wizard.py:473
 msgid "No answer from the address services."
 msgstr "位址查詢服務沒有回應。"
 
@@ -6142,7 +6142,7 @@ msgid "No controller has arrived from the other computer"
 msgstr "尚未收到來自另一台電腦的控制器"
 
 #: src/big_remote_play/ui/guest_view.py:2127
-#: src/big_remote_play/ui/headscale_wizard.py:486
+#: src/big_remote_play/ui/headscale_wizard.py:487
 #: src/big_remote_play/ui/network_common.py:334
 #: src/big_remote_play/ui/provider_page.py:1078
 #: src/big_remote_play/ui/provider_page.py:1228
@@ -6164,7 +6164,7 @@ msgstr ""
 "computer is currently in a game」。請為所有人結束串流，然後在新裝置上重新開始"
 "配對，並在這裡輸入它的新代碼。"
 
-#: src/big_remote_play/ui/network_devices.py:770
+#: src/big_remote_play/ui/network_devices.py:772
 msgid "No device is waiting yet…"
 msgstr "目前還沒有裝置在等待…"
 
@@ -6234,7 +6234,7 @@ msgstr "不限制"
 msgid "No logs available (Sunshine not running or no credentials)."
 msgstr "沒有可用的記錄（Sunshine 未執行或缺少認證資訊）。"
 
-#: src/big_remote_play/ui/guided_setup.py:347
+#: src/big_remote_play/ui/guided_setup.py:346
 msgid "No network code?"
 msgstr "沒有網路代碼？"
 
@@ -6250,7 +6250,7 @@ msgstr "還沒有人在遊玩"
 msgid "No other device online to measure"
 msgstr "沒有其他上線的裝置可供測量"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1890
+#: src/big_remote_play/ui/headscale_wizard.py:1927
 #: src/big_remote_play/ui/network_devices.py:251
 #: src/big_remote_play/ui/provider_page.py:689
 #: src/big_remote_play/ui/provider_page.py:710
@@ -6273,7 +6273,7 @@ msgstr "沒有指標，但輕觸仍可點按"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1660
-#: src/big_remote_play/ui/private_network_view.py:828
+#: src/big_remote_play/ui/private_network_view.py:834
 msgid "No previous networks"
 msgstr "沒有以前的網路"
 
@@ -6345,7 +6345,7 @@ msgid "Nobody is playing now. The line starts when a device plays."
 msgstr "目前沒有人在玩。有裝置開始遊玩時，曲線就會出現。"
 
 #: src/big_remote_play/ui/network_devices.py:264
-#: src/big_remote_play/ui/network_devices.py:758
+#: src/big_remote_play/ui/network_devices.py:760
 #: src/big_remote_play/ui/provider_page.py:1061
 #: src/big_remote_play/ui/zerotier_join.py:421
 msgid "Node ID"
@@ -6369,7 +6369,7 @@ msgstr "無：直接擷取聲音"
 msgid "None: voice calls are sent (Voice calls is on)"
 msgstr "無：正在傳送語音通話（「語音通話」已開啟）"
 
-#: src/big_remote_play/ui/network_devices.py:540
+#: src/big_remote_play/ui/network_devices.py:542
 msgid "Not approved"
 msgstr "未核准"
 
@@ -6380,7 +6380,7 @@ msgid "Not available"
 msgstr "無法使用"
 
 #: src/big_remote_play/ui/guest_view.py:2105
-#: src/big_remote_play/ui/headscale_wizard.py:1236
+#: src/big_remote_play/ui/headscale_wizard.py:1237
 msgid "Not checked"
 msgstr "未檢查"
 
@@ -6499,9 +6499,9 @@ msgstr ""
 msgid "Not signed in"
 msgstr "未登入"
 
-#: src/big_remote_play/ui/headscale_wizard.py:308
-#: src/big_remote_play/ui/headscale_wizard.py:863
-#: src/big_remote_play/ui/headscale_wizard.py:973
+#: src/big_remote_play/ui/headscale_wizard.py:309
+#: src/big_remote_play/ui/headscale_wizard.py:864
+#: src/big_remote_play/ui/headscale_wizard.py:974
 msgid "Not yet"
 msgstr "還沒"
 
@@ -6551,18 +6551,18 @@ msgstr "無需操作：核准裝置功能正常。"
 msgid "Nothing to install."
 msgstr "沒有需要安裝的項目。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1040
 #: src/big_remote_play/ui/headscale_wizard.py:1041
-#: src/big_remote_play/ui/headscale_wizard.py:1650
+#: src/big_remote_play/ui/headscale_wizard.py:1042
+#: src/big_remote_play/ui/headscale_wizard.py:1682
 msgid "Nothing was changed."
 msgstr "沒有做任何變更。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1036
+#: src/big_remote_play/ui/headscale_wizard.py:1037
 msgid "Nothing was changed. Choose Set up the server to try again."
 msgstr "沒有做任何變更。選擇「設定伺服器」即可再試一次。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1038
 #: src/big_remote_play/ui/headscale_wizard.py:1039
+#: src/big_remote_play/ui/headscale_wizard.py:1040
 msgid "Nothing was changed. See Advanced on the Headscale page."
 msgstr "沒有做任何變更。請查看 Headscale 頁面上的「進階」。"
 
@@ -6570,7 +6570,7 @@ msgstr "沒有做任何變更。請查看 Headscale 頁面上的「進階」。"
 msgid "Nothing was changed. Wait a minute and try again."
 msgstr ""
 
-#: src/big_remote_play/ui/headscale_wizard.py:1047
+#: src/big_remote_play/ui/headscale_wizard.py:1048
 msgid "Nothing was enabled. See the technical details."
 msgstr "沒有啟用任何項目。請查看技術細節。"
 
@@ -6637,7 +6637,7 @@ msgstr "離線"
 msgid "Old log files have been removed."
 msgstr "舊的記錄檔已移除。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1341
+#: src/big_remote_play/ui/headscale_wizard.py:1342
 msgid "On Arch Linux:"
 msgstr "在 Arch Linux 上："
 
@@ -6651,11 +6651,11 @@ msgstr "在 KDE Plasma 上只分享遊戲視窗，桌面的其餘部分保持私
 msgid "On a computer, a phone or a controller"
 msgstr "在電腦、手機或控制器上"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1354
+#: src/big_remote_play/ui/headscale_wizard.py:1355
 msgid "On a new server this replaces Caddy's example page."
 msgstr "在新的伺服器上，這會取代 Caddy 的範例頁面。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1812
+#: src/big_remote_play/ui/headscale_wizard.py:1849
 msgid "On a phone or tablet"
 msgstr "在手機或平板電腦上"
 
@@ -6688,10 +6688,10 @@ msgstr ""
 "\n"
 "請保持此視窗開啟。核准後會繼續連線。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1757
-#: src/big_remote_play/ui/network_devices.py:684
-#: src/big_remote_play/ui/network_devices.py:917
-#: src/big_remote_play/ui/network_devices.py:973
+#: src/big_remote_play/ui/headscale_wizard.py:1794
+#: src/big_remote_play/ui/network_devices.py:686
+#: src/big_remote_play/ui/network_devices.py:919
+#: src/big_remote_play/ui/network_devices.py:975
 msgid "On the other computer"
 msgstr "在另一台電腦上"
 
@@ -6722,11 +6722,11 @@ msgstr ""
 "在另一台裝置上開啟 Moonlight 並選擇這台電腦：PIN 會顯示在 Moonlight 中，絕不"
 "會顯示在這裡。"
 
-#: src/big_remote_play/ui/guided_setup.py:147
+#: src/big_remote_play/ui/guided_setup.py:146
 msgid "On the same network"
 msgstr "在同一個網路"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1441
+#: src/big_remote_play/ui/headscale_wizard.py:1442
 msgid ""
 "On the server, run this command and paste the key it prints. Big Remote Play "
 "then does the rest and remembers the key."
@@ -6810,8 +6810,8 @@ msgstr "一次只用一個控制器"
 msgid "One entry per screen"
 msgstr "每個螢幕一個項目"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1875
-#: src/big_remote_play/ui/network_devices.py:952
+#: src/big_remote_play/ui/headscale_wizard.py:1912
+#: src/big_remote_play/ui/network_devices.py:954
 msgid "One-time key"
 msgstr "一次性金鑰"
 
@@ -6857,7 +6857,7 @@ msgid ""
 msgstr ""
 "只保存在這台電腦上。不會傳送到任何地方，也不會儲存任何密碼、金鑰或代碼。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1670
+#: src/big_remote_play/ui/headscale_wizard.py:1702
 msgid ""
 "Only one Tailscale-based network can be active on this computer at a time. "
 "Tailscale stays saved and can be turned on again later. ZeroTier is not "
@@ -6935,17 +6935,17 @@ msgstr "開啟"
 msgid "Open Check this computer first to see the current state here."
 msgstr "請先開啟「檢查這台電腦」，查看這裡目前的狀態。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:680
-#: src/big_remote_play/ui/headscale_wizard.py:789
+#: src/big_remote_play/ui/headscale_wizard.py:681
+#: src/big_remote_play/ui/headscale_wizard.py:790
 msgid "Open Cloudflare"
 msgstr "開啟 Cloudflare"
 
-#: src/big_remote_play/ui/headscale_wizard.py:607
-#: src/big_remote_play/ui/headscale_wizard.py:676
+#: src/big_remote_play/ui/headscale_wizard.py:608
+#: src/big_remote_play/ui/headscale_wizard.py:677
 msgid "Open DigitalPlat"
 msgstr "開啟 DigitalPlat"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1374
+#: src/big_remote_play/ui/headscale_wizard.py:1375
 msgid "Open Headscale releases"
 msgstr "開啟 Headscale 發行頁面"
 
@@ -6964,7 +6964,7 @@ msgstr "再次開啟「支援」：這一列應顯示遠端滑鼠、鍵盤和控
 msgid "Open TCP/UDP ports required for external connection"
 msgstr "開放外部連線所需的 TCP/UDP 連接埠"
 
-#: src/big_remote_play/ui/network_devices.py:869
+#: src/big_remote_play/ui/network_devices.py:871
 msgid "Open Tailscale admin console"
 msgstr "開啟 Tailscale 管理主控台"
 
@@ -7002,7 +7002,7 @@ msgstr "開啟已配對裝置管理"
 msgid "Open server log"
 msgstr "開啟伺服器記錄"
 
-#: src/big_remote_play/ui/network_devices.py:691
+#: src/big_remote_play/ui/network_devices.py:693
 msgid ""
 "Open the ZeroTier website below and allow the new device. It cannot use the "
 "network before that."
@@ -7040,7 +7040,7 @@ msgstr "開啟手機鍵盤，在遊戲電腦上輸入文字"
 msgid "Open when a device starts playing"
 msgstr "裝置開始遊玩時開啟"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1089
+#: src/big_remote_play/ui/headscale_wizard.py:1090
 msgid "Open your router's settings page"
 msgstr "開啟路由器的設定頁面"
 
@@ -7078,7 +7078,7 @@ msgstr "操作失敗：{error}"
 msgid "Optimize the mouse for remote desktop"
 msgstr "針對遠端桌面最佳化滑鼠"
 
-#: src/big_remote_play/ui/headscale_wizard.py:778
+#: src/big_remote_play/ui/headscale_wizard.py:779
 msgid "Optional: IPv6"
 msgstr "選用：IPv6"
 
@@ -7099,7 +7099,7 @@ msgstr "或使用名稱"
 msgid "Or choose what you want to do"
 msgstr "或選擇您想做的事"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1345
+#: src/big_remote_play/ui/headscale_wizard.py:1346
 msgid "Or on Debian and Ubuntu"
 msgstr "或在 Debian 和 Ubuntu 上"
 
@@ -7107,11 +7107,11 @@ msgstr "或在 Debian 和 Ubuntu 上"
 msgid "Or reset it if it was forgotten"
 msgstr "如果忘記了，也可以重設"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1759
+#: src/big_remote_play/ui/headscale_wizard.py:1796
 msgid "Or the Tailscale app on a phone."
 msgstr "或手機上的 Tailscale 應用程式。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:544
+#: src/big_remote_play/ui/headscale_wizard.py:545
 msgid "Other"
 msgstr "其他"
 
@@ -7298,15 +7298,15 @@ msgstr "將代碼貼到此頁面並加入網路。把同一組代碼傳給對方
 msgid "Paste the credential first."
 msgstr "請先貼上憑證。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:669
+#: src/big_remote_play/ui/headscale_wizard.py:670
 msgid "Paste the two nameservers (optional)"
 msgstr "貼上兩個名稱伺服器（選用）"
 
-#: src/big_remote_play/ui/network_devices.py:1031
+#: src/big_remote_play/ui/network_devices.py:1033
 msgid "Paste the whole sign-in link shown on the other computer."
 msgstr "貼上另一台電腦上顯示的完整登入連結。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:682
+#: src/big_remote_play/ui/headscale_wizard.py:683
 msgid "Pasting them lets Big Remote Play follow your progress."
 msgstr "貼上後，Big Remote Play 就能追蹤你的進度。"
 
@@ -7436,7 +7436,7 @@ msgstr "正在 {name} 上遊玩"
 msgid "Plays a short tone and checks that it reaches the shared sound."
 msgstr "播放簡短的測試音，並檢查它是否進入分享的聲音。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1338
+#: src/big_remote_play/ui/headscale_wizard.py:1339
 msgid "Point a domain to it"
 msgstr "讓網域指向它"
 
@@ -7446,11 +7446,11 @@ msgid ""
 "play."
 msgstr "用手機相機掃描 QR 碼，即可在玩遊戲時用手機查看本指南。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:791
+#: src/big_remote_play/ui/headscale_wizard.py:792
 msgid "Point your domain to the server"
 msgstr "讓你的網域指向伺服器"
 
-#: src/big_remote_play/ui/headscale_wizard.py:749
+#: src/big_remote_play/ui/headscale_wizard.py:750
 msgid "Points to"
 msgstr "指向"
 
@@ -7475,7 +7475,7 @@ msgstr "連接埠轉送（進階）"
 msgid "Portal (screen picker)"
 msgstr "入口網站（螢幕選擇器）"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1093
+#: src/big_remote_play/ui/headscale_wizard.py:1094
 #, python-brace-format
 msgid "Ports 80 and 443 (TCP) → {address}"
 msgstr "連接埠 80 和 443（TCP）→ {address}"
@@ -7585,8 +7585,8 @@ msgstr "防止這台電腦的螢幕在工作階段期間關閉。"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1031
-#: src/big_remote_play/ui/private_network_view.py:587
-#: src/big_remote_play/ui/private_network_view.py:659
+#: src/big_remote_play/ui/private_network_view.py:588
+#: src/big_remote_play/ui/private_network_view.py:660
 msgid "Previous Networks"
 msgstr "以前的網路"
 
@@ -7632,11 +7632,11 @@ msgstr "專案故事"
 msgid "Project story on YouTube"
 msgstr "YouTube 上的專案故事"
 
-#: src/big_remote_play/ui/headscale_wizard.py:758
+#: src/big_remote_play/ui/headscale_wizard.py:759
 msgid "Proxy status"
 msgstr "Proxy status"
 
-#: src/big_remote_play/ui/headscale_wizard.py:458
+#: src/big_remote_play/ui/headscale_wizard.py:459
 msgid "Public IPv6"
 msgstr "公開 IPv6"
 
@@ -7655,7 +7655,7 @@ msgstr "QR 碼"
 msgid "QR code for {name}"
 msgstr "{name} 的 QR 碼"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1827
+#: src/big_remote_play/ui/headscale_wizard.py:1864
 msgid "QR code of the server address for the Tailscale app"
 msgstr "供 Tailscale 應用程式使用的伺服器位址 QR 碼"
 
@@ -7769,7 +7769,7 @@ msgstr "可以在其他電腦上玩了"
 msgid "Ready to play over the internet"
 msgstr "已可透過網際網路遊玩"
 
-#: src/big_remote_play/ui/private_network_view.py:560
+#: src/big_remote_play/ui/private_network_view.py:561
 msgid "Ready to play?"
 msgstr "準備好玩遊戲了嗎？"
 
@@ -7807,9 +7807,9 @@ msgid "Receives the game from the other computer."
 msgstr "從另一台電腦接收遊戲。"
 
 #. TRANSLATORS: shown next to Tailscale: the method suggested for most people.
-#: src/big_remote_play/ui/guided_setup.py:289
-#: src/big_remote_play/ui/headscale_wizard.py:333
-#: src/big_remote_play/ui/headscale_wizard.py:509
+#: src/big_remote_play/ui/guided_setup.py:288
+#: src/big_remote_play/ui/headscale_wizard.py:334
+#: src/big_remote_play/ui/headscale_wizard.py:510
 #: src/big_remote_play/ui/provider_page.py:63
 msgid "Recommended"
 msgstr "推薦"
@@ -7824,13 +7824,13 @@ msgstr "建議大多數電腦使用。它可降低處理器用量，通常能讓
 msgid "Recommended for most people. Sign in with your browser."
 msgstr "建議大多數使用者採用。請透過瀏覽器登入。"
 
-#: src/big_remote_play/ui/network_devices.py:804
+#: src/big_remote_play/ui/network_devices.py:806
 msgid ""
 "Recommended for playing with a friend. Your friend gets access to this "
 "computer only."
 msgstr "建議與朋友一起玩時使用。您的朋友只能存取這台電腦。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1338
+#: src/big_remote_play/ui/headscale_wizard.py:1339
 msgid "Recommended. Big Remote Play can guide you."
 msgstr "推薦。Big Remote Play 可以引導你。"
 
@@ -7849,7 +7849,7 @@ msgstr ""
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1111
 #: src/big_remote_play/ui/network_common.py:203
-#: src/big_remote_play/ui/private_network_view.py:854
+#: src/big_remote_play/ui/private_network_view.py:860
 msgid "Reconnect"
 msgstr "重新連線"
 
@@ -7857,7 +7857,7 @@ msgstr "重新連線"
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 855
 # File: big-remote-play/usr/share/big-remote-play/ui/main_window.py, line: 78
-#: src/big_remote_play/ui/private_network_view.py:854
+#: src/big_remote_play/ui/private_network_view.py:860
 msgid "Reconnect using this saved network"
 msgstr "使用此已儲存網路重新連線"
 
@@ -7930,7 +7930,7 @@ msgstr "遠端滑鼠、鍵盤與控制器無法運作"
 #: src/big_remote_play/ui/api_access_dialog.py:130
 #: src/big_remote_play/ui/host_view.py:5469
 #: src/big_remote_play/ui/provider_page.py:923
-#: src/big_remote_play/ui/provider_page.py:1289
+#: src/big_remote_play/ui/provider_page.py:1296
 #: src/big_remote_play/ui/vpn_accounts_dialog.py:275
 msgid "Remove"
 msgstr "移除"
@@ -7981,7 +7981,7 @@ msgstr ""
 msgid "Remove the server setup"
 msgstr "移除伺服器設定"
 
-#: src/big_remote_play/ui/provider_page.py:1289
+#: src/big_remote_play/ui/provider_page.py:1296
 msgid "Remove the server setup?"
 msgstr "要移除伺服器設定嗎？"
 
@@ -7997,14 +7997,14 @@ msgstr "要移除此憑證嗎？"
 msgid "Remove this device?"
 msgstr "要移除此裝置嗎？"
 
-#: src/big_remote_play/ui/headscale_wizard.py:377
+#: src/big_remote_play/ui/headscale_wizard.py:378
 #, python-brace-format
 msgid "Remove this file yourself, then try again: {path}"
 msgstr ""
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1896
-#: src/big_remote_play/ui/private_network_view.py:962
+#: src/big_remote_play/ui/private_network_view.py:968
 msgid "Remove this network from history?"
 msgstr "要從歷史記錄中移除此網路嗎？"
 
@@ -8221,7 +8221,7 @@ msgid ""
 "listed on the server."
 msgstr "恢復 Headscale 原本的設定並停止它。你的裝置仍會列在伺服器上。"
 
-#: src/big_remote_play/ui/private_network_view.py:587
+#: src/big_remote_play/ui/private_network_view.py:588
 msgid "Reuse connection details saved by Big Remote Play"
 msgstr "重複使用 Big Remote Play 儲存的連線資訊"
 
@@ -8307,7 +8307,7 @@ msgstr "與第一台連線的裝置相同"
 #: src/big_remote_play/ui/host_view.py:3074
 #: src/big_remote_play/ui/host_view.py:5723
 #: src/big_remote_play/ui/network_common.py:413
-#: src/big_remote_play/ui/private_network_view.py:934
+#: src/big_remote_play/ui/private_network_view.py:940
 msgid "Save"
 msgstr "儲存"
 
@@ -8348,7 +8348,7 @@ msgstr ""
 msgid "Scan it with the camera of the other device."
 msgstr "請用另一台裝置的相機掃描。"
 
-#: src/big_remote_play/ui/network_devices.py:861
+#: src/big_remote_play/ui/network_devices.py:863
 msgid "Scan it with the phone of the person you are inviting."
 msgstr "請受邀者用手機掃描。"
 
@@ -8444,7 +8444,7 @@ msgid "Secure connection"
 msgstr "安全連線"
 
 #: src/big_remote_play/ui/headscale_wizard.py:81
-#: src/big_remote_play/ui/headscale_wizard.py:1231
+#: src/big_remote_play/ui/headscale_wizard.py:1232
 msgid "Secure connection (HTTPS)"
 msgstr "安全連線（HTTPS）"
 
@@ -8456,11 +8456,11 @@ msgstr "安全性與存取"
 msgid "See details"
 msgstr "查看詳情"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1048
+#: src/big_remote_play/ui/headscale_wizard.py:1049
 msgid "See its log in Advanced on the Headscale page."
 msgstr "請在 Headscale 頁面上的「進階」中查看它的記錄。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1050
+#: src/big_remote_play/ui/headscale_wizard.py:1051
 msgid "See the technical details."
 msgstr "請查看技術細節。"
 
@@ -8504,7 +8504,7 @@ msgstr "選擇要擷取的顯示器"
 msgid "Select, on controllers without that button"
 msgstr "Select（適用於沒有該按鍵的控制器）"
 
-#: src/big_remote_play/ui/network_devices.py:907
+#: src/big_remote_play/ui/network_devices.py:909
 msgid "Send invitation"
 msgstr "傳送邀請"
 
@@ -8520,14 +8520,14 @@ msgstr "將系統快速鍵傳送到遠端電腦"
 msgid "Send the PIN shown on the other device to finish pairing"
 msgstr "傳送另一台裝置上顯示的 PIN 以完成配對"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1742
+#: src/big_remote_play/ui/headscale_wizard.py:1779
 msgid ""
 "Send them these commands; the first is needed only once. This page continues "
 "by itself once they run them."
 msgstr ""
 "把這些指令傳給對方；第一個只需執行一次。對方執行後，這個頁面會自動繼續。"
 
-#: src/big_remote_play/ui/network_devices.py:859
+#: src/big_remote_play/ui/network_devices.py:861
 msgid ""
 "Send this link to the person. It works only for them and can be revoked in "
 "the Tailscale console."
@@ -8581,7 +8581,7 @@ msgstr ""
 "中的人會聽到自己的聲音傳回來。"
 
 #: src/big_remote_play/ui/headscale_wizard.py:78
-#: src/big_remote_play/ui/headscale_wizard.py:1413
+#: src/big_remote_play/ui/headscale_wizard.py:1414
 msgid "Server"
 msgstr "伺服器"
 
@@ -8590,20 +8590,20 @@ msgstr "伺服器"
 msgid "Server Failed to Start"
 msgstr "伺服器啟動失敗"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1146
+#: src/big_remote_play/ui/headscale_wizard.py:1147
 msgid "Server IP or domain"
 msgstr "伺服器 IP 或網域"
 
 #: src/big_remote_play/ui/api_access_dialog.py:199
-#: src/big_remote_play/ui/headscale_wizard.py:506
-#: src/big_remote_play/ui/headscale_wizard.py:877
-#: src/big_remote_play/ui/network_devices.py:981
-#: src/big_remote_play/ui/network_devices.py:982
+#: src/big_remote_play/ui/headscale_wizard.py:507
+#: src/big_remote_play/ui/headscale_wizard.py:878
+#: src/big_remote_play/ui/network_devices.py:983
+#: src/big_remote_play/ui/network_devices.py:984
 #: src/big_remote_play/ui/provider_page.py:1167
 msgid "Server address"
 msgstr "伺服器位址"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1230
+#: src/big_remote_play/ui/headscale_wizard.py:1231
 msgid "Server answers"
 msgstr "伺服器有回應"
 
@@ -8611,8 +8611,8 @@ msgstr "伺服器有回應"
 msgid "Server control panel"
 msgstr "伺服器控制面板"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1257
-#: src/big_remote_play/ui/headscale_wizard.py:1265
+#: src/big_remote_play/ui/headscale_wizard.py:1258
+#: src/big_remote_play/ui/headscale_wizard.py:1266
 msgid "Server found"
 msgstr "已找到伺服器"
 
@@ -8658,7 +8658,7 @@ msgstr "服務"
 msgid "Sessions"
 msgstr "工作階段"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1351
+#: src/big_remote_play/ui/headscale_wizard.py:1352
 msgid "Set the server address"
 msgstr "設定伺服器位址"
 
@@ -8677,25 +8677,25 @@ msgstr ""
 msgid "Set up"
 msgstr "設定"
 
-#: src/big_remote_play/ui/headscale_wizard.py:614
+#: src/big_remote_play/ui/headscale_wizard.py:615
 msgid "Set up Cloudflare"
 msgstr "設定 Cloudflare"
 
-#: src/big_remote_play/ui/headscale_wizard.py:688
+#: src/big_remote_play/ui/headscale_wizard.py:689
 msgid "Set up DNS with Cloudflare"
 msgstr "使用 Cloudflare 設定 DNS"
 
-#: src/big_remote_play/ui/headscale_wizard.py:335
+#: src/big_remote_play/ui/headscale_wizard.py:336
 #: src/big_remote_play/ui/provider_page.py:1112
 #: src/big_remote_play/ui/provider_page.py:1194
 msgid "Set up Headscale"
 msgstr "設定 Headscale"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1373
+#: src/big_remote_play/ui/headscale_wizard.py:1374
 msgid "Set up a domain"
 msgstr "設定網域"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1290
+#: src/big_remote_play/ui/headscale_wizard.py:1291
 msgid "Set up a domain for it"
 msgstr "為它設定網域"
 
@@ -8703,9 +8703,9 @@ msgstr "為它設定網域"
 msgid "Set up a secure connection"
 msgstr "設定安全連線"
 
-#: src/big_remote_play/ui/headscale_wizard.py:868
-#: src/big_remote_play/ui/headscale_wizard.py:1378
+#: src/big_remote_play/ui/headscale_wizard.py:869
 #: src/big_remote_play/ui/headscale_wizard.py:1379
+#: src/big_remote_play/ui/headscale_wizard.py:1380
 msgid "Set up the server"
 msgstr "設定伺服器"
 
@@ -8773,8 +8773,8 @@ msgstr "分享我的遊戲"
 msgid "Share the desktop or a single game from this computer with Sunshine"
 msgstr "用 Sunshine 分享這台電腦的桌面或單一遊戲"
 
-#: src/big_remote_play/ui/network_devices.py:803
-#: src/big_remote_play/ui/network_devices.py:895
+#: src/big_remote_play/ui/network_devices.py:805
+#: src/big_remote_play/ui/network_devices.py:897
 msgid "Share this computer"
 msgstr "共用這台電腦"
 
@@ -8965,8 +8965,8 @@ msgstr "登入"
 msgid "Sign in again with another account or server."
 msgstr "使用其他帳號或伺服器重新登入。"
 
-#: src/big_remote_play/ui/network_devices.py:817
-#: src/big_remote_play/ui/network_devices.py:920
+#: src/big_remote_play/ui/network_devices.py:819
+#: src/big_remote_play/ui/network_devices.py:922
 msgid "Sign in on that computer with your own account."
 msgstr "在那台電腦上用對方自己的帳號登入。"
 
@@ -8991,25 +8991,26 @@ msgstr "登入 {name} 以繼續。"
 msgid "Sign in with another Tailscale account"
 msgstr "使用其他 Tailscale 帳號登入"
 
-#: src/big_remote_play/ui/private_network_view.py:600
-#: src/big_remote_play/ui/private_network_view.py:698
+#: src/big_remote_play/ui/private_network_view.py:601
+#: src/big_remote_play/ui/private_network_view.py:699
 msgid "Sign in with browser"
 msgstr "使用瀏覽器登入"
 
-#: src/big_remote_play/ui/network_devices.py:920
+#: src/big_remote_play/ui/network_devices.py:922
 msgid "Sign in with the same account"
 msgstr "使用同一個帳號登入"
 
-#: src/big_remote_play/ui/guided_setup.py:289
+#: src/big_remote_play/ui/guided_setup.py:288
 msgid "Sign in with your account and connect your devices."
 msgstr "使用你的帳號登入，並連線你的裝置。"
 
-#: src/big_remote_play/ui/private_network_view.py:541
+#: src/big_remote_play/ui/private_network_view.py:542
 msgid "Sign in with your browser. Use the same account on all your devices."
 msgstr "請透過瀏覽器登入。在你所有的裝置上使用同一個帳號。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1493
-#: src/big_remote_play/ui/private_network_view.py:746
+#: src/big_remote_play/ui/headscale_wizard.py:1526
+#: src/big_remote_play/ui/private_network_view.py:749
+#: src/big_remote_play/ui/private_network_view.py:782
 msgid "Sign-in cancelled."
 msgstr ""
 
@@ -9017,11 +9018,11 @@ msgstr ""
 msgid "Sign-in expired"
 msgstr "登入已過期"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1747
+#: src/big_remote_play/ui/headscale_wizard.py:1784
 msgid "Sign-in link"
 msgstr "登入連結"
 
-#: src/big_remote_play/ui/network_devices.py:1016
+#: src/big_remote_play/ui/network_devices.py:1018
 msgid "Sign-in link shown on that computer"
 msgstr "那台電腦上顯示的登入連結"
 
@@ -9029,7 +9030,7 @@ msgstr "那台電腦上顯示的登入連結"
 msgid "Sign-in needed"
 msgstr "需要登入"
 
-#: src/big_remote_play/ui/private_network_view.py:803
+#: src/big_remote_play/ui/private_network_view.py:809
 msgid "Sign-in was not completed in the browser."
 msgstr "瀏覽器中的登入尚未完成。"
 
@@ -9047,11 +9048,11 @@ msgstr ""
 "較簡單的熵編碼形式。在相同品質下，CAVLC 約需多 10% 的位元率。只與非常舊的解碼"
 "裝置有關。"
 
-#: src/big_remote_play/ui/guided_setup.py:151
+#: src/big_remote_play/ui/guided_setup.py:150
 msgid "Simplest"
 msgstr "最簡單"
 
-#: src/big_remote_play/ui/network_devices.py:961
+#: src/big_remote_play/ui/network_devices.py:963
 msgid "Single use, pre-approved, expires in one hour"
 msgstr "一次性、已預先核准、一小時後失效"
 
@@ -9115,7 +9116,7 @@ msgstr ""
 msgid "Something answers there, but it is not a Headscale server."
 msgstr "那裡有回應，但不是 Headscale 伺服器。"
 
-#: src/big_remote_play/ui/guided_setup.py:153
+#: src/big_remote_play/ui/guided_setup.py:152
 msgid "Somewhere else"
 msgstr "在其他地方"
 
@@ -9163,7 +9164,7 @@ msgstr "Start + Select"
 msgid "Start ZeroTier"
 msgstr "啟動 ZeroTier"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1358
+#: src/big_remote_play/ui/headscale_wizard.py:1359
 msgid "Start both and open the ports"
 msgstr "啟動兩者並開放連接埠"
 
@@ -9171,13 +9172,13 @@ msgstr "啟動兩者並開放連接埠"
 msgid "Start it to play with your other devices."
 msgstr "開啟後即可與其他裝置一起玩。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:329
-#: src/big_remote_play/ui/headscale_wizard.py:398
-#: src/big_remote_play/ui/headscale_wizard.py:1294
+#: src/big_remote_play/ui/headscale_wizard.py:330
+#: src/big_remote_play/ui/headscale_wizard.py:399
+#: src/big_remote_play/ui/headscale_wizard.py:1295
 msgid "Start over"
 msgstr "重新開始"
 
-#: src/big_remote_play/ui/headscale_wizard.py:398
+#: src/big_remote_play/ui/headscale_wizard.py:399
 msgid "Start over?"
 msgstr "要重新開始嗎？"
 
@@ -9268,7 +9269,7 @@ msgstr "開啟它會關閉 {other}：兩者都使用這部電腦上的 Tailscale
 #: src/big_remote_play/ui/host_view.py:332
 #: src/big_remote_play/ui/host_view.py:334
 #: src/big_remote_play/ui/input_priority.py:277
-#: src/big_remote_play/ui/private_network_view.py:693
+#: src/big_remote_play/ui/private_network_view.py:694
 #: src/big_remote_play/ui/remote_connection.py:270
 #: src/big_remote_play/ui/task_activity.py:83
 msgid "Starting…"
@@ -9320,12 +9321,12 @@ msgid ""
 "Step by step: where the server runs, its address, HTTPS and this computer."
 msgstr "逐步進行：伺服器在哪裡執行、它的位址、HTTPS 以及這台電腦。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1948
+#: src/big_remote_play/ui/headscale_wizard.py:1985
 #, python-brace-format
 msgid "Step {number} of {total}"
 msgstr "第 {number} 步，共 {total} 步"
 
-#: src/big_remote_play/ui/headscale_wizard.py:294
+#: src/big_remote_play/ui/headscale_wizard.py:295
 #, python-brace-format
 msgid "Step {number} of {total} · {name}"
 msgstr "第 {number} 步，共 {total} 步 · {name}"
@@ -9405,7 +9406,7 @@ msgstr "要停止 {name} 嗎？"
 msgid "Stopped"
 msgstr "已停止"
 
-#: src/big_remote_play/ui/network_devices.py:769
+#: src/big_remote_play/ui/network_devices.py:771
 msgid "Stopped looking for new devices"
 msgstr "已停止尋找新裝置"
 
@@ -9891,7 +9892,7 @@ msgstr "交換滑鼠左右鍵"
 msgid "Swipe from the left edge of the screen"
 msgstr "從螢幕左側邊緣向內滑動"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1674
+#: src/big_remote_play/ui/headscale_wizard.py:1706
 #: src/big_remote_play/ui/remote_connection.py:253
 #: src/big_remote_play/ui/tailscale_accounts.py:116
 #: src/big_remote_play/ui/vpn_accounts_dialog.py:190
@@ -9902,7 +9903,7 @@ msgstr "切換"
 msgid "Switch between full screen and a window"
 msgstr "在全螢幕和視窗之間切換"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1669
+#: src/big_remote_play/ui/headscale_wizard.py:1701
 msgid "Switch from Tailscale to Headscale?"
 msgstr "要從 Tailscale 切換到 Headscale 嗎？"
 
@@ -9962,7 +9963,7 @@ msgid "Tags look like tag:name, using lowercase letters, digits and hyphens."
 msgstr "標籤格式為 tag:name，使用小寫字母、數字與連字號。"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/main_window.py, line: 74
-#: src/big_remote_play/ui/guided_setup.py:289
+#: src/big_remote_play/ui/guided_setup.py:288
 #: src/big_remote_play/ui/main_window.py:87
 msgid "Tailscale"
 msgstr "Tailscale"
@@ -9990,11 +9991,11 @@ msgstr "Tailscale 與 Headscale 共用 Tailscale 應用程式"
 msgid "Tailscale did not accept the change. Try again."
 msgstr "Tailscale 未接受此變更。請再試一次。"
 
-#: src/big_remote_play/ui/private_network_view.py:813
+#: src/big_remote_play/ui/private_network_view.py:819
 msgid "Tailscale did not get your permission to connect this computer."
 msgstr ""
 
-#: src/big_remote_play/ui/network_devices.py:924
+#: src/big_remote_play/ui/network_devices.py:926
 msgid "Tailscale download page"
 msgstr "Tailscale 下載頁面"
 
@@ -10035,7 +10036,7 @@ msgstr "音訊技術細節"
 
 #: src/big_remote_play/ui/dependency_installer.py:171
 #: src/big_remote_play/ui/guest_view.py:2126
-#: src/big_remote_play/ui/headscale_wizard.py:485
+#: src/big_remote_play/ui/headscale_wizard.py:486
 #: src/big_remote_play/ui/network_common.py:333
 #: src/big_remote_play/ui/provider_page.py:1227
 #: src/big_remote_play/ui/zerotier_join.py:219
@@ -10073,17 +10074,17 @@ msgstr "測試聲音"
 msgid "Testing the connection…"
 msgstr "正在測試連線…"
 
-#: src/big_remote_play/ui/network_devices.py:977
+#: src/big_remote_play/ui/network_devices.py:979
 msgid ""
 "That computer shows a sign-in link. Paste it here to approve it, or approve "
 "it on the server."
 msgstr "那台電腦會顯示登入連結。貼到這裡即可核准，或在伺服器上核准。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1554
+#: src/big_remote_play/ui/headscale_wizard.py:1586
 msgid "The API key could not be saved."
 msgstr "無法儲存 API 金鑰。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1047
+#: src/big_remote_play/ui/headscale_wizard.py:1048
 msgid "The HTTPS configuration was not accepted."
 msgstr "HTTPS 設定未被接受。"
 
@@ -10098,11 +10099,11 @@ msgstr "缺少 Headscale 設定檔。"
 #: src/big_remote_play/ui/headscale_wizard.py:94
 #: src/big_remote_play/ui/headscale_wizard.py:95
 #: src/big_remote_play/ui/headscale_wizard.py:96
-#: src/big_remote_play/ui/headscale_wizard.py:1128
+#: src/big_remote_play/ui/headscale_wizard.py:1129
 msgid "The Headscale server is not reachable."
 msgstr "無法連線到 Headscale 伺服器。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:332
+#: src/big_remote_play/ui/headscale_wizard.py:333
 msgid ""
 "The Headscale server needs to stay available so your devices can find each "
 "other."
@@ -10116,7 +10117,7 @@ msgstr "Headscale 伺服器運作正常。"
 msgid "The Headscale setup is not finished."
 msgstr "Headscale 設定尚未完成。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:847
+#: src/big_remote_play/ui/headscale_wizard.py:848
 msgid "The IPv6 record points somewhere else."
 msgstr "IPv6 記錄指向了別的地方。"
 
@@ -10228,11 +10229,11 @@ msgid ""
 "reconnect later."
 msgstr "使用中的 VPN 連線將停止。已儲存的帳號會保留，方便日後重新連線。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1154
+#: src/big_remote_play/ui/headscale_wizard.py:1155
 msgid "The address of the computer or VPS that runs Headscale."
 msgstr "執行 Headscale 的電腦或 VPS 的位址。"
 
-#: src/big_remote_play/ui/network_devices.py:970
+#: src/big_remote_play/ui/network_devices.py:972
 msgid "The address of your Headscale server could not be read."
 msgstr ""
 
@@ -10281,7 +10282,7 @@ msgid ""
 msgstr ""
 "所選裝置也會在這台電腦播放聲音。若要分享但不在這裡播放，請選擇「自動」。"
 
-#: src/big_remote_play/ui/network_devices.py:561
+#: src/big_remote_play/ui/network_devices.py:563
 msgid "The code was not accepted."
 msgstr "代碼未被接受。"
 
@@ -10289,7 +10290,7 @@ msgstr "代碼未被接受。"
 msgid "The command is not valid. Check its quotation marks."
 msgstr "指令無效。請檢查其中的引號。"
 
-#: src/big_remote_play/ui/network_devices.py:921
+#: src/big_remote_play/ui/network_devices.py:923
 msgid "The computer appears in this network's device list."
 msgstr "電腦會出現在此網路的裝置清單中。"
 
@@ -10350,24 +10351,24 @@ msgstr ""
 msgid "The desktop asks once which screen to share; choose the same screen."
 msgstr "桌面會詢問一次要分享哪個螢幕；請選擇同一個螢幕。"
 
-#: src/big_remote_play/ui/network_devices.py:536
+#: src/big_remote_play/ui/network_devices.py:538
 msgid "The device"
 msgstr "該裝置"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1883
+#: src/big_remote_play/ui/headscale_wizard.py:1920
 #: src/big_remote_play/ui/network_devices.py:232
-#: src/big_remote_play/ui/network_devices.py:742
+#: src/big_remote_play/ui/network_devices.py:744
 #: src/big_remote_play/ui/provider_page.py:524
 msgid "The device list could not be read."
 msgstr "無法讀取裝置清單。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:590
-#: src/big_remote_play/ui/headscale_wizard.py:728
-#: src/big_remote_play/ui/headscale_wizard.py:845
+#: src/big_remote_play/ui/headscale_wizard.py:591
+#: src/big_remote_play/ui/headscale_wizard.py:729
+#: src/big_remote_play/ui/headscale_wizard.py:846
 msgid "The domain could not be checked."
 msgstr "無法檢查網域。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:603
+#: src/big_remote_play/ui/headscale_wizard.py:604
 msgid "The domain you registered"
 msgstr "你註冊的網域"
 
@@ -10397,11 +10398,12 @@ msgstr "儲存 Sunshine 目前記錄的檔案。"
 msgid "The file that stores Sunshine's current state."
 msgstr "儲存 Sunshine 目前狀態的檔案。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:393
+#: src/big_remote_play/ui/headscale_wizard.py:394
 msgid "The finished steps are forgotten. Nothing on the server is removed."
 msgstr "已完成的步驟會被清除。伺服器上的任何內容都不會被移除。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:377
+#: src/big_remote_play/ui/headscale_wizard.py:378
+#: src/big_remote_play/ui/provider_page.py:1283
 msgid "The finished steps could not be forgotten."
 msgstr ""
 
@@ -10428,7 +10430,7 @@ msgid "The firewall helper was not found: {path}"
 msgstr "找不到防火牆輔助程式：{path}"
 
 #. TRANSLATORS: {rules} is a rule as the firewall program ufw writes it, such as "deny 80/tcp".
-#: src/big_remote_play/ui/headscale_wizard.py:996
+#: src/big_remote_play/ui/headscale_wizard.py:997
 #, python-brace-format
 msgid "The firewall keeps its own rule: {rules}"
 msgstr ""
@@ -10604,11 +10606,11 @@ msgstr "安裝未完成。請檢查網際網路連線後再試一次。技術細
 msgid "The installation was cancelled. Nothing was changed."
 msgstr "安裝已取消。沒有做任何變更。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1078
+#: src/big_remote_play/ui/headscale_wizard.py:1079
 msgid "The internet could not reach this computer."
 msgstr "網際網路無法連到這台電腦。"
 
-#: src/big_remote_play/ui/network_devices.py:857
+#: src/big_remote_play/ui/network_devices.py:859
 msgid ""
 "The invitation was created after you left the page. Its link is in the "
 "Tailscale console."
@@ -10677,7 +10679,7 @@ msgstr ""
 msgid "The network cannot reach it on port {port}."
 msgstr "網路無法透過連接埠 {port} 連到它。"
 
-#: src/big_remote_play/ui/provider_page.py:1359
+#: src/big_remote_play/ui/provider_page.py:1366
 msgid "The network could not be created."
 msgstr "無法建立網路。"
 
@@ -10685,7 +10687,7 @@ msgstr "無法建立網路。"
 msgid "The network has not answered yet"
 msgstr "網路尚未回應"
 
-#: src/big_remote_play/ui/provider_page.py:1301
+#: src/big_remote_play/ui/provider_page.py:1308
 msgid ""
 "The network is private: every new device must be approved. This computer "
 "joins and is approved automatically."
@@ -10693,12 +10695,12 @@ msgstr "這是私人網路：每台新裝置都必須經過核准。這台電腦
 
 #: src/big_remote_play/ui/network_common.py:173
 #: src/big_remote_play/ui/network_common.py:191
-#: src/big_remote_play/ui/private_network_view.py:760
-#: src/big_remote_play/ui/private_network_view.py:801
+#: src/big_remote_play/ui/private_network_view.py:763
+#: src/big_remote_play/ui/private_network_view.py:807
 msgid "The network owner still needs to approve this computer."
 msgstr "網路擁有者尚未核准這台電腦。"
 
-#: src/big_remote_play/ui/provider_page.py:1349
+#: src/big_remote_play/ui/provider_page.py:1356
 msgid "The network was created, but this computer did not join it"
 msgstr ""
 
@@ -10711,7 +10713,7 @@ msgstr ""
 msgid "The new credential was not saved. The one in use was kept."
 msgstr ""
 
-#: src/big_remote_play/ui/network_devices.py:947
+#: src/big_remote_play/ui/network_devices.py:949
 msgid ""
 "The one-time key was created after you left the page and cannot be shown "
 "again. It expires in one hour."
@@ -10725,8 +10727,8 @@ msgstr "線上帳號不會被刪除。您可以再次登入來新增它。"
 #: src/big_remote_play/ui/network_common.py:222
 #: src/big_remote_play/ui/network_devices.py:411
 #: src/big_remote_play/ui/network_devices.py:414
-#: src/big_remote_play/ui/network_devices.py:796
-#: src/big_remote_play/ui/network_devices.py:841
+#: src/big_remote_play/ui/network_devices.py:798
+#: src/big_remote_play/ui/network_devices.py:843
 #: src/big_remote_play/ui/provider_page.py:941
 msgid "The operation failed."
 msgstr "操作失敗。"
@@ -10757,11 +10759,11 @@ msgstr ""
 "另一台電腦的控制器已抵達 Sunshine，但 Sunshine 無法在這裡建立控制器。安裝或更"
 "新 Sunshine 後，請重新啟動這台電腦一次，然後再重新連線。"
 
-#: src/big_remote_play/ui/guided_setup.py:153
+#: src/big_remote_play/ui/guided_setup.py:152
 msgid "The other device is in another house, city or network."
 msgstr "另一台裝置在別的家、城市或網路中。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1888
+#: src/big_remote_play/ui/headscale_wizard.py:1925
 msgid "The other device is offline"
 msgstr ""
 
@@ -10797,7 +10799,7 @@ msgid ""
 "itself."
 msgstr "網路的擁有者需要允許這台電腦。之後它會自動連線。"
 
-#: src/big_remote_play/ui/guided_setup.py:329
+#: src/big_remote_play/ui/guided_setup.py:328
 msgid "The owner of the network sends it to you."
 msgstr "網路擁有者會傳給你。"
 
@@ -10824,7 +10826,7 @@ msgstr ""
 "的網頁中被變更，或 Sunshine 被重新安裝，就會發生這種情況。在密碼相符之前，輸"
 "入裝置的 PIN 不會有任何作用。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1036
+#: src/big_remote_play/ui/headscale_wizard.py:1037
 msgid "The password was not given."
 msgstr "未提供密碼。"
 
@@ -10832,7 +10834,7 @@ msgstr "未提供密碼。"
 msgid "The passwords do not match."
 msgstr "兩次輸入的密碼不相符。"
 
-#: src/big_remote_play/ui/network_devices.py:899
+#: src/big_remote_play/ui/network_devices.py:901
 msgid ""
 "The person becomes a member of your tailnet. Use this for your own family or "
 "team; to play with a friend, sharing one computer is usually enough."
@@ -10840,16 +10842,16 @@ msgstr ""
 "對方會成為您 tailnet 的成員。適合您的家人或團隊；若只是和朋友一起玩，通常共用"
 "一台電腦就夠了。"
 
-#: src/big_remote_play/ui/network_devices.py:811
+#: src/big_remote_play/ui/network_devices.py:813
 msgid ""
 "The person joins your private network and can see the devices you allow."
 msgstr "對方會加入您的私人網路，並能看到您允許的裝置。"
 
-#: src/big_remote_play/ui/private_network_view.py:622
+#: src/big_remote_play/ui/private_network_view.py:623
 msgid "The person who created the network gives you this code."
 msgstr "建立網路的人會給你這組代碼。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1813
+#: src/big_remote_play/ui/headscale_wizard.py:1850
 msgid ""
 "The phone joins the same private network with the Tailscale app, then "
 "Moonlight uses this computer's private address."
@@ -10892,7 +10894,7 @@ msgstr ""
 "你看到的指標是遊戲電腦繪製在畫面中的。如果看不到指標，請在遊戲電腦上開啟「分"
 "享 → 支援 → 滑鼠指標不見了」。"
 
-#: src/big_remote_play/ui/private_network_view.py:825
+#: src/big_remote_play/ui/private_network_view.py:831
 msgid "The previous networks could not be read"
 msgstr "無法讀取以前的網路"
 
@@ -10979,8 +10981,8 @@ msgid "The same screen using at most {rate}, for slow or mobile connections."
 msgstr "同一個螢幕，最多使用 {rate}，適合慢速或行動網路連線。"
 
 #: src/big_remote_play/ui/api_access_dialog.py:289
-#: src/big_remote_play/ui/network_devices.py:518
-#: src/big_remote_play/ui/network_devices.py:648
+#: src/big_remote_play/ui/network_devices.py:520
+#: src/big_remote_play/ui/network_devices.py:650
 msgid "The saved credentials could not be read."
 msgstr "無法讀取已儲存的憑證。"
 
@@ -11017,7 +11019,7 @@ msgstr "搜尋在檢查完所有位址之前就停止了。"
 msgid "The search was cancelled."
 msgstr "已取消搜尋。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1078
+#: src/big_remote_play/ui/headscale_wizard.py:1079
 msgid "The secure certificate could not be obtained."
 msgstr "無法取得安全憑證。"
 
@@ -11035,7 +11037,7 @@ msgstr "所選的輸出未連接。請重新連接，或選擇「自動」。"
 msgid "The server could not be checked."
 msgstr "無法檢查伺服器。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1050
+#: src/big_remote_play/ui/headscale_wizard.py:1051
 msgid "The server could not be set up."
 msgstr "無法設定伺服器。"
 
@@ -11047,7 +11049,7 @@ msgstr ""
 msgid "The server details could not be read."
 msgstr "無法讀取伺服器詳細資料。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1549
+#: src/big_remote_play/ui/headscale_wizard.py:1581
 msgid "The server did not accept this API key."
 msgstr "伺服器不接受這個 API 金鑰。"
 
@@ -11055,11 +11057,11 @@ msgstr "伺服器不接受這個 API 金鑰。"
 msgid "The server did not find what was requested."
 msgstr "伺服器找不到要求的內容。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1633
+#: src/big_remote_play/ui/headscale_wizard.py:1665
 msgid "The server did not give a key for this computer."
 msgstr "伺服器沒有提供這台電腦的金鑰。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1873
+#: src/big_remote_play/ui/headscale_wizard.py:1910
 msgid "The server did not give a key."
 msgstr "伺服器沒有提供金鑰。"
 
@@ -11068,22 +11070,23 @@ msgstr "伺服器沒有提供金鑰。"
 msgid "The server log says why a capture could not open."
 msgstr "伺服器記錄會說明擷取無法開啟的原因。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1429
+#: src/big_remote_play/ui/headscale_wizard.py:1430
 msgid "The server runs on this computer"
 msgstr "伺服器在這台電腦上執行"
 
-#: src/big_remote_play/ui/provider_page.py:1280
-#: src/big_remote_play/ui/provider_page.py:1284
+#: src/big_remote_play/ui/provider_page.py:1287
+#: src/big_remote_play/ui/provider_page.py:1291
 msgid "The server setup could not be removed."
 msgstr "無法移除伺服器設定。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1035
+#: src/big_remote_play/ui/headscale_wizard.py:1036
 msgid ""
 "The server setup is not available when Big Remote Play runs from its source "
 "folder."
 msgstr "從原始碼資料夾執行 Big Remote Play 時，無法使用伺服器設定。"
 
-#: src/big_remote_play/ui/provider_page.py:1280
+#: src/big_remote_play/ui/provider_page.py:1283
+#: src/big_remote_play/ui/provider_page.py:1287
 msgid "The server setup was removed."
 msgstr "已移除伺服器設定。"
 
@@ -11091,7 +11094,7 @@ msgstr "已移除伺服器設定。"
 msgid "The server tried to redirect the request, which is refused for safety."
 msgstr "伺服器試圖重新導向要求，基於安全考量已拒絕。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:743
+#: src/big_remote_play/ui/headscale_wizard.py:744
 msgid "The server's public IP address"
 msgstr "伺服器的公開 IP 位址"
 
@@ -11138,7 +11141,7 @@ msgstr ""
 "使用這些設定。請只還原你自己建立的備份：他人的備份可能會在這台電腦上執行程"
 "式。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:252
+#: src/big_remote_play/ui/headscale_wizard.py:253
 msgid "The setup progress could not be saved."
 msgstr "無法儲存設定進度。"
 
@@ -11147,7 +11150,7 @@ msgid ""
 "The shared screen, at the quality chosen on the other device. Always offered."
 msgstr "分享的螢幕，使用另一台裝置上選擇的畫質。一律提供。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1649
+#: src/big_remote_play/ui/headscale_wizard.py:1681
 #: src/big_remote_play/ui/provider_page.py:531
 #, python-brace-format
 msgid "The state of {name} could not be read."
@@ -11287,11 +11290,11 @@ msgstr "這台電腦上沒有執行 {name} 服務。"
 msgid "The {platform} games could not be read"
 msgstr ""
 
-#: src/big_remote_play/ui/headscale_wizard.py:1761
+#: src/big_remote_play/ui/headscale_wizard.py:1798
 msgid "Then Set up → Another server."
 msgstr "接著選擇「設定」→「另一台伺服器」。"
 
-#: src/big_remote_play/ui/network_devices.py:679
+#: src/big_remote_play/ui/network_devices.py:681
 msgid "Then come back to add the other computer."
 msgstr "然後再回來新增另一台電腦。"
 
@@ -11307,7 +11310,7 @@ msgstr "沒有畫面"
 msgid "There is no sound"
 msgstr "沒有聲音"
 
-#: src/big_remote_play/ui/headscale_wizard.py:704
+#: src/big_remote_play/ui/headscale_wizard.py:705
 msgid "These are not Cloudflare nameservers. They end in .ns.cloudflare.com."
 msgstr ""
 "這些不是 Cloudflare 的名稱伺服器。Cloudflare 的名稱伺服器"
@@ -11322,7 +11325,7 @@ msgid "These choices control how sound is played during this connection."
 msgstr "這些選項控制本次連線期間的聲音播放方式。"
 
 #. TRANSLATORS: {items} is a list of files and services; "copy → file" says where the copy of a file is.
-#: src/big_remote_play/ui/headscale_wizard.py:1060
+#: src/big_remote_play/ui/headscale_wizard.py:1061
 #, python-brace-format
 msgid "These could not be put back: {items}"
 msgstr ""
@@ -11341,7 +11344,7 @@ msgstr "這些設定會向遊戲電腦傳送要求或檢查連線。遊戲電腦
 msgid "This PC did not appear in the list?"
 msgstr "這台電腦沒有出現在清單中？"
 
-#: src/big_remote_play/ui/private_network_view.py:536
+#: src/big_remote_play/ui/private_network_view.py:537
 #, python-brace-format
 msgid "This PC is on the {name} private network."
 msgstr "這台電腦位於私人網路 {name}。"
@@ -11371,9 +11374,9 @@ msgstr ""
 "這可以在較舊的 Intel GPU 上啟用 HEVC 編碼，但代價是 GPU 使用率較高且效能較"
 "差。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:730
-#: src/big_remote_play/ui/headscale_wizard.py:843
-#: src/big_remote_play/ui/headscale_wizard.py:1213
+#: src/big_remote_play/ui/headscale_wizard.py:731
+#: src/big_remote_play/ui/headscale_wizard.py:844
+#: src/big_remote_play/ui/headscale_wizard.py:1214
 msgid "This can take a little while."
 msgstr "這可能需要一點時間。"
 
@@ -11386,8 +11389,8 @@ msgid "This code is not complete"
 msgstr "這個代碼不完整"
 
 #: src/big_remote_play/ui/headscale_wizard.py:83
-#: src/big_remote_play/ui/headscale_wizard.py:334
-#: src/big_remote_play/ui/headscale_wizard.py:1460
+#: src/big_remote_play/ui/headscale_wizard.py:335
+#: src/big_remote_play/ui/headscale_wizard.py:1461
 #: src/big_remote_play/ui/host_view.py:113
 #: src/big_remote_play/ui/host_view.py:3901
 #: src/big_remote_play/ui/network_devices.py:192
@@ -11397,7 +11400,7 @@ msgid "This computer"
 msgstr "這台電腦"
 
 #. TRANSLATORS: {servers} is one server name, or several separated by commas.
-#: src/big_remote_play/ui/headscale_wizard.py:396
+#: src/big_remote_play/ui/headscale_wizard.py:397
 #, python-brace-format
 msgid ""
 "This computer also forgets that {servers} runs here (a line in /etc/hosts). "
@@ -11405,7 +11408,7 @@ msgid ""
 msgstr ""
 
 #. TRANSLATORS: {user} is the Headscale user name, such as "ruscher".
-#: src/big_remote_play/ui/headscale_wizard.py:1455
+#: src/big_remote_play/ui/headscale_wizard.py:1456
 #, python-brace-format
 msgid ""
 "This computer asks to join; Big Remote Play shows the exact commands for the "
@@ -11429,7 +11432,7 @@ msgstr ""
 "格率與影像位元率。此處的位元率上限會限制更高的要求；0 表示不設上限。編解碼器"
 "和 HDR 也取決於兩台電腦是否都支援。變更會在重新開始分享時套用。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1716
+#: src/big_remote_play/ui/headscale_wizard.py:1751
 msgid "This computer could not join."
 msgstr "這台電腦無法加入。"
 
@@ -11446,7 +11449,7 @@ msgstr ""
 msgid "This computer has not joined a ZeroTier network yet."
 msgstr "這台電腦尚未加入 ZeroTier 網路。"
 
-#: src/big_remote_play/ui/private_network_view.py:529
+#: src/big_remote_play/ui/private_network_view.py:530
 msgid ""
 "This computer is already on a ZeroTier network. To join another one, type "
 "its code."
@@ -11464,7 +11467,7 @@ msgid ""
 msgstr ""
 "這台電腦已獲得授權，但網路尚未分配位址給它。網路擁有者可以指派一個位址。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1709
+#: src/big_remote_play/ui/headscale_wizard.py:1741
 msgid "This computer is connected"
 msgstr "這台電腦已連線"
 
@@ -11488,7 +11491,7 @@ msgstr "這部電腦尚未連上這個網路。"
 msgid "This computer is not connected to this network."
 msgstr "這台電腦未連線到此網路。"
 
-#: src/big_remote_play/ui/network_devices.py:883
+#: src/big_remote_play/ui/network_devices.py:885
 msgid "This computer is not in the Tailscale device list yet."
 msgstr "這台電腦尚未列在 Tailscale 的裝置清單中。"
 
@@ -11511,11 +11514,11 @@ msgstr "這台電腦已在網路 {name} 中。"
 msgid "This computer is on your {name} network."
 msgstr "這台電腦已在您的 {name} 網路上。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1460
+#: src/big_remote_play/ui/headscale_wizard.py:1461
 msgid "This computer joins your Headscale network."
 msgstr "這台電腦會加入你的 Headscale 網路。"
 
-#: src/big_remote_play/ui/private_network_view.py:810
+#: src/big_remote_play/ui/private_network_view.py:816
 #, python-brace-format
 msgid ""
 "This computer keeps settings of the network it was on. To join this one, "
@@ -11541,7 +11544,7 @@ msgid "This computer runs the game. Share a game or your whole desktop."
 msgstr "遊戲在這台電腦上執行。分享遊戲或整個桌面。"
 
 #. TRANSLATORS: {servers} is one server name, or several separated by commas.
-#: src/big_remote_play/ui/headscale_wizard.py:1280
+#: src/big_remote_play/ui/headscale_wizard.py:1281
 #, python-brace-format
 msgid ""
 "This computer still keeps {servers} as a server that runs here (a line in /"
@@ -11654,12 +11657,12 @@ msgstr ""
 msgid "This device · {state}"
 msgstr "此裝置 · {state}"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1565
+#: src/big_remote_play/ui/headscale_wizard.py:1597
 msgid "This does not look like a key that adds a computer."
 msgstr "這看起來不像是用來新增電腦的金鑰。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:587
-#: src/big_remote_play/ui/headscale_wizard.py:726
+#: src/big_remote_play/ui/headscale_wizard.py:588
+#: src/big_remote_play/ui/headscale_wizard.py:727
 msgid "This domain does not exist yet."
 msgstr "這個網域還不存在。"
 
@@ -11686,7 +11689,7 @@ msgstr ""
 msgid "This is a request. It only works when the game PC supports it."
 msgstr "這是一項要求。只有遊戲電腦支援時才會生效。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1562
+#: src/big_remote_play/ui/headscale_wizard.py:1594
 msgid "This is an administrator key."
 msgstr "這是管理員金鑰。"
 
@@ -11702,11 +11705,11 @@ msgstr ""
 msgid "This is not a code from the other device."
 msgstr "這不是來自另一部裝置的代碼。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:568
+#: src/big_remote_play/ui/headscale_wizard.py:569
 msgid "This is not a domain."
 msgstr "這不是網域。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:800
+#: src/big_remote_play/ui/headscale_wizard.py:801
 msgid "This is not a public IP address."
 msgstr "這不是公開 IP 位址。"
 
@@ -11714,7 +11717,7 @@ msgstr "這不是公開 IP 位址。"
 msgid "This is not a server address."
 msgstr "這不是伺服器位址。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1529
+#: src/big_remote_play/ui/headscale_wizard.py:1560
 msgid "This is not an API key."
 msgstr "這不是 API 金鑰。"
 
@@ -11734,7 +11737,7 @@ msgstr ""
 msgid "This is the computer that will run the game."
 msgstr "這台電腦將執行遊戲。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1524
+#: src/big_remote_play/ui/headscale_wizard.py:1555
 msgid "This key adds one computer; it is not an API key."
 msgstr "這個金鑰用來新增一台電腦；它不是 API 金鑰。"
 
@@ -11742,7 +11745,7 @@ msgstr "這個金鑰用來新增一台電腦；它不是 API 金鑰。"
 msgid "This name does not lead to a server yet."
 msgstr "這個名稱還沒有指向伺服器。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1041
+#: src/big_remote_play/ui/headscale_wizard.py:1042
 msgid "This name is already set in /etc/hosts."
 msgstr "這個名稱已在 /etc/hosts 中設定。"
 
@@ -11755,7 +11758,7 @@ msgstr "這個名稱已在 /etc/hosts 中設定。 沒有做任何變更。"
 msgid "This name is not valid."
 msgstr "這個名稱無效。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1035
+#: src/big_remote_play/ui/headscale_wizard.py:1036
 msgid "This needs the installed Big Remote Play package."
 msgstr "這需要已安裝的 Big Remote Play 套件。"
 
@@ -11824,7 +11827,7 @@ msgstr "此螢幕的解析度"
 msgid "This server address is not valid."
 msgstr "這個伺服器位址無效。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1270
+#: src/big_remote_play/ui/headscale_wizard.py:1271
 msgid ""
 "This server runs on this computer. Your router does not send this computer's "
 "own traffic back to it, so Big Remote Play checked it directly and will "
@@ -11871,7 +11874,7 @@ msgstr "遊玩時間"
 msgid "To also play from other computers here, press Install."
 msgstr "如果也想在這裡玩其他電腦上的遊戲，請按「安裝」。"
 
-#: src/big_remote_play/ui/network_devices.py:870
+#: src/big_remote_play/ui/network_devices.py:872
 msgid ""
 "To do this from Big Remote Play, add a Tailscale API access token under API "
 "access."
@@ -11888,7 +11891,7 @@ msgstr ""
 "要從這台電腦遊玩，Big Remote Play 還需要一個程式。只要輸入一次密碼，它就會幫"
 "您安裝。"
 
-#: src/big_remote_play/ui/guided_setup.py:209
+#: src/big_remote_play/ui/guided_setup.py:208
 msgid ""
 "To play over the internet, the two computers need to be able to find each "
 "other. Big Remote Play can set this up for you."
@@ -11971,14 +11974,14 @@ msgstr "受信任的 Web UI 來源"
 #: src/big_remote_play/ui/dependency_installer.py:356
 #: src/big_remote_play/ui/guest_view.py:2147
 #: src/big_remote_play/ui/network_common.py:330
-#: src/big_remote_play/ui/private_network_view.py:781
+#: src/big_remote_play/ui/private_network_view.py:787
 #: src/big_remote_play/ui/provider_page.py:196
 #: src/big_remote_play/ui/zerotier_join.py:106
 msgid "Try again"
 msgstr "再試一次"
 
 #. TRANSLATORS: {line} is a line of the file /etc/hosts.
-#: src/big_remote_play/ui/headscale_wizard.py:413
+#: src/big_remote_play/ui/headscale_wizard.py:414
 #, python-brace-format
 msgid ""
 "Try again and give the administrator password, or remove this line yourself: "
@@ -11993,7 +11996,7 @@ msgstr "請稍後再試，或手動轉送連接埠（不使用 VPN 連線）。"
 msgid "Try again later."
 msgstr "請稍後再試。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1716
+#: src/big_remote_play/ui/headscale_wizard.py:1751
 msgid "Try again, or choose another option."
 msgstr "請再試一次，或選擇其他選項。"
 
@@ -12029,7 +12032,7 @@ msgstr "要關閉 ZeroTier 嗎？"
 msgid "Turn on"
 msgstr "開啟"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1353
+#: src/big_remote_play/ui/headscale_wizard.py:1354
 msgid "Turn on HTTPS with Caddy"
 msgstr "使用 Caddy 開啟 HTTPS"
 
@@ -12051,8 +12054,8 @@ msgid "Turned on"
 msgstr "已開啟"
 
 #: src/big_remote_play/ui/api_access_dialog.py:162
-#: src/big_remote_play/ui/headscale_wizard.py:753
-#: src/big_remote_play/ui/headscale_wizard.py:780
+#: src/big_remote_play/ui/headscale_wizard.py:754
+#: src/big_remote_play/ui/headscale_wizard.py:781
 msgid "Type"
 msgstr "類型"
 
@@ -12070,8 +12073,8 @@ msgstr "輸入 Moonlight 在另一台裝置上顯示的 4 位數 PIN。"
 msgid "Type the PIN shown on {name}"
 msgstr "輸入 {name} 上顯示的 PIN"
 
-#: src/big_remote_play/ui/headscale_wizard.py:643
-#: src/big_remote_play/ui/headscale_wizard.py:652
+#: src/big_remote_play/ui/headscale_wizard.py:644
+#: src/big_remote_play/ui/headscale_wizard.py:653
 msgid "Type the domain you registered, for example mydomain.dpdns.org."
 msgstr "輸入你註冊的網域，例如 mydomain.dpdns.org。"
 
@@ -12092,7 +12095,7 @@ msgstr "輸入遊戲電腦的 IP 位址或名稱"
 msgid "Type the name shown in Moonlight and the command that starts the game."
 msgstr "輸入要在 Moonlight 中顯示的名稱，以及啟動遊戲的指令。"
 
-#: src/big_remote_play/ui/private_network_view.py:542
+#: src/big_remote_play/ui/private_network_view.py:543
 msgid "Type the network code you received."
 msgstr "輸入你收到的網路代碼。"
 
@@ -12101,7 +12104,7 @@ msgid "Type the text copied on this computer into the game PC"
 msgstr "將這部電腦上複製的文字輸入到遊戲電腦"
 
 #. TRANSLATORS: {address} is this computer's private address, such as 100.64.0.1.
-#: src/big_remote_play/ui/headscale_wizard.py:1840
+#: src/big_remote_play/ui/headscale_wizard.py:1877
 #, python-brace-format
 msgid ""
 "Type {address}, not the server's address. It works while the phone is "
@@ -12222,7 +12225,7 @@ msgstr "使用「新增裝置」連接另一部電腦。"
 msgid "Use Back button for touchpad click on DS4"
 msgstr "在 DS4 上使用返回鍵作為觸控板點擊"
 
-#: src/big_remote_play/ui/network_devices.py:919
+#: src/big_remote_play/ui/network_devices.py:921
 msgid "Use Big Remote Play on that computer, or the official download page."
 msgstr "在那台電腦上使用 Big Remote Play，或前往官方下載頁面。"
 
@@ -12244,19 +12247,19 @@ msgstr ""
 "是一項嘗試，不能證明連線有效。請勿暴露 Sunshine 管理面板（預設為 47990），也"
 "不要停用防火牆。"
 
-#: src/big_remote_play/ui/guided_setup.py:354
+#: src/big_remote_play/ui/guided_setup.py:353
 msgid "Use Tailscale"
 msgstr "使用 Tailscale"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1337
+#: src/big_remote_play/ui/headscale_wizard.py:1338
 msgid "Use a Linux server that stays on"
 msgstr "使用一台持續開機的 Linux 伺服器"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1081
+#: src/big_remote_play/ui/headscale_wizard.py:1082
 msgid "Use a VPS instead"
 msgstr "改用 VPS"
 
-#: src/big_remote_play/ui/headscale_wizard.py:333
+#: src/big_remote_play/ui/headscale_wizard.py:334
 msgid "Use a VPS or another computer that stays online."
 msgstr "使用 VPS 或另一台持續上線的電腦。"
 
@@ -12264,12 +12267,12 @@ msgstr "使用 VPS 或另一台持續上線的電腦。"
 msgid "Use a cable or 5 GHz Wi-Fi on both computers when possible."
 msgstr "盡可能讓兩台電腦都使用網路線或 5 GHz Wi-Fi。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1258
-#: src/big_remote_play/ui/headscale_wizard.py:1293
+#: src/big_remote_play/ui/headscale_wizard.py:1259
+#: src/big_remote_play/ui/headscale_wizard.py:1294
 msgid "Use a different address"
 msgstr "使用其他位址"
 
-#: src/big_remote_play/ui/headscale_wizard.py:509
+#: src/big_remote_play/ui/headscale_wizard.py:510
 msgid "Use a domain"
 msgstr "使用網域"
 
@@ -12286,15 +12289,15 @@ msgstr ""
 "使用現有網域或註冊新網域。DigitalPlat 等服務會依可用性、續約規則與條款提供免"
 "費公開網域名稱。這是選用功能：若有可連線的公開 IP，不使用網域也能運作。"
 
-#: src/big_remote_play/ui/private_network_view.py:805
+#: src/big_remote_play/ui/private_network_view.py:811
 #: src/big_remote_play/ui/provider_page.py:1092
 msgid "Use another account"
 msgstr "使用其他帳號"
 
-#: src/big_remote_play/ui/headscale_wizard.py:454
-#: src/big_remote_play/ui/headscale_wizard.py:463
-#: src/big_remote_play/ui/headscale_wizard.py:954
-#: src/big_remote_play/ui/headscale_wizard.py:1097
+#: src/big_remote_play/ui/headscale_wizard.py:455
+#: src/big_remote_play/ui/headscale_wizard.py:464
+#: src/big_remote_play/ui/headscale_wizard.py:955
+#: src/big_remote_play/ui/headscale_wizard.py:1098
 msgid "Use another server"
 msgstr "使用其他伺服器"
 
@@ -12315,11 +12318,11 @@ msgstr "可用時使用硬體解碼"
 msgid "Use it"
 msgstr "使用"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1562
+#: src/big_remote_play/ui/headscale_wizard.py:1594
 msgid "Use it in the first option, or ask for a key that adds one computer."
 msgstr "請在第一個選項中使用它，或索取用來新增一台電腦的金鑰。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1524
+#: src/big_remote_play/ui/headscale_wizard.py:1555
 msgid "Use it in the second option instead."
 msgstr "請改在第二個選項中使用它。"
 
@@ -12331,7 +12334,7 @@ msgstr "使用多個控制器"
 msgid "Use only when both computers and the screen support HDR."
 msgstr "只有兩台電腦和螢幕都支援 HDR 時才使用。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1446
+#: src/big_remote_play/ui/headscale_wizard.py:1447
 msgid "Use the API key"
 msgstr "使用 API 金鑰"
 
@@ -12345,7 +12348,7 @@ msgstr "將控制器當作滑鼠：搖桿移動指標，A 鍵點按，B 鍵按�
 msgid "Use the controller to move the mouse"
 msgstr "使用控制器移動滑鼠"
 
-#: src/big_remote_play/ui/headscale_wizard.py:510
+#: src/big_remote_play/ui/headscale_wizard.py:511
 msgid "Use the detected address"
 msgstr "使用偵測到的位址"
 
@@ -12361,20 +12364,20 @@ msgstr "使用遊戲電腦上 Big Remote Play 中的搜尋代碼。"
 msgid "Use the touchscreen as a virtual trackpad"
 msgstr "將觸控螢幕當作虛擬觸控板"
 
-#: src/big_remote_play/ui/headscale_wizard.py:334
+#: src/big_remote_play/ui/headscale_wizard.py:335
 msgid "Use this PC as the Headscale server."
 msgstr "將這台電腦當作 Headscale 伺服器。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1843
+#: src/big_remote_play/ui/headscale_wizard.py:1880
 msgid ""
 "Use this computer's private address shown in Share, not the server's address."
 msgstr "請使用「分享」中顯示的這台電腦私人位址，而不是伺服器的位址。"
 
-#: src/big_remote_play/ui/guided_setup.py:257
+#: src/big_remote_play/ui/guided_setup.py:256
 msgid "Use this connection"
 msgstr "使用這個連線"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1450
+#: src/big_remote_play/ui/headscale_wizard.py:1451
 msgid "Use this key"
 msgstr "使用這個金鑰"
 
@@ -12386,7 +12389,7 @@ msgstr "僅在自動探索找不到電腦時使用此方式。"
 msgid "Use this screen's resolution"
 msgstr "使用此螢幕的解析度"
 
-#: src/big_remote_play/ui/headscale_wizard.py:942
+#: src/big_remote_play/ui/headscale_wizard.py:943
 msgid "Use this server"
 msgstr "使用此伺服器"
 
@@ -12417,7 +12420,7 @@ msgstr "適合在觸控裝置上精確控制游標。"
 msgid "Useful on a dedicated game PC. Leave it off for normal use."
 msgstr "適用於專用遊戲電腦。一般使用時請保持關閉。"
 
-#: src/big_remote_play/ui/network_devices.py:1010
+#: src/big_remote_play/ui/network_devices.py:1012
 msgid "User"
 msgstr "使用者"
 
@@ -12440,7 +12443,7 @@ msgstr "使用這台電腦自己的滑鼠或鍵盤會讓它們暫停。"
 msgid "Using this screen's resolution"
 msgstr "正在使用此螢幕的解析度"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1090
+#: src/big_remote_play/ui/headscale_wizard.py:1091
 msgid ""
 "Usually its address is written under the router. Look for “Port forwarding”, "
 "“Virtual server” or “NAT”."
@@ -12560,7 +12563,7 @@ msgstr ""
 "警告：這會刪除所有資料、記錄、設定與已儲存的伺服器，並從系統鑰匙圈移除已儲存"
 "的密碼（Sunshine、ZeroTier、網路認證金鑰）。應用程式將關閉。"
 
-#: src/big_remote_play/ui/network_devices.py:689
+#: src/big_remote_play/ui/network_devices.py:691
 msgid "Wait for it to appear"
 msgstr "等待它出現"
 
@@ -12583,7 +12586,7 @@ msgstr "正在等待傳送觸控的手機"
 #: src/big_remote_play/ui/network_common.py:135
 #: src/big_remote_play/ui/network_devices.py:151
 #: src/big_remote_play/ui/network_devices.py:163
-#: src/big_remote_play/ui/network_devices.py:706
+#: src/big_remote_play/ui/network_devices.py:708
 #: src/big_remote_play/ui/provider_page.py:108
 #: src/big_remote_play/ui/remote_connection.py:57
 msgid "Waiting for approval"
@@ -12602,7 +12605,7 @@ msgstr "正在等待資料…"
 msgid "Waiting for the game to open again…"
 msgstr "正在等待遊戲重新開啟…"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1742
+#: src/big_remote_play/ui/headscale_wizard.py:1779
 msgid "Waiting for the server owner"
 msgstr "正在等待伺服器擁有者"
 
@@ -12618,11 +12621,11 @@ msgstr "防火牆或網路規則可能阻止連線時發出警告。"
 msgid "Washed out on devices without HDR"
 msgstr "在不支援 HDR 的裝置上會看起來泛白"
 
-#: src/big_remote_play/ui/headscale_wizard.py:843
+#: src/big_remote_play/ui/headscale_wizard.py:844
 msgid "We are still waiting for DNS"
 msgstr "我們仍在等待 DNS"
 
-#: src/big_remote_play/ui/headscale_wizard.py:453
+#: src/big_remote_play/ui/headscale_wizard.py:454
 msgid "We could not find your public address"
 msgstr "我們找不到你的公開位址"
 
@@ -12630,7 +12633,7 @@ msgstr "我們找不到你的公開位址"
 msgid "We could not join this network"
 msgstr "無法加入這個網路"
 
-#: src/big_remote_play/ui/guided_setup.py:255
+#: src/big_remote_play/ui/guided_setup.py:254
 msgid "We found a connection that is ready"
 msgstr "找到可以使用的連線"
 
@@ -12641,8 +12644,8 @@ msgstr "需要修正一項設定"
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1723
 # line: 1849
-#: src/big_remote_play/ui/private_network_view.py:879
-#: src/big_remote_play/ui/private_network_view.py:926
+#: src/big_remote_play/ui/private_network_view.py:885
+#: src/big_remote_play/ui/private_network_view.py:932
 msgid "Web UI"
 msgstr "網頁使用者介面"
 
@@ -12658,7 +12661,7 @@ msgstr "ZeroTier 的回應，可分享給正在協助你的人。"
 msgid "What do you want to do?"
 msgstr "您想做什麼？"
 
-#: src/big_remote_play/ui/headscale_wizard.py:855
+#: src/big_remote_play/ui/headscale_wizard.py:856
 msgid "What happens"
 msgstr "會發生什麼事"
 
@@ -12678,7 +12681,7 @@ msgstr "開放的內容"
 msgid "What is the network code?"
 msgstr "網路代碼是什麼？"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1153
+#: src/big_remote_play/ui/headscale_wizard.py:1154
 msgid "What is the server address?"
 msgstr "伺服器位址是什麼？"
 
@@ -12772,15 +12775,15 @@ msgid ""
 "controlling them."
 msgstr "當你使用這台電腦的滑鼠或鍵盤時，訪客會暫時無法控制它們。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:543
+#: src/big_remote_play/ui/headscale_wizard.py:544
 msgid "Where do you manage DNS?"
 msgstr "你在哪裡管理 DNS？"
 
-#: src/big_remote_play/ui/guided_setup.py:144
+#: src/big_remote_play/ui/guided_setup.py:143
 msgid "Where is the other device?"
 msgstr "另一台裝置在哪裡？"
 
-#: src/big_remote_play/ui/headscale_wizard.py:744
+#: src/big_remote_play/ui/headscale_wizard.py:745
 msgid "Where is the server?"
 msgstr "伺服器在哪裡？"
 
@@ -12792,7 +12795,7 @@ msgstr "在哪裡建立權杖"
 msgid "Where to create it"
 msgstr "在哪裡建立"
 
-#: src/big_remote_play/ui/headscale_wizard.py:331
+#: src/big_remote_play/ui/headscale_wizard.py:332
 msgid "Where will your Headscale server run?"
 msgstr "你的 Headscale 伺服器要在哪裡執行？"
 
@@ -12828,7 +12831,7 @@ msgstr ""
 "確；要求 HDR 的裝置也會收到 SDR。若不開啟，不支援 HDR 的裝置上色彩會看起來灰"
 "暗泛白。"
 
-#: src/big_remote_play/ui/network_devices.py:821
+#: src/big_remote_play/ui/network_devices.py:823
 msgid "Who is the other computer for?"
 msgstr "另一台電腦是給誰用的？"
 
@@ -12838,7 +12841,7 @@ msgid ""
 "problem."
 msgstr "透過網際網路連線可能失敗的原因，以及避開各項問題最安全的方法。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:772
+#: src/big_remote_play/ui/headscale_wizard.py:773
 msgid "Why?"
 msgstr "為什麼？"
 
@@ -12896,7 +12899,7 @@ msgid ""
 "With both, the game sees two controllers. Close the one you are not using."
 msgstr "兩者同時使用時，遊戲會看到兩個控制器。請關閉不用的那個。"
 
-#: src/big_remote_play/ui/network_devices.py:936
+#: src/big_remote_play/ui/network_devices.py:938
 msgid "Without a browser (advanced)"
 msgstr "不使用瀏覽器（進階）"
 
@@ -12916,9 +12919,9 @@ msgstr ""
 msgid "Without it, members are approved on the ZeroTier website."
 msgstr "沒有它時，需在 ZeroTier 網站上核准成員。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:973
-#: src/big_remote_play/ui/headscale_wizard.py:1857
-#: src/big_remote_play/ui/network_devices.py:845
+#: src/big_remote_play/ui/headscale_wizard.py:974
+#: src/big_remote_play/ui/headscale_wizard.py:1894
+#: src/big_remote_play/ui/network_devices.py:847
 msgid "Working…"
 msgstr "正在處理…"
 
@@ -12938,8 +12941,8 @@ msgstr "X11 螢幕擷取"
 msgid "Xbox 360 (works with the most games)"
 msgstr "Xbox 360（適用於大多數遊戲）"
 
-#: src/big_remote_play/ui/headscale_wizard.py:530
-#: src/big_remote_play/ui/headscale_wizard.py:1236
+#: src/big_remote_play/ui/headscale_wizard.py:531
+#: src/big_remote_play/ui/headscale_wizard.py:1237
 #: src/big_remote_play/ui/touch_controls.py:81
 msgid "Yes"
 msgstr "是"
@@ -12973,7 +12976,7 @@ msgstr "昨天 {time}"
 msgid "You can control the mouse and keyboard again"
 msgstr "你可以再次控制滑鼠和鍵盤"
 
-#: src/big_remote_play/ui/headscale_wizard.py:625
+#: src/big_remote_play/ui/headscale_wizard.py:626
 msgid ""
 "You can use a domain you already own or register one with a domain provider."
 msgstr "你可以使用已經擁有的網域，或向網域供應商註冊一個。"
@@ -12997,7 +13000,7 @@ msgstr "你正在控制這台電腦"
 msgid "Your Headscale server"
 msgstr "你的 Headscale 伺服器"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1138
+#: src/big_remote_play/ui/headscale_wizard.py:1139
 msgid "Your Headscale server is ready"
 msgstr "你的 Headscale 伺服器已準備就緒"
 
@@ -13005,7 +13008,7 @@ msgstr "你的 Headscale 伺服器已準備就緒"
 msgid "Your Tailscale network (tailnet)"
 msgstr "你的 Tailscale 網路（tailnet）"
 
-#: src/big_remote_play/ui/headscale_wizard.py:744
+#: src/big_remote_play/ui/headscale_wizard.py:745
 msgid "Your VPS provider shows it in its control panel."
 msgstr "你的 VPS 供應商會在控制台中顯示它。"
 
@@ -13016,7 +13019,7 @@ msgstr "瀏覽器將會開啟。在你所有的裝置上使用同一個帳號。
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1662
-#: src/big_remote_play/ui/private_network_view.py:828
+#: src/big_remote_play/ui/private_network_view.py:834
 msgid "Your created/connected networks will appear here."
 msgstr "您建立或連線的網路會顯示在這裡。"
 
@@ -13028,20 +13031,20 @@ msgstr "你的裝置"
 msgid "Your devices can now find each other in Big Remote Play."
 msgstr "你的裝置現在可以在 Big Remote Play 中互相找到了。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:553
-#: src/big_remote_play/ui/headscale_wizard.py:680
+#: src/big_remote_play/ui/headscale_wizard.py:554
+#: src/big_remote_play/ui/headscale_wizard.py:681
 msgid "Your domain"
 msgstr "你的網域"
 
-#: src/big_remote_play/ui/headscale_wizard.py:839
+#: src/big_remote_play/ui/headscale_wizard.py:840
 msgid "Your domain is not pointing to this server yet."
 msgstr "你的網域還沒有指向這台伺服器。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:730
+#: src/big_remote_play/ui/headscale_wizard.py:731
 msgid "Your domain still uses other nameservers."
 msgstr "你的網域仍在使用其他名稱伺服器。"
 
-#: src/big_remote_play/ui/network_devices.py:874
+#: src/big_remote_play/ui/network_devices.py:876
 msgid ""
 "Your friend installs Tailscale, opens the link and signs in with their own "
 "account. They will see only this computer."
@@ -13052,19 +13055,19 @@ msgstr ""
 msgid "Your games. Any screen. Anywhere."
 msgstr "您的遊戲。任何螢幕。隨時隨地。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:429
+#: src/big_remote_play/ui/headscale_wizard.py:430
 msgid "Your internet connection"
 msgstr "你的網路連線"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1076
+#: src/big_remote_play/ui/headscale_wizard.py:1077
 msgid "Your internet provider blocks incoming connections."
 msgstr "你的網路服務供應商封鎖了傳入連線。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:461
+#: src/big_remote_play/ui/headscale_wizard.py:462
 msgid "Your internet provider may block incoming connections."
 msgstr "你的網路服務供應商可能會封鎖傳入連線。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1886
+#: src/big_remote_play/ui/headscale_wizard.py:1923
 msgid "Your other device is connected"
 msgstr "你的另一台裝置已連線"
 
@@ -13072,7 +13075,7 @@ msgstr "你的另一台裝置已連線"
 msgid "Your other devices can now connect to this computer."
 msgstr "你的其他裝置現在可以連線到這台電腦了。"
 
-#: src/big_remote_play/ui/guided_setup.py:291
+#: src/big_remote_play/ui/guided_setup.py:290
 msgid "Your own Headscale server and settings for experienced users."
 msgstr "自架的 Headscale 伺服器，以及給進階使用者的設定。"
 
@@ -13090,7 +13093,7 @@ msgstr "你自己的 {names} 已保持原樣。"
 msgid "Your password may be requested."
 msgstr "可能會要求輸入密碼。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:456
+#: src/big_remote_play/ui/headscale_wizard.py:457
 msgid "Your public IP"
 msgstr "你的公開 IP"
 
@@ -13098,7 +13101,7 @@ msgstr "你的公開 IP"
 msgid "Your recent sessions will appear here."
 msgstr "您最近的工作階段會顯示在這裡。"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1086
+#: src/big_remote_play/ui/headscale_wizard.py:1087
 msgid "Your router needs one more step"
 msgstr "你的路由器還需要一個步驟"
 
@@ -13144,7 +13147,7 @@ msgstr "ZeroTier 無法連上網際網路"
 msgid "ZeroTier could not create its network adapter"
 msgstr "ZeroTier 無法建立網路介面卡"
 
-#: src/big_remote_play/ui/network_devices.py:702
+#: src/big_remote_play/ui/network_devices.py:704
 msgid "ZeroTier download page"
 msgstr "ZeroTier 下載頁面"
 
@@ -13214,7 +13217,7 @@ msgstr "無法識別"
 msgid "the local network"
 msgstr "區域網路"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1083
+#: src/big_remote_play/ui/headscale_wizard.py:1084
 msgid "this computer"
 msgstr "這台電腦"
 
@@ -13557,7 +13560,7 @@ msgid ""
 "{name} wants to play on this computer. Open Big Remote Play to approve it."
 msgstr "{name} 想在這台電腦上遊玩。請開啟 Big Remote Play 核准。"
 
-#: src/big_remote_play/ui/network_devices.py:537
+#: src/big_remote_play/ui/network_devices.py:539
 #, python-brace-format
 msgid "{name} was added to your network."
 msgstr "已將 {name} 加入你的網路。"
