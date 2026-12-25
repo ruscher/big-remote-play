@@ -357,6 +357,16 @@ def test_a_locked_keyring_can_be_read_again(monkeypatch):
     window.close()
 
 
+def test_reading_one_section_again_leaves_the_others():
+    window, access = api_access_page(FakeService())
+    access._keyring_failed(SecretStoreUnavailable("locked"), (CredentialKind.ZEROTIER_API_TOKEN,))
+    access.hs_buttons[0].set_sensitive(False)  # as while its own request runs
+    press(access.zt_status, "Try again")
+    assert wait_for(lambda: "Not configured" in texts(access.zt_status))
+    assert not access.hs_buttons[0].get_sensitive()
+    window.close()
+
+
 def test_saved_credentials_fit_a_narrow_window():
     service = FakeService()
     service.headscale_server = lambda reading=None: "https://vpn.example.test"

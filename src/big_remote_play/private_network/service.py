@@ -474,8 +474,9 @@ class PrivateNetworkService:
     def save_credential(self, kind: CredentialKind, secret: str, *, scope: str = "default", client_id: str = "", tags: tuple[str, ...] = ()) -> CredentialInfo:
         """Save a credential; one already in use is replaced only by one that works.
 
-        Raises :class:`ReplacementRefused` and changes nothing otherwise. One
-        that works but lacks a permission is a choice, not a failure.
+        Raises :class:`ReplacementRefused` and changes nothing otherwise. A
+        Tailscale credential may lack a permission by choice; the others have
+        no scopes, so a refusal there tells nothing about them.
         """
         value = validate_secret(kind, secret)
         tailscale = (CredentialKind.TAILSCALE_API_TOKEN, CredentialKind.TAILSCALE_OAUTH_CLIENT)
@@ -490,7 +491,7 @@ class PrivateNetworkService:
                 result = TailscaleApi(api_token=value, transport=self._transport).test()
             else:
                 result = TailscaleApi(oauth_client_id=validate_client_id(client_id), oauth_client_secret=value, oauth_tags=tags, transport=self._transport).test()
-            if not result.ok and result.error is not ApiErrorKind.FORBIDDEN:
+            if not result.ok and not (kind in tailscale and result.error is ApiErrorKind.FORBIDDEN):
                 raise ReplacementRefused(result)
         info = self.credentials.save(kind, value, scope=scope, client_id=client_id, tags=tags)
         if note:

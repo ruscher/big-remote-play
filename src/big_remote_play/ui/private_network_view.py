@@ -453,6 +453,7 @@ class ConnectPage(Adw.Bin):
         self._probe_worker = Worker()
         self._sign_in_worker = Worker()
         self._sign_in: VPNAccountManager | None = None
+        self._given_up = False  # of a sign-in that goes on by itself
         self._build()
         if prefill:
             self._fill_from_entry(prefill)
@@ -715,12 +716,13 @@ class ConnectPage(Adw.Bin):
 
     def _sign_in_with_browser(self) -> None:
         """Join the tailnet with the documented CLI and report the daemon's verdict."""
+        self._given_up = False
         manager = self._sign_in = VPNAccountManager(self.main_window.system_check)
         generation = self._sign_in_worker.generation + 1
 
         def tell(show: Callable[[str], object], text: str) -> None:
             def deliver() -> bool:
-                if self._sign_in_worker.generation == generation:
+                if self._sign_in_worker.generation == generation and not self._given_up:
                     show(text)
                 return False
 
@@ -738,6 +740,7 @@ class ConnectPage(Adw.Bin):
     def _cancel_sign_in(self) -> None:
         if self._sign_in is not None and not self._sign_in.cancel_sign_in():
             # Another sign-in now would meet this one: its own end turns the button on.
+            self._given_up = True
             self._btn_cancel.set_visible(False)
             self._c_progress.update(self._c_phase, administrator_sign_in_words())
             return
@@ -774,6 +777,9 @@ class ConnectPage(Adw.Bin):
             threading.Thread(target=self._remember_product, daemon=True).start()
             self.main_window.show_toast(_("Connected successfully!"))
             self.navigator.changed()
+            return
+        if self._given_up:
+            self._c_progress.update(0, _("Sign-in cancelled."))
             return
         message, detail = self._failure_words(connection)
         self._return_to_game.set_visible(False)

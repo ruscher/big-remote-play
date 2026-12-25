@@ -507,7 +507,9 @@ class ApprovalGroup(RowGroup):
                 return None, api_error_message(result)
             user = next((item for item in users if item.name == preferred), users[0] if users else None)
             if user is None:
-                return None, ""
+                user, result = api.create_user(fallback_user)
+                if user is None:
+                    return None, api_error_message(result)
             result = api.register_node(user.name, key)
             return (("ok", registered_name(result), user.name) if result.ok else ("rejected", "", user.name)), ""
 

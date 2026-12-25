@@ -290,7 +290,7 @@ class ApiAccessDialog:
         for kind in kinds:
             status, form, _buttons = self._widgets(kind)
             self._before.pop(kind, None)
-            status.replace(unreadable_rows(message, str(error), self.refresh))
+            status.replace(unreadable_rows(message, str(error), lambda: self.refresh(kinds)))
             form.set_visible(False)
 
     def _apply(self, infos: dict, kinds: tuple[CredentialKind, ...]) -> None:

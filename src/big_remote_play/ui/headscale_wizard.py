@@ -222,6 +222,7 @@ class HeadscaleWizard:
         self.switch_dialog: Adw.AlertDialog | None = None
         self._joining = False
         self._sign_in: VPNAccountManager | None = None
+        self._given_up = False  # of an attempt that goes on by itself
         self.approval = None
 
     # ── lifecycle ──────────────────────────────────────────────────────────
@@ -236,7 +237,7 @@ class HeadscaleWizard:
 
     def close(self) -> None:
         self.worker.close()
-        self._end_join()
+        self._leave_join()
         release_widgets(self, keep=("window", "navigation"))
 
     def toast(self, text: str) -> None:
@@ -1402,7 +1403,7 @@ class HeadscaleWizard:
             return ""
 
     def _open_this_computer(self) -> None:
-        self._push(self._this_computer_page(), on_closed=self._end_join)
+        self._push(self._this_computer_page(), on_closed=self._leave_join)
 
     def _this_computer_page(self) -> Adw.NavigationPage:
         from big_remote_play.private_network.headscale_server import serves_here
@@ -1464,10 +1465,16 @@ class HeadscaleWizard:
         self.join_buttons[way] = _button(text, start, suggested=suggested)
         return _actions(self.join_buttons[way])
 
-    def _begin_join(self, way: str) -> None:
-        """One attempt at a time, each makes a key on the server: this one ends a request that waits for the owner."""
-        self._end_join()
+    def _begin_join(self, way: str) -> bool:
+        """One attempt at a time, each makes a key on the server: this one ends a request that waits for the owner.
+
+        False: that request cannot be ended, and this attempt did not start.
+        """
+        if not self._end_join():
+            self._wait_for_the_administrator()
+            return False
         self._joining = True
+        self._given_up = False
         self.join_pressed = way
         column = self.this_status.get_parent()
         if isinstance(column, Gtk.Box):
@@ -1476,23 +1483,47 @@ class HeadscaleWizard:
             button.set_sensitive(False)
         self._replace(self.this_status, _group("", "", loading_row(_("Adding this computer…"))), self._cancel_action())
         _scroll_to(self.this_status)
+        return True
 
     def _end_join(self) -> bool:
-        """End the attempt in progress, if any; nothing it started answers any more. False: its sign-in goes on by itself."""
+        """End the attempt in progress, if any; nothing it started answers any more. False: it cannot be ended and goes on."""
         if not self._joining:
             return True
+        if self._sign_in is not None and not self._sign_in.cancel_sign_in():
+            return False
+        self._forget_join()
+        return True
+
+    def _forget_join(self) -> None:
         self._joining = False
+        self._sign_in = None
         self.worker.cancel()
-        sign_in, self._sign_in = self._sign_in, None
-        return sign_in is None or sign_in.cancel_sign_in()
+
+    def _leave_join(self) -> None:
+        """The page closed: also an attempt that goes on has nowhere left to answer."""
+        if not self._end_join():
+            self._forget_join()
+
+    def _wait_for_the_administrator(self) -> None:
+        """Another sign-in now would meet the one in progress: its own end turns the buttons on."""
+        self._given_up = True
+        for button in self.join_buttons.values():
+            button.set_sensitive(False)
+        self._replace(self.this_status, _group("", "", message_row(administrator_sign_in_words(), "", "brp-dialog-information-symbolic")))
+        _scroll_to(self.this_status)
 
     def _cancel_action(self) -> Gtk.FlowBox:
         return _actions(_button(_("Cancel"), self.cancel_join))
 
     def cancel_join(self) -> None:
-        text = _("Sign-in cancelled.") if self._end_join() else administrator_sign_in_words()
-        self._show_join_answer(_group("", "", message_row(text, "", "brp-dialog-information-symbolic")))
+        if not self._end_join():
+            self._wait_for_the_administrator()
+            return
+        self._show_cancelled()
         self.join_buttons[self.join_pressed].grab_focus()
+
+    def _show_cancelled(self) -> None:
+        self._show_join_answer(_group("", "", message_row(_("Sign-in cancelled."), "", "brp-dialog-information-symbolic")))
 
     @staticmethod
     def _refuse_key(group: RowGroup, entry: Adw.PasswordEntryRow, title: str, detail: str = "") -> None:
@@ -1530,7 +1561,8 @@ class HeadscaleWizard:
             return
         self._accept_key(self.api_group, self.api_entry)
         origin = self.progress.server_url
-        self._begin_join("api_key")
+        if not self._begin_join("api_key"):
+            return
 
         def work():
             from big_remote_play.private_network.headscale_api import HeadscaleApi
@@ -1565,16 +1597,16 @@ class HeadscaleWizard:
             self._refuse_key(self.key_group, self.key_entry, _("This does not look like a key that adds a computer."))
             return
         self._accept_key(self.key_group, self.key_entry)
-        self._begin_join("one_time_key")
-        self._connect(auth_key=text)
+        if self._begin_join("one_time_key"):
+            self._connect(auth_key=text)
 
     def _ask_owner(self) -> None:
-        self._begin_join("ask")
-        self._connect(auth_key="", ask=True)
+        if self._begin_join("ask"):
+            self._connect(auth_key="", ask=True)
 
     def add_this_computer(self) -> None:
-        self._begin_join("local")
-        self._add_with_api_key()
+        if self._begin_join("local"):
+            self._add_with_api_key()
 
     def _add_with_api_key(self) -> None:
         """Create a one-time key with the API key, then join with it.
@@ -1713,6 +1745,9 @@ class HeadscaleWizard:
                 if callable(changed):
                     changed()
                 return
+            if self._given_up:
+                self._show_cancelled()
+                return
             self._show_join_answer(_group("", "", message_row(_("This computer could not join."), _("Try again, or choose another option."), "dialog-warning-symbolic")))
 
         self.worker.submit(work, done, failed=lambda _error: done(False))
@@ -1732,6 +1767,8 @@ class HeadscaleWizard:
         return call
 
     def _show_approval(self, url: str) -> None:
+        if self._given_up:
+            return
         from big_remote_play.private_network.headscale_api import registration_key
 
         key = registration_key(url)

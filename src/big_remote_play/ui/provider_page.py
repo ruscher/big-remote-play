@@ -1268,13 +1268,20 @@ class ProviderPage(Adw.NavigationPage):
             def work():
                 from big_remote_play.private_network.headscale_server import LocalServer, SetupStore
 
-                result = LocalServer().run("unconfigure")
+                result, kept = LocalServer().run("unconfigure"), ""
                 if result.ok:
-                    SetupStore().clear()
-                return result
+                    store = SetupStore()
+                    try:
+                        store.clear()
+                    except OSError:
+                        kept = str(store.path)
+                return result, kept
 
-            def done(result) -> None:
-                if result.result == "in_progress":
+            def done(outcome) -> None:
+                result, kept = outcome
+                if kept:
+                    notice(self, _("The server setup was removed."), _("The finished steps could not be forgotten.") + "\n" + kept)
+                elif result.result == "in_progress":
                     notice(self, *server_busy_words())
                 else:
                     self.main_window.show_toast(_("The server setup was removed.") if result.ok else _("The server setup could not be removed."))

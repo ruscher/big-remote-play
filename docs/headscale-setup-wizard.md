@@ -415,8 +415,9 @@ says so. Big Remote Play does not connect to another computer: no SSH is used.
 - The answer appears right under the button used. The buttons are off while an
   attempt runs, because each attempt makes a key on the server; only while the
   owner's approval is awaited can one of the two keys still be used instead,
-  which ends the request. A key of the wrong kind is refused under its own field
-  and ends nothing.
+  which ends the request. A request that runs as administrator cannot be ended:
+  the buttons stay off until it ends by itself. A key of the wrong kind is
+  refused under its own field and ends nothing.
 - **Cancel**, Back and leaving the setup end the attempt: a later approval does
   not switch this computer to that server (see [Limits](#limits) for the
   exception).

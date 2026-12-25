@@ -116,6 +116,8 @@ def test_an_administrator_sign_in_is_not_called_cancelled(sign_in):
     assert not page._btn_connect.get_sensitive() and not page._btn_cancel.get_visible()
     sign_in.manager.go_on.set()
     assert wait(page._btn_connect.get_sensitive)
+    assert sign_in.opened == [] and sign_in.toasts == []
+    assert "Sign-in cancelled." in texts(page._c_progress)
 
 
 def test_an_account_that_needs_sign_in_shows_the_form_as_new(sign_in):
@@ -315,8 +317,11 @@ def test_a_server_removed_with_its_record_left_is_told(ui, monkeypatch):
     toasts: list[str] = []
     monkeypatch.setattr(ui, "show_toast", toasts.append)
     open_page(ui, Service([ProviderStatus(P.HEADSCALE, S.CONNECTED)]), "headscale")._confirm_unconfigure()
-    assert wait(lambda: toasts)
-    assert toasts == ["The server setup could not be removed."]
+    assert wait(lambda: ui.get_visible_dialog() is not None)
+    dialog = ui.get_visible_dialog()
+    assert dialog.get_heading() == "The server setup was removed." and str(SetupStore().path) in dialog.get_body()
+    assert toasts == []
+    dialog.force_close()
 
 
 @pytest.mark.parametrize("approved", [True, False])
