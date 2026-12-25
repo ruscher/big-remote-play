@@ -630,11 +630,24 @@ def test_restore_keeps_legacy_secrets_in_files(preferences, monkeypatch, tmp_pat
 
         lookup = store = clear = _refuse
 
+        def is_available(self):
+            return False
+
     monkeypatch.setattr(secret_store, "default_backend_factory", Missing)
     _restore_over_legacy_secrets(preferences.window, tmp_path)
     assert paths.SUNSHINE_CONF.read_text() == "port = 2\n"
     assert read_local_credentials(default_local_password_path()) == ("me", "SUN")
     assert "AUTH" in (paths.CONFIG_DIR / "private_network" / "secrets.json").read_text()
+
+
+def test_restore_asks_an_unlocked_keyring_again(preferences, tmp_path):
+    from big_remote_play.utils import secret_store
+    from big_remote_play.utils.sunshine_credentials import SUNSHINE_PASSWORD_KEY
+
+    secret_store._BREAKER.open_for(60)  # it did not answer the last try
+    _restore_over_legacy_secrets(preferences.window, tmp_path)
+    assert paths.SUNSHINE_CONF.read_text() == "port = 2\n"
+    assert secret_store.SecretStore().lookup(SUNSHINE_PASSWORD_KEY) == "SUN"
 
 
 def test_restore_refused_while_secrets_would_go(preferences, monkeypatch, tmp_path):

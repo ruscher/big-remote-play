@@ -18,7 +18,7 @@ from big_remote_play import __version__
 import big_remote_play.utils.logger as logger
 from big_remote_play.utils.backup_restore import BackupManager, BackupValidationError
 from big_remote_play.utils.i18n import _
-from big_remote_play.utils.secret_store import SecretStoreUnavailable
+from big_remote_play.utils.secret_store import SecretStoreUnavailable, retry_keyring
 from big_remote_play import paths
 from .components import action_row
 
@@ -210,6 +210,7 @@ class PreferencesWindow(Adw.Window):
         from big_remote_play.private_network.legacy import migrate_legacy_secrets
         from big_remote_play.utils.sunshine_credentials import SunshineCredentials
 
+        retry_keyring()  # the person may have unlocked it since the last try
         sunshine = SunshineCredentials()
         if migrate_legacy_secrets().kept_in_file or (sunshine.get() is not None and not sunshine.status().persisted):
             raise SecretStoreUnavailable("A password is still in the settings that the restore replaces")
@@ -325,7 +326,7 @@ class PreferencesWindow(Adw.Window):
         A keyring that is there but locked or refusing raises
         ``SecretStoreUnavailable``; without any keyring there is nothing to clear.
         """
-        from big_remote_play.utils.secret_store import SecretServiceMissing, SecretStore, retry_keyring
+        from big_remote_play.utils.secret_store import SecretServiceMissing, SecretStore
 
         retry_keyring()
         try:
