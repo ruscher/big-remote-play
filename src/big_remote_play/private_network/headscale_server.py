@@ -131,14 +131,6 @@ class _PinnedHTTPSConnection(http.client.HTTPSConnection):
         self.sock = self._tls_context.wrap_socket(sock, server_hostname=self.host)
 
 
-def _is_ip(value: str) -> bool:
-    try:
-        ipaddress.ip_address(value)
-        return True
-    except ValueError:
-        return False
-
-
 def _issuer(cert: dict) -> str:
     for entry in cert.get("issuer") or ():
         for key, value in entry:
@@ -496,11 +488,8 @@ class SetupStore:
         secure_write_text(str(self.path), json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n")
 
     def clear(self) -> None:
+        self.path.unlink(missing_ok=True)
         self._load_error = None
-        try:
-            self.path.unlink()
-        except FileNotFoundError:
-            pass
 
 
 def web_ports_in_use(runner: Callable[..., subprocess.CompletedProcess] = subprocess.run) -> tuple[int, ...]:

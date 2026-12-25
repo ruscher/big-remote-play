@@ -418,6 +418,18 @@ def test_progress_survives_a_restart_without_any_secret(tmp_path):
     assert store.load() == SetupProgress()
 
 
+def test_unread_progress_survives_a_failed_clear(tmp_path):
+    path = tmp_path / "headscale-setup.json"
+    path.mkdir()  # neither read nor removed
+    store = SetupStore(path)
+    store.load()
+    with pytest.raises(OSError):
+        store.clear()
+    with pytest.raises(OSError) as refused:
+        store.save(SetupProgress(mode="another_server"))
+    assert refused.value is store._load_error
+
+
 def test_a_damaged_progress_file_starts_over(tmp_path):
     path = tmp_path / "headscale-setup.json"
     path.write_text('{"mode": 3, "done": {"server": "x", "bogus": 1}')
