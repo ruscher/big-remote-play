@@ -150,6 +150,7 @@ def test_invalid_game_library_is_left_untouched(tmp_path, body, monkeypatch):
     file = tmp_path / "sunshine" / "apps.json"
     file.write_text(body)
     assert not host.ensure_desktop_app()
+    assert not host.edit_apps_file(lambda _apps: True)
     assert file.read_text() == body
 
 

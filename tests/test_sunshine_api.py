@@ -129,6 +129,13 @@ def test_send_pin_explains_when_no_computer_is_waiting(host) -> None:
     assert [call["method"] for call in calls] == ["GET"]
 
 
+def test_a_waiting_device_with_a_malformed_id_is_not_offered(host) -> None:
+    waiting = [{"id": "../x", "name": "A"}, {"id": PAIRING_ID, "name": "B"}, {"name": "C"}, "D"]
+    _routes(host, {"GET": (200, json.dumps(waiting).encode())})
+    pending, status = host.pending_pairings(("admin", "pw"))
+    assert status == 200 and [item.name for item in pending or []] == ["B"]
+
+
 def test_send_pin_refuses_a_malformed_pairing_id(host) -> None:
     calls = _routes(host, {})
     assert not host.send_pin("1234", pairing_id="../x").ok
