@@ -105,6 +105,11 @@ class RequestTracker:
         self.requests.pop(pairing_id, None)
         self.answered.add(pairing_id)
 
+    def put_back(self, request: PairRequest) -> None:
+        """The answer never reached Sunshine: the device still waits, with the time it had left."""
+        self.answered.discard(request.pairing_id)
+        self.requests[request.pairing_id] = request
+
     def clear(self) -> None:
         self.requests.clear()
         self.answered.clear()

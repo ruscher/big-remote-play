@@ -20,7 +20,7 @@ from big_remote_play.utils.config import Config
 import threading
 from big_remote_play.utils.i18n import _, ngettext, pgettext
 from big_remote_play.utils.icons import create_icon_widget, set_icon
-from big_remote_play.integration_contracts import MOONLIGHT_PAIRING_PIN_LENGTH, BRP_DISCOVERY_CODE_LENGTH
+from big_remote_play.integration_contracts import BRP_DISCOVERY_CODE_LENGTH
 from big_remote_play import paths
 from big_remote_play.host.sunshine_manager import PIN_CHOOSE, PIN_NONE_WAITING
 from big_remote_play.utils.sunshine_credentials import DEFAULT_SUNSHINE_USER, SAVED, SAVED_LOCAL, SunshineCredentials
@@ -32,10 +32,6 @@ if TYPE_CHECKING:
 from .connection_cards import DeviceConnectionCard, SessionKey, update_device_cards
 from .components import physical_size, action_row, boxed_rows, intro, preferences_dialog, set_row_icon, content_dialog, name_icon_button
 
-
-# Host FPS combo index -> value (index 4 "Custom" falls back to 60).
-_HOST_FPS_BY_INDEX = {0: 30, 1: 60, 2: 120, 3: 144, 4: 60}
-_HOST_FPS_INDEX_BY_VALUE = {30: 0, 60: 1, 120: 2, 144: 3}
 
 # Source row order. Saved as the key, so a new source never shifts old choices.
 # Full Desktop and Game Window share what is open; the others start something.
@@ -122,9 +118,8 @@ def internet_access_rows(endpoints, *, toast=None) -> list[Gtk.Widget]:
         row.set_subtitle_lines(0)
         set_row_icon(row, icon)
         rows.append(row)
-    # The address typed in Moonlight, in sight: reported 2026-11-17, a phone
-    # added the Headscale server's internet name and Moonlight could not
-    # connect. The private address works only from the same private network.
+    # In sight, or people type the Headscale server's internet name in
+    # Moonlight, which cannot connect to it.
     if device.best_address:
         moonlight = copy_row(_("Address for Moonlight"), device.best_address, icon="brp-network-private-symbolic", toast=toast)
         moonlight.set_subtitle(
@@ -212,7 +207,6 @@ class HostView(Gtk.Box):
         self._support_check_id: int | None = None
         self._support_checked_hosting: bool | None = None
         self._attention_listeners: list[Callable[[], None]] = []
-        self.process = None  # Initialize to avoid AttributeError
         self.pin_code = None
         self.audio_devices = []
         self.audio_session = None
@@ -223,7 +217,6 @@ class HostView(Gtk.Box):
         self._launch_cancelled = threading.Event()  # set when sharing stops: a game still to open is not opened
         self._sunshine_ended = False  # the stop under way was not asked for
         self._follow_worker = Worker()
-        self._uptime_timer_id = None
         self._save_timer_id = None
         self._hosting_started_at = None
         self._monitor_identifier_windows: list[Gtk.Window] = []
@@ -235,7 +228,6 @@ class HostView(Gtk.Box):
         self._game_window_identity = ""
         self._game_window_support = None
         self._game_window_busy = False
-        self._game_window_error = False
         self._game_window_timer_id = None
         self._game_window_rows: list[Gtk.Widget] = []
         self._game_window_shown: tuple | None = None  # what those rows say
@@ -648,8 +640,7 @@ class HostView(Gtk.Box):
         self.game_list_row = Adw.ComboRow()
         self.game_list_row.set_title(_("Select Game"))
         self.game_list_row.set_subtitle(_("Choose game from list"))
-        self.game_list_model = Gtk.StringList()
-        self.game_list_row.set_model(self.game_list_model)
+        self.game_list_row.set_model(Gtk.StringList())
         self.game_list_row.connect("notify::selected", self._on_game_selected)
         self.platform_games_expander.add_row(self.game_list_row)
         self.platform_games_expander.connect("map", self._look_for_games)
@@ -808,7 +799,6 @@ class HostView(Gtk.Box):
         self.share_resolution_row.set_selected(0)
         self.hardware_group.add(self.share_resolution_row)
 
-        # New "Performance" settings as requested
         self.codecs_row = Adw.SwitchRow()
         self.codecs_row.set_title(_("Efficient video compression"))
         self.codecs_row.set_subtitle(_("Allow HEVC/AV1 when supported. The other computer chooses a compatible codec."))
@@ -1653,7 +1643,6 @@ class HostView(Gtk.Box):
     def _show_game_window_failure(self, error: BaseException) -> None:
         _log.warning("Game Window: could not list windows: %s", error)
         self._finish_game_window_refresh()
-        self._game_window_error = True
         self._game_windows = []
         self._show_game_window_rows([], problem=(_("Could not read the open windows"), _("Select Refresh to try again.")))
 
@@ -1664,7 +1653,6 @@ class HostView(Gtk.Box):
         self._finish_game_window_refresh()
         self._game_window_support = support
         self._steam_names = steam_names
-        self._game_window_error = False
         if windows is None:
             self._game_windows = []
             self._game_window_key = ""
@@ -2144,7 +2132,7 @@ class HostView(Gtk.Box):
             sheet.present(self)
 
     def _monitor_metrics(self) -> tuple[int, int, int]:
-        """Pixel size and refresh rate of the display this PC will capture."""
+        """Pixel size and refresh rate of this computer's first display."""
         try:
             display = Gdk.Display.get_default()
             monitors = display.get_monitors() if display is not None else None
@@ -2799,8 +2787,7 @@ class HostView(Gtk.Box):
             return self._create_sunshine_user_locally(user, password)
         # The keyring first, Sunshine second: a lookup can "succeed" after the
         # person cancelled the keyring's creation prompt, so only a password
-        # the keyring really kept may become Sunshine's. Measured on Big GNOME
-        # and BigLinux KDE live sessions (2026-11-04).
+        # the keyring really kept may become Sunshine's.
         try:
             save_sunshine_credentials(user, password, conf_path=self._get_sunshine_conf_path(), secret_store=store)
         except SecretStoreTimeout:
@@ -2985,16 +2972,26 @@ class HostView(Gtk.Box):
         # Answered here: not announced again while Sunshine checks the PIN.
         self._pair_tracker.forget(request.pairing_id)
         self.pair_requests_group.show_requests(self._pair_tracker.requests.values())
-        success = _("{name} can now play on this computer.").format(name=request.name)
 
         def checked(credentials) -> None:
-            if not credentials:
-                # Asked once; the same PIN goes to the same request afterwards.
-                self.open_sunshine_credentials_dialog(then=lambda auth: self._send_pin_async(pin, request.name, auth, pairing_id=request.pairing_id, success=success))
-                return
-            self._send_pin_async(pin, request.name, credentials, pairing_id=request.pairing_id, success=success)
+            if credentials:
+                self._send_pin_async(pin, credentials, request)
+            else:
+                self._send_pin_with_new_password(pin, request)
 
         self._credentials_worker.submit(self._get_sunshine_creds, checked, failed=lambda _error: checked(None), keep_previous=True)
+
+    def _send_pin_with_new_password(self, pin: str, request, *, create: bool | None = None) -> None:
+        """No saved password works: ask for one, then send the same PIN to the same request."""
+
+        def cancelled() -> None:
+            if request is not None and self.is_hosting:  # the device still waits
+                self._pair_tracker.put_back(request)
+                self.pair_requests_group.show_requests(self._pair_tracker.requests.values())
+                self._sync_pair_status()
+
+        self._set_pair_feedback("")
+        self.open_sunshine_credentials_dialog(then=lambda auth: self._send_pin_async(pin, auth, request), cancelled=cancelled, create=create)
 
     def _reject_pair_request(self, request) -> None:
         self._pair_tracker.forget(request.pairing_id)
@@ -3016,11 +3013,12 @@ class HostView(Gtk.Box):
             self._pair_dialog.force_close()
             self._pair_dialog = None
 
-    def open_sunshine_credentials_dialog(self, then: Callable[[tuple[str, str]], object] | None = None, *, create: bool | None = None) -> None:
+    def open_sunshine_credentials_dialog(self, then: Callable[[tuple[str, str]], object] | None = None, *, cancelled: Callable[[], None] | None = None, create: bool | None = None) -> None:
         """Ask for Sunshine's user and password once, check them, keep them.
 
         ``then(credentials)`` runs on the GTK thread once they work, so an
-        approval waiting for them continues by itself. With ``create`` (a
+        approval waiting for them continues by itself; ``cancelled()`` runs when
+        the person closes it instead. With ``create`` (a
         Sunshine without any user and no keyring to create one silently) the
         person chooses the password instead. Checking and saving run on a
         worker: a slow or locked keyring never freezes the window, and a
@@ -3113,7 +3111,7 @@ class HostView(Gtk.Box):
             elif outcome == 307 and not create:
                 dialog._gone = True
                 dialog.close()
-                self.open_sunshine_credentials_dialog(then, create=True)
+                self.open_sunshine_credentials_dialog(then, cancelled=cancelled, create=True)
             elif outcome == "create-failed":
                 say(_("Sunshine did not accept the new password. Start sharing, then try again."))
             else:
@@ -3152,8 +3150,15 @@ class HostView(Gtk.Box):
         save.connect("clicked", on_save)
         for row in (user_row, pass_row, confirm_row):
             row.connect("entry-activated", on_save)
+
         # A result arriving after the sheet was closed changes nothing on screen.
-        dialog.connect("closed", lambda d: setattr(d, "_gone", True))
+        def closed(sheet) -> None:
+            if not getattr(sheet, "_gone", False):
+                sheet._gone = True
+                if cancelled is not None:
+                    cancelled()
+
+        dialog.connect("closed", closed)
         self._credentials_dialog = dialog
         dialog.present(self)
         GLib.idle_add(lambda: (pass_row if (saved or create) else user_row).grab_focus() and False)
@@ -3222,10 +3227,9 @@ class HostView(Gtk.Box):
         """The screen the current session really captures, by this session's name for it.
 
         A Moonlight entry such as "02 - Monitor" streams its own screen, not
-        the one chosen in Share (reported 2026-11-17: the on-screen keyboard,
-        controller and phone pointer stayed on the main screen). Sunshine runs
-        the screen helper before every session, which records the screen in
-        its report; the report of an earlier sharing session is ignored.
+        the one chosen in Share. Sunshine runs the screen helper before every
+        session, which records the screen in its report; the report of an
+        earlier sharing session is ignored.
         """
         from big_remote_play.host.stream_display import read_client_report
 
@@ -3538,11 +3542,11 @@ class HostView(Gtk.Box):
         self._pair_feedback_kind = "error" if error else "success" if success else ""
         self._sync_pair_status()
 
-    def _pin_outcome(self, pin: str, auth, result, blocked: bool, *, success: str = "") -> None:
-        """GTK thread: tell what Sunshine answered for a PIN, keep the field ready."""
+    def _pin_outcome(self, pin: str, auth, result, blocked: bool, request=None) -> None:
+        """GTK thread: tell what Sunshine answered for a PIN (for ``request``, when one was chosen), keep the field ready."""
         if result.ok:
             self.pair_entry.set_text("")
-            message = success or _("Paired. The other device can play now.")
+            message = _("{name} can now play on this computer.").format(name=request.name) if request is not None else _("Paired. The other device can play now.")
             self._set_pair_feedback(message, success=True)
             self.show_toast(message)
             self._refresh_paired_devices()
@@ -3550,12 +3554,12 @@ class HostView(Gtk.Box):
             self.credentials.mark_rejected(auth)
             other = self.credentials.cached()
             if other:  # a second saved password that Sunshine has not been asked about
-                self._send_pin_async(pin, _("Other computer"), other, success=success)
+                self._send_pin_async(pin, other, request)
                 return
             self._show_password_needed("rejected")
-            self.open_sunshine_credentials_dialog(then=lambda new_auth: self._send_pin_async(pin, _("Other computer"), new_auth))
+            self._send_pin_with_new_password(pin, request)
         elif result.status == 307:
-            self.open_sunshine_credentials_dialog(then=lambda new_auth: self._send_pin_async(pin, _("Other computer"), new_auth), create=True)
+            self._send_pin_with_new_password(pin, request, create=True)
         elif result.status == PIN_CHOOSE:
             self._set_pair_feedback("")
             self._choose_pending_pairing(pin, auth, result.pending)
@@ -3574,6 +3578,8 @@ class HostView(Gtk.Box):
 
     def _choose_pending_pairing(self, pin: str, credentials, pending) -> None:
         """Several computers are waiting: approve only the one the person picks."""
+        from big_remote_play.host.pairing_requests import PairRequest, friendly_name
+
         group = Adw.PreferencesGroup()
         dialog = Adw.AlertDialog(heading=_("Which computer shows this code?"), body=_("Several computers are waiting to pair. Approve only the one that shows the code you entered."))
         dialog.add_response("cancel", _("Cancel"))
@@ -3581,9 +3587,10 @@ class HostView(Gtk.Box):
 
         def approve(item) -> None:
             dialog.close()
+            request = self._pair_tracker.requests.get(item.pairing_id) or PairRequest(item.pairing_id, friendly_name(item), item.address, time.monotonic())
             self._pair_tracker.forget(item.pairing_id)
             self.pair_requests_group.show_requests(self._pair_tracker.requests.values())
-            self._send_pin_async(pin, item.name or _("Other computer"), credentials, pairing_id=item.pairing_id)
+            self._send_pin_async(pin, credentials, request)
 
         for item in pending:
             row = Adw.ActionRow(title=item.name or _("Unnamed device"), subtitle=item.address, use_markup=False, activatable=True)
@@ -3596,8 +3603,10 @@ class HostView(Gtk.Box):
         dialog.set_extra_child(group)
         dialog.present(self)
 
-    def _send_pin_async(self, pin: str, name: str, auth, *, pairing_id: str | None = None, success: str = "") -> None:
-        """Send a PIN off the GTK thread and report the outcome."""
+    def _send_pin_async(self, pin: str, auth, request=None) -> None:
+        """Send a PIN off the GTK thread, to ``request`` when one was chosen, and report the outcome."""
+        name = request.name if request is not None else _("Other computer")
+        pairing_id = request.pairing_id if request is not None else None
         # Sunshine answers once the device has checked the PIN (up to about ten seconds).
         self._set_pairing_busy(True)
         self._set_pair_feedback(_("Checking the PIN with {name}…").format(name=name))
@@ -3607,7 +3616,7 @@ class HostView(Gtk.Box):
             self._set_pairing_busy(False)
             if self._closed:
                 return
-            self._pin_outcome(pin, auth, outcome, blocked, success=success)
+            self._pin_outcome(pin, auth, outcome, blocked, request)
 
         def work():
             if auth and pairing_id is None:
@@ -3886,11 +3895,11 @@ class HostView(Gtk.Box):
         # Local LAN addresses are low-sensitivity and need sharing to connect, so
         # they show in clear; global (public) addresses stay masked behind the eye.
         for l, k, i, r in [
-            ("Host", "hostname", "brp-computer-symbolic", True),
+            (_("This computer"), "hostname", "brp-computer-symbolic", True),
             ("IPv4", "ipv4", "brp-address-symbolic", True),
             ("IPv6", "ipv6", "brp-address-symbolic", True),
-            ("IPv4 Global", "ipv4_global", "brp-network-transmit-receive-symbolic", False),
-            ("IPv6 Global", "ipv6_global", "brp-network-transmit-receive-symbolic", False),
+            (_("Internet address (IPv4)"), "ipv4_global", "brp-network-transmit-receive-symbolic", False),
+            (_("Internet address (IPv6)"), "ipv6_global", "brp-network-transmit-receive-symbolic", False),
         ]:
             self.create_masked_row(l, k, i, r)
         self.diagnostics_expander.connect(
@@ -3955,6 +3964,7 @@ class HostView(Gtk.Box):
 
     def on_configure_firewall_clicked(self, _widget):
         """Say exactly which ports open, and for how long, first."""
+        from .network_common import confirm
         from big_remote_play.integration_contracts import BRP_DISCOVERY_UDP_PORT, sunshine_stream_ports, sunshine_web_ui_port
 
         base = self.sunshine.api_port - 1
@@ -3966,15 +3976,7 @@ class HostView(Gtk.Box):
         body = _(
             "The firewall will allow incoming TCP {tcp} and UDP {udp}, plus 5353/UDP (local discovery) and {search}/UDP (search code). The rule normally stays after a restart and applies to every network interface. The administration panel ({web}) stays closed."
         ).format(tcp=", ".join(map(str, ports["tcp"])), udp=", ".join(map(str, ports["udp"])), search=BRP_DISCOVERY_UDP_PORT, web=sunshine_web_ui_port(base))
-        dialog = Adw.AlertDialog(heading=_("Allow Sunshine through the firewall?"), body=body)
-        dialog.set_body_use_markup(False)
-        dialog.add_response("cancel", _("Cancel"))
-        dialog.add_response("allow", _("Allow"))
-        dialog.set_response_appearance("allow", Adw.ResponseAppearance.SUGGESTED)
-        dialog.set_default_response("cancel")
-        dialog.set_close_response("cancel")
-        dialog.connect("response", lambda _dialog, response: self._configure_firewall() if response == "allow" else None)
-        dialog.present(self)
+        confirm(self, _("Allow Sunshine through the firewall?"), body, _("Allow"), self._configure_firewall, destructive=False)
 
     def _configure_firewall(self):
         self.show_toast(_("Configuring the firewall… Your password may be requested."))
@@ -4174,14 +4176,10 @@ class HostView(Gtk.Box):
                 self._set_state_pill(_("Stopped"), "offline")
 
             self._hosting_started_at = None
-            uptime_timer_id = self._uptime_timer_id
-            if uptime_timer_id is not None:
-                GLib.source_remove(uptime_timer_id)
-                self._uptime_timer_id = None
 
             if hasattr(self, "field_widgets") and "pin" in self.field_widgets:
                 self.field_widgets["pin"]["real_value"] = ""
-                self.pin_display_label.set_text("—" * MOONLIGHT_PAIRING_PIN_LENGTH)
+                self.pin_display_label.set_text("—" * BRP_DISCOVERY_CODE_LENGTH)
             if hasattr(self, "summary_box"):
                 self.summary_box.set_visible(True)
                 self.populate_summary_fields()
@@ -5272,7 +5270,7 @@ class HostView(Gtk.Box):
             if res.returncode == 0:
                 for iface in json.loads(res.stdout):
                     name = iface["ifname"]
-                    # Pular interfaces de loopback, desligadas ou virtuais conhecidas
+                    # Not a way in from another computer: loopback, down or virtual.
                     if name == "lo" or "UP" not in iface["flags"]:
                         continue
                     # Overlay interfaces (tailscale0, zt…) are listed under
@@ -5293,8 +5291,6 @@ class HostView(Gtk.Box):
                                 ipv6 = f"{addr['local']}%{name}"
         except Exception:
             pass
-
-        # No longer wrapping in brackets as per user feedback
 
         return ipv4, ipv6
 
@@ -5348,6 +5344,8 @@ class HostView(Gtk.Box):
     # --- Paired devices (Sunshine clients API) ---------------------------
 
     def open_paired_devices_dialog(self, _widget: Gtk.Widget) -> None:
+        from .network_common import confirm
+
         group = Adw.PreferencesGroup()
         self._device_rows = []
         loading = Adw.ActionRow(title=_("Loading…"))
@@ -5361,17 +5359,7 @@ class HostView(Gtk.Box):
         description = _("Devices paired with Sunshine. Disable to block access without re-pairing; remove to revoke (a new PIN will be required).")
         dialog = content_dialog(_("Paired devices"), box, description=description)
 
-        def confirm_remove(_button):
-            confirm = Adw.AlertDialog(heading=_("Remove All"), body=description)
-            confirm.add_response("cancel", _("Cancel"))
-            confirm.add_response("remove", _("Remove All"))
-            confirm.set_response_appearance("remove", Adw.ResponseAppearance.DESTRUCTIVE)
-            confirm.set_default_response("cancel")
-            confirm.set_close_response("cancel")
-            confirm.connect("response", lambda _d, response: self._unpair_all_devices() if response == "remove" else None)
-            confirm.present(self)
-
-        remove_all.connect("clicked", confirm_remove)
+        remove_all.connect("clicked", lambda _button: confirm(self, _("Remove All"), description, _("Remove All"), self._unpair_all_devices))
         dialog.connect("closed", lambda _d: setattr(self, "_devices_dialog_group", None))
         self._devices_dialog_group = group
         self._refresh_paired_devices()
@@ -5450,29 +5438,17 @@ class HostView(Gtk.Box):
         threading.Thread(target=work, daemon=True).start()
 
     def _on_device_remove(self, _button: Gtk.Button, uuid: str, name: str) -> None:
-        confirm = Adw.AlertDialog(
-            heading=_("Remove device"),
-            body=_("Remove “{name}”? It will need to pair again with a new PIN.").format(name=name),
-        )
-        confirm.add_response("cancel", _("Cancel"))
-        confirm.add_response("remove", _("Remove"))
-        confirm.set_response_appearance("remove", Adw.ResponseAppearance.DESTRUCTIVE)
-        confirm.set_default_response("cancel")
-        confirm.set_close_response("cancel")
+        from .network_common import confirm
 
-        def on_resp(d, r):
-            if r == "remove":
-                import threading
+        def remove() -> None:
+            threading.Thread(target=work, daemon=True).start()
 
-                def work():
-                    auth = self._get_sunshine_creds()  # worker: may wait for the keyring
-                    ok = self.sunshine.unpair_client(uuid, auth=auth)
-                    GLib.idle_add(self._after_device_change, ok)
+        def work() -> None:
+            auth = self._get_sunshine_creds()  # worker: may wait for the keyring
+            ok = self.sunshine.unpair_client(uuid, auth=auth)
+            GLib.idle_add(self._after_device_change, ok)
 
-                threading.Thread(target=work, daemon=True).start()
-
-        confirm.connect("response", on_resp)
-        confirm.present(self)
+        confirm(self, _("Remove device"), _("Remove “{name}”? It will need to pair again with a new PIN.").format(name=name), _("Remove"), remove)
 
     def _unpair_all_devices(self) -> None:
         import threading
@@ -5702,7 +5678,7 @@ class HostView(Gtk.Box):
         cur_user_row.set_text(default_user)
         cur_pass_row = Adw.PasswordEntryRow(title=_("Current Password"))
         if creds:
-            cur_pass_row.set_text(creds[1])
+            grp.set_description(_("Leave the current password empty to use the saved one."))
         new_user_row = Adw.EntryRow(title=_("New Username"))
         new_user_row.set_text(default_user)
         new_pass_row = Adw.PasswordEntryRow(title=_("New Password"))
@@ -5738,6 +5714,15 @@ class HostView(Gtk.Box):
         dialog.set_child(toolbar)
         dialog.set_default_widget(save)
 
+        def finished(ok: bool, message: str) -> None:
+            save.set_sensitive(True)
+            error.set_label(message)
+            error.set_visible(not ok)
+            if ok:
+                dialog.close()
+            if ok or not dialog.get_mapped():
+                self.show_toast(message)
+
         def on_save(_button):
             new_user = new_user_row.get_text().strip()
             new_pass = new_pass_row.get_text()
@@ -5752,28 +5737,34 @@ class HostView(Gtk.Box):
                 confirm_row.grab_focus()
                 return
             if forgot_row.get_active():
-                self._reset_password_async(new_user, new_pass)
+                if self._game_window_session is not None:
+                    # Sunshine must restart, and only a new start captures the game again.
+                    finished(False, _("Stop sharing the game window first."))
+                    return
+                self._reset_password_async(new_user, new_pass, finished)
             else:
                 current = (cur_user_row.get_text().strip(), cur_pass_row.get_text())
-                self._change_password_async(new_user, new_pass, current)
-            dialog.close()
+                if creds and current == (creds[0], ""):
+                    current = creds
+                self._change_password_async(new_user, new_pass, current, finished)
+            save.set_sensitive(False)
 
         save.connect("clicked", on_save)
         dialog.present(self)
 
-    def _change_password_async(self, new_user, new_password, current):
+    def _change_password_async(self, new_user, new_password, current, finished: Callable[[bool, str], None]):
         import threading
 
         def work():
             ok, message = self.sunshine.set_credentials(new_user, new_password, current=current)
             if ok:
                 self._save_sunshine_creds(new_user, new_password)
-            GLib.idle_add(self.show_toast, message)
+            GLib.idle_add(finished, ok, message)
             GLib.idle_add(self._show_credentials_state)
 
         threading.Thread(target=work, daemon=True).start()
 
-    def _reset_password_async(self, new_user, new_password):
+    def _reset_password_async(self, new_user, new_password, finished: Callable[[bool, str], None]):
         import threading
 
         def work():
@@ -5783,8 +5774,8 @@ class HostView(Gtk.Box):
                 if self.sunshine.is_running():
                     restarted, problem = self.sunshine.restart()
                     if not restarted:
-                        message = problem or message
-            GLib.idle_add(self.show_toast, message)
+                        ok, message = False, problem or message
+            GLib.idle_add(finished, ok, message)
             GLib.idle_add(self._show_credentials_state)
 
         threading.Thread(target=work, daemon=True).start()
@@ -5880,7 +5871,6 @@ class HostView(Gtk.Box):
                 "game_window_all": self.game_window_all_row.get_active(),
                 "custom_name": self.custom_name_entry.get_text(),
                 "custom_cmd": self.custom_cmd_entry.get_text(),
-                # New Separate Settings
                 "auto_quality": self.auto_quality_row.get_active(),
                 "auto_signature": self._auto_signature,
                 "fps_idx": self.fps_row.get_selected(),
@@ -5898,7 +5888,6 @@ class HostView(Gtk.Box):
                 "upnp": self.upnp_row.get_active(),
                 "ipv6": self.ipv6_row.get_active(),
                 "webui_anyone": self.webui_anyone_row.get_active(),
-                # New settings
                 "efficient_codecs": self.codecs_row.get_active(),
                 "hdr_to_sdr": self.hdr_sdr_row.get_active(),
                 "share_resolution": self._share_resolution(),
@@ -6092,7 +6081,6 @@ class HostView(Gtk.Box):
             self.ipv6_row.set_active(h.get("ipv6", False))
             self.webui_anyone_row.set_active(h.get("webui_anyone", False))
 
-            # New settings
             self.codecs_row.set_active(h.get("efficient_codecs", True))
             self.hdr_sdr_row.set_active(h.get("hdr_to_sdr", True) is not False)
             # Older versions stored an on/off "match the device" switch.
@@ -6173,22 +6161,15 @@ class HostView(Gtk.Box):
         return False
 
     def on_reset_clicked(self, button):
-        diag = Adw.AlertDialog(
-            heading=_("Restore Defaults"),
-            body=_("What to share, picture, sound, controls, network and administration access go back to their defaults. Paired devices, the game library and the Sunshine password stay."),
+        from .network_common import confirm
+
+        confirm(
+            self,
+            _("Restore Defaults"),
+            _("What to share, picture, sound, controls, network and administration access go back to their defaults. Paired devices, the game library and the Sunshine password stay."),
+            _("Restore"),
+            self.reset_to_defaults,
         )
-        diag.add_response("cancel", _("Cancel"))
-        diag.add_response("reset", _("Restore"))
-        diag.set_response_appearance("reset", Adw.ResponseAppearance.DESTRUCTIVE)
-        diag.set_default_response("cancel")
-        diag.set_close_response("cancel")
-
-        def on_resp(d, r):
-            if r == "reset":
-                self.reset_to_defaults()
-
-        diag.connect("response", on_resp)
-        diag.present(self)
 
     def reset_to_defaults(self):
         from big_remote_play.ui.sunshine_preferences import SunshineConfigManager
@@ -6250,10 +6231,6 @@ class HostView(Gtk.Box):
         stop_pin_listener = self.stop_pin_listener
         if callable(stop_pin_listener):
             stop_pin_listener()
-        uptime_timer_id = self._uptime_timer_id
-        if uptime_timer_id is not None:
-            GLib.source_remove(uptime_timer_id)
-            self._uptime_timer_id = None
 
         if self._save_timer_id is not None:
             # Flush a pending debounced save so edits aren't lost on close.

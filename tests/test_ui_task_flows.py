@@ -851,7 +851,9 @@ def test_password_validation_keeps_form_and_values_until_valid(ui, monkeypatch):
     change.assert_not_called()
     rows["Confirm New Password"].set_text("test-only-password")
     save.emit("clicked")
-    change.assert_called_once_with("sunshine", "test-only-password", ("sunshine", ""))
+    [(*asked, finished)] = [call.args for call in change.call_args_list]
+    assert asked == ["sunshine", "test-only-password", ("sunshine", "")]
+    finished(True, "Changed")
     drain()
     assert ui.get_visible_dialog() is None
 
