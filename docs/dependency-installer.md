@@ -9,7 +9,7 @@ How Big Remote Play finds out which programs are missing and installs them witho
 | Component | Looked for | Package asked for | Service started afterwards |
 |---|---|---|---|
 | Sunshine | `sunshine` on `PATH` | `sunshine` (BigLinux ships it as `sunshine-bin`, which provides `sunshine`) | none |
-| Moonlight | `moonlight-qt` or `moonlight` on `PATH` | `moonlight-qt` | none |
+| Moonlight | `moonlight-qt` or `moonlight` on `PATH`, or the Moonlight Flatpak | `moonlight-qt` | none |
 | Tailscale (also for Headscale) | `tailscale` on `PATH`, or a Tailscale Flatpak | `tailscale` | `tailscaled` |
 | ZeroTier | `zerotier-cli` on `PATH`, or a ZeroTier Flatpak | `zerotier-one` | `zerotier-one` |
 | Headscale server | `headscale` on `PATH` | `headscale` | none (the server setup starts it) |
@@ -18,7 +18,7 @@ How Big Remote Play finds out which programs are missing and installs them witho
 
 Share needs Sunshine, Connect needs Moonlight, and the secure connection adds its client only when the other computer is somewhere else. Detection is a lookup at the moment it is asked, never a cached answer: a program installed a second ago, by Big Remote Play or by any other tool, is seen at once.
 
-"Installed" means "Big Remote Play can start it". A Sunshine Flatpak is not counted, because Big Remote Play starts Sunshine itself with its own configuration directory; a Tailscale or ZeroTier Flatpak is counted, because their commands are run through `flatpak run`.
+"Installed" means "Big Remote Play can start it". A Sunshine Flatpak is not counted, because Big Remote Play starts Sunshine itself with its own configuration directory; a Moonlight, Tailscale or ZeroTier Flatpak is counted, because it is run through `flatpak run`.
 
 Sunshine's own systemd user service is deliberately not enabled: it would start Sunshine at every login with a different configuration from the one Big Remote Play writes when sharing starts.
 

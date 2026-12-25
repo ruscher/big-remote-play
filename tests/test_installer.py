@@ -35,6 +35,13 @@ def test_moonlight_is_found_under_both_executable_names():
     assert not deps.detect("moonlight", which=_only(set())).installed
 
 
+def test_a_moonlight_flatpak_counts(monkeypatch, tmp_path):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    (tmp_path / ".local/share/flatpak/app/com.moonlight_stream.Moonlight").mkdir(parents=True)
+    state = deps.detect("moonlight", which=_only({"flatpak"}))
+    assert (state.installed, state.location) == (True, "com.moonlight_stream.Moonlight")
+
+
 def test_sunshine_installed_after_the_first_look_is_seen_at_once():
     """The bug: Sunshine installed, the app still asked for it. Nothing is cached."""
     installed: set[str] = set()

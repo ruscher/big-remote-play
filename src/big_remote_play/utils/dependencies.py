@@ -111,6 +111,11 @@ def detect(component_id: str, *, which: Callable[[str], str | None] | None = Non
     path = find_executable(component.executables, which=which)
     if path:
         return ComponentState(component_id, True, path)
+    if component_id == "moonlight":
+        from big_remote_play.guest.moonlight_client import FLATPAK_ID, moonlight_command
+
+        if moonlight_command(which or shutil.which) is not None:
+            return ComponentState(component_id, True, FLATPAK_ID)
     if component.flatpak_keyword and flatpak is not None:
         app_id = flatpak(component.flatpak_keyword)
         if app_id:
