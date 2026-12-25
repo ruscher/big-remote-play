@@ -67,7 +67,7 @@ def sign_in(ui, monkeypatch, tmp_path):
     monkeypatch.setattr(ui, "show_toast", toasts.append)
     owner = open_page(ui, Service([TS_OFF]))
     owner.show_setup()
-    page = owner.setup_page.get_child()
+    page = ui.network_navigation.find_page("setup").get_child()
     page._btn_connect.emit("clicked")
     assert manager.asked.wait(5)
     yield SimpleNamespace(page=page, manager=manager, opened=opened, toasts=toasts, navigation=ui.network_navigation)
@@ -115,7 +115,7 @@ def test_leaving_the_zerotier_page_ends_the_join(ui, monkeypatch, tmp_path):
     monkeypatch.setattr(pnv, "provider_connected", lambda *_args: False)
     owner = open_page(ui, Service([ZT_CONNECTED]), "zerotier")
     owner.show_setup()
-    panel = owner.setup_page.get_child()._zt_panel
+    panel = ui.network_navigation.find_page("setup").get_child()._zt_panel
     started, seen = threading.Event(), []
 
     class Joiner:

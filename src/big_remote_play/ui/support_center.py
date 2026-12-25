@@ -26,7 +26,7 @@ from big_remote_play.host import health_checks as hc
 from big_remote_play.utils.i18n import _, ngettext
 from big_remote_play.utils.icons import create_icon_widget
 
-from .components import WrapRow
+from .components import WrapRow, weakly
 from .network_common import Worker
 
 # Full-colour (never recoloured) yellow exclamation: shown on Share's Support
@@ -172,7 +172,7 @@ class SupportCenter(Gtk.Box):
         self.checks_group = Adw.PreferencesGroup(title=_("Check this computer"), description=self._idle_description())
         self.recheck_button = Gtk.Button(label=_("Check again"), valign=Gtk.Align.CENTER)
         self.recheck_button.add_css_class("flat")
-        self.recheck_button.connect("clicked", lambda _button: self.refresh())
+        self.recheck_button.connect("clicked", weakly(self.refresh))
         self.checks_spinner = Adw.Spinner(visible=False, valign=Gtk.Align.CENTER)
         suffix = Gtk.Box(spacing=8)
         suffix.append(self.checks_spinner)
@@ -192,7 +192,7 @@ class SupportCenter(Gtk.Box):
             row = Adw.ActionRow(title=problem.title, activatable=True, use_markup=False)
             row.set_title_lines(0)
             row.add_suffix(Gtk.Image.new_from_icon_name("go-next-symbolic"))
-            row.connect("activated", lambda _row, item=problem: self.open_problem(item))
+            row.connect("activated", weakly(self.open_problem, problem))
             self.problems_group.add(row)
         self.append(self.problems_group)
 
@@ -326,14 +326,14 @@ class SupportCenter(Gtk.Box):
 
         buttons = Gtk.Box(spacing=12, halign=Gtk.Align.END)
         again = Gtk.Button(label=_("Check again"))
-        again.connect("clicked", lambda _button: (self._close_detail(dialog), self.refresh()))
+        again.connect("clicked", lambda _button: self._leave_detail(self.refresh))
         buttons.append(again)
         callback = self._actions.get(check.action) if check.action else None
         if callback is not None:
             action = Gtk.Button(label=check.action_label)
             action.add_css_class("suggested-action")
             action.update_property([Gtk.AccessibleProperty.DESCRIPTION], [check.title])
-            action.connect("clicked", lambda _button, run=callback: (self._close_detail(dialog), run()))
+            action.connect("clicked", lambda _button, run=callback: self._leave_detail(run))
             buttons.append(action)
             dialog.set_focus(action)
         box.append(buttons)
@@ -343,15 +343,20 @@ class SupportCenter(Gtk.Box):
         scroll.set_child(box)
         toolbar.set_content(scroll)
         dialog.set_child(toolbar)
+        return self._show_detail(dialog)
+
+    def _show_detail(self, dialog: Adw.Dialog) -> Adw.Dialog:
+        """Buttons inside reach the sheet through ``_detail_dialog``: one that held it would keep it in memory."""
         dialog.connect("closed", lambda closed: setattr(self, "_detail_dialog", None) if self._detail_dialog is closed else None)
         self._detail_dialog = dialog
         dialog.present(self)
         return dialog
 
-    def _close_detail(self, dialog: Adw.Dialog) -> None:
-        dialog.close()
-        if self._detail_dialog is dialog:
-            self._detail_dialog = None
+    def _leave_detail(self, then: Callable[[], object]) -> None:
+        dialog, self._detail_dialog = self._detail_dialog, None
+        if dialog is not None:
+            dialog.close()
+        then()
 
     # ── common problems ──────────────────────────────────────────────────
     def open_problem(self, problem: Problem) -> Adw.Dialog:
@@ -388,7 +393,7 @@ class SupportCenter(Gtk.Box):
             if callback is None:
                 continue
             button = Gtk.Button(label=label)
-            button.connect("clicked", lambda _button, run=callback: (dialog.close(), run()))
+            button.connect("clicked", lambda _button, run=callback: self._leave_detail(run))
             buttons.append(button)
         if buttons.get_first_child() is not None:
             box.append(buttons)
@@ -397,8 +402,7 @@ class SupportCenter(Gtk.Box):
         scroll.set_child(box)
         toolbar.set_content(scroll)
         dialog.set_child(toolbar)
-        dialog.present(self)
-        return dialog
+        return self._show_detail(dialog)
 
 
 __all__ = ["ATTENTION_ICON", "Problem", "SupportCenter", "problems"]

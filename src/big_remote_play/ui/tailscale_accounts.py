@@ -24,6 +24,7 @@ from big_remote_play.utils.i18n import _
 from big_remote_play.utils.icons import create_icon_widget
 from big_remote_play.utils.vpn_accounts import TailscaleProfile, TailscaleProfiles, VPNAccountManager
 
+from .components import weakly
 from .network_common import loading_row, message_row, unreadable_rows
 
 
@@ -79,17 +80,20 @@ class TailscaleAccountsGroup(Adw.PreferencesGroup):
             row = message_row(_("Permission is needed to see your Tailscale accounts"), _("Allow it once. Your password is requested; afterwards Tailscale works without it."))
             button = Gtk.Button(label=_("Allow"), valign=Gtk.Align.CENTER)
             button.add_css_class("suggested-action")
-            button.connect("clicked", lambda _button: self._run(lambda manager: manager.grant_tailscale_operator(), _("Tailscale works without your password now")))
+            button.connect("clicked", weakly(self._allow))
             row.add_suffix(button)
             row.set_activatable_widget(button)
             self._replace([row])
         elif profiles.error and not profiles.profiles:
-            self._replace(unreadable_rows(_("The accounts could not be read."), profiles.error, self.refresh))
+            self._replace(unreadable_rows(_("The accounts could not be read."), profiles.error, weakly(self.refresh)))
         elif not profiles.profiles:
             self._replace([message_row(_("No account found"), _("No saved Tailscale or Headscale account was found on this computer."))])
         else:
             self._replace([self._profile_row(profile, profiles.switching_supported) for profile in profiles.profiles])
         return False
+
+    def _allow(self) -> None:
+        self._run(lambda manager: manager.grant_tailscale_operator(), _("Tailscale works without your password now"))
 
     # -- rows --------------------------------------------------------------
 
@@ -110,7 +114,7 @@ class TailscaleAccountsGroup(Adw.PreferencesGroup):
         elif switching_supported:
             button = Gtk.Button(label=_("Switch"), valign=Gtk.Align.CENTER)
             button.update_property([Gtk.AccessibleProperty.LABEL], [_("Switch to {name}").format(name=title)])
-            button.connect("clicked", lambda _button, item=profile, name=title: self._switch(item, name))
+            button.connect("clicked", weakly(self._switch, profile, title))
             row.add_suffix(button)
             row.set_activatable_widget(button)
         return row

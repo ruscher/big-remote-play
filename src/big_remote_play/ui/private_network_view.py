@@ -17,7 +17,7 @@ from big_remote_play.utils.secure_io import read_json_object, secure_write_text
 from big_remote_play.utils.secret_store import SecretKey, SecretStore, SecretStoreUnavailable
 from big_remote_play.utils.uri import open_uri
 from big_remote_play.utils.vpn_accounts import APPROVAL_LINE, TailscaleConnection, VPNAccountManager, valid_zerotier_network_id
-from .components import content_dialog, content_page, action_row, boxed_rows, intro, note, name_icon_button
+from .components import content_dialog, content_page, action_row, boxed_rows, intro, note, name_icon_button, weakly
 from .network_common import WindowNavigator, Worker, copy_row, in_stack, push_page
 
 
@@ -414,7 +414,7 @@ class InstallSection(Gtk.Box):
                 "brp-network-private-symbolic",
             )
         )
-        self.checklist = ComponentChecklist(dependencies.NETWORK_COMPONENTS.get(vpn_id, (component,)), on_ready=self._installed, install_label=install_label, show_heading=False)
+        self.checklist = ComponentChecklist(dependencies.NETWORK_COMPONENTS.get(vpn_id, (component,)), on_ready=weakly(self._installed), install_label=install_label, show_heading=False)
         self.append(self.checklist)
         if on_dismiss is not None:
             later = Gtk.Button(label=_("Not now"), halign=Gtk.Align.START)
@@ -490,8 +490,8 @@ class ConnectPage(Adw.Bin):
                 InstallSection(
                     self.vpn_id,
                     self.main_window,
-                    on_installed=self._after_install,
-                    on_found=self._probe,
+                    on_installed=weakly(self._after_install),
+                    on_found=weakly(self._probe),
                     on_dismiss=self.navigator.finish,
                     install_label=_("Install and continue"),
                 )
@@ -502,7 +502,7 @@ class ConnectPage(Adw.Bin):
             self._apply_connected(connected)
         if self._auto_start and not connected:
             self._auto_start = False
-            self._on_connect(self._btn_connect)
+            self._on_connect()
         return False
 
     def _after_install(self) -> None:
@@ -569,8 +569,8 @@ class ConnectPage(Adw.Bin):
 
             self._accounts = TailscaleAccountsGroup(
                 lambda: default_service().manager,
-                on_another_tailnet=self._use_another_tailnet,
-                on_changed=self._reprobe,
+                on_another_tailnet=weakly(self._use_another_tailnet),
+                on_changed=weakly(self._reprobe),
                 show_toast=self.main_window.show_toast,
             )
             self._accounts.another_row.set_visible(False)
@@ -580,14 +580,14 @@ class ConnectPage(Adw.Bin):
         extras = Adw.PreferencesGroup(title=_("More options"))
         self._hist_list = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         self._history_close: Callable[[], object] = lambda: None
-        extras.add(action_row(_("Previous Networks"), _("Reuse connection details saved by Big Remote Play"), "brp-document-open-recent-symbolic", self._present_history))
+        extras.add(action_row(_("Previous Networks"), _("Reuse connection details saved by Big Remote Play"), "brp-document-open-recent-symbolic", weakly(self._present_history)))
         conn_box.append(extras)
 
         clamp = Adw.Clamp(maximum_size=800, tightening_threshold=560, child=conn_box)
         self.set_child(Gtk.ScrolledWindow(vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER, child=clamp))
 
     def _build_sign_in_form(self) -> None:
-        self._c_progress = ProgressRow(on_show_log=self._show_connect_log, log_label=_("Connection Log"))
+        self._c_progress = ProgressRow(on_show_log=weakly(self._show_connect_log), log_label=_("Connection Log"))
         self._c_phase = 0.0
         self._c_log = LogView()
         self._connect_form.append(self._c_progress)
@@ -601,18 +601,18 @@ class ConnectPage(Adw.Bin):
         self._btn_connect.add_css_class("suggested-action")
         self._btn_connect.add_css_class("brp-primary")
         self._btn_connect.set_size_request(220, 48)
-        self._btn_connect.connect("clicked", self._on_connect)
+        self._btn_connect.connect("clicked", weakly(self._on_connect))
         self._connect_form.append(self._btn_connect)
         self._btn_cancel = Gtk.Button(label=_("Cancel"), halign=Gtk.Align.CENTER, visible=False)
         self._btn_cancel.add_css_class("flat")
-        self._btn_cancel.connect("clicked", lambda _button: self._cancel_sign_in())
+        self._btn_cancel.connect("clicked", weakly(self._cancel_sign_in))
         self._connect_form.append(self._btn_cancel)
 
     def _build_zerotier_form(self) -> None:
         from .zerotier_join import ZeroTierJoinPanel
 
         # The panel owns its button, state and technical details.
-        self._zt_panel = ZeroTierJoinPanel(self.main_window, on_connected=self._zerotier_connected)
+        self._zt_panel = ZeroTierJoinPanel(self.main_window, on_connected=weakly(self._zerotier_connected))
         self._e_netid = self._zt_panel.entry
         self._btn_connect = self._zt_panel.button
         hint = Adw.ActionRow(title=_("The person who created the network gives you this code."), use_markup=False)
@@ -624,11 +624,14 @@ class ConnectPage(Adw.Bin):
                 _("I don't have a code"),
                 _("How to create a free network, step by step."),
                 "brp-network-setup-symbolic",
-                lambda: show_create_zerotier_steps(self.main_window, navigation=self._pages()),
+                weakly(self._show_create_steps),
             )
         )
         self._connect_form.append(self._zt_panel)
         self._prefill_from_history()
+
+    def _show_create_steps(self) -> None:
+        show_create_zerotier_steps(self.main_window, navigation=self._pages())
 
     def _reprobe(self) -> None:
         """After switching accounts the page states the new connection."""
@@ -656,10 +659,9 @@ class ConnectPage(Adw.Bin):
             self._history_close = dialog.close
             dialog.present(self)
             return
-        here = navigation.get_visible_page()
         page = content_page(title, self._hist_list, description=description, tag="previous-networks")
         # Choosing an entry returns to the filled form on this page.
-        self._history_close = lambda: in_stack(navigation, page) and navigation.pop_to_page(here)
+        self._history_close = lambda: in_stack(navigation, page) and navigation.pop_to_page(navigation.get_previous_page(page))
         push_page(navigation, page)
 
     def _prefill_from_history(self) -> None:
@@ -676,7 +678,7 @@ class ConnectPage(Adw.Bin):
         if self.vpn_id == "zerotier" and entry.get("vpn") == "zerotier":
             self._e_netid.set_text(entry.get("network_id", ""))
 
-    def _on_connect(self, _button) -> None:
+    def _on_connect(self) -> None:
         if self.vpn_id == "zerotier":
             # People copy the code in groups ("a1b2 c3d4 …" or with dashes).
             self._join_zerotier("".join(self._e_netid.get_text().split()).replace("-", "").lower())
@@ -841,7 +843,7 @@ class ConnectPage(Adw.Bin):
             btn_conn.set_child(create_icon_widget("brp-network-transmit-receive-symbolic", size=14))
             btn_conn.add_css_class("flat")
             name_icon_button(btn_conn, _("Reconnect"), _("Reconnect using this saved network"))
-            btn_conn.connect("clicked", lambda b, e=entry: self._reconnect_from_history(e))
+            btn_conn.connect("clicked", weakly(self._reconnect_from_history, entry))
             header_box.append(btn_conn)
 
             if vpn_id != "tailscale":  # a Tailscale sign-in has no detail of its own
@@ -849,7 +851,7 @@ class ConnectPage(Adw.Bin):
                 btn_edit.set_child(create_icon_widget("brp-edit-symbolic", size=14))
                 btn_edit.add_css_class("flat")
                 name_icon_button(btn_edit, _("Edit"), _("Edit this saved network"))
-                btn_edit.connect("clicked", lambda b, e=entry: self._edit_history_entry(e))
+                btn_edit.connect("clicked", weakly(self._edit_history_entry, entry))
                 header_box.append(btn_edit)
 
             btn_del = Gtk.Button()
@@ -857,7 +859,7 @@ class ConnectPage(Adw.Bin):
             btn_del.add_css_class("flat")
             btn_del.add_css_class("destructive-action")
             name_icon_button(btn_del, _("Delete"), _("Delete this saved network"))
-            btn_del.connect("clicked", lambda b, e=entry: self._delete_history_entry(e))
+            btn_del.connect("clicked", weakly(self._delete_history_entry, entry))
             header_box.append(btn_del)
 
             grp.set_header_suffix(header_box)
@@ -886,7 +888,7 @@ class ConnectPage(Adw.Bin):
             return
         if vpn_id == "tailscale":
             if self._connect_form.get_visible() and self._btn_connect.get_sensitive():
-                self._on_connect(self._btn_connect)
+                self._on_connect()
             return
         self._fill_from_entry(entry)
         self.main_window.show_toast(_("Form filled for {name}").format(name=vpn_name))

@@ -141,7 +141,7 @@ def test_internet_without_any_connection_asks_how_with_a_recommendation(ui):
     options["Tailscale"].emit("clicked")
     drain()
     assert ui.current_page == "vpn_selector" and ui.provider_page.provider.value == "tailscale"
-    assert ui.network_navigation.get_visible_page() is ui.provider_page.setup_page
+    assert ui.network_navigation.get_visible_page().get_tag() == "setup"
     assert ui._network_return_page == "guest"  # "Back to Connect" once it works
 
 

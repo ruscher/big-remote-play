@@ -35,7 +35,7 @@ from big_remote_play.utils.i18n import _, ngettext, pgettext
 from big_remote_play.utils.icons import create_icon_widget
 from big_remote_play.utils.uri import open_uri
 
-from .components import WrapRow, action_row, icon_tile
+from .components import WrapRow, action_row, icon_tile, weakly
 from .network_common import PROVIDER_ICONS, RowGroup, Worker, copy_row, copy_to_clipboard, loading_row, message_row, push_page
 
 if TYPE_CHECKING:
@@ -274,7 +274,6 @@ class ProviderPage(Adw.NavigationPage):
         self._search_cancel = None  # threading.Event of the running search
         self._search_text = ""  # what the last search found, kept across re-renders
         self._search_progress = ""
-        self.setup_page: Adw.NavigationPage | None = None
         self.add_device_flow = None
         self._built_advanced_for: tuple | None = None
         from big_remote_play.private_network.devices import DevicePreferences
@@ -287,7 +286,7 @@ class ProviderPage(Adw.NavigationPage):
         self.advanced_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=24)
         advanced.append(self.advanced_box)
         self.view_stack.add_titled_with_icon(_scrolled(advanced), "advanced", pgettext("connection method view", "Advanced"), "brp-preferences-symbolic")
-        self.view_stack.connect("notify::visible-child-name", lambda *_args: self._sync_quality())
+        self.view_stack.connect("notify::visible-child-name", weakly(self._sync_quality))
         self.set_child(self.view_stack)
         self._render()
         self.connect("shown", lambda *_args: self._on_shown())
@@ -322,7 +321,7 @@ class ProviderPage(Adw.NavigationPage):
         inner.append(self.connection_spinner)
         inner.append(self.connection_label)
         self.connection_button.set_child(inner)
-        self.connection_button.connect("clicked", lambda _button: self._run_connection_action())
+        self.connection_button.connect("clicked", weakly(self._run_connection_action))
         self.connection_row.add_suffix(self.connection_button)
         self.connection.add(self.connection_row)
         # What the switch of the card tried before this page was opened.
@@ -348,14 +347,14 @@ class ProviderPage(Adw.NavigationPage):
 
         # Devices of this method only.
         self.network_row = Adw.ComboRow(title=_("Network"), use_markup=False)
-        self.network_row.connect("notify::selected", lambda *_args: self._on_network_selected())
+        self.network_row.connect("notify::selected", weakly(self._on_network_selected))
         self._network_ids: list[str] = []
         self.devices = RowGroup(title=_("Devices"))
         refresh = Gtk.Button(icon_name="brp-view-refresh-symbolic", valign=Gtk.Align.CENTER)
         refresh.add_css_class("flat")
         refresh.set_tooltip_text(_("Refresh"))
         refresh.update_property([Gtk.AccessibleProperty.LABEL], [_("Refresh devices")])
-        refresh.connect("clicked", lambda _button: self.refresh())
+        refresh.connect("clicked", weakly(self.refresh))
         self.devices.set_header_suffix(refresh)
         self.devices.add(self.network_row)
         box.append(self.devices)
@@ -368,10 +367,10 @@ class ProviderPage(Adw.NavigationPage):
             from .network_devices import ApprovalGroup
 
             self.approval = ApprovalGroup(
-                self._headscale_api,
+                weakly(self._headscale_api),
                 preferred_user=self._headscale_user(),
-                on_done=lambda _name: self.refresh_devices(),
-                server_url=lambda: self.service_factory().headscale_server(),
+                on_done=weakly(self.refresh_devices),
+                server_url=lambda service=self.service_factory: service().headscale_server(),
                 toast=self.main_window.show_toast,
             )
             self.approval.set_visible(False)
@@ -385,7 +384,7 @@ class ProviderPage(Adw.NavigationPage):
         self.add_button.add_css_class("suggested-action")
         self.add_button.add_css_class("pill")
         self.add_button.update_property([Gtk.AccessibleProperty.LABEL, Gtk.AccessibleProperty.DESCRIPTION], [_("Add device"), _("Connect another PC, laptop or device to this network.")])
-        self.add_button.connect("clicked", lambda _button: self.show_add_device())
+        self.add_button.connect("clicked", weakly(self.show_add_device))
         box.append(self.add_button)
         return box
 
@@ -610,7 +609,9 @@ class ProviderPage(Adw.NavigationPage):
             return
         from .private_network_view import InstallSection
 
-        self.install_slot.append(InstallSection(self.provider.value, self.main_window, on_installed=self._after_install, on_found=self.refresh, install_label=_("Install and continue")))
+        self.install_slot.append(
+            InstallSection(self.provider.value, self.main_window, on_installed=weakly(self._after_install), on_found=weakly(self.refresh), install_label=_("Install and continue"))
+        )
 
     def _after_install(self) -> None:
         """Installed: go on by itself to the step that needed it."""
@@ -631,7 +632,7 @@ class ProviderPage(Adw.NavigationPage):
             button = Gtk.Button(label=label)
             if len(choices) == 1:
                 button.add_css_class("suggested-action")
-            button.connect("clicked", lambda _button, p=page: self._go_to(p))
+            button.connect("clicked", weakly(self._go_to, page))
             self.ready_buttons.append(button)
         for child in list(self._flow_children(self.ready_buttons)):
             child.set_focusable(False)
@@ -711,13 +712,13 @@ class ProviderPage(Adw.NavigationPage):
         controls: list[Gtk.Widget] = []
         if not running and self._search_text and not any(device.found for device in listing.devices):
             add = Gtk.Button(label=_("Add by Address"))
-            add.connect("clicked", lambda _b: self.add_by_address())
+            add.connect("clicked", weakly(self.add_by_address))
             controls.append(add)
         button = Gtk.Button(label=_("Cancel") if running else _("Search"))
         if not running:
             button.add_css_class("suggested-action")
         button.update_property([Gtk.AccessibleProperty.DESCRIPTION], [_("Asks the computers of this ZeroTier network whether they share games")])
-        button.connect("clicked", lambda _b: self.cancel_search() if running else self.search_network())
+        button.connect("clicked", weakly(self.cancel_search if running else self.search_network))
         controls.append(button)
         row = self._search_row_widget = WrapRow(_("Find computers to play on"), subtitle, prefix, controls)
         return row
@@ -790,19 +791,19 @@ class ProviderPage(Adw.NavigationPage):
             copy.update_property(
                 [Gtk.AccessibleProperty.LABEL, Gtk.AccessibleProperty.DESCRIPTION], [_("Copy IP"), _("Copy the address of {name}: {address}").format(name=device.name, address=device.address)]
             )
-            copy.connect("clicked", lambda button, value=device.address: copy_to_clipboard(button, value, self.main_window.show_toast))
+            copy.connect("clicked", lambda button, value=device.address, toast=self.main_window.show_toast: copy_to_clipboard(button, value, toast))
             row.add_suffix(copy)
         if not device.is_local:
             items: list[tuple[str, Callable[[], object]]] = []
             if device.address and (device.online or device.sunshine):
-                items.append((_("Play on this computer"), lambda d=device: self.play_on(d)))
+                items.append((_("Play on this computer"), weakly(self.play_on, device)))
             if device.address:
-                items.append((_("Check connection"), lambda d=device: self.check_connection(d)))
-                items.append((_("Rename"), lambda d=device: self.rename(d)))
+                items.append((_("Check connection"), weakly(self.check_connection, device)))
+                items.append((_("Rename"), weakly(self.rename, device)))
             if device.removable and device.id:
-                items.append((_("Remove device"), lambda d=device: self.confirm_remove(d)))
+                items.append((_("Remove device"), weakly(self.confirm_remove, device)))
             elif listing.manage_url:
-                items.append((_("Manage devices"), lambda: open_uri(self, listing.manage_url)))
+                items.append((_("Manage devices"), lambda window=self.main_window: open_uri(window, listing.manage_url)))
             if items:
                 row.add_suffix(_menu_button(_("Actions for {name}").format(name=device.name), items))
         row._brp_device = device  # type: ignore[attr-defined]
@@ -951,7 +952,7 @@ class ProviderPage(Adw.NavigationPage):
         from .network_devices import AddDeviceFlow
 
         self.add_device_flow = AddDeviceFlow(
-            self, self.navigation, self.service_factory(), self.status, show_toast=self.main_window.show_toast, on_changed=self.refresh_devices, network_id=self.network_id
+            self, self.navigation, self.service_factory(), self.status, show_toast=self.main_window.show_toast, on_changed=weakly(self.refresh_devices), network_id=self.network_id
         )
         self.add_device_flow.present()
 
@@ -960,7 +961,7 @@ class ProviderPage(Adw.NavigationPage):
             return
         from .network_devices import ManageNetworkFlow
 
-        ManageNetworkFlow(self, self.navigation, self.service_factory(), self.status, show_toast=self.main_window.show_toast, on_changed=self.refresh).present()
+        ManageNetworkFlow(self, self.navigation, self.service_factory(), self.status, show_toast=self.main_window.show_toast, on_changed=weakly(self.refresh)).present()
 
     # ── navigator for the Set up page (ConnectPage) ────────────────────────
     def show_setup(self, *, auto_start: bool = False, add_account: bool = False, prefill: dict | None = None) -> None:
@@ -974,12 +975,12 @@ class ProviderPage(Adw.NavigationPage):
             from .headscale_wizard import HeadscaleWizard
 
             server = str((prefill or {}).get("domain") or "")
-            self.wizard = HeadscaleWizard(self.main_window, self.navigation, service_factory=self.service_factory, on_finished=self.changed, on_restart=self.show_setup)
-            self.setup_page = self.wizard.present(server=server)
+            self.wizard = HeadscaleWizard(self.main_window, self.navigation, service_factory=self.service_factory, on_finished=weakly(self.changed), on_restart=weakly(self.show_setup))
+            self.wizard.present(server=server)
             return
         connect = ConnectPage(self.provider.value, self.main_window, add_account=add_account, auto_start=auto_start, navigator=self, prefill=prefill)
         title = _("Join a network") if self.provider is ProviderId.ZEROTIER else _("Set up {name}").format(name=self.provider.display_name)
-        self.setup_page = push_page(self.navigation, Adw.NavigationPage(title=title, child=connect, tag="setup"), on_closed=connect.close)
+        push_page(self.navigation, Adw.NavigationPage(title=title, child=connect, tag="setup"), on_closed=connect.close)
 
     def show_details(self) -> None:
         """Back to this method's devices."""
@@ -1072,13 +1073,13 @@ class ProviderPage(Adw.NavigationPage):
             groups.append(self._headscale_server_group())
 
         manage = Adw.PreferencesGroup(title=_("Manage"))
-        manage.add(action_row(_("Manage network"), _("Every device with approvals, leaving a network and removing members."), "brp-network-workgroup-symbolic", self.show_manage))
+        manage.add(action_row(_("Manage network"), _("Every device with approvals, leaving a network and removing members."), "brp-network-workgroup-symbolic", weakly(self.show_manage)))
         if self.provider is ProviderId.ZEROTIER:
-            manage.add(action_row(_("Join another network"), _("This computer can be in several ZeroTier networks."), "brp-network-connect-symbolic", lambda: self.show_setup()))
-            manage.add(action_row(_("Create a network"), _("A new private ZeroTier network. Needs a ZeroTier API token."), "brp-network-setup-symbolic", self._create_zerotier_network))
+            manage.add(action_row(_("Join another network"), _("This computer can be in several ZeroTier networks."), "brp-network-connect-symbolic", weakly(self.show_setup)))
+            manage.add(action_row(_("Create a network"), _("A new private ZeroTier network. Needs a ZeroTier API token."), "brp-network-setup-symbolic", weakly(self._create_zerotier_network)))
         else:
-            manage.add(action_row(_("Use another account"), _("Sign in again with another account or server."), "brp-accounts-symbolic", lambda: self.show_setup(add_account=True)))
-        manage.add(action_row(_("API access"), _("Credentials that let Big Remote Play list and remove devices."), "brp-dialog-password-symbolic", self._api_access))
+            manage.add(action_row(_("Use another account"), _("Sign in again with another account or server."), "brp-accounts-symbolic", weakly(self.show_setup, add_account=True)))
+        manage.add(action_row(_("API access"), _("Credentials that let Big Remote Play list and remove devices."), "brp-dialog-password-symbolic", weakly(self._api_access)))
         manage.add(action_row(_("Accounts and networks"), _("Switch saved accounts or leave networks without deleting online accounts."), "brp-accounts-symbolic", self.main_window.show_vpn_accounts))
         groups.append(manage)
 
@@ -1086,18 +1087,18 @@ class ProviderPage(Adw.NavigationPage):
             from .tailscale_accounts import TailscaleAccountsGroup
 
             accounts = TailscaleAccountsGroup(
-                lambda: self.service_factory().manager,
-                on_another_tailnet=lambda: self.show_setup(add_account=True),
-                on_changed=self.changed,
+                lambda service=self.service_factory: service().manager,
+                on_another_tailnet=weakly(self.show_setup, add_account=True),
+                on_changed=weakly(self.changed),
                 show_toast=toast,
             )
             groups.append(accounts)
             accounts.refresh()
 
         help_group = Adw.PreferencesGroup(title=_("Help"))
-        help_group.add(action_row(_("Internet, router and firewall"), _("CGNAT, IPv6, UPnP and when a private network is the better choice."), "brp-firewall-symbolic", self._network_check))
+        help_group.add(action_row(_("Internet, router and firewall"), _("CGNAT, IPv6, UPnP and when a private network is the better choice."), "brp-firewall-symbolic", weakly(self._network_check)))
         if self.provider is ProviderId.HEADSCALE:
-            help_group.add(action_row(_("Set up Headscale"), _("Step by step: where the server runs, its address, HTTPS and this computer."), "brp-network-server-symbolic", lambda: self.show_setup()))
+            help_group.add(action_row(_("Set up Headscale"), _("Step by step: where the server runs, its address, HTTPS and this computer."), "brp-network-server-symbolic", weakly(self.show_setup)))
         if self.provider is not ProviderId.ZEROTIER:
             shared = Adw.ActionRow(
                 title=_("Tailscale and Headscale share the Tailscale app"), subtitle=_("Only one of them can be on at a time on this computer. ZeroTier works alongside either."), use_markup=False
@@ -1155,9 +1156,9 @@ class ProviderPage(Adw.NavigationPage):
             rows.append(copy_row(_("Server address"), server, icon="brp-network-server-symbolic", toast=toast))
             rows.append(self._fact_row("server_url", server))
             rows.append(copy_row(_("API endpoint"), f"{server}/api/v1", icon="brp-text-x-generic-symbolic", toast=toast))
-            rows.append(action_row(_("Test connection"), _("Checks the name, the port, HTTPS and Headscale itself."), "brp-view-refresh-symbolic", self.test_headscale))
+            rows.append(action_row(_("Test connection"), _("Checks the name, the port, HTTPS and Headscale itself."), "brp-view-refresh-symbolic", weakly(self.test_headscale)))
         if progress is not None and progress.started and not progress.complete:
-            rows.append(action_row(_("Continue setup"), _("The Headscale setup is not finished."), "brp-network-server-symbolic", lambda: self.show_setup()))
+            rows.append(action_row(_("Continue setup"), _("The Headscale setup is not finished."), "brp-network-server-symbolic", weakly(self.show_setup)))
         if local:
             facts = (
                 ("listen_addr", progress.local_listen or "127.0.0.1:8080"),
@@ -1168,15 +1169,18 @@ class ProviderPage(Adw.NavigationPage):
                 ("systemd", ", ".join(f"{unit}: {state}" for unit, state in units.items())),
             )
             rows.extend(self._fact_row(title, value) for title, value in facts)
-            rows.append(action_row(_("Server log"), _("The last lines Headscale wrote."), "brp-text-x-generic-symbolic", self._headscale_log))
+            rows.append(action_row(_("Server log"), _("The last lines Headscale wrote."), "brp-text-x-generic-symbolic", weakly(self._headscale_log)))
             rows.append(
                 action_row(
-                    _("Remove the server setup"), _("Restores Headscale's original settings and stops it. Your devices stay listed on the server."), "user-trash-symbolic", self._confirm_unconfigure
+                    _("Remove the server setup"),
+                    _("Restores Headscale's original settings and stops it. Your devices stay listed on the server."),
+                    "user-trash-symbolic",
+                    weakly(self._confirm_unconfigure),
                 )
             )
         if not rows:
             rows.append(message_row(_("No Headscale server set up yet."), "", "brp-network-server-symbolic"))
-            rows.append(action_row(_("Set up Headscale"), _("Step by step: where the server runs, its address, HTTPS and this computer."), "brp-network-server-symbolic", lambda: self.show_setup()))
+            rows.append(action_row(_("Set up Headscale"), _("Step by step: where the server runs, its address, HTTPS and this computer."), "brp-network-server-symbolic", weakly(self.show_setup)))
         self._headscale_rows = rows
         self.headscale_group.replace(rows)
 
@@ -1270,7 +1274,7 @@ class ProviderPage(Adw.NavigationPage):
 
     # Pages of Connect your devices, pushed by the main window.
     def _api_access(self) -> None:
-        self.main_window.show_api_access(focus=self.provider.value, on_changed=self.refresh)
+        self.main_window.show_api_access(focus=self.provider.value, on_changed=weakly(self.refresh))
 
     def _network_check(self) -> None:
         self.main_window.show_internet_check()

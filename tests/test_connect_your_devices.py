@@ -449,7 +449,7 @@ def test_not_installed_offers_install_and_continue_then_goes_on_by_itself(ui):
     page = open_page(ui, Service([TS_MISSING]))
     assert page.install_slot.get_visible() and not page.connection_button.get_visible()
     page._after_install()
-    assert wait(lambda: ui.network_navigation.get_visible_page() is page.setup_page)
+    assert wait(lambda: ui.network_navigation.get_visible_page().get_tag() == "setup")
 
 
 def test_sign_in_is_a_page_in_the_window_and_starts_the_browser_sign_in(ui, monkeypatch):
@@ -461,7 +461,7 @@ def test_sign_in_is_a_page_in_the_window_and_starts_the_browser_sign_in(ui, monk
     assert page.connection_label.get_label() == "Sign in"
     page.connection_button.emit("clicked")
     assert wait(lambda: bool(signed_in))
-    assert ui.network_navigation.get_visible_page() is page.setup_page and ui.get_visible_dialog() is None
+    assert ui.network_navigation.get_visible_page().get_tag() == "setup" and ui.get_visible_dialog() is None
 
 
 def test_technical_details_live_in_advanced(ui):
@@ -684,11 +684,11 @@ def test_previous_networks_are_a_page_and_return_to_the_form(ui, quiet_tools):
     page = open_page(ui, Service([TS_RUNNING_NOT_SIGNED_IN]))
     page.show_setup()
     navigation = ui.network_navigation
-    connect = page.setup_page.get_child()
+    connect = ui.network_navigation.find_page("setup").get_child()
     connect._present_history()
     assert navigation.get_visible_page().get_tag() == "previous-networks" and ui.get_visible_dialog() is None
     connect._history_close()  # what choosing a saved network does
-    assert wait(lambda: navigation.get_visible_page() is page.setup_page)
+    assert wait(lambda: navigation.get_visible_page().get_tag() == "setup")
 
 
 def test_a_device_can_be_renamed_here_and_checked_through_connect(ui, monkeypatch, tmp_path):

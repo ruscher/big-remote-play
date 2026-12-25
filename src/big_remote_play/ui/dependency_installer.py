@@ -26,6 +26,7 @@ from big_remote_play.utils import dependencies
 from big_remote_play.utils.i18n import _, ngettext
 from big_remote_play.utils.icons import create_icon_widget, set_icon
 
+from .components import weakly
 from .network_common import Worker
 
 # One package transaction at a time, whichever page started it.
@@ -163,7 +164,7 @@ class ComponentChecklist(Gtk.Box):
         inner.append(self.spinner)
         inner.append(self.button_label)
         self.button.set_child(inner)
-        self.button.connect("clicked", lambda _button: self.install())
+        self.button.connect("clicked", weakly(self.install))
         self.append(self.button)
 
         # Package names, the method and the package manager's own words: for
@@ -414,11 +415,14 @@ class InstallDialog(Adw.Dialog):
         intro.add_css_class("dim-label")
         box.append(intro)
         # A package transaction cannot be abandoned half-way from here.
-        self.checklist = ComponentChecklist(component_ids, on_ready=self._ready, on_busy=lambda busy: self.set_can_close(not busy))
+        self.checklist = ComponentChecklist(component_ids, on_ready=weakly(self._ready), on_busy=weakly(self._follow_busy))
         box.append(self.checklist)
         toolbar.set_content(box)
         self.set_child(toolbar)
         self.connect("closed", lambda *_args: self.checklist.close())
+
+    def _follow_busy(self) -> None:
+        self.set_can_close(not self.checklist.busy)
 
     def _ready(self) -> None:
         callback, self._continue = self._continue, None

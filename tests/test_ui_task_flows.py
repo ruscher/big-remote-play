@@ -232,7 +232,7 @@ def test_connect_is_one_page_and_private_network_keeps_the_header_switcher(ui):
     assert ui._header_context == "network" and ui.header_view_switcher.get_stack() is page.view_stack
     assert ui._network_return_page == "guest"
     ui.navigate_to("connect_private")
-    assert ui.network_navigation.get_visible_page() is ui.provider_page.setup_page
+    assert ui.network_navigation.get_visible_page().get_tag() == "setup"
     assert ui.get_visible_dialog() is None
     ui.network_back_button.emit("clicked")
     drain()
@@ -910,7 +910,7 @@ def test_reused_network_page_updates_return_label_for_current_role(ui, monkeypat
     for role, title in (("host", "Share"), ("guest", "Connect")):
         ui.navigate_to(role)
         ui.navigate_to("connect_private")
-        page = ui.provider_page.setup_page.get_child()
+        page = ui.network_navigation.find_page("setup").get_child()
         assert page._return_to_game.get_first_child().get_subtitle() == title
         # Ready to play? leaves the person on that task.
         page.navigator.finish()

@@ -25,7 +25,7 @@ from big_remote_play.utils.i18n import _
 from big_remote_play.utils.vpn_accounts import valid_zerotier_network_id
 from big_remote_play.utils.uri import open_uri
 
-from .components import icon_tile, name_icon_button
+from .components import icon_tile, name_icon_button, weakly
 from .network_common import Worker, copy_row, copy_to_clipboard
 
 EXAMPLE_CODE = "8056c2e21c000001"
@@ -149,8 +149,8 @@ class ZeroTierJoinPanel(Gtk.Box):
         group = self.group = Adw.PreferencesGroup()
         self.entry = Adw.EntryRow(title=_("Network code"), use_markup=False)
         self.entry.set_input_hints(Gtk.InputHints.NO_SPELLCHECK | Gtk.InputHints.UPPERCASE_CHARS)
-        self.entry.connect("entry-activated", lambda *_args: self.join())
-        self.entry.connect("changed", lambda *_args: self.entry.remove_css_class("error"))
+        self.entry.connect("entry-activated", weakly(self.join))
+        self.entry.connect("changed", lambda entry: entry.remove_css_class("error"))
         info = Gtk.MenuButton(icon_name="brp-dialog-information-symbolic", valign=Gtk.Align.CENTER)
         info.add_css_class("flat")
         name_icon_button(info, _("What is the network code?"))
@@ -178,7 +178,7 @@ class ZeroTierJoinPanel(Gtk.Box):
         inner.append(self.spinner)
         inner.append(self.button_label)
         self.button.set_child(inner)
-        self.button.connect("clicked", lambda _button: self._primary())
+        self.button.connect("clicked", weakly(self._primary))
         self.append(self.button)
 
         # The state, read aloud when it changes.
@@ -207,13 +207,13 @@ class ZeroTierJoinPanel(Gtk.Box):
         self.website = Gtk.Button(label=_("Approve on the ZeroTier website"), halign=Gtk.Align.START, visible=False)
         self.website.add_css_class("flat")
         self.website.update_property([Gtk.AccessibleProperty.DESCRIPTION], [_("For the network owner: opens ZeroTier Central in the browser.")])
-        self.website.connect("clicked", lambda button: open_uri(button, f"https://my.zerotier.com/network/{self.snapshot.network_id if self.snapshot else ''}"))
+        self.website.connect("clicked", weakly(self._open_website))
         self.card.append(self.website)
         # Undo a request that should not stay open (wrong code, changed mind).
         self.leave = Gtk.Button(label=_("Cancel the request"), halign=Gtk.Align.START, visible=False)
         self.leave.add_css_class("flat")
         self.leave.update_property([Gtk.AccessibleProperty.DESCRIPTION], [_("This computer leaves the network. You can join again later with the same code.")])
-        self.leave.connect("clicked", lambda _button: self.cancel_request())
+        self.leave.connect("clicked", weakly(self.cancel_request))
         self.card.append(self.leave)
         self.append(self.card)
 
@@ -228,7 +228,7 @@ class ZeroTierJoinPanel(Gtk.Box):
         copy_details = Gtk.Button(icon_name="brp-edit-copy-symbolic", valign=Gtk.Align.CENTER)
         copy_details.add_css_class("flat")
         name_icon_button(copy_details, _("Copy technical details"))
-        copy_details.connect("clicked", lambda button: copy_to_clipboard(button, self.details_label.get_text(), self.main_window.show_toast))
+        copy_details.connect("clicked", lambda button, details=self.details_label, toast=self.main_window.show_toast: copy_to_clipboard(button, details.get_text(), toast))
         self.details.add_suffix(copy_details)
         self.details_list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, visible=False)
         self.details_list.add_css_class("boxed-list")
@@ -242,6 +242,9 @@ class ZeroTierJoinPanel(Gtk.Box):
 
     def set_code(self, code: str) -> None:
         self.entry.set_text(code or "")
+
+    def _open_website(self) -> None:
+        open_uri(self, f"https://my.zerotier.com/network/{self.snapshot.network_id if self.snapshot else ''}")
 
     def _primary(self) -> None:
         snapshot = self.snapshot

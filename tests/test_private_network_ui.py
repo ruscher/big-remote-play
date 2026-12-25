@@ -601,7 +601,7 @@ def test_simple_join_pages_ask_for_one_thing_in_plain_words(ui):
     zerotier._e_netid.set_text("8056 c2e2-1c00 0001")
     joined = []
     zerotier._join_zerotier = joined.append
-    zerotier._on_connect(None)
+    zerotier._on_connect()
     assert joined == ["8056c2e21c000001"]  # spaces and dashes from a copied code are ignored
 
 

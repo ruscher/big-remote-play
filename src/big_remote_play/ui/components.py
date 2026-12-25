@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+import weakref
+from types import MethodType
 from typing import Literal
 
 import gi
@@ -82,6 +84,24 @@ def intro(title: str, description: str, icon: str, *, tone: str = "accent") -> G
     text.append(subtitle)
     box.append(text)
     return box
+
+
+def weakly(method: MethodType, *args: object, **options: object) -> Callable[..., object]:
+    """Call ``method`` with these arguments, whatever the signal passes, while its object exists.
+
+    For what a widget keeps: a handler that holds the page it is on makes a
+    cycle through GTK, which Python cannot collect, and the closed page stays
+    in memory.
+    """
+    owner, function = method.__self__, method.__func__
+    # A widget's Python object can end and be made again while the widget lives.
+    reference = owner.weak_ref() if isinstance(owner, GObject.Object) else weakref.ref(owner)
+
+    def call(*_signal: object) -> object:
+        alive = reference()
+        return function(alive, *args, **options) if alive is not None else None
+
+    return call
 
 
 def action_row(

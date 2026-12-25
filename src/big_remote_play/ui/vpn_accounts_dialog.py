@@ -15,7 +15,7 @@ from gi.repository import Adw, GLib, Gtk  # type: ignore
 from big_remote_play.utils.i18n import _
 from big_remote_play.utils.icons import create_icon_widget
 from big_remote_play.utils.vpn_accounts import TailscaleProfile, TailscaleProfiles, VPNAccountManager, ZeroTierNetwork, ZeroTierNetworks
-from .components import content_dialog, content_page, name_icon_button
+from .components import content_dialog, content_page, name_icon_button, weakly
 from .network_common import RowGroup, Worker, ask_name, loading_row, message_row, push_page, unreadable_rows
 
 
@@ -59,9 +59,9 @@ class VPNAccountsDialog:
         self.content.append(self.zerotier_group)
 
         actions = Adw.PreferencesGroup(title=_("Add an account or network"))
-        actions.add(self._action_row(_("Add Tailscale account"), _("Sign in with another Tailscale account"), "brp-tailscale-symbolic", self._add_tailscale))
-        actions.add(self._action_row(_("Add Headscale account"), _("Connect to another Headscale server"), "brp-headscale-symbolic", self._add_headscale))
-        actions.add(self._action_row(_("Join a ZeroTier network"), _("Enter another 16-character Network ID"), "brp-zerotier-symbolic", self._join_zerotier))
+        actions.add(self._action_row(_("Add Tailscale account"), _("Sign in with another Tailscale account"), "brp-tailscale-symbolic", weakly(self._add_tailscale)))
+        actions.add(self._action_row(_("Add Headscale account"), _("Connect to another Headscale server"), "brp-headscale-symbolic", weakly(self._add_headscale)))
+        actions.add(self._action_row(_("Join a ZeroTier network"), _("Enter another 16-character Network ID"), "brp-zerotier-symbolic", weakly(self._join_zerotier)))
         self.content.append(actions)
 
         description = _("Accounts are kept by the VPN clients. Big Remote Play stores only the optional names shown here.")
@@ -120,8 +120,8 @@ class VPNAccountsDialog:
         )
 
     def _show_unreadable(self, error: BaseException) -> None:
-        self.tailscale_group.replace(unreadable_rows(_("The accounts could not be read."), str(error), self.refresh))
-        self.zerotier_group.replace(unreadable_rows(_("The networks could not be read."), str(error), self.refresh))
+        self.tailscale_group.replace(unreadable_rows(_("The accounts could not be read."), str(error), weakly(self.refresh)))
+        self.zerotier_group.replace(unreadable_rows(_("The networks could not be read."), str(error), weakly(self.refresh)))
 
     def _show(self, profiles: TailscaleProfiles, networks: ZeroTierNetworks) -> None:
         self.tailscale_group.replace(self._tailscale_rows(profiles))
@@ -135,12 +135,12 @@ class VPNAccountsDialog:
                 use_markup=False,
             )
             button = Gtk.Button(label=_("Allow"), valign=Gtk.Align.CENTER)
-            button.connect("clicked", lambda _button: self._grant_tailscale())
+            button.connect("clicked", weakly(self._grant_tailscale))
             row.add_suffix(button)
             row.set_activatable_widget(button)
             return [row]
         if profiles.error and not profiles.profiles:
-            return unreadable_rows(_("The accounts could not be read."), profiles.error, self.refresh)
+            return unreadable_rows(_("The accounts could not be read."), profiles.error, weakly(self.refresh))
         if not profiles.profiles:
             return [message_row(_("No account found"), _("No saved Tailscale or Headscale account was found on this computer."))]
         rows: list[Gtk.Widget] = [self._tailscale_row(profile, profiles.switching_supported) for profile in profiles.profiles]
@@ -161,12 +161,12 @@ class VPNAccountsDialog:
                 use_markup=False,
             )
             button = Gtk.Button(label=_("Grant access"), valign=Gtk.Align.CENTER)
-            button.connect("clicked", lambda _button: self.refresh(privileged_zerotier=True))
+            button.connect("clicked", weakly(self.refresh, privileged_zerotier=True))
             row.add_suffix(button)
             row.set_activatable_widget(button)
             return [row]
         if networks.error and not networks.networks:
-            return unreadable_rows(_("The networks could not be read."), networks.error, self.refresh)
+            return unreadable_rows(_("The networks could not be read."), networks.error, weakly(self.refresh))
         if not networks.networks:
             return [message_row(_("No network found"), _("This computer has not joined a ZeroTier network yet."))]
         return [self._zerotier_row(network) for network in networks.networks]
@@ -185,20 +185,20 @@ class VPNAccountsDialog:
         elif switching_supported:
             switch = Gtk.Button(label=_("Switch"), valign=Gtk.Align.CENTER)
             switch.update_property([Gtk.AccessibleProperty.LABEL], [_("Switch to {name}").format(name=profile.display_name)])
-            switch.connect("clicked", lambda _button, item=profile: self._run_profile_switch(item))
+            switch.connect("clicked", weakly(self._run_profile_switch, profile))
             row.add_suffix(switch)
 
         rename = Gtk.Button(icon_name="document-edit-symbolic", valign=Gtk.Align.CENTER)
         rename.add_css_class("flat")
         name_icon_button(rename, _("Rename locally"))
-        rename.connect("clicked", lambda _button, item=profile: self._rename_tailscale(item))
+        rename.connect("clicked", weakly(self._rename_tailscale, profile))
         row.add_suffix(rename)
 
         if profile.removable and switching_supported:
             remove = Gtk.Button(icon_name="user-trash-symbolic", valign=Gtk.Align.CENTER)
             remove.add_css_class("flat")
             name_icon_button(remove, _("Remove account from this computer"))
-            remove.connect("clicked", lambda _button, item=profile: self._confirm_remove_profile(item))
+            remove.connect("clicked", weakly(self._confirm_remove_profile, profile))
             row.add_suffix(remove)
         return row
 
@@ -212,13 +212,13 @@ class VPNAccountsDialog:
         rename = Gtk.Button(icon_name="document-edit-symbolic", valign=Gtk.Align.CENTER)
         rename.add_css_class("flat")
         name_icon_button(rename, _("Rename locally"))
-        rename.connect("clicked", lambda _button, item=network: self._rename_zerotier(item))
+        rename.connect("clicked", weakly(self._rename_zerotier, network))
         row.add_suffix(rename)
 
         leave = Gtk.Button(icon_name="network-offline-symbolic", valign=Gtk.Align.CENTER)
         leave.add_css_class("flat")
         name_icon_button(leave, _("Leave this ZeroTier network"))
-        leave.connect("clicked", lambda _button, item=network: self._confirm_leave_network(item))
+        leave.connect("clicked", weakly(self._confirm_leave_network, network))
         row.add_suffix(leave)
         return row
 

@@ -20,7 +20,7 @@ from big_remote_play.utils.backup_restore import BackupManager, BackupValidation
 from big_remote_play.utils.i18n import _
 from big_remote_play.utils.secret_store import SecretStoreUnavailable, retry_keyring
 from big_remote_play import paths
-from .components import action_row
+from .components import action_row, weakly
 
 
 class PreferencesWindow(Adw.Window):
@@ -57,14 +57,14 @@ class PreferencesWindow(Adw.Window):
             title=_("Backup"),
             description=f"{_('Your settings, paired networks and preferences, in a single file.')} {_('Backups can contain private certificates. Keep the file safe.')}",
         )
-        backup_group.add(action_row(_("Create a backup"), _("Save your settings to a file you choose"), "brp-document-properties-symbolic", self.on_create_backup_clicked))
-        backup_group.add(action_row(_("Restore a backup"), _("Replace the current settings with a saved file"), "brp-edit-undo-symbolic", self.on_restore_backup_clicked))
+        backup_group.add(action_row(_("Create a backup"), _("Save your settings to a file you choose"), "brp-document-properties-symbolic", weakly(self.on_create_backup_clicked)))
+        backup_group.add(action_row(_("Restore a backup"), _("Replace the current settings with a saved file"), "brp-edit-undo-symbolic", weakly(self.on_restore_backup_clicked)))
         page.add(backup_group)
 
         reset_group = Adw.PreferencesGroup(title=_("Reset"), description=_("Review carefully: these actions change or remove saved data."))
         restore_row = Adw.ActionRow(title=_("Restore Defaults"), subtitle=_("Reset all settings to default"))
         restore_button = Gtk.Button(label=_("Restore"), valign=Gtk.Align.CENTER)
-        restore_button.connect("clicked", self.on_restore_defaults_clicked)
+        restore_button.connect("clicked", weakly(self.on_restore_defaults_clicked))
         restore_row.add_suffix(restore_button)
         restore_row.set_activatable_widget(restore_button)
         reset_group.add(restore_row)
@@ -72,7 +72,7 @@ class PreferencesWindow(Adw.Window):
         clear_row = Adw.ActionRow(title=_("Clear Everything"), subtitle=_("Remove logs, settings, servers and saved data"))
         clear_button = Gtk.Button(label=_("Clear Everything"), valign=Gtk.Align.CENTER)
         clear_button.add_css_class("destructive-action")
-        clear_button.connect("clicked", self.on_clear_all_clicked)
+        clear_button.connect("clicked", weakly(self.on_clear_all_clicked))
         clear_row.add_suffix(clear_button)
         clear_row.set_activatable_widget(clear_button)
         reset_group.add(clear_row)
@@ -244,7 +244,7 @@ class PreferencesWindow(Adw.Window):
         self.get_clipboard().set(str(paths.CONFIG_DIR))
         self.add_toast(Adw.Toast.new(_("Path copied!")))
 
-    def on_restore_defaults_clicked(self, button):
+    def on_restore_defaults_clicked(self):
         # Updated text as requested
         msg = _("All your changes in Big Remote Play will be restored! This includes Sunshine and Moonlight settings.")
 
@@ -286,7 +286,7 @@ class PreferencesWindow(Adw.Window):
         dialog.connect("response", on_response)
         dialog.present(self)
 
-    def on_clear_all_clicked(self, button):
+    def on_clear_all_clicked(self):
         # Double check implementation
         dialog1 = Adw.AlertDialog(
             heading=_("Clear EVERYTHING?"),
