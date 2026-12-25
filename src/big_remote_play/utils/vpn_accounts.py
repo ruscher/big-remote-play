@@ -73,14 +73,8 @@ _RESUMABLE_SETTINGS = frozenset(
 )
 _SETTING_RE = re.compile(r"^--([a-z][a-z0-9-]*)(?:=([^\s]*))?$")
 _TIMEOUT_RE = re.compile(r"^--timeout=\d+(?:\.\d+)?(?:ms|s|m|h)$")
-_AUTH_URL_RE = re.compile(r"https://[^\s\"'<>]+")
-_PERMISSION_MARKERS = (
-    "permission denied",
-    "access denied",
-    "authtoken.secret",
-    "not authorized",
-    "401",
-)
+_URL_RE = re.compile(r"https?://[^\s\"'<>]+")
+_PERMISSION_RE = re.compile(r"permission denied|access denied|authtoken\.secret|not authorized|\b401\b")
 
 _METADATA_FILE = paths.CONFIG_DIR / "private_network" / "accounts.json"
 # Privileged Tailscale commands go through PolicyKit with an absolute path.
@@ -222,9 +216,10 @@ def _default_runner(argv: Sequence[str], *, timeout: float = 15.0) -> CommandRes
     return CommandResult(result.returncode, result.stdout or "", result.stderr or "")
 
 
-def suggested_up_settings(output: str) -> list[str] | None:
+def suggested_up_settings(output: str, *, given: Sequence[str] = ()) -> list[str] | None:
     """The flags of the ``tailscale up …`` line the client suggests, validated.
 
+    ``given`` is the command it refused: the options already there are left out.
     ``[]`` when no command was suggested; ``None`` when it contains anything
     that is not a plain known setting (so nothing is run).
     """
@@ -237,8 +232,11 @@ def suggested_up_settings(output: str) -> list[str] | None:
         words = shlex.split(line)[2:]
     except ValueError:
         return None
+    named = {word.partition("=")[0] for word in given if word.startswith("--")}
     settings: list[str] = []
     for word in words:
+        if word.partition("=")[0] in named:
+            continue
         if _TIMEOUT_RE.fullmatch(word):
             # The client repeats the command's own --timeout (ours): an option
             # of this run, not a saved setting. The caller already passes one.
@@ -251,9 +249,12 @@ def suggested_up_settings(output: str) -> list[str] | None:
 
 
 def extract_auth_url(line: str) -> str:
-    """Return the sign-in URL printed by ``tailscale up``, if the line has one."""
-    match = _AUTH_URL_RE.search(line)
-    return match.group(0).rstrip(".,;)") if match else ""
+    """The sign-in page ``tailscale up`` prints on a line of its own, else ``""``.
+
+    Any other address is part of a sentence or of a suggested command.
+    """
+    text = line.strip()
+    return text if text.startswith("https://") and _URL_RE.fullmatch(text) else ""
 
 
 def normalize_login_server(value: str) -> str:
@@ -588,14 +589,14 @@ class VPNAccountManager:
                 argv = [*_ROOT_TAILSCALE, *tailscale_connect_argv([], login_server=server, auth_key_path=key_path, timeout=timeout, add_account=True, operator=getpass.getuser())]
             else:
                 argv = tailscale_connect_argv(self.system_check.tailscale_cmd(), login_server=server, auth_key_path=key_path, timeout=timeout, add_account=add_account)
-            output, auth_url = self._stream(argv, on_auth_url=on_auth_url, on_output=on_output)
-            if self._permission_error(CommandResult(1, output)):
+            result, auth_url = self._join(argv, server, on_auth_url=on_auth_url, on_output=on_output)
+            if self._permission_error(result):
                 # Documented remedy: make this user the tailscaled operator once,
                 # instead of running every future command through pkexec.
                 operator = self._run(["pkexec", "/usr/bin/tailscale", "set", f"--operator={getpass.getuser()}"], timeout=120)
                 if operator.returncode == 0:
-                    retry_output, retry_url = self._stream(argv, on_auth_url=on_auth_url, on_output=on_output)
-                    output, auth_url = retry_output, auth_url or retry_url
+                    result, retry_url = self._join(argv, server, on_auth_url=on_auth_url, on_output=on_output)
+                    auth_url = auth_url or retry_url
                 elif on_output is not None:
                     on_output((operator.stderr or operator.stdout).strip())
         finally:
@@ -605,10 +606,12 @@ class VPNAccountManager:
                 except OSError:
                     pass
 
+        output = result.stdout
         state = self.tailscale_backend_state()
         if add_account and state not in {"Running", "NeedsLogin"}:
             # `login` authenticates the new profile; `up` is still what connects.
-            output += "\n" + self._stream(tailscale_connect_argv(self.system_check.tailscale_cmd(), timeout=timeout), on_auth_url=on_auth_url, on_output=on_output)[0]
+            up = tailscale_connect_argv(self.system_check.tailscale_cmd(), timeout=timeout)
+            output += "\n" + self._join(up, server, on_auth_url=on_auth_url, on_output=on_output)[0].stdout
             state = self.tailscale_backend_state()
         return TailscaleConnection(state == "Running", backend_state=state, auth_url=auth_url, detail=output.strip()[-500:])
 
@@ -661,12 +664,29 @@ class VPNAccountManager:
         secure_write_text(path, key)
         return path
 
-    def _stream(self, argv: Sequence[str], *, on_auth_url: Callable[[str], None] | None, on_output: Callable[[str], None] | None) -> tuple[str, str]:
+    def _join(self, argv: Sequence[str], server: str, *, on_auth_url: Callable[[str], None] | None, on_output: Callable[[str], None] | None) -> tuple[CommandResult, str]:
+        """Run ``argv``, and once more with the settings of this account when the client asks for them.
+
+        Never with another login server than ``server``: the person asked to
+        join that one, not the network the account was on.
+        """
+        from big_remote_play.private_network.tailscale import is_tailscale_control
+
+        result, auth_url = self._stream(argv, on_auth_url=on_auth_url, on_output=on_output)
+        if result.returncode == 0 or "requires mentioning all" not in result.stdout:
+            return result, auth_url
+        settings = suggested_up_settings(result.stdout, given=argv)
+        servers = [word.partition("=")[2] for word in settings or () if word.startswith("--login-server")]
+        if settings is None or any(not is_tailscale_control(url) if not server else url.rstrip("/") != server for url in servers):
+            return CommandResult(result.returncode, "refused an unexpected setting in the suggested command"), auth_url
+        return self._stream([*argv, *settings], on_auth_url=on_auth_url, on_output=on_output)
+
+    def _stream(self, argv: Sequence[str], *, on_auth_url: Callable[[str], None] | None, on_output: Callable[[str], None] | None) -> tuple[CommandResult, str]:
         """Run a command, forwarding each line and the first sign-in URL."""
         try:
             process = self._popen(list(argv), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
         except (OSError, subprocess.SubprocessError) as error:
-            return str(error), ""
+            return CommandResult(127, str(error)), ""
         collected: list[str] = []
         auth_url = ""
         stream = getattr(process, "stdout", None)
@@ -685,8 +705,7 @@ class VPNAccountManager:
                 close = getattr(stream, "close", None)
                 if callable(close):
                     close()
-        process.wait()
-        return "\n".join(collected), auth_url
+        return CommandResult(process.wait(), "\n".join(collected)), auth_url
 
     # ── ZeroTier ───────────────────────────────────────────────────────────
 
@@ -700,8 +719,8 @@ class VPNAccountManager:
 
     @staticmethod
     def _permission_error(result: CommandResult) -> bool:
-        detail = f"{result.stdout}\n{result.stderr}".lower()
-        return any(marker in detail for marker in _PERMISSION_MARKERS)
+        """The command failed and says that this user may not; an address in its output says nothing."""
+        return result.returncode != 0 and _PERMISSION_RE.search(_URL_RE.sub("", f"{result.stdout}\n{result.stderr}").lower()) is not None
 
     def _run_zerotier(self, args: Sequence[str], *, timeout: float = 20, allow_privileged: bool = False) -> tuple[CommandResult, bool]:
         command = [*self._zerotier_cmd(), *args]

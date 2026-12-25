@@ -2,7 +2,11 @@ from __future__ import annotations
 
 import getpass
 import json
+import os
 from pathlib import Path
+
+import pytest
+
 from big_remote_play.utils import vpn_accounts
 from big_remote_play.utils.vpn_accounts import CommandResult, VPNAccountManager
 
@@ -250,23 +254,23 @@ def test_zerotier_command_falls_back_when_provider_returns_invalid_value(tmp_pat
 
 
 class FakeProcess:
-    def __init__(self, lines):
+    def __init__(self, lines, returncode=0):
         self.stdout = iter(lines)
-        self.waited = False
+        self.returncode = returncode
 
     def wait(self):
-        self.waited = True
-        return 0
+        return self.returncode
 
 
 def connecting_manager(tmp_path, runner_responses, script):
-    """Manager whose ``tailscale up`` output is replayed from ``script``."""
+    """Manager whose ``tailscale up`` replays ``script``: its lines, or ``(lines, exit status)``."""
     runner = ScriptedRunner(runner_responses)
     attempts: list[list[str]] = []
 
     def popen(argv, **_kwargs):
         attempts.append(list(argv))
-        return FakeProcess(script[len(attempts) - 1])
+        step = script[len(attempts) - 1]
+        return FakeProcess(*step) if isinstance(step, tuple) else FakeProcess(step)
 
     mgr = VPNAccountManager(FakeSystemCheck(), runner=runner, metadata_file=tmp_path / "accounts.json", popen=popen)
     return mgr, runner, attempts
@@ -313,7 +317,7 @@ def test_connect_sets_the_operator_only_after_access_is_denied(tmp_path):
             (0, ""),  # pkexec tailscale set --operator=<user>
             (0, json.dumps({"BackendState": "Running"})),
         ],
-        [["Access denied: privileged operation"], ["Success."]],
+        [(["Access denied: privileged operation"], 1), ["Success."]],
     )
 
     result = mgr.connect_tailscale()
@@ -323,6 +327,94 @@ def test_connect_sets_the_operator_only_after_access_is_denied(tmp_path):
     assert operator_call[:3] == ["pkexec", "/usr/bin/tailscale", "set"]
     assert operator_call[3].startswith("--operator=")
     assert result.connected
+
+
+@pytest.mark.parametrize("returncode", [0, 1], ids=["signed in", "timed out"])
+def test_connect_reads_no_permission_problem_in_a_sign_in_page(tmp_path, returncode):
+    page = "https://login.tailscale.com/a/1401ab22f"
+    mgr, runner, attempts = connecting_manager(
+        tmp_path, [(0, ""), (0, json.dumps({"BackendState": "Running"}))], [(["To authenticate, visit:", "", f"\t{page}", "https://login.tailscale.com/a/401"], returncode)]
+    )
+    opened: list[str] = []
+    assert mgr.connect_tailscale(on_auth_url=opened.append).connected
+    assert opened == [page] and len(attempts) == 1
+    assert not any(call[0][0] == "pkexec" for call in runner.calls)
+
+
+@pytest.mark.parametrize(
+    "result,denied",
+    [
+        ((1, "401 listnetworks {}", ""), True),
+        ((1, "", "Access denied: prefs access denied"), True),
+        ((1, "", "HTTP 14012 for https://hs.example.test/401 "), False),
+        ((0, '{"MagicDNSSuffix": "t401.ts.net", "Health": ["status 401"]}', ""), False),
+    ],
+)
+def test_permission_problem_needs_a_failure_that_says_so(result, denied):
+    assert VPNAccountManager._permission_error(CommandResult(*result)) is denied
+
+
+def test_a_successful_status_after_a_switch_asks_no_password(tmp_path):
+    mgr, runner = manager(tmp_path, [(0, "ok", ""), (0, json.dumps({"BackendState": "Running", "Health": ["DERP answered 401"]}), "")])
+    assert mgr.switch_tailscale_profile("1ab3").returncode == 0
+    assert len(runner.calls) == 2
+
+
+def suggesting(command: str) -> tuple[list[str], int]:
+    lines = [
+        "Error: changing settings via 'tailscale up' requires mentioning all",
+        "non-default flags. To proceed, either re-run your command with --reset or",
+        "use the command below:",
+        "",
+        f"\t{command}",
+    ]
+    return lines, 1
+
+
+def test_connect_repeats_the_settings_the_client_asks_for(tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path / "run"))
+    key_seen = []
+    suggestion = suggesting("tailscale up --timeout=300s --login-server=https://hs.example.test --auth-key=file:/run/key --accept-routes --hostname=game-pc")
+    mgr, _runner, attempts = connecting_manager(tmp_path, [(0, ""), (0, json.dumps({"BackendState": "Running"}))], [suggestion, ["Success."]])
+    popen = mgr._popen
+    mgr._popen = lambda argv, **kwargs: key_seen.append(any(Path(word.removeprefix("--auth-key=file:")).exists() for word in argv if word.startswith("--auth-key"))) or popen(argv, **kwargs)
+    opened: list[str] = []
+    result = mgr.connect_tailscale(login_server="hs.example.test", auth_key="hskey-auth-test-only", on_auth_url=opened.append)
+    assert result.connected and opened == []
+    assert attempts[1] == [*attempts[0], "--accept-routes", "--hostname=game-pc"]
+    assert key_seen == [True, True]
+
+
+@pytest.mark.parametrize("flag", ["--login-server=https://hs.example.test", "--reset", "--auth-key=tskey-auth-x", "--unknown=1"])
+def test_connect_never_joins_what_was_not_asked(tmp_path, flag):
+    """The Tailscale page while the app still holds a Headscale account, or a setting nobody knows."""
+    mgr, _runner, attempts = connecting_manager(tmp_path, [(0, ""), (0, json.dumps({"BackendState": "Stopped"}))], [suggesting(f"tailscale up {flag} --ssh")])
+    opened: list[str] = []
+    result = mgr.connect_tailscale(on_auth_url=opened.append)
+    assert not result.connected and len(attempts) == 1 and opened == []
+    assert "refused" in result.detail
+
+
+def test_a_new_headscale_account_is_brought_up_on_its_server(tmp_path):
+    states = [(0, ""), (0, json.dumps({"BackendState": "Stopped"})), (0, json.dumps({"BackendState": "Running"}))]
+    mgr, _runner, attempts = connecting_manager(tmp_path, states, [["Success."], suggesting("tailscale up --timeout=300s --login-server=https://hs.example.test"), ["Success."]])
+    assert mgr.connect_tailscale(login_server="https://hs.example.test", add_account=True).connected
+    assert attempts[2] == ["tailscale", "up", "--timeout=300s", "--login-server=https://hs.example.test"]
+
+
+@pytest.mark.parametrize(
+    "line,url",
+    [
+        ("\thttps://login.tailscale.com/a/abc123", "https://login.tailscale.com/a/abc123"),
+        ("https://hs.example.test/register/hskey-authreq-abc ", "https://hs.example.test/register/hskey-authreq-abc"),
+        ("\ttailscale up --login-server=https://hs.example.test", ""),
+        ("Warning: see https://tailscale.com/s/resolvconf-overwrite", ""),
+        ("http://login.example.test/a/abc", ""),
+        ("", ""),
+    ],
+)
+def test_only_a_line_with_nothing_else_is_the_sign_in_page(line, url):
+    assert vpn_accounts.extract_auth_url(line) == url
 
 
 def test_connect_passes_a_validated_headscale_server_and_a_key_file(tmp_path, monkeypatch):
@@ -395,6 +487,27 @@ def test_a_new_account_left_stopped_is_brought_up(tmp_path):
 
     assert [argv[2] if argv[0] == "pkexec" else argv[1] for argv in attempts] == ["login", "up"]
     assert result.connected and result.backend_state == "Running"
+
+
+def test_only_the_vpn_services_are_started_or_stopped(tmp_path):
+    mgr, runner = manager(tmp_path, [])
+    for unit in ("sshd", "zerotier-one.service", "", "--now"):
+        assert mgr.start_service(unit).returncode == 2 and mgr.stop_service(unit).returncode == 2
+    assert runner.calls == []
+
+
+@pytest.mark.parametrize("planted", ["link", "file"])
+def test_private_file_refuses_a_planted_temporary(tmp_path, planted):
+    victim = tmp_path / "victim"
+    victim.write_text("untouched")
+    temporary = tmp_path / f".token.{os.getpid()}.tmp"
+    if planted == "link":
+        temporary.symlink_to(victim)
+    else:
+        temporary.write_text("theirs")
+    with pytest.raises(FileExistsError):
+        vpn_accounts._write_private_file(tmp_path / "token", "SECRET")
+    assert victim.read_text() == "untouched" and not (tmp_path / "token").exists()
 
 
 def test_concurrent_renames_all_kept(tmp_path, monkeypatch):
