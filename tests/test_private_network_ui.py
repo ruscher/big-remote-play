@@ -25,7 +25,7 @@ from big_remote_play.private_network.history import SessionHistory  # noqa: E402
 from big_remote_play.private_network.http import ApiErrorKind, ApiResult  # noqa: E402
 from big_remote_play.private_network.models import ConnectionState, OverlayNetwork, PeerDevice, ProviderCapabilities, ProviderId, ProviderStatus  # noqa: E402
 from big_remote_play.private_network.zerotier_api import CentralMember  # noqa: E402
-from big_remote_play.utils.secret_store import InMemorySecretBackend, SecretStore  # noqa: E402
+from big_remote_play.utils.secret_store import InMemorySecretBackend, SecretStore, SecretStoreUnavailable  # noqa: E402
 
 FAKE_TOKEN = "tskey-api-kFAKE1CNTRL-abcdefghijklmnop3FxQ"
 
@@ -288,6 +288,75 @@ def test_a_key_kept_for_another_server_is_found_again():
     window.close()
 
 
+def test_a_refused_replacement_keeps_the_key_in_use():
+    service = FakeService()
+    service.credentials.save(CredentialKind.ZEROTIER_API_TOKEN, "a" * 32)
+    service._transport = lambda *_request: (401, b"{}")
+    window, access = api_access_page(service)
+    access.zt_buttons[2].emit("clicked")
+    access.zt_token.set_text("b" * 32)
+    access.zt_buttons[0].emit("clicked")
+    assert wait_for(lambda: "The new credential was not saved. The one in use was kept." in texts(access.zt_status))
+    assert service.credentials.secret(CredentialKind.ZEROTIER_API_TOKEN) == "a" * 32
+    assert access.zt_token.get_text() == "b" * 32 and access.zt_buttons[0].get_sensitive()  # to correct and save again
+    window.close()
+
+
+def test_a_save_beside_a_test_keeps_both_answers(monkeypatch):
+    service = FakeService()
+    service.credentials.save(CredentialKind.ZEROTIER_API_TOKEN, "a" * 32)
+    go_on = threading.Event()
+    monkeypatch.setattr(service, "test_credential", lambda _kind, _scope="default": (go_on.wait(5), ApiResult(True, 200))[1])
+    window, access = api_access_page(service)
+    save, test, replace, remove = access.zt_buttons
+    test.emit("clicked")
+    assert not any(button.get_sensitive() for button in (save, test, replace, remove))
+    access.ts_token.set_text(FAKE_TOKEN)
+    access.ts_buttons[0].emit("clicked")
+    assert wait_for(lambda: "Configured" in texts(access.ts_status))
+    go_on.set()
+    assert wait_for(lambda: "Connection works" in texts(access.zt_status))
+    assert test.get_sensitive()
+    window.close()
+
+
+def test_an_invalid_credential_leaves_the_section_as_it_was():
+    window, access = api_access_page(FakeService())
+    access.zt_token.set_text("two words")
+    access.zt_buttons[0].emit("clicked")
+    assert wait_for(access.zt_buttons[0].get_sensitive)
+    assert "Not configured" in texts(access.zt_status) and access.zt_token.get_text() == "two words"
+    window.close()
+
+
+def test_an_address_being_typed_stays_after_a_refresh():
+    service = FakeService()
+    service.headscale_server = lambda reading=None: "https://vpn.example.test"
+    window, access = api_access_page(service)
+    access.hs_server.set_text("https://other.example.test")
+    access.refresh()
+    assert wait_for(access.hs_buttons[0].get_sensitive)
+    assert access.hs_server.get_text() == "https://other.example.test"
+    window.close()
+
+
+def test_a_locked_keyring_can_be_read_again(monkeypatch):
+    service = FakeService()
+    window, access = api_access_page(service)
+    read = service.credentials.info
+
+    def locked(*_args):
+        raise SecretStoreUnavailable("locked")
+
+    monkeypatch.setattr(service.credentials, "info", locked)
+    access.refresh()
+    assert wait_for(lambda: "locked or unavailable" in texts(access.zt_status))
+    monkeypatch.setattr(service.credentials, "info", read)
+    press(access.zt_status, "Try again")
+    assert wait_for(lambda: "Not configured" in texts(access.zt_status))
+    window.close()
+
+
 def test_saved_credentials_fit_a_narrow_window():
     service = FakeService()
     service.headscale_server = lambda reading=None: "https://vpn.example.test"
@@ -372,6 +441,7 @@ def test_share_this_computer_with_api_creates_a_device_invite_not_a_tailnet_invi
     dialog.present()
     assert wait_for(lambda: dialog.capabilities is not None and dialog.capabilities.can_share_machine)
     page = dialog._share_page()
+    navigation.push(page)
     entry = next(widget for widget in _walk(page) if isinstance(widget, Adw.EntryRow))
     entry.set_text("not-an-email")
     entry.emit("entry-activated")

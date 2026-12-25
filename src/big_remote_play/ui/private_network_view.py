@@ -18,7 +18,7 @@ from big_remote_play.utils.secret_store import SecretKey, SecretStore, SecretSto
 from big_remote_play.utils.uri import open_uri
 from big_remote_play.utils.vpn_accounts import APPROVAL_LINE, TailscaleConnection, VPNAccountManager, valid_zerotier_network_id
 from .components import content_dialog, content_page, action_row, boxed_rows, intro, note, name_icon_button, weakly
-from .network_common import WindowNavigator, Worker, copy_row, in_stack, push_page
+from .network_common import WindowNavigator, Worker, copy_row, in_stack, push_page, turn_on_again
 
 
 def show_simple_instructions(parent, title_text, items, *, navigation: Adw.NavigationView | None = None):
@@ -179,12 +179,16 @@ def _load_history() -> list[dict]:
     return [_with_its_product(entry) for entry in entries if isinstance(entry, dict)] if isinstance(entries, list) else []
 
 
+# What older versions saved as the server of a plain Tailscale sign-in.
+_TAILSCALE_SIGN_IN = "Default Login"
+
+
 def _with_its_product(entry: dict) -> dict:
     """A Tailscale entry with a server of its own is a Headscale network."""
     from big_remote_play.private_network.tailscale import is_tailscale_control
 
     server = str(entry.get("domain") or "")
-    if entry.get("vpn") != "tailscale" or not server or is_tailscale_control(server if "://" in server else f"https://{server}"):
+    if entry.get("vpn") != "tailscale" or server in ("", _TAILSCALE_SIGN_IN) or is_tailscale_control(server if "://" in server else f"https://{server}"):
         return entry
     return {**entry, "vpn": "headscale"}
 
@@ -528,14 +532,14 @@ class ConnectPage(Adw.Bin):
         if self._accounts is not None:
             # Signed out, the normal sign-in below already asks which tailnet.
             self._accounts.another_row.set_visible(connected)
-        if connected:
-            self._c_title.set_label(_("Already connected"))
-            self._c_description.set_label(_("This PC is on the {name} private network.").format(name=self.vpn["name"]))
+        self._c_title.set_label(_("Already connected") if connected else _("Connect this computer"))
+        self._c_description.set_label(_("This PC is on the {name} private network.").format(name=self.vpn["name"]) if connected else self._sign_in_description)
         return False
 
     def _build(self) -> None:
         conn_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=20, margin_top=24, margin_bottom=24, margin_start=16, margin_end=16)
-        description = _("Type the network code you received.") if self.vpn_id == "zerotier" else _("Sign in with your browser. Use the same account on all your devices.")
+        self._sign_in_description = _("Sign in with your browser. Use the same account on all your devices.")
+        description = _("Type the network code you received.") if self.vpn_id == "zerotier" else self._sign_in_description
         heading = intro(_("Connect this computer"), description, self.vpn["icon"])
         self._c_title = heading.get_last_child().get_first_child()
         self._c_description = heading.get_last_child().get_last_child()
@@ -685,14 +689,17 @@ class ConnectPage(Adw.Bin):
             return
         self._return_to_game.set_visible(False)
         self._show_signing_in(True)
-        self._c_lbl.set_label(_("Connecting…"))
         self._c_phase = 0.05
         self._c_progress.update(self._c_phase, _("Starting…"))
         self._c_log.clear()
         self._sign_in_with_browser()
 
     def _show_signing_in(self, running: bool) -> None:
-        self._btn_connect.set_sensitive(not running)
+        self._c_lbl.set_label(_("Connecting…") if running else _("Sign in with browser"))
+        if running:
+            self._btn_connect.set_sensitive(False)
+        else:
+            turn_on_again(self._btn_connect)
         self._c_spinner.set_visible(running)
         self._btn_cancel.set_visible(running)
 
@@ -729,12 +736,14 @@ class ConnectPage(Adw.Bin):
         self._sign_in_worker.submit(work, lambda connection: self._c_done(connection.connected, connection), failed=lambda _error: self._c_done(False))
 
     def _cancel_sign_in(self) -> None:
+        if self._sign_in is not None and not self._sign_in.cancel_sign_in():
+            # Another sign-in now would meet this one: its own end turns the button on.
+            self._btn_cancel.set_visible(False)
+            self._c_progress.update(self._c_phase, _("This sign-in runs as administrator and cannot be stopped here. It ends by itself within five minutes; then you can sign in again."))
+            return
         self._sign_in_worker.cancel()
-        if self._sign_in is not None:
-            self._sign_in.cancel_sign_in()
         self._show_signing_in(False)
         self._c_progress.update(0, _("Sign-in cancelled."))
-        self._c_lbl.set_label(_("Sign in with browser"))
         self._btn_connect.grab_focus()
 
     def _open_login_url(self, url: str) -> None:

@@ -36,7 +36,7 @@ from big_remote_play.utils.icons import create_icon_widget
 from big_remote_play.utils.uri import open_uri
 
 from .components import WrapRow, action_row, icon_tile, weakly
-from .network_common import PROVIDER_ICONS, RowGroup, Worker, copy_row, copy_to_clipboard, loading_row, message_row, push_page
+from .network_common import PROVIDER_ICONS, RowGroup, Worker, copy_row, copy_to_clipboard, loading_row, message_row, push_page, turn_on_again
 
 if TYPE_CHECKING:
     from big_remote_play.private_network.service import PrivateNetworkService
@@ -276,6 +276,7 @@ class ProviderPage(Adw.NavigationPage):
         self._search_progress = ""
         self.add_device_flow = None
         self._built_advanced_for: tuple | None = None
+        self._ready_for: str | None = None
         from big_remote_play.private_network.devices import DevicePreferences
 
         self.preferences = DevicePreferences()  # names given on this computer only
@@ -525,6 +526,8 @@ class ProviderPage(Adw.NavigationPage):
 
     def _show_unknown_state(self) -> None:
         """Said where the state belongs: this comes back every few seconds while the reading fails."""
+        self._show_badge(state_badge(SimpleState("attention")))
+        self.ready.set_visible(False)
         self.connection_row.set_title(_("The state of {name} could not be read.").format(name=self.provider.display_name))
         self.connection_row.set_subtitle("")
         self._show_action("retry")
@@ -557,14 +560,17 @@ class ProviderPage(Adw.NavigationPage):
         self._render_add()
 
     # ── rendering ──────────────────────────────────────────────────────────
-    def _render(self) -> None:
+    def _show_badge(self, badge: Gtk.Widget) -> None:
         child = self.badge_slot.get_first_child()
         if child is not None:
             self.badge_slot.remove(child)
+        self.badge_slot.append(badge)
+
+    def _render(self) -> None:
         if self.status is None:
             badge = Gtk.Label(label=_("Checking…"), xalign=0)
             badge.add_css_class("dim-label")
-            self.badge_slot.append(badge)
+            self._show_badge(badge)
             self.connection_row.set_title(_("Checking this computer…"))
             self.connection_row.set_subtitle("")
             self.connection_button.set_visible(False)
@@ -572,7 +578,7 @@ class ProviderPage(Adw.NavigationPage):
             self.add_button.set_visible(False)
             self._render_advanced()
             return
-        self.badge_slot.append(state_badge(self.state))
+        self._show_badge(state_badge(self.state))
         sentence, detail, action = connection_words(self.provider, self.status, self.state)
         self.connection_row.set_title(sentence)
         self.connection_row.set_subtitle(detail)
@@ -620,11 +626,12 @@ class ProviderPage(Adw.NavigationPage):
     def _render_ready(self) -> None:
         connected = self.status is not None and self.status.connected
         self.ready.set_visible(connected)
+        target = getattr(self.main_window, "_network_return_page", "")
+        if not connected or self._ready_for == target:
+            return  # drawn again only when it changes: new buttons take the keyboard focus away
+        self._ready_for = target
         while child := self.ready_buttons.get_first_child():
             self.ready_buttons.remove(child)
-        if not connected:
-            return
-        target = getattr(self.main_window, "_network_return_page", "")
         choices = [target] if target in ("host", "guest") else ["host", "guest"]
         for page in choices:
             label = (_("Back to Share") if page == "host" else _("Back to Connect")) if target == page else (_("Go to Share") if page == "host" else _("Go to Connect"))
@@ -778,7 +785,8 @@ class ProviderPage(Adw.NavigationPage):
                 device = replace(device, name=self.preferences.display_name(device.address, device.name))
             except (OSError, ValueError):
                 pass
-        row = Adw.ActionRow(title=device.name, subtitle="\n".join(device_lines(device)), use_markup=False)
+        row = Adw.ActionRow(title=device.name, use_markup=False)
+        row.set_subtitle("\n".join(device_lines(device)))
         row.set_subtitle_lines(0)
         row.set_title_lines(0)
         icon = create_icon_widget("brp-computer-symbolic", size=18, css_class="brp-row-icon")
@@ -866,7 +874,10 @@ class ProviderPage(Adw.NavigationPage):
     # ── actions ────────────────────────────────────────────────────────────
     def _set_busy(self, busy: bool) -> None:
         self._busy = busy
-        self.connection_button.set_sensitive(not busy)
+        if busy:
+            self.connection_button.set_sensitive(False)
+        else:
+            turn_on_again(self.connection_button)
         self.connection_spinner.set_visible(busy)
 
     def _run_connection_action(self) -> None:
@@ -943,7 +954,7 @@ class ProviderPage(Adw.NavigationPage):
             self.main_window.show_toast(failure)
             self.changed()
 
-        self._action_worker.submit(lambda: bool(work(self.service_factory())), done, failed=failed)
+        self._action_worker.submit(lambda: bool(work(self.service_factory())), done, failed=failed, keep_previous=True)
 
     def show_add_device(self) -> None:
         if self.status is None:
@@ -1063,7 +1074,8 @@ class ProviderPage(Adw.NavigationPage):
                         subtitle=" · ".join(part for part in (network.network_id, network.name, network.raw_status) if part),
                     )
                 )
-        detail = Adw.ActionRow(title=_("Service details"), subtitle=(status.technical_detail if status is not None else "") or _("No details reported."), use_markup=False)
+        detail = Adw.ActionRow(title=_("Service details"), use_markup=False)
+        detail.set_subtitle((status.technical_detail if status is not None else "") or _("No details reported."))
         detail.set_subtitle_lines(0)
         detail.set_subtitle_selectable(True)
         info.add(detail)
@@ -1185,7 +1197,8 @@ class ProviderPage(Adw.NavigationPage):
 
     @staticmethod
     def _fact_row(title: str, value: str) -> Adw.ActionRow:
-        row = Adw.ActionRow(title=title, subtitle=value, use_markup=False)
+        row = Adw.ActionRow(title=title, use_markup=False)
+        row.set_subtitle(value)
         row.set_subtitle_selectable(True)
         row.set_subtitle_lines(0)
         return row
@@ -1267,7 +1280,11 @@ class ProviderPage(Adw.NavigationPage):
                     self.main_window.show_toast(_("The server setup was removed.") if result.ok else _("The server setup could not be removed."))
                 self.changed()
 
-            self._action_worker.submit(work, done, keep_previous=True)
+            def failed(_error) -> None:
+                self.main_window.show_toast(_("The server setup could not be removed."))
+                self.changed()
+
+            self._action_worker.submit(work, done, failed=failed, keep_previous=True)
 
         confirm(self, _("Remove the server setup?"), _("Headscale's original settings come back and it stops. Devices on this server will no longer connect."), _("Remove"), run)
 
@@ -1303,26 +1320,27 @@ class ProviderPage(Adw.NavigationPage):
             service = self.service_factory()
             central = service.zerotier_central()
             if central is None:
-                return None, None, False
+                return None, None, False, False
             facts = local_network_facts()
             status = service.status(ProviderId.ZEROTIER)
             in_use = [*facts.ipv4, *(address for network in status.networks for address in network.addresses)]
             network, result = central.create_network(name, choose_subnet([f"{address}/24" for address in in_use]))
             if network is None:
-                return None, result, False
+                return None, result, False, False
             joined = service.join_zerotier(network.network_id)
             node = service.manager.zerotier_info()
+            approved = False
             if joined.returncode == 0 and node.address:
                 time.sleep(2)  # joining registers the member; approving it is then allowed
-                central.set_authorized(network.network_id, node.address, True)
+                approved = central.set_authorized(network.network_id, node.address, True).ok
             try:
                 service.manager.set_zerotier_name(network.network_id, network.name or name)
             except OSError as error:  # the network exists either way; only its local name is missing
                 _log.warning("Cannot save the name of the new network: %s", error)
-            return network, result, joined.returncode == 0
+            return network, result, joined.returncode == 0, approved
 
         def done(value) -> None:
-            network, result, joined = value
+            network, result, joined, approved = value
             if network is None:
                 self.main_window.show_toast(api_error_message(result) if result is not None else _("Add a ZeroTier API token first."))
             elif not joined:
@@ -1335,7 +1353,7 @@ class ProviderPage(Adw.NavigationPage):
                     destructive=False,
                 )
             else:
-                self.main_window.show_toast(_("Network created"))
+                self.main_window.show_toast(_("Network created") if approved else _("Network created. This computer still needs approval: open Manage network to approve it."))
             self.changed()
 
         self._action_worker.submit(work, done, failed=lambda _error: self.main_window.show_toast(_("The network could not be created.")), keep_previous=True)

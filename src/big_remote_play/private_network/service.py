@@ -23,7 +23,7 @@ from big_remote_play.utils.vpn_accounts import CommandResult, TailscaleProfile, 
 
 from . import tailscale as tailscale_provider
 from . import zerotier as zerotier_provider
-from .credentials import CredentialKind, CredentialStore
+from .credentials import CredentialInfo, CredentialKind, CredentialStore, validate_client_id, validate_secret
 from .diagnostics import NetworkFacts, local_network_facts, probe_sunshine, valid_host
 from .headscale_api import HeadscaleApi
 from .history import SessionHistory
@@ -54,6 +54,14 @@ _zerotier_counts: dict[tuple[str, float], tuple[float, DeviceListing]] = {}
 
 
 _REFUSALS = frozenset({ApiErrorKind.AUTH.value, ApiErrorKind.FORBIDDEN.value, ApiErrorKind.RATE_LIMITED.value})
+
+
+class ReplacementRefused(Exception):
+    """The new credential did not work, so the one in use was kept; ``result`` says why."""
+
+    def __init__(self, result: ApiResult) -> None:
+        super().__init__(_api_problem(result))
+        self.result = result
 
 
 def _installed(check: Callable[[], bool]) -> bool:
@@ -462,6 +470,35 @@ class PrivateNetworkService:
             return api.test() if api is not None else ApiResult.failure(ApiErrorKind.AUTH, "no credential")
         api = self.tailscale_api()
         return api.test() if api is not None else ApiResult.failure(ApiErrorKind.AUTH, "no credential")
+
+    def save_credential(self, kind: CredentialKind, secret: str, *, scope: str = "default", client_id: str = "", tags: tuple[str, ...] = ()) -> CredentialInfo:
+        """Save a credential; one already in use is replaced only by one that works.
+
+        Raises :class:`ReplacementRefused` and changes nothing otherwise. One
+        that works but lacks a permission is a choice, not a failure.
+        """
+        value = validate_secret(kind, secret)
+        tailscale = (CredentialKind.TAILSCALE_API_TOKEN, CredentialKind.TAILSCALE_OAUTH_CLIENT)
+        note = ""
+        if any(self.credentials.info(used, scope) is not None for used in (tailscale if kind in tailscale else (kind,))):
+            if kind is CredentialKind.ZEROTIER_API_TOKEN:
+                central = ZeroTierCentral(value, transport=self._transport)
+                result, note = central.detect(), central.flavor
+            elif kind is CredentialKind.HEADSCALE_API_KEY:
+                result = HeadscaleApi(scope, value, transport=self._transport).test()
+            elif kind is CredentialKind.TAILSCALE_API_TOKEN:
+                result = TailscaleApi(api_token=value, transport=self._transport).test()
+            else:
+                result = TailscaleApi(oauth_client_id=validate_client_id(client_id), oauth_client_secret=value, oauth_tags=tags, transport=self._transport).test()
+            if not result.ok and result.error is not ApiErrorKind.FORBIDDEN:
+                raise ReplacementRefused(result)
+        info = self.credentials.save(kind, value, scope=scope, client_id=client_id, tags=tags)
+        if note:
+            self.credentials.set_note(kind, scope, note)
+        if kind is CredentialKind.TAILSCALE_OAUTH_CLIENT:
+            # One Tailscale credential at a time keeps it obvious which is used.
+            self.credentials.remove(CredentialKind.TAILSCALE_API_TOKEN)
+        return info
 
     # ── one-click recovery for the simple interface ─────────────────────────
     def internet_available(self) -> bool:

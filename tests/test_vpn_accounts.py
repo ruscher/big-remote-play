@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from big_remote_play.private_network.zerotier_join import JoinPhase, phase_for_failed_command
 from big_remote_play.utils import vpn_accounts
 from big_remote_play.utils.vpn_accounts import CommandResult, VPNAccountManager
 
@@ -168,6 +169,16 @@ def test_zerotier_permission_failure_can_retry_through_pkexec(tmp_path, monkeypa
     assert result.needs_privilege is False
     assert runner.calls[0][0] == ["zerotier-cli", "-j", "listnetworks"]
     assert runner.calls[1][0] == ["pkexec", "/usr/bin/zerotier-cli", "-j", "listnetworks"]
+
+
+@pytest.mark.parametrize("code", [126, 127], ids=["dismissed", "no agent"])
+def test_a_refused_password_is_not_a_missing_program(tmp_path, monkeypatch, code):
+    monkeypatch.setattr(vpn_accounts, "system_zerotier_cli", lambda: "/usr/bin/zerotier-cli")
+    denied, refused = (1, "", "401 access denied"), (code, "", "Error executing command as another user: Not authorized")
+    mgr, _runner = manager(tmp_path, [denied, refused, denied, refused])
+    networks = mgr.list_zerotier_networks(allow_privileged=True)
+    assert networks.needs_privilege and networks.error
+    assert phase_for_failed_command(mgr.join_zerotier_network("8056c2e21c000001")) is JoinPhase.NEEDS_PERMISSION
 
 
 def test_only_the_systems_zerotier_cli_is_ever_run_as_root(tmp_path, monkeypatch):
@@ -621,6 +632,38 @@ def test_a_cancelled_sign_in_starts_no_later_step(monkeypatch, tmp_path):
     result = mgr.connect_tailscale(on_output=lambda _line: mgr.cancel_sign_in())
     assert stopped and len(attempts) == 1 and not result.connected
     assert not any(call[0][0] == "pkexec" for call in runner.calls)
+
+
+def test_nothing_starts_once_cancelled(tmp_path):
+    mgr, _runner, attempts = connecting_manager(tmp_path, [(0, ""), (0, json.dumps({"BackendState": "NeedsLogin"}))], [])
+    assert mgr.cancel_sign_in()
+    assert not mgr.connect_tailscale().connected and not attempts
+
+
+def test_a_sign_in_cancelled_while_it_starts_is_ended(tmp_path, monkeypatch):
+    mgr, _runner, _attempts = connecting_manager(tmp_path, [(0, ""), (0, json.dumps({"BackendState": "NeedsLogin"}))], [([], 1)])
+    stopped = []
+    monkeypatch.setattr(FakeProcess, "terminate", lambda process: stopped.append(process), raising=False)
+    start = mgr._popen
+    mgr._popen = lambda argv, **options: (mgr.cancel_sign_in(), start(argv, **options))[1]
+    mgr.connect_tailscale()
+    assert len(stopped) == 1
+
+
+def test_an_administrator_sign_in_is_not_stopped(tmp_path, monkeypatch):
+    mgr, _runner, _attempts = connecting_manager(tmp_path, [], [])
+
+    def refuse(_process):
+        raise PermissionError
+
+    monkeypatch.setattr(FakeProcess, "terminate", refuse, raising=False)
+    mgr._signing_in = FakeProcess([])
+    assert mgr.cancel_sign_in() is False
+
+
+def test_a_refused_administrator_password_is_told_as_such(tmp_path):
+    mgr, _runner, _attempts = connecting_manager(tmp_path, [(0, ""), (0, json.dumps({"BackendState": "Running"}))], [(["Error executing command as another user: Not authorized"], 127)])
+    assert mgr.connect_tailscale(add_account=True).denied
 
 
 @pytest.mark.parametrize("error", [FileNotFoundError("tailscale"), PermissionError("tailscale")])

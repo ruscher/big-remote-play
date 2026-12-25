@@ -26,7 +26,7 @@ from big_remote_play.utils.vpn_accounts import valid_zerotier_network_id
 from big_remote_play.utils.uri import open_uri
 
 from .components import icon_tile, name_icon_button, weakly
-from .network_common import Worker, copy_row, copy_to_clipboard
+from .network_common import Worker, copy_row, copy_to_clipboard, turn_on_again
 
 EXAMPLE_CODE = "8056c2e21c000001"
 # Checking again while the owner decides: often at first, then calmly.
@@ -295,15 +295,19 @@ class ZeroTierJoinPanel(Gtk.Box):
         self._set_busy(True)
         joiner = self._joiner_factory()
 
-        def work() -> JoinSnapshot:
-            joiner.manager.leave_zerotier_network(network_id, allow_privileged=True)
-            return joiner.check(network_id, with_peers=False)
+        def work() -> tuple[bool, JoinSnapshot]:
+            left = joiner.manager.leave_zerotier_network(network_id, allow_privileged=True)
+            return left.returncode == 0, joiner.check(network_id, with_peers=False)
 
-        def done(snapshot: JoinSnapshot) -> None:
-            self._slow.discard(network_id)
+        def done(answer: tuple[bool, JoinSnapshot]) -> None:
+            left, snapshot = answer
+            if left:
+                self._slow.discard(network_id)
             self._finished(snapshot)
             if snapshot.phase is JoinPhase.NOT_JOINED:
                 self.main_window.show_toast(_("Request cancelled"))
+            elif not left:
+                self.main_window.show_toast(_("The request could not be cancelled."))
 
         self._worker.submit(work, done, failed=self._crashed)
 
@@ -368,8 +372,11 @@ class ZeroTierJoinPanel(Gtk.Box):
     # ── rendering ──────────────────────────────────────────────────────────
     def _set_busy(self, busy: bool) -> None:
         self.spinner.set_visible(busy)
-        self.button.set_sensitive(not busy)
         self.entry.set_sensitive(not busy)
+        if busy:
+            self.button.set_sensitive(False)
+        elif not self.button.get_sensitive():  # a check nobody asked for leaves the focus where it is
+            turn_on_again(self.button)
 
     def _render(self, snapshot: JoinSnapshot) -> None:
         previous, self.snapshot = self.snapshot, snapshot

@@ -126,7 +126,7 @@ Sunshine accepts one stream at a time unless its **Maximum Connected Clients** (
 
 ## An API credential is refused
 
-**API access → Test connection** explains whether the credential was refused (wrong, expired or revoked), lacks permission, or the service was unreachable. Replace it with a new one. Tailscale OAuth clients cannot share a single computer or invite people; use a Tailscale API access token for those.
+**API access → Test connection** explains whether the credential was refused (wrong, expired or revoked), lacks permission, or the service was unreachable. Replace it with a new one: it takes the old one's place only after the service accepts it. Without a connection to the service, **Remove** the old one first, then save the new one. Tailscale OAuth clients cannot share a single computer or invite people; use a Tailscale API access token for those.
 
 ## “No computer is waiting to pair” or “The stream did not start”
 

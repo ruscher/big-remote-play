@@ -230,6 +230,12 @@ class TailscaleConnection:
 
 # As a shell says it: the program is not on this computer.
 _NOT_INSTALLED = 127
+_NOT_ALLOWED = 126
+
+
+def _exit_code(argv: Sequence[str], code: int) -> int:
+    """pkexec answers 127 when the password is refused too, never only when a program is missing."""
+    return _NOT_ALLOWED if code == _NOT_INSTALLED and argv[0] == "pkexec" else code
 
 
 def _default_runner(argv: Sequence[str], *, timeout: float = 15.0) -> CommandResult:
@@ -368,12 +374,10 @@ class VPNAccountManager:
         try:
             result = self._runner(list(argv), timeout=timeout)
         except FileNotFoundError as error:
-            return CommandResult(_NOT_INSTALLED, "", str(error))
+            return CommandResult(_exit_code(argv, _NOT_INSTALLED), "", str(error))
         except (OSError, subprocess.SubprocessError) as error:
             return CommandResult(1, "", str(error))
-        if isinstance(result, CommandResult):
-            return result
-        return CommandResult(int(getattr(result, "returncode", 1)), str(getattr(result, "stdout", "") or ""), str(getattr(result, "stderr", "") or ""))
+        return CommandResult(_exit_code(argv, int(getattr(result, "returncode", 1))), str(getattr(result, "stdout", "") or ""), str(getattr(result, "stderr", "") or ""))
 
     def _metadata(self) -> dict[str, Any]:
         """The local names, for showing: none when their file cannot be read."""
@@ -661,14 +665,19 @@ class VPNAccountManager:
             state = self.tailscale_backend_state()
         connected = result.returncode == 0 and state == "Running"
         return TailscaleConnection(
-            connected, backend_state=state, auth_url=auth_url, detail=output.strip()[-500:], other_network=bool(_up_refusal(result.stdout)), denied=self._permission_error(result)
+            connected,
+            backend_state=state,
+            auth_url=auth_url,
+            detail=output.strip()[-500:],
+            other_network=bool(_up_refusal(result.stdout)),
+            denied=result.returncode == _NOT_ALLOWED or self._permission_error(result),
         )
 
-    def cancel_sign_in(self) -> None:
+    def cancel_sign_in(self) -> bool:
         """End :meth:`connect_tailscale` from another thread; no later step of it starts.
 
-        A sign-in running as administrator is not this user's to stop: it ends
-        by itself when its own wait for the browser is over.
+        False: a sign-in running as administrator is not this user's to stop
+        and ends by itself when its own wait for the browser is over.
         """
         self._sign_in_cancelled = True
         process = self._signing_in
@@ -676,7 +685,8 @@ class VPNAccountManager:
             try:
                 process.terminate()
             except PermissionError:
-                pass
+                return False
+        return True
 
     def _service_argv(self, action: str, unit: str) -> list[str]:
         """The privileged command for one daemon: the narrow helper when installed.
@@ -757,7 +767,7 @@ class VPNAccountManager:
         try:
             process = self._popen(list(argv), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
         except (OSError, subprocess.SubprocessError) as error:
-            return CommandResult(127, str(error)), ""
+            return CommandResult(_exit_code(argv, _NOT_INSTALLED), str(error)), ""
         self._signing_in = process
         if self._sign_in_cancelled:  # cancelled while it was being started
             self.cancel_sign_in()
@@ -780,7 +790,7 @@ class VPNAccountManager:
                 close = getattr(stream, "close", None)
                 if callable(close):
                     close()
-        return CommandResult(process.wait(), "\n".join(collected)), auth_url
+        return CommandResult(_exit_code(argv, process.wait()), "\n".join(collected)), auth_url
 
     # ── ZeroTier ───────────────────────────────────────────────────────────
 
@@ -816,7 +826,7 @@ class VPNAccountManager:
         if system_cli is None:
             return result, True
         privileged = self._run(["pkexec", system_cli, *args], timeout=max(timeout, 45))
-        return privileged, self._zerotier_denied(privileged)
+        return privileged, privileged.returncode == _NOT_ALLOWED or self._zerotier_denied(privileged)
 
     def list_zerotier_networks(self, *, allow_privileged: bool = False) -> ZeroTierNetworks:
         result, needs_privilege = self._run_zerotier(["-j", "listnetworks"], timeout=20, allow_privileged=allow_privileged)
