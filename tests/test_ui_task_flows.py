@@ -736,8 +736,9 @@ def _wait_for(predicate, timeout=2.0):
 
     deadline = time.monotonic() + timeout
     while not predicate() and time.monotonic() < deadline:
-        GLib.MainContext.default().iteration(False)
-        time.sleep(0.01)
+        # Sleep only when idle: a sleep after each event lets redraws hold back a worker's answer.
+        if not GLib.MainContext.default().iteration(False):
+            time.sleep(0.01)
     return predicate()
 
 
