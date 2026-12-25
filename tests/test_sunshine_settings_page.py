@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator
+import gc
 import threading
 import time
 from types import SimpleNamespace
+import weakref
 
 import gi
 import pytest
@@ -238,3 +240,20 @@ def test_the_chosen_value_is_shown_whole(page):
     wait_for(lambda: row.get_mapped() and row.get_width())
     value = next(label for label in widgets(row, Gtk.Label) if label.get_label() == "Ultra-low latency" and label.get_mapped())
     assert not value.get_layout().is_ellipsized()
+
+
+def test_a_closed_sheet_leaves_no_memory_behind(conf):
+    Gtk.Settings.get_default().set_property("gtk-enable-animations", False)
+    window = Adw.Window(content=Gtk.Box())
+    window.present()
+    opened = []
+    for _attempt in range(3):
+        settings = SunshineSettings()
+        dialog = settings.build_dialog()
+        opened += [weakref.ref(settings), dialog.weak_ref()]
+        dialog.present(window)
+        wait_for(dialog.get_mapped)
+        dialog.force_close()
+        del settings, dialog
+    wait_for(lambda: gc.collect() is not None and not any(reference() for reference in opened))
+    window.destroy()
