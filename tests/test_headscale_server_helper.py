@@ -403,6 +403,8 @@ BOTH = {(scope, rule) for scope in ("permanent", "running") for rule in ("http",
     ids=["none", "permanent only", "running only", "one service", "both services"],
 )
 def test_undo_closes_only_opened_services(computer, mine):
+    # A service that the permanent rules keep stays open in the running ones.
+    left = mine | {("running", rule) for scope, rule in mine if scope == "permanent"}
     computer.units(firewalld="active")
     for scope, rule in sorted(mine):
         with (computer.state / scope).open("a") as file:
@@ -415,8 +417,33 @@ def test_undo_closes_only_opened_services(computer, mine):
     (computer.state / "zone").write_text("home\n")
     (computer.state / "permanent-home").write_text("service=http\n")
     assert markers(computer.run(HELPER, "unconfigure")) == {"RESULT": "ok"}
-    assert firewalld_services(computer) == mine
+    assert firewalld_services(computer) == left
     assert firewalld_services(computer, "-home") == {("permanent", "http")}
+
+
+@pytest.mark.parametrize("state", ["active", ""])
+def test_undo_skips_a_deleted_zone(computer, state):
+    computer.units(firewalld="active")
+    assert computer.run(HELPER, "configure", HOST).returncode == 0
+    assert computer.run(HELPER, "firewall").returncode == 0
+    (computer.state / "zones").write_text("home\n")
+    (computer.state / "zone").write_text("home\n")
+    if not state:
+        (computer.state / "active-firewalld").unlink()
+    assert markers(computer.run(HELPER, "unconfigure")) == {"RESULT": "ok"}
+    assert not (computer.etc / "headscale/.brp-opened-firewall").exists()
+
+
+@pytest.mark.parametrize("command", ["--quiet --zone=public --remove-service-from-zone=https", "--get-zones"])
+def test_stopped_firewalld_can_refuse(computer, command):
+    computer.units(firewalld="active")
+    assert computer.run(HELPER, "configure", HOST).returncode == 0
+    assert computer.run(HELPER, "firewall").returncode == 0
+    (computer.state / "active-firewalld").unlink()
+    computer.fail(f"firewall-offline-cmd {command}")
+    assert markers(computer.run(HELPER, "unconfigure")) == {"RESULT": "error"}
+    computer.fail()
+    assert markers(computer.run(HELPER, "unconfigure")) == {"RESULT": "ok"}
 
 
 def test_undo_closes_a_stopped_firewalld(computer):
@@ -435,9 +462,9 @@ def test_unclosed_service_fails_the_undo(computer, scope):
     computer.units(firewalld="active")
     assert computer.run(HELPER, "configure", HOST).returncode == 0
     assert computer.run(HELPER, "firewall").returncode == 0
-    computer.fail(f"firewall-cmd --quiet --zone=public {scope}--remove-service=http")
+    computer.fail(f"firewall-cmd {scope}--quiet --zone=public --remove-service=http")
     assert markers(computer.run(HELPER, "unconfigure"))["RESULT"] == "error"
-    assert firewalld_services(computer) == {(scope.strip("- ") or "running", "http")}
+    assert firewalld_services(computer) == {("running", "http")} | ({("permanent", "http")} if scope else set())
     computer.fail()
     assert markers(computer.run(HELPER, "unconfigure")) == {"RESULT": "ok"}
     assert firewalld_services(computer) == set()

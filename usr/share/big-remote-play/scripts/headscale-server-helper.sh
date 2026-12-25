@@ -497,29 +497,37 @@ cmd_firewall() {
 
 # Remove the firewall rules this helper added. A missing firewall has none.
 close_firewall() {
-	local tool where scope rule failed=0
+	local tool where scope rule firewall remove zones failed=0
 	[ -f "$FIREWALL_MARK" ] || return 0
 	while read -r tool where scope rule; do
 		case "$tool $scope" in
-		"firewalld permanent")
+		"firewalld "*)
 			command -v firewall-cmd >/dev/null 2>&1 || continue
-			if systemctl is-active --quiet firewalld; then
-				firewall-cmd --quiet --zone="$where" --permanent --remove-service="$rule" || failed=1
-			else
-				firewall-offline-cmd --zone="$where" --remove-service-from-zone="$rule" >/dev/null || failed=1
+			firewall=(firewall-cmd --permanent) remove=--remove-service
+			if ! systemctl is-active --quiet firewalld; then
+				# A stopped firewall has no running rules.
+				[ "$scope" = permanent ] || continue
+				firewall=(firewall-offline-cmd) remove=--remove-service-from-zone
 			fi
-			;;
-		"firewalld running")
-			# A stopped firewall has no running rules.
-			systemctl is-active --quiet firewalld || continue
-			firewall-cmd --quiet --zone="$where" --remove-service="$rule" || failed=1
+			zones="$("${firewall[@]}" --get-zones)" || {
+				failed=1
+				continue
+			}
+			# The rules of a deleted zone went with it.
+			[[ " $zones " == *" $where "* ]] || continue
+			if [ "$scope" = running ]; then
+				# What the permanent rules still allow is not ours to close.
+				firewall-cmd --quiet --zone="$where" --permanent --query-service="$rule" && continue
+				firewall=(firewall-cmd)
+			fi
+			"${firewall[@]}" --quiet --zone="$where" "$remove=$rule" || failed=1
 			;;
 		"ufw ")
 			command -v ufw >/dev/null 2>&1 || continue
 			ufw delete allow "$where" >/dev/null || failed=1
 			;;
 		esac
-	done <"$FIREWALL_MARK"
+	done < <(sort "$FIREWALL_MARK") # the permanent rules of a zone come before its running ones
 	[ "$failed" = 0 ] && rm -f "$FIREWALL_MARK"
 }
 

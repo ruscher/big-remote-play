@@ -111,8 +111,8 @@ done
     "firewall-offline-cmd": """
 if [ "$*" = --get-zones ]; then /usr/bin/cat /state/zones; exit; fi
 /usr/bin/grep -qw public /state/zones || exit 112
-[ "$1 ${2%=*}" = "--zone=public --remove-service-from-zone" ] || exit 2
-kept="$(/usr/bin/grep -vxF "service=${2#*=}" /state/permanent)"
+[ "$1 $2 ${3%=*}" = "--quiet --zone=public --remove-service-from-zone" ] || exit 2
+kept="$(/usr/bin/grep -vxF "service=${3#*=}" /state/permanent)"
 printf '%s\\n' "$kept" >/state/permanent
 """,
     "iptables": '[ "$1" != -C ] || exit 1\n',

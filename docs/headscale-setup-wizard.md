@@ -306,7 +306,9 @@ active local session only):
   was then is kept as `config.yaml.brp-before-undo`, an earlier one of those with
   a number after it), removes the site file and
   the firewall rules the helper added, and leaves Headscale and Caddy enabled or
-  running only if they were so before the setup. If a step fails, the
+  running only if they were so before the setup. A running firewalld rule that the
+  helper did not add itself stays until firewalld restarts, even when it came from
+  the helper's permanent one. If a step fails, the
   helper answers `RESULT=error` and a new attempt finishes the rest;
 - one run at a time changes the files, the services or the firewall (a lock in
   `/run`). A second one answers `RESULT=in_progress` and changes nothing: it would
