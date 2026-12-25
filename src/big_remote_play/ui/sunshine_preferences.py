@@ -7,7 +7,6 @@ import logging
 
 _log = logging.getLogger("big-remoteplay")
 
-from pathlib import Path
 
 from big_remote_play import paths
 from big_remote_play.utils import sunshine_conf
@@ -263,79 +262,39 @@ class SunshineSettings:
         return row
 
     def setup_config_files_tab(self, group):
-        # Determine paths
-        # Sunshine defaults usually:
-        # apps.json: alongside sunshine.conf or in config_dir
-        # sunshine.log: in config_dir
-        # credentials: in config_dir (often credentials.json)
-        # pkey: sunshine.key (in config_dir)
-        # cert: sunshine.cert (in config_dir)
-        # state: sunshine_state.json (in config_dir)
-
-        # We can check specific config keys if they exist, otherwise assume defaults
-
-        def get_path(key, default_filename):
-            base = self.config.config_dir
-            val = self.config.get(key)
-            if val and val != str(None):
-                p = Path(val)
-                if p.is_absolute():
-                    return p
-                else:
-                    return base / p
-            return base / default_filename
-
         files = [
-            (_("Apps File"), get_path("apps_file", "apps.json"), _("The file that stores Sunshine's current app list.")),
-            (_("Credentials File"), get_path("credentials_file", "credentials.json"), _("Store Username/Password separately from Sunshine's state file.")),
-            (_("Logfile Path"), get_path("log_path", "sunshine.log"), _("The file that stores Sunshine's current logs.")),
+            (_("Apps File"), self.sunshine.data_file("file_apps"), _("The file that stores Sunshine's current app list.")),
+            (_("Credentials File"), self.sunshine.data_file("credentials_file"), _("Store Username/Password separately from Sunshine's state file.")),
+            (_("Logfile Path"), self.sunshine.data_file("log_path"), _("The file that stores Sunshine's current logs.")),
             (
                 _("Private Key"),
-                get_path("pkey", "sunshine.key"),
+                self.sunshine.data_file("pkey"),
                 _("The private key used for the web UI and Moonlight client pairing. For best compatibility, this should be an RSA-2048 private key."),
             ),
             (
                 _("Certificate"),
-                get_path("cert", "sunshine.cert"),
+                self.sunshine.data_file("cert"),
                 _("The certificate used for the web UI and Moonlight client pairing. For best compatibility, this should have an RSA-2048 public key."),
             ),
-            (_("State File"), get_path("state_file", "sunshine_state.json"), _("The file that stores Sunshine's current state.")),
+            (_("State File"), self.sunshine.data_file("file_state"), _("The file that stores Sunshine's current state.")),
             (_("Configuration File"), self.config.config_file, _("The main configuration file for Sunshine.")),
         ]
 
         for name, path, desc in files:
-            row = Adw.ActionRow(use_markup=False)
-            row.set_title(name)
-            row.set_subtitle(str(path))
-            row.set_tooltip_text(desc)
+            exists = path.exists()
+            row = Adw.ActionRow(use_markup=False, title=name, subtitle_lines=2, tooltip_text=desc)
+            row.set_subtitle(str(path) if exists else _("Not created yet: {path}").format(path=path))
 
-            # Check if file exists
-            if not path.exists():
-                row.add_css_class("error")
-                row.add_prefix(create_icon_widget("brp-preferences-other-symbolic", size=16))
-
-            btn = Gtk.Button()
+            btn = Gtk.Button(valign=Gtk.Align.CENTER, sensitive=exists)
             btn.set_child(create_icon_widget("brp-folder-open-symbolic", size=16))
-            btn.set_valign(Gtk.Align.CENTER)
             btn.add_css_class("flat")
             open_label = _("Open")
             btn.set_tooltip_text(open_label)
             btn.update_property([Gtk.AccessibleProperty.LABEL], [open_label])
-            btn.connect("clicked", lambda _, p=path: self.open_file(p))
-
-            btn.set_sensitive(path.exists())
-            row.set_use_markup(False)
-            row.set_subtitle_lines(2)
+            btn.connect("clicked", open_path, path)
 
             row.add_suffix(btn)
             group.add(row)
-
-    def open_file(self, path):
-        # Gtk.show_uri (not a shell xdg-open) for correct Wayland activation.
-        try:
-            open_path(self, path)
-        except Exception:
-            pass
 
     def setup_maintenance_tab(self, group):
         """
