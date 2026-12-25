@@ -263,6 +263,23 @@ def test_refused_caddy_reload_leaves_it_alone(computer):
     assert computer.unit_states() == {"active-caddy"}
 
 
+def test_saved_site_stays_out_of_conf_d(computer):
+    """The Caddyfile may import every file there, and the copy would answer for the same address."""
+    assert computer.run(HELPER, "configure", HOST).returncode == 0
+    (computer._bin / "caddy").write_text("#!/usr/bin/bash\nprintf '%s\\n' /etc/caddy/conf.d/* /etc/caddy/conf.d/.[!.]* >/state/seen\n")
+    assert computer.run(HELPER, "configure", HOST).returncode == 0
+    assert (computer.state / "seen").read_text().splitlines() == [f"/etc/caddy/conf.d/{site(computer).name}", "/etc/caddy/conf.d/.[!.]*"]
+
+
+def test_undo_reports_a_site_that_stays(computer):
+    assert computer.run(HELPER, "configure", HOST).returncode == 0
+    (computer._bin / "rm").unlink()
+    (computer._bin / "rm").write_text('#!/usr/bin/bash\ncase "$*" in *.caddy) exit 1 ;; esac\nexec /host-bin/rm "$@"\n')
+    (computer._bin / "rm").chmod(0o755)
+    assert markers(computer.run(HELPER, "unconfigure")) == {"RESULT": "error"}
+    assert (computer.etc / "headscale/config.yaml.brp-backup").exists()  # the next attempt finishes it
+
+
 def test_original_copy_survives_failed_attempt(computer):
     assert computer.run(HELPER, "configure", HOST).returncode == 0
     computer.fail(VALIDATE)
