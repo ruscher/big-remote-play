@@ -182,6 +182,7 @@ def test_pairing_uses_explicit_four_digit_pin_and_process_result(monkeypatch, co
     popen = Mock(return_value=process)
     monkeypatch.setattr(mc.subprocess, "Popen", popen)
     monkeypatch.setattr(mc.secrets, "randbelow", lambda maximum: 7)
+    monkeypatch.setattr(mc.shutil, "which", lambda name: f"/usr/bin/{name}")
     client = MoonlightClient()
     client.moonlight_cmd = "moonlight-qt"
     pins = []
