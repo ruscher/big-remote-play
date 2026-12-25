@@ -2,7 +2,7 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Gtk, Adw, GLib  # type: ignore
+from gi.repository import Gtk, Adw  # type: ignore
 from collections.abc import Callable
 import ipaddress
 import logging
@@ -14,7 +14,8 @@ from big_remote_play import paths
 from big_remote_play.utils import sunshine_conf
 from big_remote_play.utils.i18n import _
 from big_remote_play.utils.icons import create_icon_widget
-from .components import sidebar_dialog
+from .components import set_row_icon, sidebar_dialog
+from .network_common import Worker, confirm
 from big_remote_play.utils.sunshine_credentials import LEGACY_SECRET_KEYS, load_sunshine_credentials
 from html import unescape
 from big_remote_play.utils.system_check import SystemCheck
@@ -160,6 +161,7 @@ class SunshineSettings:
         self.config = SunshineConfigManager()
         # Shares the same config dir as SunshineHost; used for live API apply/reload.
         self.sunshine = SunshineHost()
+        self._worker = Worker()
 
     def build_dialog(self) -> Adw.Dialog:
         pages = [(title, icon, self._build_page(description, fill)) for title, icon, description, fill in self._categories()]
@@ -167,6 +169,7 @@ class SunshineSettings:
         content = dialog.get_child()
         dialog.set_child(None)
         dialog.set_child(Adw.ToastOverlay(child=content))  # the window's own toasts are behind the sheet
+        dialog.connect("closed", lambda _dialog: self._worker.close())
         return dialog
 
     def _categories(self):
@@ -361,22 +364,10 @@ class SunshineSettings:
             group.add(row)
 
     def setup_maintenance_tab(self, group):
-        """
-        Setup maintenance actions
-        """
-        sys_check = SystemCheck()
-        runtime_ok, runtime_detail = sys_check.check_sunshine_runtime()
-
-        row = Adw.ActionRow(use_markup=False)
-        row.set_title(_("Sunshine Runtime"))
-        if runtime_ok:
-            row.set_subtitle(runtime_detail or _("Sunshine is available."))
-            row.add_prefix(create_icon_widget("brp-service-symbolic", size=24))
-        else:
-            row.set_subtitle(runtime_detail or _("Sunshine is not available."))
-            row.add_css_class("error")
-            row.add_prefix(create_icon_widget("brp-network-offline-symbolic", size=24))
-        group.add(row)
+        runtime_row = Adw.ActionRow(use_markup=False, title=_("Sunshine Runtime"), subtitle=_("Checking…"))
+        set_row_icon(runtime_row, "brp-service-symbolic")
+        runtime_row.connect("map", self._read_runtime)
+        group.add(runtime_row)
 
         # Live config via the Sunshine API (only meaningful while it runs). The
         # file (SunshineConfigManager) stays the pre-start source of truth.
@@ -402,6 +393,20 @@ class SunshineSettings:
         # NOTE: server password change/reset lives in the body (Server →
         # Management → Server Password). Not duplicated here.
 
+    def _read_runtime(self, row: Adw.ActionRow) -> None:
+        """Ask the program itself once the row can be seen: it may take seconds to answer."""
+
+        def show(answer: tuple[bool, str]) -> None:
+            available, detail = answer
+            row.set_subtitle(detail)
+            if available:
+                row.remove_css_class("error")
+            else:
+                row.add_css_class("error")
+            set_row_icon(row, "brp-service-symbolic" if available else "brp-network-offline-symbolic")
+
+        self._worker.submit(SystemCheck().check_sunshine_runtime, show, keep_previous=True)
+
     def _api_auth(self) -> tuple[str, str] | None:
         """Worker thread only: reads the keyring (bounded)."""
         return load_sunshine_credentials(conf_path=self.config.config_file)
@@ -411,52 +416,76 @@ class SunshineSettings:
         if overlay is not None:  # None once the sheet is closed
             overlay.add_toast(Adw.Toast(title=message, use_markup=False))
 
-    def on_apply_live_clicked(self, btn: Gtk.Widget) -> None:
-        if not self.sunshine.is_running():
-            self._toast(btn, _("Sunshine is not running. Settings are saved to file."))
-            return
-        blocked = live_apply_blocked()
-        if blocked:
-            self._toast(btn, blocked)
-            return
-        import threading
+    def on_apply_live_clicked(self, btn: Gtk.Button) -> None:
+        def ready() -> str | None:
+            """Why the settings cannot be applied now, "" when a device may be playing, None to go on."""
+            if not self.sunshine.is_running():
+                return _("Sunshine is not running. Settings are saved to file.")
+            blocked = live_apply_blocked()
+            if blocked:
+                return blocked
+            return None if self.sunshine.running_app_id() == 0 else ""
 
+        def decide(answer: str | None) -> None:
+            if answer is None:
+                self._apply_live(btn)
+            elif answer:
+                self._toast(btn, answer)
+            elif btn.get_mapped():
+                confirm(
+                    btn,
+                    _("Restart Sunshine now?"),
+                    _("Every device playing now is disconnected and can reconnect right after. Without a restart, the saved settings apply the next time Sunshine starts."),
+                    _("Restart"),
+                    lambda: self._apply_live(btn),
+                )
+
+        self._work(btn, ready, decide)
+
+    def _apply_live(self, btn: Gtk.Button) -> None:
         # Credentials are managed separately; do not push them as config keys.
         settings = {k: v for k, v in self.config.config.items() if k not in LEGACY_SECRET_KEYS}
 
-        def work() -> None:
-            auth = self._api_auth()  # worker: the keyring may take a moment
-            ok = self.sunshine.save_config(settings, auth=auth)
-            if ok:
-                self.sunshine.restart_via_api(auth=auth)
-            GLib.idle_add(self._toast, btn, _("Settings applied; server restarting.") if ok else _("Failed to apply settings (check credentials)."))
+        def apply() -> str:
+            auth = self._api_auth()
+            if not self.sunshine.save_config(settings, auth=auth):
+                return _("Failed to apply settings (check credentials).")
+            if not self.sunshine.restart_via_api(auth=auth):
+                return _("The settings are saved, but Sunshine did not restart. They apply the next time it starts.")
+            return _("Settings applied; server restarting.")
 
-        threading.Thread(target=work, daemon=True).start()
+        self._work(btn, apply, lambda message: self._toast(btn, message))
 
-    def on_reload_live_clicked(self, btn):
-        if not self.sunshine.is_running():
-            self._toast(btn, _("Sunshine is not running."))
-            return
-        import threading
+    def on_reload_live_clicked(self, btn: Gtk.Button) -> None:
+        def read() -> dict | None:
+            return self.sunshine.get_config(auth=self._api_auth()) if self.sunshine.is_running() else None
 
-        def work():
-            auth = self._api_auth()  # worker: the keyring may take a moment
-            cfg = self.sunshine.get_config(auth=auth)
-            GLib.idle_add(self._apply_reloaded_config, cfg, btn)
+        def show(cfg: dict | None) -> None:
+            if cfg is None:
+                self._toast(btn, _("Sunshine is not running."))
+            elif not cfg:
+                self._toast(btn, _("Could not read server configuration."))
+            elif self.config.update({key: value for key, value in cfg.items() if key not in ("status", "platform", "version")}):
+                self._toast(btn, _("Configuration reloaded. Reopen preferences to see updated values."))
+            else:
+                self._toast_not_saved(btn)
 
-        threading.Thread(target=work, daemon=True).start()
+        self._work(btn, read, show)
 
-    def _apply_reloaded_config(self, cfg, btn):
-        if not cfg:
-            self._toast(btn, _("Could not read server configuration."))
-            return False
-        for key, value in cfg.items():
-            if key in ("status", "platform", "version"):
-                continue
-            self.config.config[key] = str(value)
-        self.config.save()
-        self._toast(btn, _("Configuration reloaded. Reopen preferences to see updated values."))
-        return False
+    def _work(self, btn: Gtk.Button, work: Callable, done: Callable) -> None:
+        """Run ``work`` in a worker, with the button out of use until ``done`` has its result."""
+
+        def finish(result: object) -> None:
+            btn.set_sensitive(True)
+            done(result)
+
+        def fail(_error: BaseException) -> None:  # the settings file, which names the account, cannot be read
+            btn.set_sensitive(True)
+            self.config.load()
+            self._toast_not_saved(btn)
+
+        btn.set_sensitive(False)
+        self._worker.submit(work, finish, failed=fail, keep_previous=True)
 
     def get_general_options(self):
         return [

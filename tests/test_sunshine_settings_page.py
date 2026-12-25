@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
+import threading
+import time
 from types import SimpleNamespace
 
 import gi
@@ -10,9 +12,11 @@ import pytest
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gdk, Gtk  # noqa: E402
+from gi.repository import Adw, Gdk, GLib, Gtk  # noqa: E402
 
 from big_remote_play import paths  # noqa: E402
+from big_remote_play.host.sunshine_manager import SunshineHost  # noqa: E402
+from big_remote_play.ui import sunshine_preferences  # noqa: E402
 from big_remote_play.ui.sunshine_preferences import SunshineSettings  # noqa: E402
 
 pytestmark = pytest.mark.skipif(Gdk.Display.get_default() is None, reason="needs a display (gui-run, xvfb-run)")
@@ -33,6 +37,14 @@ def widgets(root: Gtk.Widget, kind: type) -> Iterator[Gtk.Widget]:
     while child is not None:
         yield from widgets(child, kind)
         child = child.get_next_sibling()
+
+
+def wait_for(condition: Callable[[], object]) -> None:
+    deadline = time.monotonic() + 5
+    while not condition():
+        assert time.monotonic() < deadline
+        if not GLib.MainContext.default().iteration(False):
+            time.sleep(0.005)
 
 
 def test_config_files_are_the_ones_sunshine_uses(conf, monkeypatch):
@@ -132,3 +144,78 @@ def test_a_setting_that_cannot_be_saved_goes_back_and_says_so(page, conf):
     assert (switch.get_active(), number.get_value(), choice.get_selected(), text.get_text()) == (False, 0, 0, "203.0.113.7")
     assert len(page.messages()) == 4
     assert conf.read_bytes() == b"keyboard = disabled\n\xff\n"
+
+
+def open_category(page, category: str) -> None:
+    row = next(row for row in widgets(page.dialog, Gtk.ListBoxRow) if getattr(row, "brp_category", "") == category)
+    row.get_parent().select_row(row)
+    wait_for(page.row("Sunshine Runtime").get_mapped)
+
+
+def test_sunshine_is_asked_for_its_version_off_the_main_thread(page, monkeypatch):
+    asked = []
+
+    def runtime(_self):
+        asked.append(threading.current_thread())
+        return False, "libboost missing"
+
+    monkeypatch.setattr(sunshine_preferences.SystemCheck, "check_sunshine_runtime", runtime)
+    assert asked == []
+    open_category(page, "Apply or reload")
+    row = page.row("Sunshine Runtime")
+    wait_for(lambda: row.get_subtitle() == "libboost missing")
+    assert row.has_css_class("error")
+    assert len(asked) == 1 and asked[0] is not threading.main_thread()
+
+
+@pytest.fixture
+def server(monkeypatch):
+    """A running Sunshine whose answers the test chooses."""
+    state = SimpleNamespace(calls=[], playing=0, saves=True, restarts=True, config={})
+    monkeypatch.setattr(sunshine_preferences.SystemCheck, "check_sunshine_runtime", lambda _self: (True, "ok"))
+    monkeypatch.setattr(sunshine_preferences, "live_apply_blocked", lambda: None)
+    monkeypatch.setattr(sunshine_preferences, "load_sunshine_credentials", lambda **_kwargs: ("person", "secret"))
+    monkeypatch.setattr(SunshineHost, "is_running", lambda _self: True)
+    monkeypatch.setattr(SunshineHost, "running_app_id", lambda _self: state.playing)
+    monkeypatch.setattr(SunshineHost, "save_config", lambda _self, settings, auth=None: state.calls.append("save") or state.saves)
+    monkeypatch.setattr(SunshineHost, "restart_via_api", lambda _self, auth=None: state.calls.append("restart") or state.restarts)
+    monkeypatch.setattr(SunshineHost, "get_config", lambda _self, auth=None: state.config)
+    return state
+
+
+def press(page, title: str) -> Gtk.Button:
+    button = next(widgets(page.row(title), Gtk.Button))
+    button.emit("clicked")
+    wait_for(button.get_sensitive)
+    return button
+
+
+@pytest.mark.parametrize("playing", [1, None])
+def test_a_restart_while_a_device_may_be_playing_is_asked_first(page, server, monkeypatch, playing):
+    asked = []
+    monkeypatch.setattr(sunshine_preferences, "confirm", lambda _parent, _heading, _body, _label, on_confirm: asked.append(on_confirm))
+    open_category(page, "Apply or reload")
+    server.playing = playing
+    button = press(page, "Apply to Running Server")
+    assert server.calls == [] and len(asked) == 1
+    asked[0]()
+    wait_for(button.get_sensitive)
+    assert server.calls == ["save", "restart"]
+
+
+def test_the_answer_of_the_restart_is_told(page, server):
+    press(page, "Apply to Running Server")
+    server.restarts = False
+    press(page, "Apply to Running Server")
+    assert server.calls == ["save", "restart"] * 2
+    assert len(set(page.messages())) == 2
+
+
+def test_a_reload_that_was_not_saved_is_not_reported_as_done(page, server, conf):
+    server.config = {"status": "true", "platform": "linux", "keyboard": "enabled"}
+    press(page, "Reload from Running Server")
+    assert "keyboard = enabled" in conf.read_text() and "platform" not in conf.read_text()
+    conf.write_bytes(b"\xff\n")
+    press(page, "Reload from Running Server")
+    assert conf.read_bytes() == b"\xff\n"
+    assert len(set(page.messages())) == 2
