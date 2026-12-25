@@ -15,8 +15,6 @@
 #   BRP_DATA SERVICE_FAILED=<units>  installed, but these services (separated by
 #                                 commas) are not enabled and running; exit 5
 # Other lines are human prose for the progress log.
-# eval_gettext expands variables in deliberately single-quoted translation templates.
-# shellcheck disable=SC2016
 set -u
 
 export TEXTDOMAIN=big-remote-play
@@ -26,7 +24,6 @@ if [ -f /usr/bin/gettext.sh ]; then
 	. /usr/bin/gettext.sh
 else
 	gettext() { printf '%s' "$1"; }
-	eval_gettext() { printf '%s' "$1"; }
 fi
 
 ids=("$@")
@@ -59,7 +56,7 @@ for component in "${ids[@]}"; do
 	caddy) packages+=("caddy") ;;
 	big_keyboard) packages+=("big-keyboard") ;;
 	*)
-		printf '%s\n' "$(eval_gettext 'Unknown component: ${component}')"
+		printf '%s: %s\n' "$(gettext 'Unknown component')" "$component"
 		exit 2
 		;;
 	esac
@@ -77,7 +74,7 @@ for package in "${packages[@]}"; do
 	provider="$(LC_ALL=C pacman -Sp --print-format '%n' "$package" 2>/dev/null | tail -n 1)"
 	if [ -z "$provider" ]; then
 		echo "BRP_DATA INSTALL_RESULT=unavailable"
-		printf '%s\n' "$(eval_gettext 'Not in the repositories of this system: $package')"
+		printf '%s: %s\n' "$(gettext 'Not in the repositories of this system')" "$package"
 		exit 4
 	fi
 	resolved+=("$provider")

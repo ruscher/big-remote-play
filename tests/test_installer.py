@@ -293,3 +293,9 @@ def test_helper_names_failed_services(computer):
     result = computer.run(HELPER, "tailscale", "zerotier")
     assert (result.returncode, markers(result)) == (5, {"SERVICE_FAILED": "tailscaled"})
     assert "enabled-zerotier-one" in computer.unit_states()
+
+
+@needs_sandbox
+def test_helper_messages_work_without_gettext(tmp_path):
+    result = RootSandbox(tmp_path, without=("gettext.sh", "envsubst", "gettext")).run(HELPER, "${component}")
+    assert result.stdout == "Unknown component: ${component}\n"

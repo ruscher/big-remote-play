@@ -42,7 +42,16 @@ if [ -f /usr/bin/gettext.sh ]; then
 	. /usr/bin/gettext.sh
 else
 	gettext() { printf '%s' "$1"; }
-	eval_gettext() { printf '%s' "$1"; }
+	# The values are printed, never read again as a template.
+	eval_gettext() {
+		local rest="$1" name
+		while [[ "$rest" =~ ^([^$]*)\$\{?([a-z_]+)\}?(.*)$ ]]; do
+			name="${BASH_REMATCH[2]}"
+			printf '%s%s' "${BASH_REMATCH[1]}" "${!name}"
+			rest="${BASH_REMATCH[3]}"
+		done
+		printf '%s' "$rest"
+	}
 fi
 
 CONFIG=/etc/headscale/config.yaml
@@ -78,16 +87,27 @@ finish() {
 	exit "${2:-0}"
 }
 
+# Under a UTF-8 locale [a-z] and [0-9] also match accented letters and other digits.
+matches() {
+	local LC_ALL=C
+	[[ "$1" =~ $2 ]]
+}
+
+valid_user() { matches "$1" '^[a-z0-9][a-z0-9._-]{0,62}$'; }
+
+valid_domain() {
+	[ "${#1}" -le 253 ] && matches "$1" '^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?$'
+}
+
 valid_host() {
-	local host="$1" octet
-	if [[ "$host" =~ ^([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})$ ]]; then
+	local octet
+	if matches "$1" '^([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})$'; then
 		for octet in "${BASH_REMATCH[@]:1}"; do
 			((10#$octet <= 255)) || return 1
 		done
 		return 0
 	fi
-	[ "${#host}" -le 253 ] || return 1
-	[[ "$host" =~ ^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?$ ]]
+	valid_domain "$1"
 }
 
 config_value() {
@@ -383,7 +403,7 @@ cmd_firewall() {
 
 cmd_create_user() {
 	local name="$1" id
-	[[ "$name" =~ ^[a-z0-9][a-z0-9._-]{0,62}$ ]] || {
+	valid_user "$name" || {
 		say "$(gettext 'This name is not valid.')"
 		finish invalid 2
 	}
@@ -410,12 +430,12 @@ cmd_create_apikey() {
 
 cmd_register() {
 	local name="$1" code="$2" id output node
-	[[ "$name" =~ ^[a-z0-9][a-z0-9._-]{0,62}$ ]] || {
+	valid_user "$name" || {
 		say "$(gettext 'This name is not valid.')"
 		finish invalid 2
 	}
 	# The code a device shows: hskey-authreq-… (0.27+) or an older node key.
-	[[ "$code" =~ ^[A-Za-z0-9][A-Za-z0-9_-]{7,127}$ ]] || {
+	matches "$code" '^[A-Za-z0-9][A-Za-z0-9_-]{7,127}$' || {
 		say "$(gettext 'This is not a code from the other device.')"
 		finish invalid 2
 	}
@@ -437,7 +457,7 @@ cmd_register() {
 		finish rejected 5
 	fi
 	node="$(printf '%s' "$output" | jq -r '(.given_name // .givenName // .name // "")' 2>/dev/null | head -n 1)"
-	[[ "$node" =~ ^[A-Za-z0-9._-]{1,63}$ ]] && echo "BRP_DATA NODE_NAME=${node}"
+	matches "$node" '^[A-Za-z0-9._-]{1,63}$' && echo "BRP_DATA NODE_NAME=${node}"
 	echo "BRP_DATA USER_NAME=${name}"
 	finish ok
 }
@@ -452,10 +472,6 @@ cmd_status() {
 	[ -f "$CONFIG" ] && echo "BRP_DATA LISTEN=$(config_value listen_addr)"
 	[ -e "$SITE" ] && grep -qF "$MARKER" "$SITE" && echo "BRP_DATA OURS=yes"
 	finish ok
-}
-
-valid_domain() {
-	[ "${#1}" -le 253 ] && [[ "$1" =~ ^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?$ ]]
 }
 
 # Rewrite /etc/hosts atomically, keeping its owner and mode. A symlinked

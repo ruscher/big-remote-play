@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from pathlib import Path
 import signal
+import subprocess
 import xml.etree.ElementTree as ET
 
 import pytest
@@ -224,6 +225,24 @@ def test_existing_hosts_name_is_refused(computer):
     refused = computer.run(HELPER, "hosts-pin", HOST)
     assert (refused.returncode, markers(refused)["RESULT"]) == (4, "hosts_conflict")
     assert (computer.etc / "hosts").read_text() == f"192.168.1.5 nas {HOST}\n"
+
+
+# In the locale of a language [a-z] also matches é.
+LANGUAGES = [name for name in subprocess.run(["locale", "-a"], capture_output=True, text=True, timeout=10, check=False).stdout.split() if name.endswith(".utf8") and not name.startswith("C.")]
+
+
+@pytest.mark.skipif(not LANGUAGES, reason="only the C locale is installed")
+@pytest.mark.parametrize("argv", [("configure", "é.example.net"), ("configure", "٣.1.1.1"), ("hosts-pin", "sé.example.net"), ("create-user", "josé")])
+def test_accented_letters_are_refused(computer, argv):
+    result = computer.run(HELPER, *argv, locale=LANGUAGES[0])
+    assert result.returncode == 2 and markers(result) == {"RESULT": "invalid"}
+
+
+def test_messages_work_without_gettext(tmp_path):
+    box = RootSandbox(tmp_path, without=("gettext.sh", "envsubst", "gettext"))
+    prepare(box, PACKAGE_CONFIG.replace("http://127.0.0.1:8080", "https://${current}.example.net", 1))
+    result = box.run(HELPER, "configure", HOST)
+    assert "set up for https://${current}.example.net. Nothing" in result.stdout
 
 
 def test_policy_asks_an_administrator():
