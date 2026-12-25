@@ -353,7 +353,7 @@ def test_sidebar_internet_item_always_opens_the_internet_page(ui):
 
 def test_connect_shows_one_compact_card_while_playing(ui):
     guest = ui.guest_view
-    guest.current_host_ctx = {"type": "auto", "host": {"name": "PC Gamer", "ip": "192.168.56.50"}}
+    guest.current_host = {"name": "PC Gamer", "ip": "192.168.56.50"}
     guest.moonlight.connected_host = "192.168.56.50"
     guest._show_session_card()
     assert guest.session_box.get_visible()

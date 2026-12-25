@@ -269,7 +269,6 @@ def test_computer_row_is_keyboard_activatable_and_handles_literal_markup(ui, mon
     labels = [w.get_label() for w in _descendants(card) if isinstance(w, Gtk.Label)]
     assert "Alice & Bob <Game>" in labels and not any(w.get_use_markup() for w in _descendants(card) if isinstance(w, Gtk.Label))
     card.emit("clicked")
-    assert guest.selected_host_card_data is host
     connect.assert_called_once_with(host)
 
 
@@ -719,26 +718,25 @@ def test_monitor_uses_session_password(ui, monkeypatch):
     assert ui.host_view.perf_monitor._sunshine_auth() == ("admin", "session-only")
 
 
-def test_background_discovery_keeps_the_chosen_computer(ui, monkeypatch):
+def test_background_discovery_keeps_the_focused_computer(ui, monkeypatch):
     guest = ui.guest_view
+    monkeypatch.setattr(guest, "discover_hosts", lambda **_kw: None)
     hosts = [{"name": "one", "ip": "10.0.0.1", "port": 47989}, {"name": "two", "ip": "10.0.0.2", "port": 47989}]
-    monkeypatch.setattr(guest, "connect_to_host", lambda host: None)
+    ui.navigate_to("guest")
     guest.update_hosts_list(hosts)
     drain()
-    guest.host_card(1).emit("clicked")
-    assert guest.selected_host_card_data["ip"] == "10.0.0.2"
+    guest.host_card(1).grab_focus()
     first = guest.host_card(0)
 
-    # Same set: the cards are left untouched, the choice included.
-    guest.update_hosts_list(list(hosts), keep_selection=True)
-    assert guest.selected_host_card_data["ip"] == "10.0.0.2"
+    # Same set: the cards are left untouched.
+    guest.update_hosts_list(list(hosts))
     assert guest.host_card(0) is first
 
-    # A newcomer rebuilds the cards but the chosen computer stays chosen.
-    guest.update_hosts_list([*hosts, {"name": "three", "ip": "10.0.0.3", "port": 47989}], keep_selection=True)
+    # A newcomer rebuilds the cards; the focus stays on the same computer.
+    guest.update_hosts_list([{"name": "three", "ip": "10.0.0.3", "port": 47989}, *hosts])
     drain()
-    assert guest.selected_host_card_data["ip"] == "10.0.0.2"
-    assert [host["name"] for host in guest.listed_hosts()] == ["one", "two", "three"]
+    assert [host["name"] for host in guest.listed_hosts()] == ["three", "one", "two"]
+    assert ui.get_focus() is guest.host_card(2)
 
 
 def _wait_for(predicate, timeout=2.0):

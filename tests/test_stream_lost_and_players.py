@@ -64,7 +64,7 @@ def _responses(dialog: Adw.AlertDialog) -> list[str]:
 def test_a_congested_network_offers_to_reconnect_at_half_the_rate(ui, monkeypatch):
     guest = ui.guest_view
     reconnects = []
-    monkeypatch.setattr(guest, "check_reconnect", lambda: reconnects.append(guest.bitrate_scale.get_value()))
+    monkeypatch.setattr(guest, "reconnect", lambda _host: reconnects.append(guest.bitrate_scale.get_value()))
     guest.bitrate_scale.set_value(12.0)
     dialog = guest.show_stream_lost(StreamEnd(-1, 372))
     try:
@@ -84,7 +84,7 @@ def test_a_capped_stream_retries_below_the_rate_that_failed(ui, monkeypatch):
     """The slider says 20 Mbps but the game PC (H.264 only) ran at 8: retry at 4."""
     guest = ui.guest_view
     reconnects = []
-    monkeypatch.setattr(guest, "check_reconnect", lambda: reconnects.append(guest.bitrate_scale.get_value()))
+    monkeypatch.setattr(guest, "reconnect", lambda _host: reconnects.append(guest.bitrate_scale.get_value()))
     guest.bitrate_scale.set_value(20.0)
     monkeypatch.setattr(guest, "_stream_bitrate_kbps", 8000, raising=False)
     dialog = guest.show_stream_lost(StreamEnd(-1, 372))
@@ -100,7 +100,7 @@ def test_a_capped_stream_retries_below_the_rate_that_failed(ui, monkeypatch):
 def test_a_silent_network_explains_the_outage_and_keeps_the_rate(ui, monkeypatch):
     guest = ui.guest_view
     reconnects = []
-    monkeypatch.setattr(guest, "check_reconnect", lambda: reconnects.append(True))
+    monkeypatch.setattr(guest, "reconnect", lambda _host: reconnects.append(True))
     guest.bitrate_scale.set_value(12.0)
     dialog = guest.show_stream_lost(StreamEnd(-1, 0))
     try:
