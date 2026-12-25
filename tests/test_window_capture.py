@@ -205,6 +205,19 @@ def test_restore_tokens_are_private_validated_and_bounded(tmp_path):
     assert wc.load_restore_token("steam:1", path) == ""
 
 
+def test_an_unread_or_damaged_permission_file_is_never_lost(tmp_path):
+    path = tmp_path / "tokens.json"
+    path.write_text('{"steam:1": "kept"}')
+    path.chmod(0)
+    wc.save_restore_token("steam:2", "new", path)
+    path.chmod(0o600)
+    assert json.loads(path.read_text()) == {"steam:1": "kept"}
+    path.write_text("[not a map")
+    wc.save_restore_token("steam:2", "new", path)
+    assert json.loads(path.read_text()) == {"steam:2": "new"}
+    assert [file.read_text() for file in tmp_path.glob("tokens.json.corrupt-*")] == ["[not a map"]
+
+
 # ── portal answers ──────────────────────────────────────────────────────────
 
 

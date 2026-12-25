@@ -425,22 +425,19 @@ def load_restore_token(identity: str, path: Path | None = None) -> str:
 
 
 def save_restore_token(identity: str, token: str, path: Path | None = None) -> None:
-    from big_remote_play.utils.secure_io import secure_write_text
+    """Keep the permission for this game; without it KDE only asks again next time."""
+    from big_remote_play.utils.secure_io import read_json_object, secure_write_text
 
     if not identity or not _TOKEN_RE.fullmatch(token or ""):
         return
     target = path or _tokens_file()
     try:
-        data = json.loads(target.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        data = {}
-    if not isinstance(data, dict):
-        data = {}
-    data[identity] = token
-    # A handful of games at most; the oldest entries go first.
-    kept = dict(list(data.items())[-64:])
-    target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-    secure_write_text(str(target), json.dumps(kept))
+        data = read_json_object(target) or {}
+        data[identity] = token
+        # A handful of games at most; the oldest entries go first.
+        secure_write_text(str(target), json.dumps(dict(list(data.items())[-64:])))
+    except OSError as error:
+        _log.warning("Game Window: the permission for this game was not saved: %s", error)
 
 
 # ── the helper process ────────────────────────────────────────────────────
