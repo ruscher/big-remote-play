@@ -30,7 +30,7 @@ from big_remote_play.utils.i18n import _
 from big_remote_play.utils.icons import create_icon_widget
 
 from .components import icon_tile
-from .network_common import PROVIDER_ICONS, Worker, state_pill
+from .network_common import PROVIDER_ICONS, Worker, push_page, state_pill
 
 ROLES = ("host", "guest")
 
@@ -204,7 +204,7 @@ class GuidedSetup:
             self._result,
         )
         self._detect_page = page
-        self._push(page)
+        self._push(page, on_closed=self._worker.cancel)
         preferred = self._preferred()
 
         def load():
@@ -213,7 +213,7 @@ class GuidedSetup:
             internet = True if any(status.connected for status in statuses) else service.internet_available()
             return plan_connection(statuses, internet=internet, preferred=preferred)
 
-        self._worker.submit(load, self._show_detection, failed=lambda _error: self.choose_method())
+        self._worker.submit(load, self._show_detection, failed=lambda _error: self._nothing_found())
 
     def _preferred(self) -> ProviderId | None:
         try:
@@ -221,12 +221,15 @@ class GuidedSetup:
         except ValueError:
             return None
 
+    def _nothing_found(self) -> None:
+        """The choice takes the place of the search, so Back does not lead to a search that ended."""
+        self.navigation.pop()
+        self.choose_method()
+
     def _show_detection(self, plan: ConnectionPlan) -> None:
         self.plan = plan
         if plan.kind in (PlanKind.INSTALL, PlanKind.SET_UP):
-            # Nothing is set up yet: skip straight to the choice.
-            self.navigation.pop()
-            self.choose_method()
+            self._nothing_found()
             return
         box = self._result
         while child := box.get_first_child():
@@ -374,13 +377,13 @@ class GuidedSetup:
         self.navigation.pop_to_tag("choices")
         self.window._select_home_role(role)
 
-    def _push(self, page: Adw.NavigationPage) -> None:
+    def _push(self, page: Adw.NavigationPage, *, on_closed: Callable[[], object] | None = None) -> None:
         # Asking again replaces the later answers instead of stacking copies.
         existing = self.navigation.find_page(page.get_tag() or "")
         if existing is not None:
             self.navigation.pop_to_page(existing)
             self.navigation.pop()
-        self.navigation.push(page)
+        push_page(self.navigation, page, on_closed=on_closed)
 
 
 def visible_tag(navigation: Adw.NavigationView) -> str:
