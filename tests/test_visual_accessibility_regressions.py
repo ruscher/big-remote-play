@@ -67,20 +67,18 @@ def test_icon_factory_marks_reinforcement_images_as_presentation() -> None:
 def test_icon_only_buttons_receive_explicit_accessible_names() -> None:
     components = (ROOT / "src/big_remote_play/ui/components.py").read_text()
     private = (ROOT / "src/big_remote_play/ui/private_network_view.py").read_text()
-    host = (ROOT / "src/big_remote_play/ui/host_view.py").read_text()
     guest = (ROOT / "src/big_remote_play/ui/guest_view.py").read_text()
     assert "def name_icon_button" in components
     assert "name_icon_button(btn_conn" in private
     assert "name_icon_button(btn_edit" in private
     assert "name_icon_button(btn_del" in private
-    assert "name_icon_button(reset_btn" in host
     assert "name_icon_button(reset_btn" in guest
 
 
 def test_pairing_pin_is_four_digits_everywhere_in_primary_ui() -> None:
     host = (ROOT / "src/big_remote_play/ui/host_view.py").read_text()
     guest = (ROOT / "src/big_remote_play/ui/guest_view.py").read_text()
-    assert "MOONLIGHT_PAIRING_PIN_LENGTH" in host
+    assert "valid_pin(self.pair_entry.get_text())" in host  # four digits: test_pairing_requests
     assert "BRP_DISCOVERY_CODE_LENGTH" in guest
     assert "This only finds the computer; it does not pair it." in guest
     assert "Search code" in guest

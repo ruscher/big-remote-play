@@ -1416,6 +1416,7 @@ class MainWindow(Adw.ApplicationWindow):
             if statuses is not None:
                 self._network_read_failed = False
                 self._network_statuses = {status.provider.value: status for status in statuses}
+                self.host_view.follow_private_networks(statuses)
                 for provider in self._NETWORK_SERVICES:
                     self._refresh_network_card(provider)
             elif not self._network_statuses:
@@ -1480,6 +1481,8 @@ class MainWindow(Adw.ApplicationWindow):
                 for service_id, running in states.items():
                     self._service_running[service_id] = running
                     self._refresh_service_state(service_id)
+                if "sunshine" in states:
+                    self.host_view.follow_sunshine(states["sunshine"])
             return False
 
         def check():

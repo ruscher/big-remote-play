@@ -275,10 +275,9 @@ def test_a_password_the_old_server_still_ignores_is_not_called_changed(ui, monke
     monkeypatch.setattr(host.sunshine, "stop", lambda: False)
     monkeypatch.setattr(host, "_save_sunshine_creds", lambda _user, _password: None)
     monkeypatch.setattr(host, "_show_credentials_state", lambda: None)
-    monkeypatch.setattr(host, "show_toast", said.append)
-    host._reset_password_async("admin", "new")
+    host._reset_password_async("admin", "new", lambda ok, message: said.append((ok, message)))
     assert wait_for(lambda: said)
-    assert said == ["Sunshine could not be stopped."]
+    assert said == [(False, "Sunshine could not be stopped.")]
 
 
 def test_first_passive_discovery_displays_an_empty_state(ui):

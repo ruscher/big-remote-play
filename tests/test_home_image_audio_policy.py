@@ -501,7 +501,7 @@ def test_router_ports_are_opt_in_and_checked_by_the_app_not_sunshine(ui):
     h.upnp_row.set_active(True)
     assert h._build_sunshine_config()["upnp"] == "disabled"
     assert not h.webui_anyone_row.get_active()
-    assert "administration port" in h.webui_anyone_row.get_subtitle()
+    assert "forward its port" in h.webui_anyone_row.get_subtitle()
     assert h._build_sunshine_config()["origin_web_ui_allowed"] == "lan"
 
 

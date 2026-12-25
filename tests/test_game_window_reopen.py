@@ -381,7 +381,7 @@ def test_the_game_shown_again_clears_the_notice(sharing_game):
     state["state"] = "running"
     assert host._check_capture() is True
     assert not host.game_closed_row.get_visible() and not host.game_reopen_row.get_visible()
-    assert host.overview_status_label.get_label() == "Active - Waiting for Connections"
+    assert host.overview_status_label.get_label() == "Sharing. Other devices can connect now."
     assert not stopped
 
 

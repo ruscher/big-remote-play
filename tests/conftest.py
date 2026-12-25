@@ -100,6 +100,10 @@ def _isolated_user_config(tmp_path_factory, monkeypatch):
 
     monkeypatch.setattr(router_ports, "_run", _no_router)
     monkeypatch.setattr(router_ports, "_fetch", _no_fetch)
+    # Nor other computers asking which one shares.
+    from big_remote_play.utils.network import NetworkDiscovery
+
+    monkeypatch.setattr(NetworkDiscovery, "start_pin_listener", lambda *_args: lambda: None)
     # Nor a Sunshine that may be running on the developer machine.
     from big_remote_play.host import sunshine_manager
     from big_remote_play.host.sunshine_manager import SunshineHost

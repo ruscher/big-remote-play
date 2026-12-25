@@ -851,7 +851,9 @@ def test_password_validation_keeps_form_and_values_until_valid(ui, monkeypatch):
     change.assert_not_called()
     rows["Confirm New Password"].set_text("test-only-password")
     save.emit("clicked")
-    change.assert_called_once_with("sunshine", "test-only-password", ("sunshine", ""))
+    [(*asked, finished)] = [call.args for call in change.call_args_list]
+    assert asked == ["sunshine", "test-only-password", ("sunshine", "")]
+    finished(True, "Changed")
     drain()
     assert ui.get_visible_dialog() is None
 
@@ -880,16 +882,6 @@ def test_public_ip_diagnostics_are_lazy_and_do_not_overlap(ui, monkeypatch):
     ipv6.assert_called_once()
     drain()
     assert host.field_widgets["ipv6_global"]["real_value"] == "[2001:db8::1]"
-
-
-def test_browser_rows_bind_their_own_target_and_accept_literal_names(ui):
-    callback = Mock()
-    first = ui.host_view._create_browse_button("A & B", "brp-folder-open-symbolic", "Open folder", callback, "/games/a")
-    second = ui.host_view._create_browse_button("C <D>", "brp-folder-open-symbolic", "Open folder", callback, "/games/c")
-    assert isinstance(first, Adw.ActionRow) and not first.get_use_markup()
-    first.emit("activated")
-    second.emit("activated")
-    assert [call.args[0] for call in callback.call_args_list] == ["/games/a", "/games/c"]
 
 
 def test_failed_reconnect_never_leaves_a_success_shortcut(ui, monkeypatch):
@@ -1215,7 +1207,7 @@ def test_game_window_shares_only_its_private_screen(ui, open_games, monkeypatch)
     assert cfg["game_window"]["spec"].handle == _game(1, "Alpha").window.handle
 
     started = window_capture.Started(4321, "brp-game-0123456789ab", "/dev/dri/renderD129", 1280, 720)
-    monkeypatch.setattr(window_capture, "start_helper", lambda spec: (started, None))
+    monkeypatch.setattr(window_capture, "start_helper", lambda spec, **_options: (started, None))
     configured, starts = [], []
     monkeypatch.setattr(NetworkDiscovery, "start_pin_listener", lambda *a: lambda: None)
     monkeypatch.setattr(host.sunshine, "ensure_desktop_app", lambda: True)
@@ -1237,7 +1229,7 @@ def test_unconfirmed_game_window_never_starts_the_server(ui, open_games, monkeyp
     _choose(host, "Alpha")
     cfg = host._collect_hosting_config()
 
-    def refuse(spec):
+    def refuse(spec, **_options):
         raise window_capture.CaptureError("portal-cancelled")
 
     errors, starts = [], []

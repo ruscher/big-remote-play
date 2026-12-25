@@ -106,7 +106,8 @@ def test_ports_the_router_kept_are_told_and_tried_again(host, monkeypatch):
     host._sync_router_ports()
     assert wait(lambda: told) and "TCP 47984" in told[0] and "47989" not in told[0]
     router.keeps.clear()
-    assert host._close_router_ports() == () and not router.open
+    host._close_router_ports()
+    assert not router.open
 
 
 def test_ports_outlive_a_renewal_without_answer(host, monkeypatch):
@@ -116,29 +117,32 @@ def test_ports_outlive_a_renewal_without_answer(host, monkeypatch):
         away.setattr(router_ports, "open_ports", lambda _ports: Outcome(RouterState(problem="no_router")))
         host._open_router_ports()
     host._router_wanted = False
-    assert host._close_router_ports() == () and not router.open
+    host._close_router_ports()
+    assert not router.open
 
 
 def test_ports_past_their_lease_are_forgotten(host, monkeypatch):
     Router(monkeypatch, keeps=PORTS)
     host._open_router_ports()
     host._router_wanted = False
-    assert set(host._close_router_ports()) == set(PORTS)
+    host._close_router_ports()
+    assert set(host._router_ports_open) == set(PORTS)
     monkeypatch.setattr(router_ports, "LEASE_SECONDS", -1)
     host._router_wanted = True
     host._open_router_ports()
     host._router_wanted = False
-    assert host._close_router_ports() == ()
+    host._close_router_ports()
+    assert not host._router_ports_open
 
 
 @pytest.fixture
 def stopping(host, monkeypatch):
     """Sharing with its ports open, and a Sunshine that stops when told."""
     router = Router(monkeypatch)
-    router.stopped = threading.Event()
+    router.stopped, router.stays = threading.Event(), False
     monkeypatch.setattr(host, "_sync_audio_controls", lambda: None)
-    monkeypatch.setattr(host.sunshine, "stop", lambda: router.stopped.wait(5))
-    monkeypatch.setattr(host.sunshine, "is_running", lambda: False)
+    monkeypatch.setattr(host.sunshine, "stop", lambda: router.stopped.wait(5) and not router.stays)
+    monkeypatch.setattr(host.sunshine, "is_running", lambda: router.stays or not router.stopped.is_set())
     host.upnp_row.set_active(True)
     host._sync_router_ports()
     assert wait(lambda: router.open)
@@ -159,13 +163,43 @@ def test_the_option_turned_on_while_sharing_stops_opens_nothing_after(host, stop
     assert wait(lambda: not host.is_hosting and not stopping.open) and not host._router_wanted
 
 
+def test_the_option_turned_off_during_a_stop_that_failed_closes_the_ports(host, stopping):
+    host.upnp_row.set_active(False)
+    stopping.stays = True
+    stopping.stopped.set()
+    assert wait(lambda: host.sharing_transition is None) and host.is_hosting
+    assert wait(lambda: not stopping.open)
+
+
 def test_the_window_closed_while_sharing_stops_leaves_no_port_open(host, stopping, monkeypatch):
+    host.upnp_row.set_active(False)
+    host.upnp_row.set_active(True)  # changed its mind; sharing still stops
     monkeypatch.setattr(host, "_closed", True)
     stopping.stopped.set()
     deadline = time.monotonic() + 5
     while stopping.open and time.monotonic() < deadline:
         time.sleep(0.01)  # the window's main loop has ended
     assert not stopping.open
+
+
+def test_the_window_closed_right_after_a_stop_leaves_no_port_open(host, stopping, monkeypatch):
+    """The router is slow: Python waits for the thread that asks it before it exits."""
+    closing = []
+    close = router_ports.close_ports
+    monkeypatch.setattr(router_ports, "close_ports", lambda ports: closing.append(threading.current_thread()) or close(ports))
+    stopping.stopped.set()
+    assert wait(lambda: closing and not host.is_hosting)
+    assert not closing[0].daemon
+
+
+def test_the_option_turned_off_closes_the_ports_even_without_the_window(host, monkeypatch):
+    router = Router(monkeypatch)
+    closing = []
+    monkeypatch.setattr(router_ports, "close_ports", lambda ports: closing.append(threading.current_thread()) or router.close_ports(ports))
+    host._open_router_ports()
+    host.upnp_row.set_active(False)
+    host._sync_router_ports()
+    assert wait(lambda: closing) and not closing[0].daemon
 
 
 def test_closing_waits_for_an_opening_under_way(host, monkeypatch):
@@ -187,7 +221,8 @@ def test_closing_waits_for_an_opening_under_way(host, monkeypatch):
 def test_ports_wanted_again_are_not_closed(host, monkeypatch):
     router = Router(monkeypatch)
     host._open_router_ports()
-    assert host._close_router_ports() == () and router.open
+    host._close_router_ports()
+    assert router.open
 
 
 def test_a_router_that_lists_nothing_is_not_called_silent(host):
