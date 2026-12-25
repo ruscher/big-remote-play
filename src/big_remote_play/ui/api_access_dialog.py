@@ -38,6 +38,7 @@ def credential_error_message(error: CredentialError) -> str:
         "empty": _("Paste the credential first."),
         "too_long": _("This text is too long to be a credential."),
         "whitespace": _("A credential cannot contain spaces or line breaks."),
+        "not_ascii": _("This credential has a character that does not belong in it. Copy it again."),
         "auth_key": _("This is an auth key. An auth key adds a computer to a network; it cannot manage the network. Create an API access token instead."),
         "wrong_kind": _("This credential is of a different type than the one selected."),
     }.get(error.reason, _("This credential could not be saved."))

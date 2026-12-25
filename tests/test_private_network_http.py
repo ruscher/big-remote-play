@@ -173,9 +173,12 @@ def test_credential_no_header_takes(peer, token, kind):
 
 
 def test_typographic_credential_refused():
+    from big_remote_play.ui.api_access_dialog import credential_error_message
+
     with pytest.raises(CredentialError) as error:
         validate_secret(CredentialKind.ZEROTIER_API_TOKEN, "\u201cabcdefghijklmnop\u201d")
     assert error.value.reason == "not_ascii"
+    assert credential_error_message(error.value) != credential_error_message(CredentialError("unknown"))
 
 
 @pytest.mark.parametrize("quoted", ["tskey-auth-SECRETSECRETSECRETSECRETSECRETSECRET", 'password="' + "SECRET " * 9 + '"', "SECRET" * 9], ids=["key", "phrase", "exact"])
