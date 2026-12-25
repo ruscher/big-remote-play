@@ -207,8 +207,9 @@ turn_off() {
 # Runs when "configure" ends before its success: refused, failed or interrupted.
 # shellcheck disable=SC2329 # run by the EXIT trap
 roll_back() {
-	local state unit failed=""
+	trap '' HUP INT TERM PIPE
 	trap - EXIT
+	local state unit failed=""
 	if [ -n "$site_before" ]; then
 		mv -f "$site_before" "$SITE" || failed=1
 	else

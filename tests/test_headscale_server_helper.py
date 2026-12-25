@@ -148,6 +148,16 @@ def test_interrupted_setup_is_undone(computer):
     assert computer.files() == before
 
 
+@pytest.mark.parametrize("name", ["HUP", "INT", "TERM", "PIPE"])
+def test_second_signal_leaves_no_half_undo(computer, name):
+    """Closing the application and logging out can each send one."""
+    before = computer.files()
+    (computer._bin / "caddy").write_text("#!/usr/bin/bash\ntouch /state/undoing\nkill -TERM $PPID\n")
+    (computer._bin / "mv").write_text(f'#!/usr/bin/bash\n[ ! -e /state/undoing ] || kill -{name} $PPID\nexec /host-bin/mv "$@"\n')
+    assert computer.run(HELPER, "configure", HOST).returncode != 0
+    assert computer.files() == before
+
+
 def test_unwritable_site_changes_nothing(computer):
     before = computer.files()
     (computer._bin / "mv").write_text('#!/usr/bin/bash\ncase "${!#}" in *.caddy) exit 1 ;; esac\nexec /host-bin/mv "$@"\n')
