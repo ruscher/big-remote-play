@@ -468,11 +468,7 @@ class PerformanceMonitor(Gtk.Box):
             from big_remote_play.host.sunshine_sessions import SessionTracker
 
             sunshine = self.sunshine
-            try:
-                base_port = int(getattr(sunshine, "api_port", 47990)) - 1
-            except (TypeError, ValueError):
-                base_port = 47989
-            self._tracker = SessionTracker(sunshine.config_dir / "sunshine.log", base_port=base_port, running=sunshine.is_running)
+            self._tracker = SessionTracker(sunshine.config_dir / "sunshine.log", base_port=sunshine.base_port, running=sunshine.is_running)
         return self._tracker
 
     def _targets(self) -> list[tuple[str, str, float | None, object]]:
