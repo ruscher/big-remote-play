@@ -136,7 +136,8 @@ def action_row(
     reserved for a small number of high-level choices (for example selecting a
     VPN provider), so blue is meaningful instead of accidental decoration.
     """
-    row = Adw.ActionRow(title=title, subtitle=subtitle, activatable=True, use_markup=False)
+    row = Adw.ActionRow(title=title, activatable=True, use_markup=False)
+    row.set_subtitle(subtitle)
     row.set_title_lines(0)
     row.set_subtitle_lines(0)
     if icon_style == "tile":

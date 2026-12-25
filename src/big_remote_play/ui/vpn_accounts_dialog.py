@@ -94,7 +94,8 @@ class VPNAccountsDialog:
 
     @staticmethod
     def _action_row(title: str, subtitle: str, icon: str, callback: Callable[[], None]) -> Adw.ActionRow:
-        row = Adw.ActionRow(title=title, subtitle=subtitle, activatable=True, use_markup=False)
+        row = Adw.ActionRow(title=title, activatable=True, use_markup=False)
+        row.set_subtitle(subtitle)
         row.add_prefix(create_icon_widget(icon, size=18))
         row.add_suffix(create_icon_widget("go-next-symbolic", size=16))
         row.connect("activated", lambda _row: callback())
@@ -176,7 +177,8 @@ class VPNAccountsDialog:
     def _tailscale_row(self, profile: TailscaleProfile, switching_supported: bool) -> Adw.ActionRow:
         provider = "Headscale" if profile.provider == "headscale" else "Tailscale"
         details = [value for value in (provider, profile.account, profile.tailnet) if value]
-        row = Adw.ActionRow(title=profile.display_name, subtitle=" · ".join(details), use_markup=False)
+        row = Adw.ActionRow(title=profile.display_name, use_markup=False)
+        row.set_subtitle(" · ".join(details))
         row.add_prefix(create_icon_widget("brp-headscale-symbolic" if profile.provider == "headscale" else "brp-tailscale-symbolic", size=18))
 
         if profile.selected:
@@ -208,7 +210,8 @@ class VPNAccountsDialog:
         addresses = ", ".join(network.assigned_addresses)
         status = self._zerotier_status_label(network)
         subtitle = " · ".join(value for value in (status, addresses, network.network_id) if value)
-        row = Adw.ActionRow(title=network.display_name, subtitle=subtitle, use_markup=False)
+        row = Adw.ActionRow(title=network.display_name, use_markup=False)
+        row.set_subtitle(subtitle)
         row.add_prefix(create_icon_widget("brp-zerotier-symbolic", size=18))
 
         rename = Gtk.Button(icon_name="document-edit-symbolic", valign=Gtk.Align.CENTER)

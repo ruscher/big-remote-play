@@ -194,6 +194,30 @@ def test_zerotier_in_the_guide_asks_only_for_the_code(ui, monkeypatch):
     assert panel is not None and panel.is_ancestor(page)
 
 
+def test_leaving_the_guide_ends_the_join(ui, monkeypatch):
+    monkeypatch.setattr(ui.system_check, "has_zerotier", lambda: True)
+    start(ui, HubService())
+    choose(ui, "Connect to another computer")
+    choose(ui, "Somewhere else")
+    assert wait_for(lambda: visible_tag(ui) == "guided-method")
+    choose(ui, "I already use ZeroTier")
+    stopped = []
+
+    class Joiner:
+        def join(self, _network_id, *, report, cancelled):
+            deadline = time.monotonic() + 5
+            while not cancelled() and time.monotonic() < deadline:
+                time.sleep(0.01)
+            stopped.append(cancelled())
+
+    panel = ui.guided_setup._zerotier_panel
+    panel._joiner_factory = Joiner
+    panel.join("8056c2e21c000001")
+    ui.home_navigation.pop_to_tag("choices")
+    assert wait_for(lambda: stopped, timeout=6)
+    assert stopped == [True]
+
+
 def test_without_a_zerotier_code_the_guide_explains_how_to_create_a_network(ui, monkeypatch):
     import big_remote_play.ui.private_network_view as pnv
 

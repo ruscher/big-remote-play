@@ -785,7 +785,8 @@ class ProviderPage(Adw.NavigationPage):
                 device = replace(device, name=self.preferences.display_name(device.address, device.name))
             except (OSError, ValueError):
                 pass
-        row = Adw.ActionRow(title=device.name, subtitle="\n".join(device_lines(device)), use_markup=False)
+        row = Adw.ActionRow(title=device.name, use_markup=False)
+        row.set_subtitle("\n".join(device_lines(device)))
         row.set_subtitle_lines(0)
         row.set_title_lines(0)
         icon = create_icon_widget("brp-computer-symbolic", size=18, css_class="brp-row-icon")
@@ -1073,7 +1074,8 @@ class ProviderPage(Adw.NavigationPage):
                         subtitle=" · ".join(part for part in (network.network_id, network.name, network.raw_status) if part),
                     )
                 )
-        detail = Adw.ActionRow(title=_("Service details"), subtitle=(status.technical_detail if status is not None else "") or _("No details reported."), use_markup=False)
+        detail = Adw.ActionRow(title=_("Service details"), use_markup=False)
+        detail.set_subtitle((status.technical_detail if status is not None else "") or _("No details reported."))
         detail.set_subtitle_lines(0)
         detail.set_subtitle_selectable(True)
         info.add(detail)
@@ -1195,7 +1197,8 @@ class ProviderPage(Adw.NavigationPage):
 
     @staticmethod
     def _fact_row(title: str, value: str) -> Adw.ActionRow:
-        row = Adw.ActionRow(title=title, subtitle=value, use_markup=False)
+        row = Adw.ActionRow(title=title, use_markup=False)
+        row.set_subtitle(value)
         row.set_subtitle_selectable(True)
         row.set_subtitle_lines(0)
         return row

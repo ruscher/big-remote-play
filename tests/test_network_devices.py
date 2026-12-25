@@ -279,3 +279,13 @@ def test_a_button_turned_on_again_leaves_the_focus_alone():
     turn_on_again(button)
     assert button.get_sensitive() and window.get_focus() is elsewhere
     window.close()
+
+
+def test_outside_text_is_never_read_as_markup(capfd):
+    from big_remote_play.ui.components import action_row
+    from big_remote_play.ui.network_common import copy_row, message_row
+
+    text = "Ana & <Bia>"
+    rows = [copy_row("Name", text), message_row("Name", text), action_row("Name", text, "brp-computer-symbolic", lambda: None)]
+    assert [row.get_subtitle() for row in rows] == [text] * 3
+    assert "markup" not in capfd.readouterr().err
