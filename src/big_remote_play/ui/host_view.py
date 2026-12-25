@@ -3829,7 +3829,7 @@ class HostView(Gtk.Box):
         self._schedule_save_host_settings()
 
     def on_configure_firewall_clicked(self, _widget):
-        """Say exactly which ports open, and that the rule is permanent, first."""
+        """Say exactly which ports open, and for how long, first."""
         from big_remote_play.integration_contracts import BRP_DISCOVERY_UDP_PORT, sunshine_stream_ports, sunshine_web_ui_port
 
         base = self.sunshine.api_port - 1
@@ -3839,7 +3839,7 @@ class HostView(Gtk.Box):
             self.show_error_dialog(_("Firewall Error"), _("The Sunshine port is outside the supported range."))
             return
         body = _(
-            "The firewall will allow incoming TCP {tcp} and UDP {udp}, plus 5353/UDP (local discovery) and {search}/UDP (search code). The rule is permanent and applies to every network interface. The administration panel ({web}) stays closed."
+            "The firewall will allow incoming TCP {tcp} and UDP {udp}, plus 5353/UDP (local discovery) and {search}/UDP (search code). The rule normally stays after a restart and applies to every network interface. The administration panel ({web}) stays closed."
         ).format(tcp=", ".join(map(str, ports["tcp"])), udp=", ".join(map(str, ports["udp"])), search=BRP_DISCOVERY_UDP_PORT, web=sunshine_web_ui_port(base))
         dialog = Adw.AlertDialog(heading=_("Allow Sunshine through the firewall?"), body=body)
         dialog.set_body_use_markup(False)
@@ -3867,7 +3867,10 @@ class HostView(Gtk.Box):
 
             def on_done(ok, out):
                 if ok:
-                    self.show_toast(_("The firewall now allows Sunshine's ports."))
+                    message = _("The firewall now allows Sunshine's ports.")
+                    if "BRP_DATA UNTIL_RESTART=1" in out:
+                        message += " " + _("These rules last until this computer restarts.")
+                    self.show_toast(message)
                     self._check_firewall()
                 else:
                     self.show_error_dialog(_("Firewall Error"), out if out else _("Execution failed or cancelled."))

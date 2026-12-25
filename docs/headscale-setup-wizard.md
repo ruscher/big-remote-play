@@ -58,7 +58,10 @@ Headscale setup
 With the detected address instead of a domain, *Domain* and *DNS* do not apply
 and are left out. **Continue setup** opens the first step that is not verified.
 **Start over** forgets the steps (after asking). It never removes anything from a
-server.
+server. When this computer leads a server's name to itself (the `/etc/hosts` line
+described in [Another server](#another-server)), it first removes that line, which
+asks for the administrator password; the question says so. If the line cannot be
+removed, the steps are kept and the page shows the line to remove by hand.
 
 The progress is saved in `~/.config/big-remote-play/headscale-setup.json`
 (0600, atomic write): the choices (where, domain or address, DNS manager,
@@ -215,10 +218,12 @@ installed:
 - **Web ports.** HTTPS needs ports 80 and 443 for Caddy. If another program
   already listens there (a web server, a Docker container), the page says
   *Another program already uses the web ports (80 and 443) on this computer.*
-  It keeps **Set up the server** off and offers **Use another server**.
+  It offers **Use another server**, and an installation does not go on by itself.
   When Caddy's own service is running, the ports are its own and a site is
   added. This check runs as the user (`ss -ltnH`), so it cannot see who
-  listens. The helper repeats it as root and names the programs.
+  listens. Once Headscale and Caddy are installed, **Set up the server** asks the
+  helper, which repeats the check as root, changes nothing and names the programs
+  (*In use by: nginx*).
 - **A server already there.** If the address already answers as a working
   Headscale, the page says *A Headscale server already answers at this
   address.* and offers **Use this server** (the *Another server* path)
@@ -237,14 +242,21 @@ Then it shows Headscale and Caddy with **Installed** or **Not installed**. It re
    and saved in the progress file, so the wizard reaches the local API there.
    Then it:
    - points `server_url` at `https://<host>`;
-   - moves `dns.base_domain` off `example.com` (or off the server's own name) to
-     `brp.internal`, as Headscale requires;
+   - moves `dns.base_domain` to `brp.internal` when it is the package's
+     `example.com` in settings nobody changed yet, or when it contains the
+     server's own name, which Headscale refuses. The network name an
+     administrator chose stays otherwise, and the page says when it had to change
+     (`OLD_NETWORK_NAME=`, `NETWORK_NAME=`);
    - writes `/etc/caddy/conf.d/big-remote-play-headscale.caddy`
      (`<host> { reverse_proxy 127.0.0.1:<port> }`, with the port chosen
      above, for example `reverse_proxy 127.0.0.1:18080` when 8080 is taken),
      validates the Caddy configuration, enables and starts both services, and
-     waits for `http://127.0.0.1:<port>/health`.
-2. `firewall`: allows HTTP and HTTPS in firewalld or ufw, when one is active.
+     waits for `http://127.0.0.1:<port>/health`. A service that does not start
+     is named (`RESULT=not_running`, `SERVICE=caddy` or `headscale`).
+2. `firewall`: allows HTTP and HTTPS in firewalld or ufw, when one is active, and
+   remembers what it added (in firewalld: the zone, and the permanent and the
+   running rule apart), so the undo closes that and no more. A `deny`, `reject` or `limit` rule of ufw
+   for one of these ports stays, and the page names it (`RESULT=own_rule`).
 3. HTTPS check, for up to 90 s while Caddy obtains the certificate:
    `check_server(https://<host>, connect_host=127.0.0.1)`. The certificate is
    verified for the *name*, so success also proves that Let's Encrypt reached
@@ -291,13 +303,25 @@ active local session only):
   page says so;
 - the original configuration is kept once as `config.yaml.brp-backup`, and
   **Remove the server setup** (Advanced) restores it (the configuration as it
-  was then is kept as `config.yaml.brp-before-undo`), removes the site file,
-  and disables Headscale and Caddy again only when the helper was the one
-  that enabled them;
-- when Caddy refuses the HTTPS configuration, `config.yaml` goes back to how
-  it was before that attempt;
+  was then is kept as `config.yaml.brp-before-undo`, an earlier one of those with
+  a number after it), removes the site file and
+  the firewall rules the helper added, and leaves Headscale and Caddy enabled or
+  running only if they were so before the setup. A running firewalld rule that the
+  helper did not add itself stays until firewalld restarts, even when it came from
+  the helper's permanent one. If a step fails, the
+  helper answers `RESULT=error` and a new attempt finishes the rest;
+- one run at a time changes the files, the services or the firewall (a lock in
+  `/run`). A second one answers `RESULT=in_progress` and changes nothing: it would
+  take the half-made files of the first for the settings to put back;
+- a `configure` that is refused, fails or is interrupted puts back everything it
+  changed: `config.yaml`, the site file of an earlier setup, the backup when
+  that run made it, and the two services. What could not be put back is named
+  (`NOT_RESTORED=`, with the copy of each file), and the page shows it;
+- Caddy validates as the `caddy` user, because it creates the log files a site
+  names while it does. Logs left by an earlier validation as root (owned
+  by root, mode 0600, in `/var/log/caddy`) are given back to `caddy`;
 - a symlinked `/etc/hosts` is written through to its target, never replaced by
-  a regular file;
+  a regular file, and only a line that is exactly the helper's is removed;
 - files are written atomically with the original owner and mode;
 - the API key appears once on the helper's stdout as `BRP_DATA API_KEY=…`. The
   application never logs it, never shows it, and stores it only in the keyring.
@@ -327,6 +351,13 @@ direct check passes, the page says *This server runs on this computer…*.
 **Next** then asks once (PolicyKit) to add `127.0.0.1 <name>  # big-remote-play
 headscale` to `/etc/hosts` (`hosts-pin`), so the API calls and the Tailscale app
 reach it directly too. A name someone else already set there is left alone.
+
+That line is removed again (`hosts-unpin`, administrator password) by **Start
+over**, and by **Next** when another address is accepted, which says so before it
+asks and goes on without it. A server that
+moved to another machine under the same name is found again after **Start over**.
+To remove the line by hand, delete the one that ends in
+`# big-remote-play headscale` from `/etc/hosts`.
 
 A failed check always offers a way out: **Guided server setup**,
 **Check again**, **Use a different address** and **Start over**.

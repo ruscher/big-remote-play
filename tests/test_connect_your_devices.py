@@ -752,3 +752,20 @@ def test_a_connected_headscale_page_always_offers_approving_a_device(ui):
     assert "Approve a device" in texts(page.approval)
     off = open_page(ui, Service([HS_OFF]), "headscale")
     assert not off.approval.get_visible()
+
+
+def test_busy_server_setup_is_named(ui, monkeypatch):
+    from big_remote_play.private_network.headscale_server import HelperResult, LocalServer
+    import big_remote_play.ui.network_common as common
+
+    monkeypatch.setattr(common, "confirm", lambda parent, heading, body, action, run: run())
+    monkeypatch.setattr(LocalServer, "run", lambda self, command: HelperResult(False, "in_progress"))
+    toasts = []
+    monkeypatch.setattr(ui, "show_toast", toasts.append)
+    page = open_page(ui, Service([ProviderStatus(P.HEADSCALE, S.CONNECTED)]), "headscale")
+    page._confirm_unconfigure()
+    assert wait(lambda: ui.get_visible_dialog() is not None)
+    dialog = ui.get_visible_dialog()
+    assert dialog.get_heading() == "Another change to the server is still running." and "try again" in dialog.get_body()
+    assert toasts == []
+    dialog.force_close()

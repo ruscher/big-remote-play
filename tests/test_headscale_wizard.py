@@ -121,7 +121,8 @@ def fake_api(monkeypatch):
     FakeApi.accept = True
     monkeypatch.setattr(api, "HeadscaleApi", FakeApi)
     monkeypatch.setattr("big_remote_play.ui.headscale_wizard.default_user_name", lambda: "player")
-    # Hermetic: the developer's own /etc/headscale never decides a test.
+    # Hermetic: the developer's own /etc/hosts and /etc/headscale never decide a test.
+    monkeypatch.setattr("big_remote_play.ui.headscale_wizard.pinned_names", lambda: ())
     monkeypatch.setattr("big_remote_play.private_network.headscale_server.serves_here", lambda url, **kwargs: "")
 
 
@@ -560,6 +561,107 @@ def test_start_over_forgets_the_steps(ui, tmp_path, monkeypatch):
     assert wait(lambda: restarted == [True])
 
 
+OLD = "old.example.net"
+
+
+class PinnedHosts(FakeLocal):
+    """The helper over a list of names that /etc/hosts leads to this computer."""
+
+    def __init__(self, monkeypatch, *names, **results):
+        super().__init__(**results)
+        self.names = list(names)
+        monkeypatch.setattr("big_remote_play.ui.headscale_wizard.pinned_names", lambda: tuple(self.names))
+
+    def run(self, command, *args, **kwargs):
+        result = super().run(command, *args, **kwargs)
+        if command == "hosts-unpin" and result.ok:
+            self.names.remove(args[0])
+        return result
+
+
+def test_start_over_unpins_the_server(ui, tmp_path, monkeypatch):
+    import big_remote_play.ui.network_common as common
+
+    said = []
+    monkeypatch.setattr(common, "confirm", lambda parent, heading, body, action, run: said.append(body) or run())
+    store = SetupStore(tmp_path / "setup.json")
+    store.save(SetupProgress(mode="another_server", domain=DOMAIN).mark("server"))
+    local = PinnedHosts(monkeypatch, DOMAIN)
+    wizard(ui, tmp_path, local=local)
+    press(ui, "Start over")
+    assert DOMAIN in said[0] and "administrator password" in said[0]
+    assert wait(lambda: store.load() == SetupProgress())
+    assert local.calls == [("hosts-unpin", DOMAIN)]
+
+
+def test_failed_unpin_keeps_the_steps(ui, tmp_path, monkeypatch):
+    import big_remote_play.ui.network_common as common
+
+    monkeypatch.setattr(common, "confirm", lambda parent, heading, body, action, run: run())
+    store = SetupStore(tmp_path / "setup.json")
+    store.save(SetupProgress(mode="another_server", domain=DOMAIN).mark("server"))
+    wiz = wizard(ui, tmp_path, local=PinnedHosts(monkeypatch, DOMAIN, **{"hosts-unpin": HelperResult(False, "not_authorized")}))
+    press(ui, "Start over")
+    assert wait(lambda: ui.get_visible_dialog() is not None)
+    dialog = ui.get_visible_dialog()
+    assert DOMAIN in dialog.get_heading() and f"127.0.0.1 {DOMAIN} # big-remote-play headscale" in dialog.get_body()
+    assert store.load().is_done("server") and wiz.progress.domain == DOMAIN
+    dialog.force_close()
+
+
+def test_start_over_names_busy_helper(ui, tmp_path, monkeypatch):
+    import big_remote_play.ui.network_common as common
+
+    monkeypatch.setattr(common, "confirm", lambda parent, heading, body, action, run: run())
+    SetupStore(tmp_path / "setup.json").save(SetupProgress(mode="another_server", domain=DOMAIN).mark("server"))
+    wizard(ui, tmp_path, local=PinnedHosts(monkeypatch, DOMAIN, **{"hosts-unpin": HelperResult(False, "in_progress")}))
+    press(ui, "Start over")
+    assert wait(lambda: ui.get_visible_dialog() is not None)
+    assert ui.get_visible_dialog().get_heading() == "Another change to the server is still running."
+    ui.get_visible_dialog().force_close()
+
+
+@pytest.mark.parametrize(("here", "calls"), [(False, [("hosts-unpin", OLD)]), (True, [("hosts-pin", DOMAIN), ("hosts-unpin", OLD)])])
+def test_new_address_unpins_the_earlier(ui, tmp_path, monkeypatch, here, calls):
+    local = PinnedHosts(monkeypatch, OLD)
+    wiz = wizard(ui, tmp_path, local=local, check_server=lambda address, host: HEALTHY if host or not here else ROUTER_ANSWERS)
+    wiz.choose_another_server()
+    wiz.remote_entry.set_text(DOMAIN)
+    press(ui, "Check server")
+    assert wait(lambda: "Server found" in texts(visible(ui)))
+    assert OLD in texts(visible(ui)) and "administrator password" in texts(visible(ui))
+    assert local.calls == []  # said before it is asked
+    press(ui, "Next")
+    assert wait(lambda: visible(ui).get_tag() == "hs-this-computer")
+    assert local.calls == calls
+
+
+def test_new_address_continues_without_unpinning(ui, tmp_path, monkeypatch):
+    local = PinnedHosts(monkeypatch, OLD, **{"hosts-unpin": HelperResult(False, "not_authorized")})
+    wiz = wizard(ui, tmp_path, local=local)
+    wiz.choose_another_server()
+    wiz.remote_entry.set_text(DOMAIN)
+    press(ui, "Check server")
+    assert wait(lambda: "Server found" in texts(visible(ui)))
+    press(ui, "Next")
+    assert wait(lambda: ui.get_visible_dialog() is not None)
+    assert f"127.0.0.1 {OLD} # big-remote-play headscale" in ui.get_visible_dialog().get_body()
+    assert visible(ui).get_tag() == "hs-this-computer"
+    ui.get_visible_dialog().force_close()
+
+
+def test_same_server_keeps_its_pin(ui, tmp_path, monkeypatch):
+    local = PinnedHosts(monkeypatch, DOMAIN)
+    wiz = wizard(ui, tmp_path, local=local)
+    wiz.choose_another_server()
+    wiz.remote_entry.set_text(DOMAIN)
+    press(ui, "Check server")
+    assert wait(lambda: "Server found" in texts(visible(ui)))
+    assert "administrator password" not in texts(visible(ui))
+    press(ui, "Next")
+    assert wait(lambda: visible(ui).get_tag() == "hs-this-computer") and local.calls == []
+
+
 def test_no_check_mark_without_a_check(ui, tmp_path):
     wiz = wizard(ui, tmp_path)
     wiz.choose_another_server()
@@ -609,15 +711,61 @@ def test_busy_web_ports_are_found_before_installing_anything(ui, tmp_path):
     local = FakeLocal()
     wiz = install_page(ui, tmp_path, ready=False, local=local, web_ports=lambda: (80, 443))
     assert wait(lambda: "Another program already uses the web ports (80 and 443)" in texts(visible(ui)))
-    assert not wiz.setup_button.is_sensitive() and local.calls == []
     assert buttons(visible(ui), "Use another server")
+    wiz.checklist.installed_here = True
+    wiz._components_ready()  # an installation goes on by itself only when the ports are free
+    assert not wait(lambda: local.calls != [], timeout=0.3)
+
+
+def test_busy_ports_can_be_named(ui, tmp_path):
+    """Only root sees who listens: the setup button leads to the helper, which refuses and names it."""
+    local = FakeLocal(configure=HelperResult(False, "ports_busy", {"BUSY_PORTS": "80", "BUSY_BY": "nginx"}))
+    wiz = install_page(ui, tmp_path, local=local, web_ports=lambda: (80,))
+    assert wait(lambda: "Another program already uses the web ports (80 and 443)" in texts(visible(ui)))
+    assert wait(wiz.setup_button.is_sensitive)
+    press(ui, "Set up the server")
+    assert wait(lambda: "In use by: nginx" in texts(visible(ui)))
+    assert local.calls == [("configure", DOMAIN)]
 
 
 def test_the_helper_refusing_busy_ports_is_explained(ui, tmp_path):
     wiz = install_page(ui, tmp_path, local=FakeLocal(configure=HelperResult(False, "ports_busy", {"BUSY_BY": "docker-proxy"})))
     press(ui, "Set up the server")
     assert wait(lambda: "Another program already uses the web ports" in texts(visible(ui)))
+    assert "docker-proxy" in texts(visible(ui))  # what to stop
     assert not wiz.progress.is_done("https")
+
+
+def test_changed_network_name_is_said(ui, tmp_path):
+    install_page(ui, tmp_path, local=FakeLocal(configure=HelperResult(True, "ok", {"LISTEN": "127.0.0.1:8080", "OLD_NETWORK_NAME": "example.net", "NETWORK_NAME": "brp.internal"})))
+    press(ui, "Set up the server")
+    assert wait(lambda: "from example.net to brp.internal" in texts(visible(ui)))
+
+
+def test_kept_firewall_rule_is_said(ui, tmp_path):
+    install_page(ui, tmp_path, local=FakeLocal(firewall=HelperResult(False, "own_rule", {"KEPT_RULES": "deny 80/tcp"})))
+    press(ui, "Set up the server")
+    assert wait(lambda: "The firewall keeps its own rule: deny 80/tcp" in texts(visible(ui)))
+
+
+def test_setup_still_running_is_explained(ui, tmp_path):
+    install_page(ui, tmp_path, local=FakeLocal(configure=HelperResult(False, "in_progress")))
+    press(ui, "Set up the server")
+    assert wait(lambda: "Another change to the server is still running." in texts(visible(ui)))
+
+
+@pytest.mark.parametrize("result", ["error", "not_running", "caddy_invalid"])
+def test_unrestored_settings_are_named(ui, tmp_path, result):
+    install_page(ui, tmp_path, local=FakeLocal(configure=HelperResult(False, result, {"NOT_RESTORED": "caddy.service"})))
+    press(ui, "Set up the server")
+    assert wait(lambda: "could not be put back: caddy.service" in texts(visible(ui)))
+
+
+def test_failed_service_is_named(ui, tmp_path):
+    install_page(ui, tmp_path, local=FakeLocal(configure=HelperResult(False, "not_running", {"SERVICE": "caddy"})))
+    press(ui, "Set up the server")
+    assert wait(lambda: "Caddy did not start." in texts(visible(ui)))
+    assert "journalctl -u caddy" in texts(visible(ui)) and "Headscale did not start." not in texts(visible(ui))
 
 
 def test_a_headscale_already_answering_at_the_address_is_offered_instead(ui, tmp_path):

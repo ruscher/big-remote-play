@@ -377,6 +377,18 @@ def confirm(parent: Gtk.Widget, heading: str, body: str, action_label: str, on_c
     return dialog
 
 
+def notice(parent: Gtk.Widget, heading: str, body: str) -> None:
+    dialog = Adw.AlertDialog(heading=heading, body=body)
+    dialog.set_body_use_markup(False)
+    dialog.add_response("close", _("Close"))
+    dialog.present(parent)
+
+
+def server_busy_words() -> tuple[str, str]:
+    """What happened and what to do when the server helper answers ``in_progress``."""
+    return _("Another change to the server is still running."), _("Nothing was changed. Wait a minute and try again.")
+
+
 # Credential prefixes that must never be turned into a QR code: a photo of the
 # screen would be enough to copy them.
 _NO_QR_PREFIXES = ("tskey-", "hskey-")

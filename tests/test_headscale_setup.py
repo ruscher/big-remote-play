@@ -28,6 +28,7 @@ from big_remote_play.private_network.headscale_server import (
     SetupStore,
     check_server,
     parse_server_address,
+    pinned_names,
     preauth_key_kind,
 )
 from big_remote_play.private_network.models import ConnectionState as S, OverlayNetwork, PeerDevice, ProviderId as P, ProviderStatus
@@ -427,6 +428,16 @@ def test_the_helper_refuses_anything_but_its_validated_commands(argv):
     result = subprocess.run(["bash", str(HELPER), *argv], capture_output=True, text=True, timeout=10, env={"PATH": "/usr/bin:/bin", "LANG": "C"})
     assert result.returncode == 2
     assert "BRP_DATA RESULT=invalid" in result.stdout
+
+
+def test_only_exact_lines_are_pins(tmp_path):
+    hosts = tmp_path / "hosts"
+    hosts.write_text(
+        "127.0.0.1 localhost\n\n# 127.0.0.1 a.example.net # big-remote-play headscale\n127.0.0.1 b.example.net\n"
+        "192.168.1.5 nas127.0.0.1 c.example.net # big-remote-play headscale\n127.0.0.1 hs.example.net # big-remote-play headscale\n"
+    )
+    assert pinned_names(hosts) == ("hs.example.net",)
+    assert pinned_names(tmp_path / "missing") == ()
 
 
 FAKE_HEADSCALE = """#!/bin/bash

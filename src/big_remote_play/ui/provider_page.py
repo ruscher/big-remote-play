@@ -1244,7 +1244,7 @@ class ProviderPage(Adw.NavigationPage):
         self._action_worker.submit(work, done, keep_previous=True)
 
     def _confirm_unconfigure(self) -> None:
-        from .network_common import confirm
+        from .network_common import confirm, notice, server_busy_words
 
         def run() -> None:
             def work():
@@ -1253,11 +1253,16 @@ class ProviderPage(Adw.NavigationPage):
                 result = LocalServer().run("unconfigure")
                 if result.ok:
                     SetupStore().clear()
-                return result.ok
+                return result
 
-            self._action_worker.submit(
-                work, lambda ok: (self.main_window.show_toast(_("The server setup was removed.") if ok else _("The server setup could not be removed.")), self.changed()), keep_previous=True
-            )
+            def done(result) -> None:
+                if result.result == "in_progress":
+                    notice(self, *server_busy_words())
+                else:
+                    self.main_window.show_toast(_("The server setup was removed.") if result.ok else _("The server setup could not be removed."))
+                self.changed()
+
+            self._action_worker.submit(work, done, keep_previous=True)
 
         confirm(self, _("Remove the server setup?"), _("Headscale's original settings come back and it stops. Devices on this server will no longer connect."), _("Remove"), run)
 

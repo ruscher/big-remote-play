@@ -267,6 +267,7 @@ def run_install(
             return InstallOutcome(tuple(states), 4, unavailable=missing)
     returncode = 1
     seen: list[str] = []
+    failed: list[str] = []
     try:
         process = popen(list(plan.argv), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, text=True, bufsize=1, env={**os.environ, "LC_ALL": "C"})
     except OSError as error:
@@ -278,6 +279,9 @@ def run_install(
         if stream is not None:
             for line in stream:
                 kind, *values = parse_script_line(line)
+                # The helper enables the services itself and names those that did not start.
+                if kind == "data" and values[0] == "SERVICE_FAILED":
+                    failed += values[1].split(",")
                 # The helper's progress markers are protocol, not prose.
                 if kind == "text" and values[0]:
                     seen.append(values[0])
@@ -285,7 +289,6 @@ def run_install(
                         on_line(values[0])
         returncode = process.wait()
     states = (probe or (lambda ids: audit(ids)))(plan.components)
-    failed: list[str] = []
     if plan.units and all(state.installed for state in states) and start_unit is not None and not (cancelled and cancelled()):
         for unit in plan.units:
             if start_unit(unit) != 0:

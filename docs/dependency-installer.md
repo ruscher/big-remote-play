@@ -12,6 +12,9 @@ How Big Remote Play finds out which programs are missing and installs them witho
 | Moonlight | `moonlight-qt` or `moonlight` on `PATH` | `moonlight-qt` | none |
 | Tailscale (also for Headscale) | `tailscale` on `PATH`, or a Tailscale Flatpak | `tailscale` | `tailscaled` |
 | ZeroTier | `zerotier-cli` on `PATH`, or a ZeroTier Flatpak | `zerotier-one` | `zerotier-one` |
+| Headscale server | `headscale` on `PATH` | `headscale` | none (the server setup starts it) |
+| Caddy | `caddy` on `PATH` | `caddy` | none (the server setup starts it) |
+| On-screen controller | `big-keyboard` on `PATH` | `big-keyboard` | none |
 
 Share needs Sunshine, Connect needs Moonlight, and the secure connection adds its client only when the other computer is somewhere else. Detection is a lookup at the moment it is asked, never a cached answer: a program installed a second ago, by Big Remote Play or by any other tool, is seen at once.
 
@@ -36,7 +39,7 @@ Only one installation runs at a time in the whole application; a second button w
 `install_plan()` builds one of two plans; nothing runs until the person presses the button.
 
 1. **Pamac** (BigLinux, Manjaro): `pamac install --no-confirm <packages>` runs as the user. Pamac asks for the password itself through its PolicyKit action `org.manjaro.pamac.commit`, owns the transaction, waits for the package database lock and keeps its log. No terminal, no `sudo`, no password field in Big Remote Play.
-2. **pacman** without Pamac: `pkexec install-components.sh <component ids>`. The helper receives component ids, never package names; it maps them itself, installs with `pacman -S --needed --noconfirm` and enables the services, in the same authorization.
+2. **pacman** without Pamac: `pkexec install-components.sh <component ids>`. The helper receives component ids, never package names; it maps them itself, installs with `pacman -S --needed --noconfirm` and enables the services, in the same authorization. A service that does not start is named (`SERVICE_FAILED`) and the helper ends with exit code 5, never with its success marker.
 
 Package names are resolved to the **repository** package that provides them, with the read-only `pacman -Sp --print-format %n <name>`. This matters for Sunshine on BigLinux: the repositories have `sunshine-bin` (`provides=sunshine`) while the AUR has a source package literally named `sunshine`. An AUR helper would pick that source build, a long compilation that can conflict with `sunshine-bin`. A name no repository provides (Sunshine on Arch Linux) is reported before anything runs, with where it comes from, and nothing is installed; the `pkexec` helper refuses it the same way.
 
