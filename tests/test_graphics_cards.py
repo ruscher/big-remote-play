@@ -37,10 +37,17 @@ ALWAYS = [("vulkan", "auto"), ("software", "auto"), ("auto", "auto")]
 def test_quick_sync_uses_the_node_of_the_intel_card(computer):
     assert computer("0x10de", "0x8086", nvidia_driver=True) == [
         ("nvenc", "auto"),
-        ("vaapi", "/dev/dri/renderD129"),
         ("vaapi", "/dev/dri/renderD128"),
+        ("vaapi", "/dev/dri/renderD129"),
         *ALWAYS,
     ]
+    assert [card["adapter"] for card in HostView.detect_gpus(None) if "Quick Sync" in card["label"]] == ["/dev/dri/renderD129"]  # type: ignore[arg-type]
+
+
+def test_an_intel_chipset_is_not_intel_graphics(computer):
+    """Only a render node counts: an AMD card beside an Intel chipset has no Quick Sync."""
+    assert computer("0x1002") == [("vaapi", "/dev/dri/renderD128"), *ALWAYS]
+    assert not any("Quick Sync" in card["label"] for card in HostView.detect_gpus(None))  # type: ignore[arg-type]
 
 
 def test_nvidia_without_its_driver_has_no_nvenc(computer):

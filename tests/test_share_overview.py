@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 from dataclasses import replace
 from unittest.mock import Mock
 
@@ -9,6 +10,7 @@ import pytest
 
 pytest.importorskip("gi")
 
+from big_remote_play.host.sunshine_manager import PendingPairing  # noqa: E402
 from big_remote_play.private_network import service as service_module  # noqa: E402
 from big_remote_play.utils.connection_health import ConnectionInfo, Transport  # noqa: E402
 from big_remote_play.utils.audio import AudioStatus, CapturePlan  # noqa: E402
@@ -52,10 +54,12 @@ def test_quiet_readings_ask_less(sharing):
 
 
 def test_a_waiting_device_is_asked_about_at_every_reading(sharing, monkeypatch):
-    monkeypatch.setattr(sharing.sunshine, "pending_pairings", lambda _auth=None: sharing.asked.append("who waits") or (None, 0))
-    for _reading in range(4):
-        read(sharing)
-    assert sharing.asked.count("who waits") == 4
+    monkeypatch.setattr(sharing.sunshine, "pending_pairings", lambda _auth=None: sharing.asked.append("who waits") or waiting)
+    for waiting in ((None, 0), ([PendingPairing("aaaa1111", "TV", "192.0.2.1")], 200)):  # no answer, and somebody
+        for _reading in range(4):
+            sharing.asked.clear()
+            read(sharing)
+            assert "who waits" in sharing.asked
 
 
 def test_an_open_details_and_the_focus_survive_a_reading(ui, sharing):
@@ -68,6 +72,25 @@ def test_an_open_details_and_the_focus_survive_a_reading(ui, sharing):
     assert card.name.get_label() == "TV"
     read(sharing)
     assert not sharing._device_cards
+
+
+def test_an_older_reading_of_the_addresses_is_dropped(sharing):
+    asked, answer = threading.Event(), threading.Event()
+
+    class Slow(FakeService):
+        def share_endpoints(self, statuses=None):
+            if statuses is None:
+                asked.set()
+                answer.wait(5)
+                statuses = [TS_CONNECTED]
+            return super().share_endpoints(statuses)
+
+    service_module.set_default_factory(lambda: Slow([]))
+    sharing._refresh_internet_access()
+    assert asked.wait(5)
+    sharing.follow_private_networks([])
+    answer.set()
+    assert not wait(sharing.internet_access_group.get_visible, 0.3)
 
 
 def test_private_addresses_follow_the_network(ui, sharing):

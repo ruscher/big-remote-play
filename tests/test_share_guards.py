@@ -156,7 +156,7 @@ def test_a_game_window_never_opens_the_router(ui, monkeypatch):
     host.is_hosting = True
     host._game_window_session = {"name": "Alpha"}
     host._sync_router_ports()
-    assert wait(lambda: asked) and "open" not in asked
+    assert not wait(lambda: asked, 0.2)
     host._game_window_session = None
     host._sync_router_ports()
     assert wait(lambda: "open" in asked)
@@ -239,6 +239,32 @@ def test_a_refused_password_keeps_the_chosen_request(ui, pairing, monkeypatch):
     then(("admin", "new"))
     assert wait(lambda: len(pairing.sent) == 2)
     assert pairing.sent[1] == ("1234", "aaaa1111", "TV")
+
+
+def test_a_password_sheet_closed_after_sharing_stopped_brings_nothing_back(pairing, monkeypatch):
+    host = pairing.host
+    sheets = []
+    monkeypatch.setattr(host, "open_sunshine_credentials_dialog", lambda then=None, *, cancelled=None, create=None: sheets.append(cancelled))
+    host._send_pin_with_new_password("1234", PairRequest("aaaa1111", "TV", "192.0.2.1", 1e9))
+    host.is_hosting = False
+    sheets[0]()
+    assert host._pair_tracker.oldest() is None
+
+
+@pytest.mark.parametrize(("status", "kept"), [(200, True), (401, False), (0, False)])
+def test_a_first_password_whose_answer_was_lost_is_checked(ui, pairing, monkeypatch, status, kept):
+    host = pairing.host
+    asked, saved = [], Mock(return_value=True)
+    monkeypatch.setattr(host.sunshine, "create_user", lambda *_args: (False, "timed out"))
+    monkeypatch.setattr(host.sunshine, "pending_pairings", lambda auth=None: asked.append(auth) or ([], status))
+    monkeypatch.setattr(host, "_save_sunshine_creds", saved)
+    host.open_sunshine_credentials_dialog(create=True)
+    dialog = host._credentials_dialog
+    for row in [row for row in widget_tree(dialog) if isinstance(row, Adw.PasswordEntryRow)]:
+        row.set_text("one")
+    dialog.save_button.emit("clicked")
+    assert wait(lambda: asked == [("sunshine", "one")] and (ui.get_visible_dialog() is None if kept else dialog.save_button.get_sensitive()))
+    assert saved.called is kept
 
 
 def test_a_password_sheet_closed_by_the_person_says_so_once(ui, pairing, monkeypatch):

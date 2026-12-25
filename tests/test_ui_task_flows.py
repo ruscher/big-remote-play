@@ -1207,7 +1207,7 @@ def test_game_window_shares_only_its_private_screen(ui, open_games, monkeypatch)
     assert cfg["game_window"]["spec"].handle == _game(1, "Alpha").window.handle
 
     started = window_capture.Started(4321, "brp-game-0123456789ab", "/dev/dri/renderD129", 1280, 720)
-    monkeypatch.setattr(window_capture, "start_helper", lambda spec: (started, None))
+    monkeypatch.setattr(window_capture, "start_helper", lambda spec, **_options: (started, None))
     configured, starts = [], []
     monkeypatch.setattr(NetworkDiscovery, "start_pin_listener", lambda *a: lambda: None)
     monkeypatch.setattr(host.sunshine, "ensure_desktop_app", lambda: True)
@@ -1229,7 +1229,7 @@ def test_unconfirmed_game_window_never_starts_the_server(ui, open_games, monkeyp
     _choose(host, "Alpha")
     cfg = host._collect_hosting_config()
 
-    def refuse(spec):
+    def refuse(spec, **_options):
         raise window_capture.CaptureError("portal-cancelled")
 
     errors, starts = [], []

@@ -66,6 +66,20 @@ def test_settings_that_cannot_be_reset_are_left_and_told(host, monkeypatch):
     assert len(host.told) == 1
 
 
+def test_a_reset_that_was_not_stored_does_not_say_it_was(host, monkeypatch):
+    monkeypatch.setattr(host.config, "save", lambda: False)
+    host.reset_to_defaults()
+    assert "Settings Restored" not in host.told and any("Could not save" in text for text in host.told)
+
+
+def test_the_choices_locked_while_sharing_cannot_be_reset(host, monkeypatch):
+    monkeypatch.setattr(host.perf_monitor, "start_monitoring", lambda: None)
+    for sharing in (True, False):
+        host.is_hosting = sharing
+        host.sync_ui_state()
+        assert host.reset_group.get_sensitive() is host.game_mode_row.get_sensitive() is not sharing
+
+
 def _full_disk(*_args):
     raise OSError(28, "No space left on device")
 
@@ -122,6 +136,45 @@ def test_a_game_saved_by_its_position_is_kept(lutris, monkeypatch):
     assert lutris._resolve_game_launch_info()["name"] == "Beta"
     settings = saved(lutris)
     assert settings["game_key"] == "lutris:beta" and "game_list_idx" not in settings
+
+
+def test_a_position_saved_for_one_source_never_chooses_from_another(host, monkeypatch):
+    settings = saved(host)
+    settings.pop("game_key")
+    host.config.set("host", settings | {"source": "steam", "game_list_idx": 1})
+    monkeypatch.setattr(host.game_detector, "detect_steam", lambda: [])
+    monkeypatch.setattr(host.game_detector, "detect_lutris", lambda: [game("Alpha"), game("Beta")])
+    host.load_settings()
+    assert wait(lambda: host.detected_games.get("Steam") == [])
+    host._select_source("lutris")
+    assert wait(lambda: host.detected_games.get("Lutris"))
+    assert host._resolve_game_launch_info() is None and saved(host)["game_key"] == ""
+
+
+def test_the_choice_can_be_taken_back(lutris, monkeypatch):
+    lutris.config.set("host", saved(lutris) | {"game_key": ""})
+    show_games(lutris, monkeypatch, "Beta")
+    lutris.game_list_row.set_selected(1)
+    lutris.game_list_row.set_selected(0)
+    assert lutris._resolve_game_launch_info() is None and saved(lutris)["game_key"] == ""
+
+
+def test_a_library_that_cannot_be_read_is_not_checked_for_ever(host, monkeypatch):
+    monkeypatch.setattr(host.game_detector, "detect_lutris", lambda: 1 / 0)
+    host._select_source("lutris")
+    assert wait(lambda: "could not be read" in host.game_list_row.get_model().get_string(0))
+    assert host._resolve_game_launch_info() is None
+
+
+def test_choosing_a_source_looks_for_its_games_once(ui, host, monkeypatch):
+    ui.content_stack.set_visible_child_name("host")
+    assert wait(host.game_mode_row.get_mapped)
+    looked = []
+    for name in ("steam", "lutris"):
+        monkeypatch.setattr(host.game_detector, f"detect_{name}", lambda name=name: looked.append(name) or [])
+        host._select_source(name)
+        wait(lambda: False, 0.3)
+    assert looked == ["steam", "lutris"]
 
 
 def test_a_game_installed_meanwhile_is_listed(ui, lutris, monkeypatch):

@@ -586,6 +586,13 @@ def test_unconfirmed_window_times_out_as_not_confirmed(monkeypatch):
     assert error.value.reason == "portal-cancelled"
 
 
+def test_the_wait_for_a_window_ends_when_it_is_cancelled(monkeypatch):
+    monkeypatch.setattr(wc.select, "select", lambda readers, *_args: ([], [], []))
+    answers = iter([False, True])
+    with pytest.raises(wc.CaptureError):
+        wc.start_helper(wc.Spec.from_mapping(spec()), timeout=600, cancelled=lambda: next(answers), popen=fake_popen("", alive=True))
+
+
 def _sleeper(*argv: str) -> subprocess.Popen:
     return subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)", *argv], start_new_session=True)
 

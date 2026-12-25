@@ -215,6 +215,7 @@ class HostView(Gtk.Box):
         self._audio_status = None
         self.stop_pin_listener = None
         self._launch_cancelled = threading.Event()  # set when sharing stops: a game still to open is not opened
+        self._big_picture: list[str] = []  # the Steam command that opened it for this share
         self._sunshine_ended = False  # the stop under way was not asked for
         self._follow_worker = Worker()
         self._save_timer_id = None
@@ -377,7 +378,7 @@ class HostView(Gtk.Box):
         from big_remote_play.host import window_capture
 
         def done(running: bool) -> None:
-            if self.sharing_transition is not None or running == self.is_hosting:
+            if running == self.is_hosting:
                 return
             if running:
                 self._adopt_sharing()
@@ -571,14 +572,11 @@ class HostView(Gtk.Box):
         from big_remote_play.host.graphics_cards import has_nvenc, render_nodes
 
         gpus = [{"label": "NVENC (NVIDIA)", "encoder": "nvenc", "adapter": "auto"}] if has_nvenc() else []
-        nodes = render_nodes()
-        quick_sync = next((node for node in nodes if node.intel), None)
-        if quick_sync is not None:
-            gpus.append({"label": "VAAPI (Intel Quick Sync)", "encoder": "vaapi", "adapter": quick_sync.device})
-        for node in nodes:
-            if node is not quick_sync:
-                # TRANSLATORS: {device} is a render node name such as renderD129.
-                gpus.append({"label": _("VAAPI (device {device})").format(device=os.path.basename(node.device)), "encoder": "vaapi", "adapter": node.device})
+        # In the kernel's order: older versions saved a card by its place in this list.
+        for node in render_nodes():
+            # TRANSLATORS: {device} is a render node name such as renderD129.
+            label = "VAAPI (Intel Quick Sync)" if node.intel else _("VAAPI (device {device})").format(device=os.path.basename(node.device))
+            gpus.append({"label": label, "encoder": "vaapi", "adapter": node.device})
         gpus.extend(
             [
                 {"label": _("Vulkan (experimental)"), "encoder": "vulkan", "adapter": "auto"},
@@ -1464,8 +1462,10 @@ class HostView(Gtk.Box):
         advanced_links = Adw.PreferencesGroup(title=_("Advanced"), description=_("Expert Sunshine settings that are rarely needed."))
         _add_management_button(advanced_links, _("Advanced server settings"), _("Codecs, network, capture and recovery tools"), "brp-preferences-symbolic", self.open_advanced_settings)
         _add_management_button(advanced_links, _("Server control panel"), _("Advanced settings in your browser (Sunshine)"), "brp-host-symbolic", self.open_sunshine_config)
-        _add_management_button(advanced_links, _("Reset to Defaults"), _("Every choice of these preferences goes back to automatic"), "brp-edit-undo-symbolic", self.on_reset_clicked)
+        self.reset_group = Adw.PreferencesGroup()
+        _add_management_button(self.reset_group, _("Reset to Defaults"), _("Every choice of these preferences goes back to automatic"), "brp-edit-undo-symbolic", self.on_reset_clicked)
         config_page.append(advanced_links)
+        config_page.append(self.reset_group)
         self.view_stack.add_titled_with_icon(config_page, "config", _("Preferences"), "brp-preferences-symbolic")
 
         # Support: a help center first (checks and common problems), then the
@@ -3120,7 +3120,8 @@ class HostView(Gtk.Box):
         def work(user: str, password: str, remember: bool):
             if create:
                 ok, _message = self.sunshine.create_user(user, password)
-                if not ok:
+                # Without its answer, only the new password tells whether the user was created.
+                if not ok and self.sunshine.pending_pairings((user, password))[1] != 200:
                     return "create-failed", user, password, False, remember
                 outcome = 200
             else:
@@ -4147,7 +4148,7 @@ class HostView(Gtk.Box):
             if hasattr(self, "guest_pair_button"):
                 self.guest_pair_button.set_sensitive(True)
 
-            for r in [self.game_mode_row, self.hardware_group, self.streaming_group, self.advanced_group]:
+            for r in [self.game_mode_row, self.hardware_group, self.streaming_group, self.advanced_group, self.reset_group]:
                 r.set_sensitive(False)
 
             if hasattr(self, "summary_box"):
@@ -4199,7 +4200,7 @@ class HostView(Gtk.Box):
             if hasattr(self, "guest_pair_button"):
                 self.guest_pair_button.set_sensitive(False)
 
-            for r in [self.game_mode_row, self.hardware_group, self.streaming_group, self.advanced_group]:
+            for r in [self.game_mode_row, self.hardware_group, self.streaming_group, self.advanced_group, self.reset_group]:
                 r.set_sensitive(True)
             self._set_paired_devices_overview_message(
                 _("Start sharing to show paired devices"),
@@ -4225,11 +4226,16 @@ class HostView(Gtk.Box):
         """GTK thread: open (and keep renewing) or close the router's game ports."""
         from .network_common import loading_row
 
-        self._router_wanted = self.is_hosting and self.upnp_row.get_active() and self._game_window_session is None
+        wanted_before = self._router_wanted
+        settled = self.is_hosting and self.sharing_transition is None  # never opened again while sharing stops
+        self._router_wanted = settled and self.upnp_row.get_active() and self._game_window_session is None
         if not self._router_wanted:
             self._stop_router_renewal()
             self.direct_access_group.set_visible(False)
-            self._router_worker.submit(self._close_router_ports, self._tell_ports_left_open)
+            self._router_worker.cancel()
+            if wanted_before:
+                # Not a daemon: a window closed now must not leave the ports open.
+                threading.Thread(target=self._close_router_ports).start()
             return
         self.direct_access_group.replace([loading_row(_("Asking the router to open the game ports…"))])
         self.direct_access_group.set_visible(True)
@@ -4299,20 +4305,20 @@ class HostView(Gtk.Box):
         except (OSError, ValueError):
             return ""
 
-    def _close_router_ports(self) -> tuple[tuple[int, str], ...]:
+    def _close_router_ports(self) -> None:
         """Worker: remove only the forwards Big Remote Play made for this computer.
 
-        Returns the ports the router may still have open: they stay remembered, so the
+        Ports the router may still have open are told and stay remembered: the
         next time sharing stops tries again.
         """
         with self._router_lock:
             if self._router_wanted or not self._router_ports_open:
-                return ()
+                return
             try:
                 self._close_forwards(list(self._router_ports_open))
             except Exception as exc:
                 _log.warning("Router ports not removed: %s", exc)
-            return tuple(self._router_ports_open)
+            GLib.idle_add(self._tell_ports_left_open, tuple(self._router_ports_open))
 
     def _close_forwards(self, ports: list[tuple[int, str]]) -> None:
         """Worker, holding the router lock: close these, and forget those closed or past their time."""
@@ -4973,7 +4979,7 @@ class HostView(Gtk.Box):
 
                 game_window["relaunch"] = game_relaunch.resolve(game_window["item"])
                 try:
-                    started, self._capture_process = window_capture.start_helper(game_window["spec"])
+                    started, self._capture_process = window_capture.start_helper(game_window["spec"], cancelled=lambda: self._closed)
                 except window_capture.CaptureError as error:
                     raise RuntimeError(self._capture_start_error(error.reason)) from error
                 wayland_display = started.socket
@@ -5073,8 +5079,11 @@ class HostView(Gtk.Box):
         self.sharing_transition = None  # announced by sync_ui_state() below
         self.loading_bar.set_visible(False)
         self.show_error_dialog(_("Error"), message)
-        self.is_hosting = sunshine_running  # devices still reach one that did not stop
-        self.sync_ui_state()
+        if sunshine_running:
+            self._adopt_sharing()  # devices still reach one that did not stop
+        else:
+            self.is_hosting = False
+            self.sync_ui_state()
         return False
 
     def _launch_game_direct(self):
@@ -5095,6 +5104,7 @@ class HostView(Gtk.Box):
                 # 1. Open Steam Big Picture Mode
                 steam = list(info.get("launcher") or ["steam"])
                 subprocess.Popen([*steam, "steam://open/bigpicture"], env=env, start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                self._big_picture = steam
                 self.show_toast(_("Opening Steam Big Picture…"))
 
                 # 2. Launch the game after a delay (give Big Picture time to open)
@@ -5141,10 +5151,10 @@ class HostView(Gtk.Box):
     def _close_big_picture(self) -> None:
         """Close the Steam Big Picture this share opened, never the game: it may hold unsaved progress."""
         self._launch_cancelled.set()
-        info, self._game_launch_info = getattr(self, "_game_launch_info", None), None
-        if info and info["type"] == "steam":
+        steam, self._big_picture = self._big_picture, []
+        if steam:
             try:
-                subprocess.Popen([*(info.get("launcher") or ["steam"]), "steam://close/bigpicture"], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                subprocess.Popen([*steam, "steam://close/bigpicture"], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             except OSError as error:
                 _log.warning("Could not close Steam Big Picture: %s", error)
 
@@ -5169,9 +5179,10 @@ class HostView(Gtk.Box):
         self.touch_controls.on_connections(0)
 
         # Not a daemon: closing the window now must not leave the computer shared.
-        threading.Thread(target=self._run_stop_hosting).start()
+        threading.Thread(target=self._run_stop_hosting, args=(self._sunshine_ended,)).start()
 
-    def _run_stop_hosting(self) -> None:
+    def _run_stop_hosting(self, ended: bool = False) -> None:
+        """Worker: end Sunshine, unless it had ``ended`` by itself, then give back what sharing took."""
         session = self.audio_session
         if session is not None:
             try:
@@ -5181,7 +5192,8 @@ class HostView(Gtk.Box):
                 _log.warning("Could not read the audio links: %s", exc)
         stopped = False
         try:
-            stopped = self.sunshine.stop()
+            # One that is back was started by someone else since: it is followed, not ended.
+            stopped = not self.sunshine.is_running() if ended else self.sunshine.stop()
         except Exception as exc:
             _log.error("Error stopping Sunshine: %s", exc)
         if not stopped:
@@ -5218,9 +5230,8 @@ class HostView(Gtk.Box):
                 session.end(sunshine_stopped=not self.sunshine.is_running())
             except Exception as exc:
                 _log.error("Error restoring audio: %s", exc)
-        if self._closed:  # otherwise the window closes the router's ports, once it shows the stop
-            self._close_router_ports()
         GLib.idle_add(self._on_hosting_stopped, True)
+        self._close_router_ports()  # last: a router can take seconds to answer
 
     def _on_hosting_stopped(self, stopped: bool) -> bool:
         self.is_hosting = not stopped  # devices still reach a Sunshine that stayed
@@ -5234,7 +5245,8 @@ class HostView(Gtk.Box):
             self._restart_after_stop = False
             if not self._closed:
                 self._watch_again()
-            self.show_toast(_("{name} could not be stopped.").format(name="Sunshine"))
+            if not ended:
+                self.show_toast(_("{name} could not be stopped.").format(name="Sunshine"))
             return False
         if getattr(self, "_restart_after_stop", False) and not self._closed:
             # A restart the person confirmed (a new capture method).
@@ -5635,7 +5647,7 @@ class HostView(Gtk.Box):
                 chosen = file_dialog.open_finish(result)
             except GLib.Error:
                 return  # cancelled
-            path = chosen.get_path() if chosen is not None else None
+            path = chosen.get_path()
             if path is not None:
                 # The command is split as a shell line is: a space would end the path.
                 self.custom_cmd_entry.set_text(shlex.quote(path))
@@ -5783,6 +5795,9 @@ class HostView(Gtk.Box):
     def on_game_mode_changed(self, row, _param):
         source = self._source()
         launch = source in _LAUNCH_PLATFORMS
+        if not self.loading_settings:
+            self._game_position = None  # a place in the list of the source it was saved with
+        games_were_shown = self.platform_games_expander.get_mapped()
         set_row_icon(self.game_mode_row, _SOURCE_ICONS[source])
         if launch:
             set_row_icon(self.platform_games_expander, _SOURCE_ICONS[source])
@@ -5796,7 +5811,8 @@ class HostView(Gtk.Box):
             plat = _LAUNCH_PLATFORMS[source]
             # TRANSLATORS: {platform} is Steam or Lutris.
             self.platform_games_expander.set_title(_("{platform} games").format(platform=plat))
-            self.populate_game_list(plat)
+            if games_were_shown or not self.platform_games_expander.get_mapped():  # else showing it looked for them
+                self.populate_game_list(plat)
         if source == "game_window" and not self.loading_settings:
             self.refresh_game_windows()
         self._sync_game_window_timer()
@@ -5813,9 +5829,14 @@ class HostView(Gtk.Box):
                 self.detected_games[plat] = games
                 self._show_games(plat)
 
-        self._games_worker.submit(find, found)
+        def failed(_error: BaseException) -> None:
+            if plat not in self.detected_games:
+                # TRANSLATORS: {platform} is Steam or Lutris.
+                self._show_games(plat, _("The {platform} games could not be read").format(platform=plat))
 
-    def _show_games(self, plat: str) -> None:
+        self._games_worker.submit(find, found, failed=failed)
+
+    def _show_games(self, plat: str, problem: str = "") -> None:
         games = self.detected_games.get(plat)
         if games and self._game_position is not None:
             if 0 <= self._game_position < len(games):
@@ -5830,7 +5851,7 @@ class HostView(Gtk.Box):
             nothing = _("Choose game from list")
         else:
             # TRANSLATORS: {platform} is Steam or Lutris.
-            nothing = _("Checking…") if games is None else _("No games found in {platform}").format(platform=plat)
+            nothing = problem or _("Checking…") if games is None else _("No games found in {platform}").format(platform=plat)
         self._showing_games = True  # not a choice of the person
         self.game_list_row.set_model(Gtk.StringList.new([nothing if game is None else game["name"] for game in self._listed_games]))
         self.game_list_row.set_selected(chosen or 0)
@@ -5841,9 +5862,9 @@ class HostView(Gtk.Box):
         return self._listed_games[index] if index < len(self._listed_games) else None
 
     def _on_game_selected(self, *_args) -> None:
-        game = self._selected_game()
-        if not self._showing_games and game is not None:
-            self._game_key, self._game_position = game["key"], None
+        if not self._showing_games:
+            game = self._selected_game()
+            self._game_key, self._game_position = game["key"] if game is not None else "", None
             self._schedule_save_host_settings()
 
     def _look_for_games(self, *_args) -> None:
@@ -6178,10 +6199,10 @@ class HostView(Gtk.Box):
         if not scm.update(dict.fromkeys(_READ_FROM_SUNSHINE)):
             self._tell_sunshine_settings_not_saved(scm.load_error)
             return
-        self.config.set("host", self.config.default_config()["host"])
+        stored = self.config.set("host", self.config.default_config()["host"])
         self.load_settings()
         self._apply_auto_quality(force=True)
-        self.show_toast(_("Settings Restored"))
+        self.show_toast(_("Settings Restored") if stored else _("Could not save the change."))
 
     def cleanup(self):
         self._close_monitor_identifiers()
@@ -6224,7 +6245,6 @@ class HostView(Gtk.Box):
                 _log.warning("Could not close a connection history entry: %s", error)
         if hasattr(self, "_history_sessions"):
             self._history_sessions.clear()
-        self._launch_cancelled.set()
         self._follow_worker.close()
         self._games_worker.close()
         self._stop_router_renewal()

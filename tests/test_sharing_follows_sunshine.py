@@ -69,6 +69,42 @@ def test_an_old_reading_changes_nothing(ui, server):
     assert wait(asked.is_set) and not wait(lambda: server.host.is_hosting, 0.2)
 
 
+def test_a_reading_from_before_a_stop_is_dropped(ui, server):
+    asked, answer = threading.Event(), threading.Event()
+    server.host.sunshine.is_running = lambda: asked.set() or answer.wait(5)
+    server.host.follow_sunshine(True)
+    assert asked.wait(5)
+    server.host._set_sharing_transition("stopping")
+    server.host._set_sharing_transition(None)
+    answer.set()
+    assert not wait(lambda: server.host.is_hosting, 0.3)
+
+
+def test_a_sunshine_that_came_back_is_not_ended(ui, server):
+    """Restarted elsewhere: gone when it was checked, running again when the clean-up begins."""
+    server.host.is_hosting = True
+    server.host._sunshine_ended = server.running = True
+    server.host.stop_hosting()
+    assert wait(lambda: server.host.sharing_transition is None)
+    assert server.host.is_hosting and server.running and not server.stop.called and server.told == []
+
+
+def test_a_sunshine_that_would_not_stop_is_followed(ui, server):
+    """Start sharing met one started elsewhere: it goes on, with what this window adds."""
+    server.running = True
+    server.host._on_hosting_error("Sunshine could not be stopped.", True)
+    assert server.host.is_hosting and server.listening == [server.host.pin_code]
+    assert server.host.input_priority.sync.call_args.kwargs["hosting"]
+
+
+def test_steam_is_left_alone_by_a_share_that_never_opened_it(ui, server, monkeypatch):
+    commands = []
+    monkeypatch.setattr(host_view.subprocess, "Popen", lambda argv, **_kwargs: commands.append(argv))
+    server.host._game_launch_info = {"type": "steam", "app_id": "570", "name": "Dota 2"}  # its start failed
+    server.host._close_big_picture()
+    assert commands == []
+
+
 def test_a_reading_during_a_start_is_not_followed(ui, server):
     server.running = True
     server.host._set_sharing_transition("starting")
@@ -103,6 +139,19 @@ def test_a_second_click_while_sharing_changes_state_does_nothing(ui, server, mon
     server.host._set_sharing_transition(None)
 
 
+class Soon(threading.Event):
+    """The wait before a Steam game is opened, shortened."""
+
+    def __init__(self):
+        super().__init__()
+        self.over = threading.Event()
+
+    def wait(self, timeout=None):
+        cancelled = super().wait(0.5)
+        threading.Timer(0.1, self.over.set).start()
+        return cancelled
+
+
 @pytest.mark.parametrize("kind", ["steam", "custom"])
 def test_stopping_never_ends_the_game(ui, server, monkeypatch, kind):
     commands = []
@@ -111,13 +160,15 @@ def test_stopping_never_ends_the_game(ui, server, monkeypatch, kind):
     ended = Mock()
     monkeypatch.setattr(host_view.os, "killpg", ended)
     server.host._game_launch_info = {"type": kind, "app_id": "570", "name": "Dota 2", "cmd": "game --run"}
-    server.host._launch_cancelled.clear()
+    launching = Soon()
+    monkeypatch.setattr(server.host, "_launch_cancelled", launching)
     server.host.is_hosting = server.running = True
     server.host._launch_game_direct()
     server.host.stop_hosting()
     assert wait(lambda: not server.host.is_hosting)
     ended.assert_not_called()
     if kind == "steam":
+        assert wait(launching.over.is_set)
         assert commands == [["steam", "steam://open/bigpicture"], ["steam", "steam://close/bigpicture"]]
         assert not any("rungameid" in argument for argv in commands for argument in argv)
     else:
@@ -132,3 +183,17 @@ def test_a_window_closed_while_sharing_stops_still_stops_it(ui, server, monkeypa
     server.host.stop_hosting()
     assert not started[-1].daemon  # Python waits for it before it exits
     assert wait(lambda: not server.host.is_hosting)
+    started.clear()
+    monkeypatch.setattr(server.host, "_run_start_hosting", lambda _cfg: None)
+    server.host.start_hosting()
+    assert [thread.daemon for thread in started] == [False]
+    server.host._set_sharing_transition(None)
+
+
+def test_a_reopened_window_knows_the_game_window_before_the_router(ui, monkeypatch):
+    """A Game Window share never opens the router's ports, also when another window started it."""
+    order = []
+    for name in ("_recover_game_window_capture", "_sync_router_ports"):
+        monkeypatch.setattr(host_view.HostView, name, lambda _self, name=name: order.append(name))
+    host_view.HostView().cleanup()
+    assert order[0] == "_recover_game_window_capture" and "_sync_router_ports" in order

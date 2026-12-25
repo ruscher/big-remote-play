@@ -225,6 +225,8 @@ class GameDetector:
                 except OSError as exc:
                     _log.warning("Cannot read %s: %s", manifest.name, exc)
                     continue
+                if not isinstance(state, dict):
+                    continue  # a damaged manifest never hides the other games
                 app_id, name, installdir = str(state.get("appid", "")), str(state.get("name", "")).strip(), str(state.get("installdir", ""))
                 try:
                     flags = int(state.get("StateFlags", "0"))
