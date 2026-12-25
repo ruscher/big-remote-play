@@ -81,9 +81,11 @@ def test_setup_then_undo_restores_the_original(computer):
         (lambda box: prepare_config(box, "\nlisten_addr: 127.0.0.1:8080", "\nlisten_addr: 0.0.0.0:8080"), "custom_listen", 4),
         (lambda box: site(box).write_text("someone.else.example {\n}\n"), "caddy_conflict", 4),
         (lambda box: (box.state / "listening").write_text("80 nginx 41\n443 docker-proxy 42\n"), "ports_busy", 4),
+        (lambda box: (box.state / "listening").write_text("443\n"), "ports_busy", 4),
+        (lambda box: (box.state / "listening").write_text("".join(f"{port} other 41\n" for port in (8080, *range(18080, 18090)))), "ports_busy", 4),
         (lambda box: (box.etc / "headscale/config.yaml").unlink(), "no_config", 3),
     ],
-    ids=["another address", "a custom listen address", "someone else's site file", "busy web ports", "no configuration"],
+    ids=["another address", "a custom listen address", "someone else's site file", "busy web ports", "a web port of an unknown program", "no free local port", "no configuration"],
 )
 def test_someone_elses_setup_is_refused(computer, change, result, exit_code):
     change(computer)
@@ -98,6 +100,20 @@ def prepare_config(box, old, new):
     text = config(box)
     assert old in text
     (box.etc / "headscale/config.yaml").write_text(text.replace(old, new))
+
+
+def test_written_files_keep_their_modes(computer):
+    """Headscale and Caddy read them as their own users, and every program reads /etc/hosts."""
+    hosts = computer.etc / "hosts"
+    (computer.etc / "headscale/config.yaml").chmod(0o640)
+    hosts.chmod(0o644)
+    hosts.rename(computer.etc / "hosts.shared")
+    hosts.symlink_to("hosts.shared")
+    assert computer.run(HELPER, "configure", HOST).returncode == 0
+    assert computer.run(HELPER, "hosts-pin", HOST).returncode == 0
+    modes = {path.name: path.stat().st_mode & 0o777 for path in (computer.etc / "headscale/config.yaml", site(computer), hosts)}
+    assert modes == {"config.yaml": 0o640, site(computer).name: 0o644, "hosts": 0o644}
+    assert hosts.is_symlink() and PIN in hosts.read_text()
 
 
 def test_busy_ports_name_the_programs(computer):
@@ -288,15 +304,30 @@ def test_caddy_logs_belong_to_its_service(computer):
     assert given == ["chown -h --from=root caddy:caddy ./access.log"]
 
 
-@pytest.mark.parametrize("step", ["systemctl disable --now headscale.service", "systemctl disable --now caddy.service"])
-def test_unfinished_undo_can_be_repeated(computer, step):
-    assert computer.run(HELPER, "configure", HOST).returncode == 0
+@pytest.mark.parametrize(
+    ("before", "step"),
+    [
+        ("", "systemctl disable --now headscale.service"),
+        ("", "systemctl disable --now caddy.service"),
+        ("enabled active", "systemctl restart headscale.service"),
+        ("enabled active", "systemctl reload-or-restart caddy.service"),
+        ("", "ufw delete allow 80/tcp"),
+        ("", "ufw delete allow 443/tcp"),
+    ],
+)
+def test_unfinished_undo_can_be_repeated(computer, before, step):
+    computer.units(headscale=before, caddy=before)
+    units = computer.unit_states()
+    for command in (("configure", HOST), ("firewall",)):
+        assert computer.run(HELPER, *command).returncode == 0
     computer.fail(step)
     failed = computer.run(HELPER, "unconfigure")
     assert (failed.returncode, markers(failed)["RESULT"]) == (1, "error")
     computer.fail()
+    done = len(computer.commands)
     assert markers(computer.run(HELPER, "unconfigure")) == {"RESULT": "ok"}
-    assert computer.unit_states() == set() and config(computer) == PACKAGE_CONFIG
+    assert step in computer.commands[done:]
+    assert computer.unit_states() == units and ufw_rules(computer) == set() and config(computer) == PACKAGE_CONFIG
 
 
 def test_linked_configuration_stays_a_link(computer):

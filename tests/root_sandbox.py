@@ -45,11 +45,13 @@ for unit in "${words[@]:1}"; do
     esac
 done
 """,
-    # /state/listening holds "PORT PROGRAM PID" lines.
+    # /state/listening holds "PORT PROGRAM PID" lines, or only the PORT when the owner cannot be told.
     "ss": """
 port="${line##*:}" port="${port%% *}"
 [ ! -f /state/listening ] || while read -r number program pid; do
-    [ "$number" != "$port" ] || echo "LISTEN 0 511 0.0.0.0:$number 0.0.0.0:* users:((\\"$program\\",pid=$pid,fd=6))"
+    [ "$number" = "$port" ] || continue
+    [ -z "$program" ] || program="users:((\\"$program\\",pid=$pid,fd=6))"
+    echo "LISTEN 0 511 0.0.0.0:$number 0.0.0.0:* $program"
 done </state/listening
 """,
     "curl": "",
