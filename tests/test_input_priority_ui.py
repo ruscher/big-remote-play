@@ -121,6 +121,22 @@ def test_the_status_row_says_who_has_the_mouse_and_keyboard(controls) -> None:
     assert controls.status_row.get_title() == guest_title
 
 
+def test_a_guest_that_could_not_be_paused_is_not_called_paused(controls) -> None:
+    controls.load({"input_priority": True})
+    controls.sync(hosting=True, source="game_window")
+    process = FakeProcess.instances[0]
+    process.on_event({"event": "paused", "delay": 5})
+    assert wait(lambda: controls.state == "host")
+    paused_title = controls.status_row.get_title()
+
+    process.on_event({"event": "paused", "delay": 5, "free": 1})
+
+    assert wait(lambda: controls.state == "shared")
+    assert controls.status_row.get_title() not in ("", paused_title)
+    process.on_event({"event": "resumed"})
+    assert wait(lambda: controls.state == "guest")
+
+
 def test_a_problem_is_explained_in_preferences_and_in_share(controls) -> None:
     controls.load({"input_priority": True})
     controls.sync(hosting=True, source="desktop")
