@@ -1142,11 +1142,7 @@ class HostView(Gtk.Box):
         pin_group.add(self.cursor_row)
         self.cursor_row.set_visible(False)
         # Sunshine runs but found no capture or encoder: nobody would get a picture.
-        self.picture_row = Adw.ActionRow(
-            title=_("The picture could not start"),
-            subtitle=_("Sunshine found no way to capture or encode the screen. Restart sharing and answer the desktop's screen-sharing questions right away."),
-            use_markup=False,
-        )
+        self.picture_row = Adw.ActionRow(use_markup=False)
         self.picture_row.set_title_lines(0)
         self.picture_row.set_subtitle_lines(0)
         set_row_icon(self.picture_row, "dialog-warning-symbolic")
@@ -2451,14 +2447,12 @@ class HostView(Gtk.Box):
                 self.cursor_row.set_subtitle(_("Sunshine reports that it cannot capture the pointer. Support → Common problems explains what to try."))
         self.cursor_fix_button.set_visible(lost and report is not None and bool(report.recommended))
         self.cursor_row.set_visible(lost)
-        if report is not None and report.import_failed:
-            self.picture_row.set_subtitle(
-                _(
-                    "This graphics card cannot pass the shared picture to its video encoder, so the other device sees a black screen. In Preferences → Image and capture, turn off automatic settings and choose Software (CPU) as the graphics card, then restart sharing."
-                )
-            )
-        elif report is not None and report.no_picture:
-            self.picture_row.set_subtitle(_("Sunshine found no way to capture or encode the screen. Restart sharing and answer the desktop's screen-sharing questions right away."))
+        if report is not None and report.no_picture:
+            from big_remote_play.host.health_checks import no_picture_texts
+
+            title, detail = no_picture_texts(report.import_failed)
+            self.picture_row.set_title(title)
+            self.picture_row.set_subtitle(detail)
         self.picture_row.set_visible(bool(report is not None and report.no_picture and self.is_hosting))
         self._sync_attention_group()
 
