@@ -214,6 +214,41 @@ def test_a_deleted_or_temporary_program_is_not_started_again(tmp_path):
     assert game_relaunch.recipe_for(game(pid=4242), proc=proc) is None
 
 
+def running_program(tmp_path, argv=(b"game",), cwd=None):
+    exe = tmp_path / "game"
+    exe.write_text("")
+    exe.chmod(0o755)
+    return fake_proc(tmp_path, 4242, list(argv), exe, cwd or tmp_path)
+
+
+@pytest.mark.parametrize("argv", [(b"game", b"x" * 9000), (b"game", *[b"x"] * 300)], ids=["too long", "too many"])
+def test_an_overlong_command_line_is_not_copied(tmp_path, argv):
+    assert game_relaunch.recipe_for(game(pid=4242), proc=running_program(tmp_path, argv)) is None
+
+
+def test_a_deleted_folder_is_not_used(tmp_path):
+    recipe = game_relaunch.recipe_for(game(pid=4242), proc=running_program(tmp_path, cwd=tmp_path / "gone"))
+    assert recipe.source == "program" and recipe.cwd == ""
+
+
+def test_a_running_windows_program_is_left_to_the_person(tmp_path):
+    """Its process is Wine: started again alone it would miss its settings."""
+    assert game_relaunch.recipe_for(game(wine=True, pid=4242), proc=running_program(tmp_path)) is None
+
+
+@pytest.mark.parametrize(
+    "item, libraries",
+    [
+        (game(launcher="heroic", heroic="Quail"), {"heroic_games": lambda: [{"id": "Quail", "argv": ["heroic", "a\0b"]}]}),
+        (game(launcher="heroic", heroic="Quail&x=1"), {"heroic_games": lambda: [{"id": "Quail&x=1", "argv": ["heroic"]}]}),
+        (game(app_id="../evil"), {"has_desktop_entry": lambda _app_id: True}),
+    ],
+    ids=["NUL in an argument", "Heroic name", "desktop id"],
+)
+def test_malformed_names_and_arguments_are_refused(item, libraries):
+    assert game_relaunch.recipe_for(item, **libraries) is None
+
+
 def test_launching_uses_an_explicit_argv_in_its_own_session(tmp_path):
     calls = []
     recipe = game_relaunch.Relaunch(argv=("steam", "steam://rungameid/750920"), source="steam")
