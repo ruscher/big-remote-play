@@ -42,7 +42,8 @@ omitted. The live source file is never modified by creating a backup.
 
 A restore replaces those files, so it first moves the plaintext secrets still in
 them to the keyring or, without any, to the owner-only files above. A keyring
-that is locked or refuses them stops the restore before anything changes.
+that is locked or refuses them stops the restore before any setting is replaced;
+a secret already moved stays in its new place.
 
 Creation uses a random owner-only file beside the chosen destination, flushes
 it, validates the completed archive with the restore parser, atomically replaces

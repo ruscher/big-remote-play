@@ -200,9 +200,9 @@ Your passwords, settings and backups are safer, and the app tells you when somet
 
 - **Backups never carry a password**: Sunshine's password and the private-network tokens stay out of every backup, also on a computer without a system keyring. A restore never removes or replaces the ones saved on this computer ([details](docs/backup-restore.md)).
 - **Restore only your own backups**: the restore dialog now says that a backup from someone else can run programs on this computer. Damaged files, and files made to unpack without end, are refused.
-- **Settings are never replaced by a file that could not be read**: when the settings, account names, device names or previous networks cannot be read, the change is refused and nothing is written over them. A damaged settings file is kept beside the new one.
-- **You are told when settings cannot be saved**: a full disk or a folder without permission now shows a message, instead of losing the change when the app closes.
-- **The newest password wins**: a password kept in a private file, because there was no keyring, moves into the keyring as soon as one exists. Before, an older password in the keyring could take its place.
+- **A file that could not be read is never written over**: this covers the settings, account names, device names and previous networks. A changed setting then lasts until you close the app; a new name or network is not saved. A damaged settings file is kept beside the new one.
+- **You are told when settings cannot be saved**: a full disk or a folder without permission now shows a message. Before, the change was lost without a word when the app closed.
+- **The right password is kept**: a password kept in a private file, because there was no keyring, moves into the keyring once one exists. If the keyring holds a different Sunshine password, the one Sunshine accepts is kept.
 - **Clear Everything is all or nothing with a locked keyring**: when the keyring is locked or refuses, it stops before removing any file.
 - **Restoring closes the app when it finishes**: the pages can no longer write the old settings over the restored ones.
 - **Your folders stay as you left them**: saving keeps the permissions of folders that are not the app's own, such as Moonlight's, and keeps files that are links to another place.
