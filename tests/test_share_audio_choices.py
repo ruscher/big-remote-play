@@ -101,6 +101,21 @@ class FakeWatcher:
         pass
 
 
+def test_a_change_made_while_sharing_starts_reaches_it(ui, monkeypatch):
+    host = ui.host_view
+    monkeypatch.setattr(host.perf_monitor, "start_monitoring", lambda: None)
+    host.audio_microphone_row.set_active(True)
+    host._collect_hosting_config()  # the start read it on
+    host.audio_microphone_row.set_active(False)
+    session = host.audio_session = FakeSession()
+    host._on_hosting_started({"success": True, "msg": ""})
+    try:
+        assert session.options[-1] == (False, False)
+    finally:
+        host._stop_audio_watch()
+        host.audio_session, host.is_hosting = None, False
+
+
 def test_a_change_while_sharing_applies_at_once(ui):
     host = ui.host_view
     session, watcher = FakeSession(), FakeWatcher()

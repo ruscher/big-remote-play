@@ -154,6 +154,7 @@ def host(ui, monkeypatch):
     toasts: list[str] = []
     monkeypatch.setattr(h, "show_toast", toasts.append)
     h.is_hosting = True
+    monkeypatch.setattr(h.sunshine, "is_running", lambda: True)
     h.fake, h.toasts = fake, toasts
     yield h
     h._end_pair_requests()
@@ -399,6 +400,25 @@ def test_a_sunshine_that_refuses_the_new_user_leaves_no_password_behind(ui, monk
     assert SecretStore().lookup(SUNSHINE_PASSWORD_KEY) == ""
 
 
+@pytest.mark.parametrize("keyring", [True, False])
+@pytest.mark.parametrize("answer", [200, 0])
+def test_a_lost_answer_never_loses_the_password_of_the_new_user(ui, monkeypatch, tmp_path, keyring, answer):
+    from big_remote_play.utils import secret_store
+    from big_remote_play.utils.sunshine_credentials import SunshineCredentials
+
+    host = ui.host_view
+    secret = tmp_path / "private" / "api-password"
+    monkeypatch.setattr(host.credentials, "_local_path", lambda: secret)
+    if not keyring:
+        monkeypatch.setattr(secret_store, "default_backend_factory", lambda: FailingKeyring())
+    monkeypatch.setattr(host.sunshine, "pending_pairings", lambda auth=None: (None, answer if auth else 307))
+    monkeypatch.setattr(host.sunshine, "create_user", lambda user, password: (False, "timed out"))
+    credentials = host._create_sunshine_credentials()
+    assert credentials is not None and host.credentials.get() == credentials
+    reopened = SunshineCredentials(host._get_sunshine_conf_path, local_path=lambda: secret)
+    assert reopened.get() == credentials  # also the next time the app opens
+
+
 def test_a_keyring_prompt_still_open_is_tried_again_later(ui, monkeypatch):
     from big_remote_play.utils import secret_store
 
@@ -514,6 +534,7 @@ def test_a_password_already_in_the_keyring_becomes_sunshines_first_user(host, mo
 
 def test_sharing_is_not_claimed_while_sunshine_does_not_answer(host, monkeypatch):
     """Seen on Big GNOME: the process ran, no port was open, the page said "Sharing"."""
+    monkeypatch.setattr(host.sunshine, "running_app_id", lambda: None)
     monkeypatch.setattr(host.sunshine, "_api_is_reachable", lambda: False)
     host.sync_ui_state()
     check(host)

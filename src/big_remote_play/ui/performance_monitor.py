@@ -49,8 +49,7 @@ ROUTE_CACHE_SECONDS = 60.0
 
 from big_remote_play.utils.icons import create_icon_widget, set_icon
 
-from .components import name_icon_button
-from .connection_cards import DeviceConnectionCard
+from .connection_cards import DeviceConnectionCard, SessionKey, update_device_cards
 
 # Told apart on light and dark cards alike (at least 3:1 on both).
 _LINE_COLORS = ("#e66100", "#3584e4", "#26a269", "#c061cb", "#ed333b", "#b5835a")
@@ -259,7 +258,7 @@ class PerformanceMonitor(Gtk.Box):
         self._last_sample = 0.0
         self._listeners: list = []
         self.connections: list[ConnectionInfo] = []
-        self._rows: dict[tuple[str, float | None, int], tuple[Gtk.ListBoxRow, DeviceConnectionCard, Gtk.Button | None]] = {}
+        self._cards: dict[SessionKey, DeviceConnectionCard] = {}
 
         self._stop: threading.Event | None = None  # of the running worker
         self._measuring = threading.Lock()  # a stopped worker may still be in a ping
@@ -623,39 +622,12 @@ class PerformanceMonitor(Gtk.Box):
             else:
                 self.set_connection_status("", _("Active - No devices"), True)
         self._details_frame.set_visible(bool(infos))
-        self._update_guest_list(infos)
+        update_device_cards(self._details_list, self._cards, infos, self._device_card)
         for listener in list(self._listeners):
             listener(list(infos))
 
-    def _update_guest_list(self, infos: list[ConnectionInfo]) -> None:
-        """Keep the row of a device that still plays: it may hold the keyboard focus."""
-        shown: dict[tuple[str, float | None, int], ConnectionInfo] = {}
-        for info in infos:
-            # Two sessions of one address found together start at the same moment.
-            twins = sum(key[:2] == (info.address, info.started_at) for key in shown)
-            shown[(info.address, info.started_at, twins)] = info
-        for key in [key for key in self._rows if key not in shown]:
-            self._details_list.remove(self._rows.pop(key)[0])
-        for key, info in shown.items():
-            if key not in self._rows:
-                self._rows[key] = self._device_row()
-                self._details_list.append(self._rows[key][0])
-            _row, card, button = self._rows[key]
-            card.update(info)
-            if button is not None:
-                name_icon_button(button, _("Disconnect {device}").format(device=info.device_name))
-
-    def _device_row(self) -> tuple[Gtk.ListBoxRow, DeviceConnectionCard, Gtk.Button | None]:
-        card = DeviceConnectionCard()
-        for edge in ("top", "bottom", "start", "end"):
-            getattr(card, f"set_margin_{edge}")(10)
-        button = None
-        if self.sunshine is not None:
-            button = Gtk.Button(valign=Gtk.Align.CENTER, child=create_icon_widget("brp-network-offline-symbolic", size=16))
-            button.add_css_class("flat")
-            button.connect("clicked", lambda _button: self._prompt_disconnect(card.info.device_name))
-            card.append(button)
-        return Gtk.ListBoxRow(activatable=False, child=card), card, button
+    def _device_card(self) -> DeviceConnectionCard:
+        return DeviceConnectionCard(margin=10, on_disconnect=self._prompt_disconnect if self.sunshine is not None else None)
 
     def set_connection_status(self, name: str, status: str, conn: bool = True) -> None:
         """``name``: the other device, or "" while this computer shares and none or several play."""

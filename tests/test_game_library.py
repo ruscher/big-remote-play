@@ -40,6 +40,7 @@ def home(tmp_path: Path) -> Path:
     _steam_app(root / "steamapps", "228980", "Steamworks Common Redistributables", "Steamworks Shared")
     _steam_app(root / "steamapps", "111", "Half Downloaded", "Half", flags=1026)
     _steam_app(root / "steamapps", "222", "Files Deleted", "Gone", files=False)
+    (root / "steamapps/appmanifest_444.acf").write_text('"AppState" "damaged"\n')
     # A real game whose title has a tool's word in it.
     _steam_app(other / "steamapps", "333", "Runtime Error: The Game", "Runtime Error")
     _steam_app(other / "steamapps", "782330", "DOOM Eternal", "DOOMEternal")

@@ -1452,10 +1452,13 @@ def helper_argv() -> list[str]:
     return [sys.executable, "-I", str(Path(__file__).resolve()), "run"]
 
 
-def start_helper(spec: Spec, *, timeout: float = READY_TIMEOUT, popen: Callable[..., subprocess.Popen] = subprocess.Popen) -> tuple[Started, subprocess.Popen]:
+def start_helper(
+    spec: Spec, *, timeout: float = READY_TIMEOUT, cancelled: Callable[[], bool] = lambda: False, popen: Callable[..., subprocess.Popen] = subprocess.Popen
+) -> tuple[Started, subprocess.Popen]:
     """Start the helper and wait until the private screen shows the game.
 
     Blocking (the person may be confirming the window): call it from a worker.
+    ``cancelled`` ends the wait, and the helper with it.
     """
     stop_helper()  # never two private screens
     process = popen(helper_argv(), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=None, text=True, start_new_session=True)
@@ -1465,7 +1468,7 @@ def start_helper(spec: Spec, *, timeout: float = READY_TIMEOUT, popen: Callable[
             process.stdin.close()
     except (OSError, ValueError):
         pass
-    line = _read_line(process, timeout)
+    line = _read_line(process, timeout, cancelled)
     try:
         message = json.loads(line) if line else {}
     except ValueError:
@@ -1484,12 +1487,12 @@ def start_helper(spec: Spec, *, timeout: float = READY_TIMEOUT, popen: Callable[
     return Started(process.pid, socket, render_node, int(message.get("width") or 0), int(message.get("height") or 0)), process
 
 
-def _read_line(process: subprocess.Popen, timeout: float) -> str:
+def _read_line(process: subprocess.Popen, timeout: float, cancelled: Callable[[], bool]) -> str:
     deadline = time.monotonic() + timeout
     stream = process.stdout
     if stream is None:
         return ""
-    while time.monotonic() < deadline:
+    while time.monotonic() < deadline and not cancelled():
         ready, _w, _x = select.select([stream], [], [], 0.25)
         if ready:
             return stream.readline().strip()
