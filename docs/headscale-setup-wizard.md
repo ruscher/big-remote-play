@@ -332,7 +332,8 @@ DNS token and keeps Headscale off the network.
 ## Another server
 
 **What is the server address?** accepts a domain, `https://…`, an IPv4 or
-`[IPv6]:port`. `http://`, paths, user info and spaces are refused before any
+`[IPv6]`, each with an optional `:port`. A port other than 443 is kept: the API
+key, this computer and the address to copy all use it. `http://`, paths, user info and spaces are refused before any
 check. **Check server** (`check_server`) reports, in this order:
 
 | Step | Failure in words | Technical detail |

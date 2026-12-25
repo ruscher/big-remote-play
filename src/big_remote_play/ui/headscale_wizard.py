@@ -342,8 +342,7 @@ class HeadscaleWizard:
         elif step in ("domain", "dns") and progress.address_kind == "domain" and progress.domain and progress.server_ip:
             builder = self._record_page
         else:
-            prefill = progress.domain or progress.server_ip
-            builder = lambda: self._remote_page(prefill=prefill)  # noqa: E731
+            builder = self._remote_page
         self._push(builder())
 
     def _confirm_restart(self) -> None:
@@ -391,7 +390,7 @@ class HeadscaleWizard:
         notice(self.navigation, heading, body)
 
     def choose_this_computer(self) -> None:
-        self._save(replace(self.progress, mode="this_computer"))
+        self._save(replace(self.progress, mode="this_computer", port=443))
         self._push(self._internet_page())
 
     def choose_another_server(self) -> None:
@@ -789,7 +788,7 @@ class HeadscaleWizard:
             aaaa_bad = aaaa.state in ("wrong", "proxied") and (bool(ipv6) or aaaa.found)
             if a.state == "ready" and not aaaa_bad:
                 self._mark("domain", "dns")
-                after = self._install_page if progress.mode == "this_computer" else (lambda: self._remote_page(prefill=progress.domain, check=True))
+                after = self._install_page if progress.mode == "this_computer" else (lambda: self._remote_page(check=True))
                 self._replace(
                     self.record_status,
                     _group("", "", message_row(_("Domain is ready"), f"{domain} → {ipv4}", "brp-emblem-ok-symbolic")),
@@ -1172,7 +1171,12 @@ class HeadscaleWizard:
             rows.append(message_row(title, word, icon))
         widgets: list[Gtk.Widget] = []
         progress = replace(
-            self.progress, mode="another_server", address_kind="ip" if address.is_ip else "domain", domain="" if address.is_ip else address.host, on_this_computer=here and check.healthy
+            self.progress,
+            mode="another_server",
+            address_kind="ip" if address.is_ip else "domain",
+            domain="" if address.is_ip else address.host,
+            port=address.port,
+            on_this_computer=here and check.healthy,
         )
         if address.is_ip:
             progress = replace(progress, server_ip=address.host)
@@ -1246,8 +1250,8 @@ class HeadscaleWizard:
         self._push(self._have_domain_page())
 
     def _guided_server_page(self) -> Adw.NavigationPage:
-        host = self.progress.domain or self.progress.server_ip or "headscale.example.com"
-        url = f"https://{host}"
+        url = self.progress.server_url or "https://headscale.example.com"
+        host = url.removeprefix("https://")
         user = self.progress.user or DEFAULT_USER
         steps = [
             (_("Use a Linux server that stays on"), _("A small VPS is enough. Debian, Ubuntu and Arch are fine."), []),
@@ -1303,7 +1307,7 @@ class HeadscaleWizard:
             self.navigation.pop_to_page(page)
             self.check_remote()
         else:
-            self._push(self._remote_page(prefill=self.progress.server_url, check=True))
+            self._push(self._remote_page(check=True))
 
     # ── add this computer ──────────────────────────────────────────────────
     def _api_key(self) -> str:

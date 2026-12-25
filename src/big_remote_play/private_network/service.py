@@ -74,24 +74,23 @@ class _TailnetReading:
     answers for both.
     """
 
-    def __init__(self, cli: tailscale_provider.TailscaleCli, manager: VPNAccountManager) -> None:
-        self._cli = cli
-        self._manager = manager
+    def __init__(self, service: PrivateNetworkService) -> None:
+        self._service = service
 
     @cached_property
     def _status_output(self) -> CommandResult:
-        return self._cli.status_output()
+        return self._service._tailscale_cli().status_output()
 
     def status(self, provider: ProviderId) -> ProviderStatus:
         return tailscale_provider.interpret_status(self._status_output, provider)
 
     @cached_property
     def profiles(self) -> tuple[TailscaleProfile, ...]:
-        return _tailscale_profiles(self._manager)
+        return _tailscale_profiles(self._service.manager)
 
     @cached_property
     def control_url(self) -> str:
-        return self._cli.control_url()
+        return self._service._tailscale_cli().control_url()
 
     def forget_profiles(self) -> None:
         """Read the accounts again when next needed: what is recorded of one changed."""
@@ -176,9 +175,6 @@ class PrivateNetworkService:
     def _tailscale_cli(self) -> tailscale_provider.TailscaleCli:
         return tailscale_provider.TailscaleCli(self.system_check.tailscale_cmd(), self.manager._run)
 
-    def _tailnet_reading(self) -> _TailnetReading:
-        return _TailnetReading(self._tailscale_cli(), self.manager)
-
     def _tailnet_owner(self, status: ProviderStatus, reading: _TailnetReading) -> ProviderId:
         """Which product the *active* tailscaled profile belongs to.
 
@@ -221,7 +217,7 @@ class PrivateNetworkService:
 
         In the form credentials are saved under, whatever way the address was written.
         """
-        reading = reading or self._tailnet_reading()
+        reading = reading or _TailnetReading(self)
         headscale = sorted((p for p in reading.profiles if p.provider == "headscale"), key=lambda profile: not profile.selected)
         server = headscale[0].login_server if headscale else ""
         if not server:
@@ -240,7 +236,7 @@ class PrivateNetworkService:
             return zerotier_provider.status(self.manager, installed=installed, service_running=running)
         if not _installed(self.system_check.has_tailscale):
             return ProviderStatus(provider, ConnectionState.UNAVAILABLE, installed=False)
-        reading = reading or self._tailnet_reading()
+        reading = reading or _TailnetReading(self)
         status = reading.status(provider)
         if status.state in (ConnectionState.UNAVAILABLE, ConnectionState.ERROR):
             return status
@@ -263,7 +259,7 @@ class PrivateNetworkService:
         return found.profile_id if found is not None else ""
 
     def overview(self, reading: _TailnetReading | None = None) -> list[ProviderStatus]:
-        reading = reading or self._tailnet_reading()
+        reading = reading or _TailnetReading(self)
         with ThreadPoolExecutor(max_workers=1) as pool:
             zerotier = pool.submit(self.status, ProviderId.ZEROTIER)
             tailscale = self.status(ProviderId.TAILSCALE, reading)
@@ -564,7 +560,7 @@ class PrivateNetworkService:
         """One summary per provider, each built from that provider alone."""
         from .headscale_server import SetupStore
 
-        reading = self._tailnet_reading()
+        reading = _TailnetReading(self)
         statuses = self.overview(reading)
         try:
             setup = SetupStore().load()

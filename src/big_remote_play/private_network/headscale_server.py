@@ -391,6 +391,7 @@ class SetupProgress:
     registrar: str = ""  # "" | digitalplat
     domain: str = ""  # host name of the server, ASCII
     server_ip: str = ""  # where the A record points: this computer's public IPv4 or the server's
+    port: int = 443  # of the server; one set up here always answers on 443
     server_ipv6: str = ""  # optional AAAA, only when IPv6 really reaches this computer
     nameservers: tuple[str, ...] = ()  # the two Cloudflare showed, when the person pasted them
     user: str = ""  # Headscale user that owns this computer
@@ -404,9 +405,7 @@ class SetupProgress:
     @property
     def server_url(self) -> str:
         host = self.domain or self.server_ip
-        if not host:
-            return ""
-        return f"https://[{host}]" if ":" in host else f"https://{host}"
+        return ServerAddress(host, self.port).url if host else ""
 
     @property
     def local_api(self) -> str:
@@ -485,7 +484,8 @@ class SetupStore:
             return SetupProgress()
         done = {str(key): float(value) for key, value in (progress.done or {}).items() if key in STEPS and isinstance(value, (int, float))}
         has_domain = progress.has_domain if isinstance(progress.has_domain, bool) else None
-        return replace(progress, nameservers=tuple(str(name) for name in progress.nameservers or ()), done=done, has_domain=has_domain)
+        port = progress.port if type(progress.port) is int and 1 <= progress.port <= 65535 else 443
+        return replace(progress, nameservers=tuple(str(name) for name in progress.nameservers or ()), done=done, has_domain=has_domain, port=port)
 
     def save(self, progress: SetupProgress) -> None:
         """``OSError`` also after the saved progress could not be read: it stays as it is."""

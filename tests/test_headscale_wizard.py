@@ -450,6 +450,39 @@ def test_a_healthy_server_then_this_computer_joins_with_a_one_time_key(ui, tmp_p
     assert wiz.service.manager.metadata[1]["provider"] == "headscale"
 
 
+def test_a_server_on_another_port_keeps_it(ui, tmp_path):
+    tested = []
+    wiz = wizard(ui, tmp_path, check_server=lambda address, host: tested.append(address) or HEALTHY)
+    wiz.choose_another_server()
+    wiz.remote_entry.set_text(f"{DOMAIN}:8443")
+    press(ui, "Check server")
+    assert wait(lambda: "Server found" in texts(visible(ui)))
+    press(ui, "Next")
+    origin = f"https://{DOMAIN}:8443"
+    assert origin in texts(visible(ui))
+    wiz.api_entry.set_text("hskey-api-REMOTEKEY")
+    press(ui, "Use the API key")
+    assert wait(lambda: "This computer is connected" in texts(visible(ui)))
+    assert tested == [origin] and FakeApi.tested == [origin]
+    assert [server for server, _key in wiz.service.manager.joins] == [origin]
+    assert wiz.progress.domain == DOMAIN  # the name alone goes to DNS and /etc/hosts
+    assert SetupStore(tmp_path / "setup.json").load().server_url == origin
+
+
+def test_resuming_checks_the_same_port(ui, tmp_path):
+    SetupStore(tmp_path / "setup.json").save(SetupProgress(mode="another_server", domain=DOMAIN, address_kind="domain", port=8443))
+    wiz = wizard(ui, tmp_path)
+    wiz.resume()
+    assert wiz.remote_entry.get_text() == f"https://{DOMAIN}:8443"
+
+
+def test_a_server_set_up_here_uses_the_usual_port(ui, tmp_path):
+    wiz = wizard(ui, tmp_path)
+    wiz.progress = SetupProgress(mode="another_server", domain=DOMAIN, address_kind="domain", port=8443)
+    wiz.choose_this_computer()
+    assert wiz.progress.server_url == f"https://{DOMAIN}"
+
+
 def test_api_and_pre_auth_keys_cannot_be_swapped(ui, tmp_path):
     wiz = wizard(ui, tmp_path)
     wiz.progress = SetupProgress(mode="another_server", domain=DOMAIN, address_kind="domain")
