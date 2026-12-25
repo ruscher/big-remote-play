@@ -28,7 +28,7 @@ from big_remote_play.utils.icons import create_icon_widget
 from big_remote_play.utils.uri import open_uri
 
 from .components import action_row, boxed_rows, name_icon_button, note, release_widgets, weakly
-from .network_common import RowGroup, Worker, add_qr_button, api_error_message, confirm, copy_row, in_stack, copy_to_clipboard, loading_row, message_row, technical_detail, turn_on_again
+from .network_common import RowGroup, Worker, add_qr_button, api_error_message, confirm, copy_row, in_stack, copy_to_clipboard, loading_row, message_row, technical_detail, turn_on_again, unreadable_rows
 
 ZEROTIER_DOWNLOAD = "https://www.zerotier.com/download/"
 TAILSCALE_DOWNLOAD = "https://tailscale.com/download"
@@ -98,6 +98,10 @@ def _steps(title: str, steps: list[tuple[str, str]]) -> Adw.PreferencesGroup:
 
 def _button(label: str, callback: Callable[[Gtk.Button], None], *, suggested: bool = False) -> Gtk.Button:
     button = Gtk.Button(label=label, halign=Gtk.Align.CENTER)
+    text = button.get_child()
+    if isinstance(text, Gtk.Label):  # a long translation wraps instead of widening the page
+        text.set_wrap(True)
+        text.set_justify(Gtk.Justification.CENTER)
     if suggested:
         button.add_css_class("suggested-action")
     button.connect("clicked", callback)
@@ -163,6 +167,7 @@ class ManageNetworkFlow(_Flow):
         self.status = status
         self.show_toast = show_toast
         self.on_changed = on_changed or (lambda: None)
+        self.reader = Worker()  # apart from the actions, whose answer a new reading must not drop
         self.content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
         self.devices = RowGroup(title=_("Devices"))
         refresh = Gtk.Button(icon_name="brp-view-refresh-symbolic", valign=Gtk.Align.CENTER)
@@ -179,40 +184,49 @@ class ManageNetworkFlow(_Flow):
         super().present()
         self.refresh()
 
+    def _closed(self) -> None:
+        self.reader.close()
+        super()._closed()
+
     def refresh(self) -> None:
         self.devices.replace([loading_row(_("Loading devices…"))])
         provider = self.status.provider
 
         def load():
             status = self.service.status(provider)
-            data: dict = {"status": status, "api": None, "result": None}
+            data: dict = {"status": status, "api": None, "results": []}
             if provider is ProviderId.ZEROTIER:
                 central = self.service.zerotier_central()
                 if central is not None and status.networks:
                     members = {}
                     for network in status.networks:
-                        members[network.network_id], data["result"] = central.list_members(network.network_id)
+                        members[network.network_id], result = central.list_members(network.network_id)
+                        data["results"].append((network.name or network.network_id, result))
                     data["api"] = members
             elif provider is ProviderId.HEADSCALE:
                 api = self.service.headscale_api()
                 if api is not None and self.service.capabilities(provider).can_manage_devices:
-                    data["api"], data["result"] = api.nodes()
+                    data["api"], result = api.nodes()
+                    data["results"].append(("", result))
             else:
                 api = self.service.tailscale_api()
                 if api is not None:
-                    data["api"], data["result"] = api.list_devices()
+                    data["api"], result = api.list_devices()
+                    data["results"].append(("", result))
             return data
 
-        self.worker.submit(load, self._apply, failed=lambda _error: self.devices.replace([message_row(_("The device list could not be read."), "", "dialog-warning-symbolic")]))
+        self.reader.submit(load, self._apply, failed=lambda _error: self.devices.replace([message_row(_("The device list could not be read."), "", "dialog-warning-symbolic")]))
 
     def _apply(self, data: dict) -> None:
         status: ProviderStatus = data["status"]
         self.status = status
-        result: ApiResult | None = data["result"]
         self._apply_membership(status)
         rows: list[Gtk.Widget] = []
-        if result is not None and not result.ok:
-            rows.append(message_row(api_error_message(result), technical_detail(result), "dialog-warning-symbolic"))
+        several = len(data["results"]) > 1
+        for name, result in data["results"]:
+            if not result.ok:
+                where = name if several else ""
+                rows.append(message_row(api_error_message(result), "\n".join(line for line in (where, technical_detail(result)) if line), "dialog-warning-symbolic"))
         if status.provider is ProviderId.ZEROTIER:
             rows.extend(self._zerotier_rows(status, data["api"]))
         elif status.provider is ProviderId.HEADSCALE and data["api"]:
@@ -257,7 +271,8 @@ class ManageNetworkFlow(_Flow):
     def _peer_row(self, peer: PeerDevice) -> Adw.ActionRow:
         details = (device_status_text(peer), peer.best_address, peer.os)
         detail = " · ".join(value for value in details if value)
-        row = Adw.ActionRow(title=peer.name or peer.best_address, subtitle=detail, use_markup=False)
+        row = Adw.ActionRow(title=peer.name or peer.best_address, use_markup=False)
+        row.set_subtitle(detail)
         row.set_subtitle_lines(0)
         icon = create_icon_widget("brp-computer-symbolic", size=18, css_class="brp-row-icon")
         icon.set_valign(Gtk.Align.CENTER)
@@ -328,7 +343,8 @@ class ManageNetworkFlow(_Flow):
                 if member.node_id == own:
                     title = _("{name} (this computer)").format(name=title)
                 subtitle = " · ".join(value for value in (member_status_text(member), ", ".join(member.ip_assignments), member.node_id) if value)
-                row = Adw.ActionRow(title=title, subtitle=subtitle, use_markup=False)
+                row = Adw.ActionRow(title=title, use_markup=False)
+                row.set_subtitle(subtitle)
                 row.set_subtitle_lines(0)
                 if not member.authorized:
                     approve = Gtk.Button(label=_("Approve"), valign=Gtk.Align.CENTER)
@@ -454,6 +470,8 @@ class ApprovalGroup(RowGroup):
         return default_user_name()
 
     def approve(self) -> None:
+        if not self.button.get_sensitive():
+            return  # Enter in the field while the request runs
         key = registration_key(self.entry.get_text())
         if not key:
             self.entry.add_css_class("error")
@@ -466,23 +484,24 @@ class ApprovalGroup(RowGroup):
         fallback_user = self._user()
 
         def by_api():
+            """The server's answer, or None and what kept its key from being used."""
             api = self.api_factory()
             if api is None:
-                return None
+                return None, ""
             users, result = api.users()
             if not result.ok:
-                return None
+                return None, api_error_message(result)
             user = next((item for item in users if item.name == preferred), users[0] if users else None)
             if user is None:
-                return None
+                return None, ""
             result = api.register_node(user.name, key)
-            return ("ok", registered_name(result), user.name) if result.ok else ("rejected", "", user.name)
+            return (("ok", registered_name(result), user.name) if result.ok else ("rejected", "", user.name)), ""
 
         def work():
             try:
-                outcome = by_api()
+                outcome, problem = by_api()
             except Exception:  # noqa: BLE001 - an unusable API falls back to this computer's server
-                outcome = None
+                outcome, problem = None, _("The saved credentials could not be read.")
             if outcome is not None:
                 return outcome
             approve_here = self.approve_here
@@ -490,14 +509,14 @@ class ApprovalGroup(RowGroup):
                 from big_remote_play.private_network.headscale_server import approve_here
             result = approve_here(self.server_url(), fallback_user, key)
             if result is None:
-                return ("elsewhere", "", fallback_user)
+                return ("elsewhere", problem, fallback_user)
             if result.ok:
                 return ("ok", result.data.get("NODE_NAME", ""), fallback_user)
             return ("cancelled" if result.result == "not_authorized" else "rejected", "", fallback_user)
 
         def done(value) -> None:
             state, name, user = value
-            self.button.set_sensitive(True)
+            turn_on_again(self.button)
             if state == "ok":
                 self.entry.set_text("")
                 shown = name or _("The device")
@@ -506,13 +525,18 @@ class ApprovalGroup(RowGroup):
             elif state == "cancelled":
                 self.replace([message_row(_("Not approved"), _("Approving on this computer needs the administrator password. Press Approve to try again."), "dialog-warning-symbolic")])
             elif state == "elsewhere":
+                reason = (
+                    message_row(name, "", "dialog-warning-symbolic")
+                    if name
+                    else message_row(
+                        _("Approve it on the server"),
+                        _("Big Remote Play has no administrator key for this server. Send this command to the server's owner, or add a Headscale API key under API access."),
+                        "brp-network-server-symbolic",
+                    )
+                )
                 self.replace(
                     [
-                        message_row(
-                            _("Approve it on the server"),
-                            _("Big Remote Play has no administrator key for this server. Send this command to the server's owner, or add a Headscale API key under API access."),
-                            "brp-network-server-symbolic",
-                        ),
+                        reason,
                         copy_row(_("Command for the server"), f"sudo headscale auth register --auth-id {key} --user {user or fallback_user}", icon="brp-text-x-generic-symbolic", toast=self.toast),
                     ]
                 )
@@ -588,22 +612,26 @@ class AddDeviceFlow(_Flow):
         self._read_error = ("", "")
         self._shown: tuple | None = None
         self.root_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
-        self.root_box.append(boxed_rows(loading_row(_("Checking what this network allows…"))))
         super().__init__(parent, navigation, _page(_("Add another device"), self.root_box, tag="add-device"))
 
     def present(self) -> None:
         super().present()
+        self._load()
+
+    def _load(self) -> None:
+        self._set_root(boxed_rows(loading_row(_("Checking what this network allows…"))))
 
         def load():
             capabilities = self.service.capabilities(self.status.provider)
             server = self.service.headscale_server() if self.status.provider is ProviderId.HEADSCALE else ""
-            users = []
+            users, answer = [], None
             if self.status.provider is ProviderId.HEADSCALE and capabilities.can_use_api:
                 api = self.service.headscale_api(server)
-                users = api.users()[0] if api is not None else []
-            return capabilities, server, users
+                if api is not None:
+                    users, answer = api.users()
+            return capabilities, server, users, answer
 
-        self.worker.submit(load, self._build, failed=lambda _error: self._build((None, "", [])))
+        self.worker.submit(load, self._build, failed=lambda error: self._show_unreadable(_("The saved credentials could not be read."), str(error)))
 
     def _closed(self) -> None:
         super()._closed()
@@ -617,14 +645,16 @@ class AddDeviceFlow(_Flow):
         for widget in widgets:
             self.root_box.append(widget)
 
+    def _show_unreadable(self, title: str, detail: str) -> None:
+        self._set_root(boxed_rows(*unreadable_rows(title, detail, self._load)))
+
     def _build(self, loaded) -> None:
-        capabilities, server, users = loaded
-        self.capabilities = capabilities or ProviderCapabilities()
+        self.capabilities, server, users, answer = loaded
         provider = self.status.provider
         if provider is ProviderId.ZEROTIER:
             self._build_zerotier()
         elif provider is ProviderId.HEADSCALE:
-            self._build_headscale(server, users)
+            self._build_headscale(server, users, answer)
         else:
             self._build_tailscale()
 
@@ -710,7 +740,8 @@ class AddDeviceFlow(_Flow):
         self._approve_buttons = {}
         rows: list[Gtk.Widget] = []
         for member in self._pending:
-            row = Adw.ActionRow(title=member.name or member.node_id, subtitle=f"{_('Node ID')} {member.node_id}", use_markup=False)
+            row = Adw.ActionRow(title=member.name or member.node_id, use_markup=False)
+            row.set_subtitle(f"{_('Node ID')} {member.node_id}")
             approve = Gtk.Button(label=_("Approve"), valign=Gtk.Align.CENTER, sensitive=member.node_id not in self._approving)
             approve.add_css_class("suggested-action")
             approve.connect("clicked", lambda _button, item=member: self._approve_member(item))
@@ -800,12 +831,22 @@ class AddDeviceFlow(_Flow):
         answer.replace([loading_row(_("Working…"))])
         self.worker.submit(work, done, failed=failed, keep_previous=True)
 
+    def _still_shown(self, widget: Gtk.Widget) -> Gtk.Box | None:
+        """The box holding ``widget``, or None once the person left its page."""
+        page = widget.get_ancestor(Adw.NavigationPage)
+        box = widget.get_parent()
+        return box if isinstance(box, Gtk.Box) and isinstance(page, Adw.NavigationPage) and in_stack(self.navigation, page) else None
+
     def _show_invitation(self, answer: Gtk.Widget, url: str) -> None:
+        box = self._still_shown(answer)
+        if box is None:
+            self.show_toast(_("The invitation was created after you left the page. Its link is in the Tailscale console."))
+            return
         group = Adw.PreferencesGroup(title=_("Invitation created"), description=_("Send this link to the person. It works only for them and can be revoked in the Tailscale console."))
         link_row = copy_row(_("Invitation link"), url, icon="brp-network-transmit-receive-symbolic", toast=self.show_toast)
         add_qr_button(link_row, _("Invitation link"), url, hint=_("Scan it with the phone of the person you are inviting."))
         group.add(link_row)
-        answer.get_parent().append(group)
+        box.append(group)
         self.show_toast(_("Invitation created"))
 
     def _console_fallback(self, text: str, url: str) -> list[Gtk.Widget]:
@@ -887,12 +928,16 @@ class AddDeviceFlow(_Flow):
         # Nothing here holds ``box`` or the button: both hold this handler.
         def create(button: Gtk.Button) -> None:
             def show(key: str) -> None:
+                box = self._still_shown(answer)
+                if box is None:
+                    self.show_toast(_("The one-time key was created after you left the page and cannot be shown again. It expires in one hour."))
+                    return
                 shown = Adw.PreferencesGroup(
                     title=_("Key created"), description=_("It is shown only now and is not stored. Save it in a file named in the command, run the command, then delete the file.")
                 )
                 shown.add(copy_row(_("One-time key"), key, icon="brp-dialog-password-symbolic", toast=self.show_toast, subtitle=_("Hidden. Use Copy.")))
                 shown.add(copy_row(_("Command"), command, icon="brp-text-x-generic-symbolic", toast=self.show_toast))
-                answer.get_parent().append(shown)
+                box.append(shown)
                 button.set_sensitive(False)
 
             self._request(button, answer, prepare(), show)
@@ -906,8 +951,10 @@ class AddDeviceFlow(_Flow):
         return box
 
     # ── Headscale ──────────────────────────────────────────────────────────
-    def _build_headscale(self, server: str, users: list) -> None:
-        server = server or "https://vpn.example.com"
+    def _build_headscale(self, server: str, users: list, answer: ApiResult | None) -> None:
+        if not server:
+            self._show_unreadable(_("The address of your Headscale server could not be read."), "")
+            return
         steps = _steps(
             _("On the other computer"),
             [
@@ -932,9 +979,11 @@ class AddDeviceFlow(_Flow):
         else:
             # No usable API key: the code is still approved here when the
             # server runs on this computer, otherwise the exact command is shown.
+            if answer is not None and not answer.ok:
+                widgets.append(boxed_rows(*unreadable_rows(api_error_message(answer), answer.detail, self._load)))
             widgets.append(
                 ApprovalGroup(
-                    lambda: None,
+                    lambda: self.service.headscale_api(server),
                     preferred_user=_setup_user(),
                     on_done=lambda _name: self.on_changed(),
                     server_url=lambda: server,

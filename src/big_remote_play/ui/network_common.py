@@ -274,7 +274,8 @@ def _show_copied(button: Gtk.Button) -> None:
 
 def copy_row(title: str, value: str, *, icon: str = "brp-address-symbolic", toast: Callable[[str], None] | None = None, subtitle: str = "") -> Adw.ActionRow:
     """A row showing a value someone may need to send to another computer."""
-    row = Adw.ActionRow(title=title, subtitle=subtitle or value, use_markup=False)
+    row = Adw.ActionRow(title=title, use_markup=False)
+    row.set_subtitle(subtitle or value)  # with the constructor, libadwaita reads it as markup first
     row.set_subtitle_selectable(True)
     row.set_subtitle_lines(0)
     image = create_icon_widget(icon, size=18, css_class="brp-row-icon")
@@ -313,7 +314,8 @@ def loading_row(title: str) -> Adw.ActionRow:
 
 
 def message_row(title: str, subtitle: str = "", icon: str = "brp-dialog-information-symbolic") -> Adw.ActionRow:
-    row = Adw.ActionRow(title=title, subtitle=subtitle, use_markup=False)
+    row = Adw.ActionRow(title=title, use_markup=False)
+    row.set_subtitle(subtitle)  # with the constructor, libadwaita reads it as markup first
     row.set_title_lines(0)
     row.set_subtitle_lines(0)
     image = create_icon_widget(icon, size=18, css_class="brp-row-icon")
