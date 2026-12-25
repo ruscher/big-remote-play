@@ -11,8 +11,9 @@ mode 0600 in a 0700 directory, written atomically. Without it, every new
 session forgot the password, Big Remote Play could no longer ask Sunshine
 who is waiting to pair, and the "New connection request" PIN window never
 opened. When a keyring appears later, the password moves into it and the
-file is removed: every save to the keyring removes it, so while it exists it
-holds the newest password.
+file is removed. Every save to the keyring removes it, but a file left by an
+older version can hold an older password than the keyring: when the two differ,
+the file's is tried first and the one Sunshine accepts replaces the other.
 """
 
 from __future__ import annotations
@@ -28,7 +29,7 @@ import json
 import os
 
 from big_remote_play import paths
-from big_remote_play.utils.secret_store import SecretKey, SecretStore, SecretStoreTimeout, SecretStoreUnavailable, retry_keyring
+from big_remote_play.utils.secret_store import SecretKey, SecretServiceMissing, SecretStore, SecretStoreTimeout, SecretStoreUnavailable, retry_keyring
 from big_remote_play.utils.secure_io import secure_write_text
 
 _log = logging.getLogger("big-remoteplay")
@@ -83,23 +84,6 @@ def read_local_credentials(path: Path) -> tuple[str, str] | None:
 def write_local_credentials(path: Path, user: str, password: str) -> None:
     """Owner-only (0600) and atomic: a half-written password never exists."""
     secure_write_text(str(path), json.dumps({"user": user, "password": password}))
-
-
-def keyring_absent(store: SecretStore) -> bool:
-    """True only when no keyring answers at all (not a locked or refusing one).
-
-    A keyring whose own creation prompt was dismissed still answers lookups;
-    the password must then not go to a file (Secret Service is there).
-    """
-    try:
-        if not store.is_available():
-            return True
-        store.lookup(SUNSHINE_PASSWORD_KEY)
-    except SecretStoreTimeout:
-        return False
-    except SecretStoreUnavailable:
-        return True
-    return False
 
 
 def clear_local_credentials(path: Path) -> None:
@@ -326,6 +310,10 @@ class SunshineCredentials:
         self._persisted = False
         self._rejected = False
         self._keyring = KEYRING_UNKNOWN
+        # The keyring and the private file hold different passwords: the
+        # keyring's is the fallback until Sunshine accepts one of them.
+        self._undecided = False
+        self._fallback: tuple[str, str] | None = None
         # Called (from any thread) when the state changes by itself, e.g. a
         # keyring prompt finished after the timeout. Must be thread-safe.
         self.on_change: Callable[[], object] | None = None
@@ -352,7 +340,9 @@ class SunshineCredentials:
                     return None if self._rejected else self._credentials
             keyring = KEYRING_UNKNOWN
             found: tuple[str, str] | None = None
+            fallback: tuple[str, str] | None = None
             persisted, location = False, ""
+            password, missing = "", False
             config: dict[str, str] = {}
             store = self._store_factory()
             path = self._conf_path()
@@ -373,13 +363,15 @@ class SunshineCredentials:
                     found, persisted, location = (user, password), True, LOCATION_KEYRING
             except SecretStoreTimeout:
                 keyring = KEYRING_UNRESPONSIVE
-            except SecretStoreUnavailable:
-                keyring = KEYRING_UNAVAILABLE
+            except SecretStoreUnavailable as error:
+                keyring, missing = KEYRING_UNAVAILABLE, isinstance(error, SecretServiceMissing)
             local = read_local_credentials(self._local_path())
             if local is not None:
                 found, persisted, location = local, True, LOCATION_FILE
-                if keyring == KEYRING_AVAILABLE:
-                    # A keyring exists now: the password moves into it, over an older one.
+                if password and password != local[1]:
+                    fallback = (user or local[0], password)
+                elif keyring == KEYRING_AVAILABLE:
+                    # A keyring exists now: the password moves into it.
                     try:
                         save_sunshine_credentials(local[0], local[1], conf_path=path, secret_store=store, local_path=self._local_path())
                         location = LOCATION_KEYRING
@@ -396,6 +388,8 @@ class SunshineCredentials:
                         persisted, location = True, LOCATION_KEYRING
                     except (OSError, SecretStoreUnavailable):
                         pass
+                elif missing and self._write_private_file(*legacy):
+                    persisted, location = True, LOCATION_FILE
             with self._state_lock:
                 self._keyring = keyring
                 if keyring == KEYRING_UNRESPONSIVE and found is None and self._credentials is None:
@@ -406,6 +400,7 @@ class SunshineCredentials:
                     self._credentials = found
                     self._persisted = persisted
                     self._location = location
+                    self._fallback, self._undecided = fallback, fallback is not None
                 return None if self._rejected else self._credentials
 
     def remember(self, user: str, password: str, *, persist: bool = True) -> str:
@@ -424,6 +419,7 @@ class SunshineCredentials:
             self._rejected = False
             self._persisted = False
             self._location = ""
+            self._fallback, self._undecided = None, False
         if not persist:
             return SESSION_ONLY
         return self.persist()
@@ -509,32 +505,47 @@ class SunshineCredentials:
                 save_sunshine_credentials(credentials[0], credentials[1], conf_path=self._conf_path(), secret_store=self._store_factory(), local_path=self._local_path(), on_late=saved_late)
             except SecretStoreTimeout:
                 keyring = KEYRING_UNRESPONSIVE
-            except SecretStoreUnavailable:
+            except SecretServiceMissing:
                 keyring = KEYRING_UNAVAILABLE
+                self._write_private_file(*credentials)
+            except SecretStoreUnavailable:
+                keyring = KEYRING_UNAVAILABLE  # it refused: the password never goes to a file
             except OSError as error:
-                # The keyring has it; sunshine.conf only names the user.
-                _log.warning("Sunshine user name not written to its configuration: %s", type(error).__name__)
-            local = False
-            if keyring == KEYRING_UNAVAILABLE and keyring_absent(self._store_factory()):
-                # No keyring at all (not a locked or refusing one): the private file keeps it.
-                local = self._write_private_file(*credentials)
+                _log.warning("Sunshine user name not written, or an older password file not removed: %s", type(error).__name__)
+            local_path = self._local_path()
+            in_file = read_local_credentials(local_path) == credentials
+            # An older password left in the file would be tried first next time.
+            stale_file = not in_file and local_path.exists()
             with self._state_lock:
                 self._keyring = keyring
                 # Saved only if these are still the credentials in use.
                 current = self._credentials == credentials
-                if keyring == KEYRING_AVAILABLE and current:
+                if keyring == KEYRING_AVAILABLE and current and not stale_file:
                     self._persisted, self._location = True, LOCATION_KEYRING
                     return SAVED
-                if local and current:
+                if in_file and current:
                     self._persisted, self._location = True, LOCATION_FILE
                     return SAVED_LOCAL
                 self._persisted, self._location = False, ""
                 return SESSION_ONLY
 
-    def mark_rejected(self) -> None:
-        """Sunshine answered 401: stop using the held password until a new one is given."""
+    def mark_rejected(self, credentials: tuple[str, str]) -> None:
+        """Sunshine answered 401 to these: use the fallback, or none until a new password is given."""
         with self._state_lock:
-            self._rejected = True
+            if credentials != self._credentials:
+                return
+            if self._fallback is not None:
+                self._credentials, self._fallback = self._fallback, None
+                self._location = LOCATION_KEYRING
+            else:
+                self._rejected = True
+
+    def mark_accepted(self) -> None:
+        """Sunshine took the held password: it replaces the other one, if there were two (worker thread)."""
+        with self._state_lock:
+            undecided, self._undecided, self._fallback = self._undecided, False, None
+        if undecided:
+            self.persist()
 
     def retry(self) -> None:
         """Read the keyring again on the next :meth:`get` (an explicit user action)."""

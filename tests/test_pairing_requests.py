@@ -256,12 +256,12 @@ def test_placeholder_names_use_the_name_the_network_gives(host):
 
 
 class FailingKeyring:
-    """A keyring that is installed but does not work (no session service, locked)."""
+    """A keyring every call fails on: no session service, unless ``error`` says otherwise."""
 
     def __init__(self, error=None):
-        from big_remote_play.utils.secret_store import SecretStoreUnavailable
+        from big_remote_play.utils.secret_store import SecretServiceMissing
 
-        self.error = error or SecretStoreUnavailable("No session service")
+        self.error = error or SecretServiceMissing("No session service")
 
     def is_available(self):
         return True
@@ -519,3 +519,19 @@ def test_a_sharing_without_any_picture_is_said_with_a_restart(host, monkeypatch)
     host._restart_sharing()
     assert restarted == [True] and host._restart_after_stop
     host._restart_after_stop = False
+
+
+def test_upkeep_settles_which_password_is_right(ui, monkeypatch):
+    """An older version left a password file beside a newer password in the keyring."""
+    from big_remote_play.utils.secret_store import SecretStore
+    from big_remote_play.utils.sunshine_credentials import SUNSHINE_PASSWORD_KEY, default_local_password_path, save_sunshine_credentials, write_local_credentials
+
+    host = ui.host_view
+    save_sunshine_credentials("sunshine", "new", conf_path=host._get_sunshine_conf_path())
+    write_local_credentials(default_local_password_path(), "sunshine", "old")
+    host.credentials.retry()  # read again, as in a new session
+    monkeypatch.setattr(host.sunshine, "pending_pairings", lambda auth=None: ([], 200) if auth == ("sunshine", "new") else (None, 401))
+    assert host._pairing_upkeep()[1:3] == ("", None)  # the file's was refused: the keyring's is next
+    assert host._pairing_upkeep()[1:3] == ("", [])
+    assert SecretStore().lookup(SUNSHINE_PASSWORD_KEY) == "new"
+    assert not default_local_password_path().exists()

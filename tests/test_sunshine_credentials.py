@@ -74,7 +74,7 @@ import threading  # noqa: E402
 
 import pytest  # noqa: E402
 
-from big_remote_play.utils.secret_store import SecretStoreUnavailable  # noqa: E402
+from big_remote_play.utils.secret_store import SecretServiceMissing, SecretStoreUnavailable  # noqa: E402
 from big_remote_play.utils.sunshine_credentials import (  # noqa: E402
     KEYRING_AVAILABLE,
     KEYRING_UNAVAILABLE,
@@ -104,10 +104,10 @@ class CountingBackend(InMemorySecretBackend):
 
 class BrokenBackend(InMemorySecretBackend):
     def store(self, key, value, label):
-        raise SecretStoreUnavailable("No session service")
+        raise SecretServiceMissing("No session service")
 
     def lookup(self, key):
-        raise SecretStoreUnavailable("No session service")
+        raise SecretServiceMissing("No session service")
 
 
 def service(tmp_path, backend):
@@ -199,7 +199,7 @@ def test_a_rejected_password_is_not_used_or_reread_until_a_new_one(tmp_path: Pat
     save_sunshine_credentials("sunshine", "old", conf_path=tmp_path / "sunshine.conf", secret_store=SecretStore(backend))
     creds = service(tmp_path, backend)
     assert creds.get() == ("sunshine", "old")
-    creds.mark_rejected()
+    creds.mark_rejected(("sunshine", "old"))
     assert creds.get() is None and creds.cached() is None and creds.status().rejected
     assert backend.lookups == 1  # no keyring hammering every few seconds
     assert creds.remember("sunshine", "new") == SAVED
@@ -277,17 +277,73 @@ def test_an_unreadable_configuration_is_never_replaced(tmp_path: Path) -> None:
     assert conf.is_dir()
 
 
-def test_password_file_replaces_keyring_value(tmp_path: Path) -> None:
-    """Changed in a session without a keyring (wlmaker), then back in one that has it."""
+def _two_passwords(tmp_path: Path) -> tuple[InMemorySecretBackend, SunshineCredentials]:
+    """``in-file`` in the private file, ``in-keyring`` in the keyring; either can be the newer one."""
     backend = InMemorySecretBackend()
-    conf = tmp_path / "sunshine.conf"
-    save_sunshine_credentials("sunshine", "old", conf_path=conf, secret_store=SecretStore(backend))
-    assert service(tmp_path, BrokenBackend()).remember("sunshine", "new") == SAVED_LOCAL
+    save_sunshine_credentials("sunshine", "in-keyring", conf_path=tmp_path / "sunshine.conf", secret_store=SecretStore(backend))
+    write_local_credentials(tmp_path / "private" / "api-password", "sunshine", "in-file")
     creds = service(tmp_path, backend)
-    assert creds.get() == ("sunshine", "new")
-    assert backend.lookup(SUNSHINE_PASSWORD_KEY) == "new"
+    assert creds.get() == ("sunshine", "in-file")
+    assert backend.lookup(SUNSHINE_PASSWORD_KEY) == "in-keyring"
+    return backend, creds
+
+
+def test_accepted_file_password_replaces_keyring(tmp_path: Path) -> None:
+    backend, creds = _two_passwords(tmp_path)
+    creds.mark_accepted()
+    assert backend.lookup(SUNSHINE_PASSWORD_KEY) == "in-file"
     assert not (tmp_path / "private" / "api-password").exists()
     assert creds.status().location == LOCATION_KEYRING
+
+
+def test_rejected_file_password_yields_to_keyring(tmp_path: Path) -> None:
+    backend, creds = _two_passwords(tmp_path)
+    creds.mark_rejected(("sunshine", "in-file"))
+    creds.mark_rejected(("sunshine", "in-file"))  # a second answer to the same password
+    assert creds.get() == ("sunshine", "in-keyring") and not creds.status().rejected
+    creds.mark_accepted()
+    assert backend.lookup(SUNSHINE_PASSWORD_KEY) == "in-keyring"
+    assert not (tmp_path / "private" / "api-password").exists()
+
+
+def test_both_rejected_asks_for_password(tmp_path: Path) -> None:
+    _backend, creds = _two_passwords(tmp_path)
+    creds.mark_rejected(("sunshine", "in-file"))
+    creds.mark_rejected(("sunshine", "in-keyring"))
+    assert creds.get() is None and creds.status().rejected
+
+
+def test_save_fails_while_older_file_stays(tmp_path: Path, monkeypatch: MonkeyPatch) -> None:
+    local = tmp_path / "private" / "api-password"
+    write_local_credentials(local, "sunshine", "old")
+
+    def refuse(_path):
+        raise PermissionError("read-only folder")
+
+    monkeypatch.setattr("big_remote_play.utils.sunshine_credentials.clear_local_credentials", refuse)
+    creds = service(tmp_path, InMemorySecretBackend())
+    assert creds.remember("sunshine", "new") == SESSION_ONLY
+    assert creds.get() == ("sunshine", "new") and not creds.status().persisted
+
+
+def test_locked_keyring_writes_no_file(tmp_path: Path) -> None:
+    class Locked(InMemorySecretBackend):
+        def store(self, key, value, label):
+            raise SecretStoreUnavailable("IsLocked")
+
+        def lookup(self, key):
+            raise SecretStoreUnavailable("IsLocked")
+
+    assert service(tmp_path, Locked()).remember("sunshine", "pw") == SESSION_ONLY
+    assert not (tmp_path / "private" / "api-password").exists()
+
+
+def test_legacy_password_moves_to_private_file(tmp_path: Path) -> None:
+    conf = tmp_path / "sunshine.conf"
+    conf.write_text("port = 1\nsunshine_user = sunshine\nsunshine_password = pw\n")
+    creds = service(tmp_path, BrokenBackend())
+    assert creds.get() == ("sunshine", "pw") and creds.status().location == LOCATION_FILE
+    assert conf.read_text() == "port = 1\nsunshine_user = sunshine\n"
 
 
 def test_keyring_save_removes_private_file(tmp_path: Path) -> None:
