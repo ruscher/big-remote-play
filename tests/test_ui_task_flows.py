@@ -96,6 +96,16 @@ def test_sharing_selects_source_before_start_and_keeps_advanced_off_main(ui):
     assert host.game_mode_row.get_use_subtitle()  # full selected source, not clipped suffix
 
 
+def test_the_window_changes_no_role_of_a_whole_class(ui):
+    """PyGObject's set_accessible_role() on one widget gives its role to every widget of the class."""
+    from big_remote_play.ui.connection_history import DayBars
+
+    ui.navigate_to("vpn_selector")
+    DayBars()
+    roles = {Gtk.Box: "GENERIC", Gtk.Label: "LABEL", Gtk.Image: "IMG", Gtk.ListBox: "LIST", Adw.ActionRow: "LIST_ITEM"}
+    assert {kind: kind().get_accessible_role().name for kind in roles} == roles
+
+
 def test_automatic_quality_locks_the_rows_it_owns_and_frees_them_when_turned_off(ui):
     host = ui.host_view
     host.auto_quality_row.set_active(True)

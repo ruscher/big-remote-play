@@ -182,9 +182,8 @@ class ZeroTierJoinPanel(Gtk.Box):
         self.append(self.button)
 
         # The state, read aloud when it changes.
-        self.card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, visible=False)
+        self.card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, visible=False, accessible_role=Gtk.AccessibleRole.STATUS)
         self.card.add_css_class("network-hero")
-        self.card.set_accessible_role(Gtk.AccessibleRole.STATUS)
         top = Gtk.Box(spacing=16)
         self.card_icon = Gtk.Box()
         top.append(self.card_icon)

@@ -1062,10 +1062,9 @@ class MainWindow(Adw.ApplicationWindow):
         self.home_logo.set_halign(Gtk.Align.CENTER)
         hero_content.append(self.home_logo)
         hero_copy = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, hexpand=True, valign=Gtk.Align.CENTER)
-        headline = Gtk.Label(label=_("Your games. Any screen. Anywhere."), xalign=0, wrap=True)
+        headline = Gtk.Label(label=_("Your games. Any screen. Anywhere."), xalign=0, wrap=True, accessible_role=Gtk.AccessibleRole.HEADING)
         headline.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
         headline.add_css_class("title-1")
-        headline.set_accessible_role(Gtk.AccessibleRole.HEADING)
         hero_copy.append(headline)
         description = Gtk.Label(label=_("Play on another screen using this computer, or invite a friend to play with you."), xalign=0, wrap=True)
         description.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
@@ -1096,10 +1095,9 @@ class MainWindow(Adw.ApplicationWindow):
         hero.append(hero_content)
         main_box.append(hero)
 
-        self.home_question_label = Gtk.Label(label=_("Or choose what you want to do"), xalign=0, wrap=True)
+        self.home_question_label = Gtk.Label(label=_("Or choose what you want to do"), xalign=0, wrap=True, accessible_role=Gtk.AccessibleRole.HEADING)
         self.home_question_label.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
         self.home_question_label.add_css_class("title-3")
-        self.home_question_label.set_accessible_role(Gtk.AccessibleRole.HEADING)
         main_box.append(self.home_question_label)
 
         cards_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=16, homogeneous=True)

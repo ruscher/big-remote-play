@@ -226,7 +226,7 @@ class GuestView(Gtk.Box):
         from .connection_cards import DeviceConnectionCard
 
         self.session_card = DeviceConnectionCard()
-        self.session_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, visible=False)
+        self.session_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, visible=False, accessible_role=Gtk.AccessibleRole.STATUS)
         self.session_box.add_css_class("card")
         self.session_box.add_css_class("padded")
         playing = Gtk.Label(label=_("Playing now"), xalign=0)
@@ -234,7 +234,6 @@ class GuestView(Gtk.Box):
         playing.add_css_class("dim-label")
         self.session_box.append(playing)
         self.session_box.append(self.session_card)
-        self.session_box.set_accessible_role(Gtk.AccessibleRole.STATUS)
         content.append(self.session_box)
 
         # One question per page: which computer. Address and PIN are not rival
@@ -1109,10 +1108,9 @@ class GuestView(Gtk.Box):
         header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
         for m in ["top", "bottom", "start", "end"]:
             getattr(header, f"set_margin_{m}")(12)
-        lbl = Gtk.Label(label=_("Choose a computer"))
+        lbl = Gtk.Label(label=_("Choose a computer"), accessible_role=Gtk.AccessibleRole.HEADING)
         lbl.add_css_class("title-2")
         lbl.set_halign(Gtk.Align.START)
-        lbl.set_accessible_role(Gtk.AccessibleRole.HEADING)
         desc = Gtk.Label(label=_("Start sharing on the game PC. It will appear here."))
         desc.add_css_class("dim-label")
         desc.set_halign(Gtk.Align.START)
@@ -1154,9 +1152,8 @@ class GuestView(Gtk.Box):
             getattr(action, f"set_margin_{m}")(12)
 
         # What is happening now, in words: "Connecting to …".
-        self.connect_status = Gtk.Label(xalign=0.5, wrap=True, visible=False, justify=Gtk.Justification.CENTER)
+        self.connect_status = Gtk.Label(xalign=0.5, wrap=True, visible=False, justify=Gtk.Justification.CENTER, accessible_role=Gtk.AccessibleRole.STATUS)
         self.connect_status.add_css_class("heading")
-        self.connect_status.set_accessible_role(Gtk.AccessibleRole.STATUS)
         action.append(self.connect_status)
 
         buttons_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
@@ -1183,7 +1180,7 @@ class GuestView(Gtk.Box):
         self._host_scroll = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         self._host_scroll.append(self.hosts_list)
         # Searching: a spinner in place of the cards.
-        self._searching = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, halign=Gtk.Align.CENTER, visible=False)
+        self._searching = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, halign=Gtk.Align.CENTER, visible=False, accessible_role=Gtk.AccessibleRole.STATUS)
         self._searching.set_size_request(-1, 150)
         for m in ["top", "bottom"]:
             getattr(self._searching, f"set_margin_{m}")(24)
@@ -1193,7 +1190,6 @@ class GuestView(Gtk.Box):
         searching_label = Gtk.Label(label=_("Searching for game PCs…"))
         searching_label.add_css_class("title-2")
         self._searching.append(searching_label)
-        self._searching.set_accessible_role(Gtk.AccessibleRole.STATUS)
         self._host_scroll.append(self._searching)
 
         self._empty_container = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)

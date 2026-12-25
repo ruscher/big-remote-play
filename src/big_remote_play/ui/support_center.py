@@ -181,7 +181,6 @@ class SupportCenter(Gtk.Box):
         self.checks_list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
         self.checks_list.add_css_class("boxed-list")
         self.checks_list.add_css_class("brp-boxed")
-        self.checks_list.set_accessible_role(Gtk.AccessibleRole.LIST)
         self.checks_list.connect("row-activated", lambda _list, row: self._open_row(row))
         self.checks_group.add(self.checks_list)
         self._placeholder(_("Checking this computer…"), "")
@@ -191,7 +190,7 @@ class SupportCenter(Gtk.Box):
         for problem in problems():
             row = Adw.ActionRow(title=problem.title, activatable=True, use_markup=False)
             row.set_title_lines(0)
-            row.add_suffix(Gtk.Image.new_from_icon_name("go-next-symbolic"))
+            row.add_suffix(Gtk.Image(icon_name="go-next-symbolic", accessible_role=Gtk.AccessibleRole.PRESENTATION))
             row.connect("activated", weakly(self.open_problem, problem))
             self.problems_group.add(row)
         self.append(self.problems_group)

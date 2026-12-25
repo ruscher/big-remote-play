@@ -48,12 +48,11 @@ class DayBars(Gtk.DrawingArea):
     __gtype_name__ = "BrpDayBars"
 
     def __init__(self) -> None:
-        super().__init__()
+        super().__init__(accessible_role=Gtk.AccessibleRole.IMG)
         self.summary: HistorySummary | None = None
         self._failed = False
         self.set_hexpand(True)
         self.set_draw_func(self._draw)
-        self.set_accessible_role(Gtk.AccessibleRole.IMG)
 
     def do_css_changed(self, change) -> None:
         Gtk.DrawingArea.do_css_changed(self, change)

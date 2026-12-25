@@ -148,9 +148,8 @@ class ComponentChecklist(Gtk.Box):
         self.append(self.rows)
 
         # The live region: a screen reader hears each step as it happens.
-        self.status = Gtk.Label(xalign=0, wrap=True, visible=False)
+        self.status = Gtk.Label(xalign=0, wrap=True, visible=False, accessible_role=Gtk.AccessibleRole.STATUS)
         self.status.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
-        self.status.set_accessible_role(Gtk.AccessibleRole.STATUS)
         self.append(self.status)
 
         self.button = Gtk.Button(halign=Gtk.Align.START, visible=False)

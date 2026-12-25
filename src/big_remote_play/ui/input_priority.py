@@ -87,10 +87,9 @@ class HostInputPriority:
         self.group.add(self.problem_row)
 
         # Lives in Share → Overview → Connected now, below the devices.
-        self.status_row = Adw.ActionRow(use_markup=False)
+        self.status_row = Adw.ActionRow(use_markup=False, accessible_role=Gtk.AccessibleRole.STATUS)
         self.status_row.set_subtitle_lines(0)
         set_row_icon(self.status_row, "brp-input-keyboard-symbolic")
-        self.status_row.set_accessible_role(Gtk.AccessibleRole.STATUS)
         self.status_box = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, margin_top=12)
         self.status_box.add_css_class("boxed-list")
         self.status_box.add_css_class("brp-boxed")

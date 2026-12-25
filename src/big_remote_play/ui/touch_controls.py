@@ -160,8 +160,7 @@ class TouchControls:
         refresh = Gtk.Button(label=_("Check again"), valign=Gtk.Align.CENTER)
         refresh.connect("clicked", lambda _button: self.refresh())
         self.checks_group.set_header_suffix(refresh)
-        self.summary_row = Adw.ActionRow(title=_("Checking…"), use_markup=False)
-        self.summary_row.set_accessible_role(Gtk.AccessibleRole.STATUS)
+        self.summary_row = Adw.ActionRow(title=_("Checking…"), use_markup=False, accessible_role=Gtk.AccessibleRole.STATUS)
         self.checks_group.add(self.summary_row)
         self._check_rows: list[Adw.ActionRow] = []
 

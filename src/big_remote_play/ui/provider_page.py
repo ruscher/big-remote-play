@@ -310,10 +310,9 @@ class ProviderPage(Adw.NavigationPage):
 
         # Connection: one sentence and one button.
         self.connection = Adw.PreferencesGroup(title=_("Connection"))
-        self.connection_row = Adw.ActionRow(use_markup=False)
+        self.connection_row = Adw.ActionRow(use_markup=False, accessible_role=Gtk.AccessibleRole.STATUS)
         self.connection_row.set_title_lines(0)
         self.connection_row.set_subtitle_lines(0)
-        self.connection_row.set_accessible_role(Gtk.AccessibleRole.STATUS)
         self.connection_button = Gtk.Button(valign=Gtk.Align.CENTER)
         inner = Gtk.Box(spacing=8)
         self.connection_spinner = Adw.Spinner(visible=False)

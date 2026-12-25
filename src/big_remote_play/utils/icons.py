@@ -62,20 +62,23 @@ def create_icon_widget(icon_name, size=None, css_class=None):
     and high-contrast states. Full-colour images keep the explicit local-file
     path.
     """
+    # Icons created here are visual reinforcement. The surrounding button,
+    # row or label owns the accessible name, so exposing the image separately
+    # would make screen readers announce the same control twice. The role goes to
+    # the constructor: PyGObject's set_accessible_role() changes the whole class.
+    img = Gtk.Image(accessible_role=Gtk.AccessibleRole.PRESENTATION)
+    gicon = None
     if icon_name.endswith("-symbolic"):
         _ensure_icon_search_paths()
-        img = Gtk.Image.new_from_icon_name(icon_name)
     else:
         gicon = get_gicon(icon_name)
-        img = Gtk.Image.new_from_gicon(gicon) if gicon else Gtk.Image.new_from_icon_name(icon_name)
+    if gicon:
+        img.set_from_gicon(gicon)
+    else:
+        img.set_from_icon_name(icon_name)
 
     if size:
         img.set_pixel_size(size)
-
-    # Icons created here are visual reinforcement. The surrounding button,
-    # row or label owns the accessible name, so exposing the image separately
-    # would make screen readers announce the same control twice.
-    img.set_accessible_role(Gtk.AccessibleRole.PRESENTATION)
 
     if css_class:
         if isinstance(css_class, list):
@@ -101,7 +104,7 @@ def create_logo_widget(icon_name, size, css_class=None):
     the requested pixel size, so the result is sharp instead of an upscaled
     low-res bitmap. Oversampled so it stays crisp on HiDPI (scale 2) displays.
     """
-    img = Gtk.Image()
+    img = Gtk.Image(accessible_role=Gtk.AccessibleRole.PRESENTATION)
     path = get_icon_file_path(icon_name)
     if path:
         try:
@@ -121,7 +124,6 @@ def create_logo_widget(icon_name, size, css_class=None):
         img.set_from_icon_name(icon_name)
 
     img.set_pixel_size(size)
-    img.set_accessible_role(Gtk.AccessibleRole.PRESENTATION)
     if css_class:
         for c in [css_class] if isinstance(css_class, str) else css_class:
             img.add_css_class(c)
