@@ -115,6 +115,10 @@ exit 1
 }
 
 
+# In the locale of a language [a-z] also matches é, and [0-9] matches ² and ٣.
+LANGUAGES = [name for name in subprocess.run(["locale", "-a"], capture_output=True, text=True, timeout=10, check=False).stdout.split() if name.endswith(".utf8") and not name.startswith("C.")]
+
+
 def _unavailable() -> str:
     if shutil.which("bwrap") is None:
         return "bwrap is not installed"

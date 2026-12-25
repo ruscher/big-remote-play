@@ -5,7 +5,7 @@ from __future__ import annotations
 import subprocess
 
 import pytest
-from root_sandbox import SCRIPTS, RootSandbox, needs_sandbox
+from root_sandbox import LANGUAGES, SCRIPTS, RootSandbox, needs_sandbox
 
 SCRIPT = "configure_firewall.sh"
 PORTS = [f"port={port}" for port in ("47984/tcp", "47989/tcp", "48010/tcp", "47998/udp", "47999/udp", "48000/udp", "5353/udp", "48011/udp")]
@@ -15,6 +15,14 @@ PORTS = [f"port={port}" for port in ("47984/tcp", "47989/tcp", "48010/tcp", "479
 def test_invalid_base_port_is_refused(argv):
     result = subprocess.run(["bash", str(SCRIPTS / SCRIPT), "--dry-run", *argv], capture_output=True, text=True, timeout=10, check=False)
     assert (result.returncode, result.stdout) == (2, "")
+
+
+@pytest.mark.skipif(not LANGUAGES, reason="only the C locale is installed")
+@pytest.mark.parametrize("port", ["4798²", "٣٣٣٣"])
+def test_other_digits_are_refused(port):
+    env = {"PATH": "/usr/bin:/bin", "LC_ALL": LANGUAGES[0], "LANGUAGE": "C"}
+    result = subprocess.run(["bash", str(SCRIPTS / SCRIPT), "--dry-run", port], capture_output=True, text=True, timeout=10, env=env, check=False)
+    assert (result.returncode, result.stdout) == (2, "") and "Usage:" in result.stderr
 
 
 @needs_sandbox

@@ -16,7 +16,7 @@ fi
 dry_run=false
 if [[ ${1:-} == --dry-run ]]; then dry_run=true; shift; fi
 base=${1:-47989}
-if [[ $# -gt 1 || ! $base =~ ^[0-9]{1,5}$ ]]; then
+if [[ $# -gt 1 || $base != +([0-9]) || ${#base} -gt 5 ]]; then
     printf '%s\n' "$(gettext 'Usage: configure_firewall.sh [--dry-run] [Sunshine base port]')" >&2
     exit 2
 fi

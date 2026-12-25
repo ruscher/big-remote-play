@@ -10,11 +10,10 @@ from __future__ import annotations
 import fcntl
 from pathlib import Path
 import signal
-import subprocess
 import xml.etree.ElementTree as ET
 
 import pytest
-from root_sandbox import RootSandbox, markers, needs_sandbox
+from root_sandbox import LANGUAGES, RootSandbox, markers, needs_sandbox
 
 from big_remote_play.private_network.headscale_server import HELPER as INSTALLED, pinned_names
 
@@ -459,10 +458,6 @@ def test_unwritable_hosts_file_fails(computer, command):
     failed = computer.run(HELPER, command, HOST)
     assert (failed.returncode, markers(failed)["RESULT"]) == (1, "error")
     assert (computer.etc / "hosts").read_text() == text and len(computer.files()) == 3
-
-
-# In the locale of a language [a-z] also matches é.
-LANGUAGES = [name for name in subprocess.run(["locale", "-a"], capture_output=True, text=True, timeout=10, check=False).stdout.split() if name.endswith(".utf8") and not name.startswith("C.")]
 
 
 @pytest.mark.skipif(not LANGUAGES, reason="only the C locale is installed")
