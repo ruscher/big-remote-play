@@ -318,15 +318,13 @@ class PreferencesWindow(Adw.Window):
         A keyring that is there but locked or refusing raises
         ``SecretStoreUnavailable``; without any keyring there is nothing to clear.
         """
-        from big_remote_play.utils.secret_store import SecretStore, retry_keyring
-        from big_remote_play.utils.sunshine_credentials import keyring_absent
+        from big_remote_play.utils.secret_store import SecretServiceMissing, SecretStore, retry_keyring
 
         retry_keyring()
-        store = SecretStore()
-        if keyring_absent(store):
+        try:
+            SecretStore().clear_all()
+        except SecretServiceMissing:
             _log.info("No system keyring: no saved secret to clear from it.")
-            return
-        store.clear_all()
 
     def _perform_clear_all(self):
         self._replace_stored_data(self._clear_all_data, progress=_("Clear Everything"), error_heading=_("Error Clearing"))

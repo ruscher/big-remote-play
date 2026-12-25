@@ -608,6 +608,9 @@ def test_locked_keyring_stops_clear_everything(preferences, monkeypatch):
     from big_remote_play.utils import secret_store
 
     class Locked(secret_store.InMemorySecretBackend):
+        def lookup(self, key):
+            raise secret_store.SecretStoreUnavailable("locked")
+
         def clear_all(self):
             raise secret_store.SecretStoreUnavailable("locked")
 

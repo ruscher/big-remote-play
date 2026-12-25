@@ -109,21 +109,22 @@ def test_a_save_finished_after_the_timeout_counts_and_reopens_the_keyring():
 
 
 class _Libsecret:
-    """libsecret as measured with 0.21 on a gnome-keyring: ``clear`` returns
-    False for a locked item and leaves it; a search with UNLOCK may unlock it."""
+    """``clear`` returns False for a locked item and leaves it; a search with UNLOCK may unlock it."""
 
     class SearchFlags:
         ALL, UNLOCK = 2, 4
 
     def __init__(self, locked, unlocks):
-        self.items, self.locked, self.unlocks = [{"provider": "zerotier"}, {"provider": "sunshine"}], locked, unlocks
+        self.items, self.locked, self.unlocks = [SecretKey(name, "api_token", "default").attributes for name in ("zerotier", "sunshine")], locked, unlocks
+        self.prompts = 0
 
     def _matching(self, attributes):
         return [item for item in self.items if attributes.items() <= item.items()]
 
     def password_search_sync(self, _schema, attributes, flags, _cancellable):
-        if flags & self.SearchFlags.UNLOCK and self.unlocks:
-            self.locked = False
+        if flags & self.SearchFlags.UNLOCK:
+            self.prompts += 1
+            self.locked = self.locked and not self.unlocks
         return self._matching(attributes)
 
     def password_clear_sync(self, _schema, attributes, _cancellable):
@@ -154,3 +155,72 @@ def test_clear_all_reports_locked_keyring():
     with pytest.raises(SecretStoreUnavailable):
         SecretStore(_libsecret_backend(secret)).clear_all()
     assert len(secret.items) == 2
+
+
+def test_clearing_one_key_never_prompts():
+    """Pages call it on the GTK thread, where an unlock prompt would freeze the window."""
+    from big_remote_play.utils.secret_store import SecretStoreUnavailable
+
+    secret = _Libsecret(locked=True, unlocks=True)
+    with pytest.raises(SecretStoreUnavailable):
+        SecretStore(_libsecret_backend(secret)).clear(SecretKey("zerotier", "api_token", "default"))
+    assert secret.prompts == 0
+
+
+def test_late_unlock_clears_nothing():
+    import threading
+
+    from big_remote_play.utils.secret_store import SecretStoreTimeout
+
+    answered, unlocked = threading.Event(), threading.Event()
+
+    class Prompting(_Libsecret):
+        def password_search_sync(self, schema, attributes, flags, cancellable):
+            if flags & self.SearchFlags.UNLOCK:
+                answered.wait(5)
+            found = super().password_search_sync(schema, attributes, flags, cancellable)
+            unlocked.set()
+            return found
+
+    secret = Prompting(locked=True, unlocks=True)
+    with pytest.raises(SecretStoreTimeout):
+        SecretStore(_libsecret_backend(secret), timeout=0.2).clear_all()
+    answered.set()
+    assert unlocked.wait(3)
+    for thread in threading.enumerate():
+        if thread.name == "brp-keyring":
+            thread.join(3)
+    assert len(secret.items) == 2
+
+
+@pytest.mark.parametrize(
+    "name,missing",
+    [
+        ("org.freedesktop.DBus.Error.ServiceUnknown", True),
+        ("org.freedesktop.DBus.Error.NameHasNoOwner", True),
+        ("org.freedesktop.DBus.Error.Spawn.ChildExited", True),
+        ("org.freedesktop.Secret.Error.IsLocked", False),
+        ("org.freedesktop.DBus.Error.NoReply", False),
+        ("org.freedesktop.DBus.Error.AccessDenied", False),
+    ],
+)
+def test_missing_service_told_from_refusal(name, missing):
+    from gi.repository import Gio
+
+    from big_remote_play.utils.secret_store import SecretServiceMissing, SecretStoreUnavailable
+
+    class Fails:
+        SearchFlags = _Libsecret.SearchFlags
+        COLLECTION_DEFAULT = "default"
+
+        def _fail(self, *_args):
+            raise Gio.DBusError.new_for_dbus_error(name, "said so")
+
+        password_lookup_sync = password_store_sync = password_clear_sync = password_search_sync = _fail
+
+    store = SecretStore(_libsecret_backend(Fails()))
+    key = SecretKey("a", "b", "c")
+    for call in (lambda: store.lookup(key), lambda: store.store(key, "v", "l"), lambda: store.clear(key), store.clear_all):
+        with pytest.raises(SecretStoreUnavailable) as raised:
+            call()
+        assert isinstance(raised.value, SecretServiceMissing) is missing

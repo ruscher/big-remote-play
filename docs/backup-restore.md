@@ -84,7 +84,7 @@ are preserved.
 **Clear Everything** has two destructive confirmations. It removes Big Remote
 Play's Secret Service entries first, then its configuration, caches and
 histories. A keyring that is locked or refuses stops it before any file is
-removed. It does
+removed; only a session without any Secret Service goes on without it. It does
 not delete Moonlight's directory: only managed streaming preferences are reset,
 so an external application's identity and paired hosts are not destroyed.
 

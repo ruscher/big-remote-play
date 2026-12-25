@@ -24,6 +24,8 @@ KEYRING_TIMEOUT_SECONDS = 10.0
 # After a call that did not answer, further calls fail at once for a while
 # instead of each one waiting again (and stacking unlock prompts).
 KEYRING_RETRY_SECONDS = 60.0
+# D-Bus errors that say nobody provides the service; it can also fail to start.
+_NO_SERVICE = ("org.freedesktop.DBus.Error.ServiceUnknown", "org.freedesktop.DBus.Error.NameHasNoOwner")
 
 
 class SecretStoreUnavailable(RuntimeError):
@@ -32,6 +34,25 @@ class SecretStoreUnavailable(RuntimeError):
 
 class SecretStoreTimeout(SecretStoreUnavailable):
     """The Secret Service did not answer in time (locked, prompting or hung)."""
+
+
+class SecretServiceMissing(SecretStoreUnavailable):
+    """This session has no Secret Service at all, unlike one that is locked or refuses."""
+
+
+def _unavailable(message: str, error: Exception) -> SecretStoreUnavailable:
+    """``message`` as the app's error, told apart when nobody provides the service."""
+    from gi.repository import Gio, GLib
+
+    name = Gio.DBusError.get_remote_error(error) if isinstance(error, GLib.Error) else None
+    if name is None:
+        try:
+            Gio.bus_get_sync(Gio.BusType.SESSION, None)
+        except GLib.Error:
+            return SecretServiceMissing(message)
+        return SecretStoreUnavailable(message)
+    missing = name in _NO_SERVICE or name.startswith("org.freedesktop.DBus.Error.Spawn.")
+    return SecretServiceMissing(message) if missing else SecretStoreUnavailable(message)
 
 
 class _Breaker:
@@ -140,6 +161,8 @@ class SecretBackend(Protocol):
 
     def clear(self, key: SecretKey) -> bool: ...
 
+    def unlock_all(self) -> None: ...
+
     def clear_all(self) -> bool: ...
 
 
@@ -174,7 +197,7 @@ class LibsecretBackend:
 
     def _require_secret(self) -> Any:
         if not self.is_available():
-            raise SecretStoreUnavailable(str(self._error) if self._error else "Secret Service unavailable")
+            raise SecretServiceMissing(str(self._error) if self._error else "Secret Service unavailable")
         return self._secret
 
     def store(self, key: SecretKey, value: str, label: str) -> None:
@@ -191,7 +214,7 @@ class LibsecretBackend:
         except Exception as exc:
             # libsecret may be installed while the session service is absent,
             # locked or fails during D-Bus activation. Keep one app-facing error.
-            raise SecretStoreUnavailable("Cannot store credentials in the system keyring") from exc
+            raise _unavailable("Cannot store credentials in the system keyring", exc) from exc
         if not ok:
             raise SecretStoreUnavailable("Secret Service refused to store the secret")
 
@@ -200,28 +223,30 @@ class LibsecretBackend:
         try:
             return secret.password_lookup_sync(self._schema, key.attributes, None)
         except Exception as exc:
-            raise SecretStoreUnavailable("Cannot read credentials from the system keyring") from exc
+            raise _unavailable("Cannot read credentials from the system keyring", exc) from exc
 
     def _clear(self, attributes: dict[str, str]) -> bool:
         secret = self._require_secret()
         try:
-            search = secret.password_search_sync
-            every, unlock = secret.SearchFlags.ALL, secret.SearchFlags.UNLOCK
             removed = bool(secret.password_clear_sync(self._schema, attributes, None))
             # libsecret skips locked items and reports no error for them.
-            left = search(self._schema, attributes, every, None)
-            if left:
-                search(self._schema, attributes, every | unlock, None)
-                removed = bool(secret.password_clear_sync(self._schema, attributes, None)) or removed
-                left = search(self._schema, attributes, every, None)
+            left = secret.password_search_sync(self._schema, attributes, secret.SearchFlags.ALL, None)
         except Exception as exc:
-            raise SecretStoreUnavailable("Cannot remove credentials from the system keyring") from exc
+            raise _unavailable("Cannot remove credentials from the system keyring", exc) from exc
         if left:
             raise SecretStoreUnavailable("The system keyring is locked and kept its credentials")
         return removed
 
     def clear(self, key: SecretKey) -> bool:
         return self._clear(key.attributes)
+
+    def unlock_all(self) -> None:
+        """Ask the person to unlock this program's items; may wait for a prompt."""
+        secret = self._require_secret()
+        try:
+            secret.password_search_sync(self._schema, {}, secret.SearchFlags.ALL | secret.SearchFlags.UNLOCK, None)
+        except Exception as exc:
+            raise _unavailable("Cannot unlock the system keyring", exc) from exc
 
     def clear_all(self) -> bool:
         return self._clear({})  # every item saved with this program's schema, and no other
@@ -244,6 +269,9 @@ class InMemorySecretBackend:
 
     def clear(self, key: SecretKey) -> bool:
         return self._values.pop((key.provider, key.kind, key.identifier), None) is not None
+
+    def unlock_all(self) -> None:
+        pass
 
     def clear_all(self) -> bool:
         removed = bool(self._values)
@@ -290,7 +318,11 @@ class SecretStore:
         return _bounded(lambda: self._backend.clear(key), self._timeout)
 
     def clear_all(self) -> bool:
-        """Remove every secret this program saved, also those no file names any more."""
+        """Remove every secret this program saved, also those no file names any more.
+
+        An unlock prompt answered after the timeout removes nothing.
+        """
+        _bounded(self._backend.unlock_all, self._timeout)
         return _bounded(self._backend.clear_all, self._timeout)
 
 
