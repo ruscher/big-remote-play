@@ -54,6 +54,7 @@ def test_quiet_readings_ask_less(sharing):
 
 
 def test_a_waiting_device_is_asked_about_at_every_reading(sharing, monkeypatch):
+    monkeypatch.setattr(sharing.sunshine, "discard_abandoned_pairings", lambda _auth=None: 0)
     monkeypatch.setattr(sharing.sunshine, "pending_pairings", lambda _auth=None: sharing.asked.append("who waits") or waiting)
     for waiting in ((None, 0), ([PendingPairing("aaaa1111", "TV", "192.0.2.1")], 200)):  # no answer, and somebody
         for _reading in range(4):

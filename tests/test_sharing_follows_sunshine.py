@@ -81,12 +81,17 @@ def test_a_reading_from_before_a_stop_is_dropped(ui, server):
 
 
 def test_a_sunshine_that_came_back_is_not_ended(ui, server):
-    """Restarted elsewhere: gone when it was checked, running again when the clean-up begins."""
+    """Restarted elsewhere: gone when it was checked, running again when the clean-up begins.
+
+    It shares what its own starter chose, never the game window this one shared.
+    """
     server.host.is_hosting = True
+    server.host._game_window_session = {"name": "Alpha"}
     server.host._sunshine_ended = server.running = True
     server.host.stop_hosting()
     assert wait(lambda: server.host.sharing_transition is None)
     assert server.host.is_hosting and server.running and not server.stop.called and server.told == []
+    assert server.host._game_window_session is None and server.listening == [server.host.pin_code]
 
 
 def test_a_sunshine_that_would_not_stop_is_followed(ui, server):

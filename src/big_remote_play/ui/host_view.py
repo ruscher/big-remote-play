@@ -333,6 +333,12 @@ class HostView(Gtk.Box):
         self.overview_status_label.set_label(_("Starting Sunshine and preparing the picture and sound…") if starting else _("Ending the stream and restoring this computer's settings…"))
         self.overview_start_label.set_label(_("Starting…") if starting else _("Stopping…"))
         self.overview_start_button.set_sensitive(False)
+        self._lock_choices(True)
+
+    def _lock_choices(self, locked: bool) -> None:
+        """What a start reads once is not changed until sharing stops; nor is it reset."""
+        for group in (self.game_mode_row, self.hardware_group, self.streaming_group, self.advanced_group, self.reset_group):
+            group.set_sensitive(not locked)
 
     def _show_server_answering(self, reachable: bool) -> None:
         """While sharing: "Sharing" only when Sunshine really serves.
@@ -466,8 +472,6 @@ class HostView(Gtk.Box):
         if self._closed:
             return False
         if session is not None and self.is_hosting and self.audio_session is None:
-            # The switches on screen are the person's current choice.
-            session.set_options(send_microphone=self.audio_microphone_row.get_active(), send_calls=self.audio_calls_row.get_active())
             self.audio_session = session
             self._start_audio_watch()
         else:
@@ -573,9 +577,11 @@ class HostView(Gtk.Box):
 
         gpus = [{"label": "NVENC (NVIDIA)", "encoder": "nvenc", "adapter": "auto"}] if has_nvenc() else []
         # In the kernel's order: older versions saved a card by its place in this list.
-        for node in render_nodes():
+        nodes = render_nodes()
+        quick_sync = next((node for node in nodes if node.intel), None)
+        for node in nodes:
             # TRANSLATORS: {device} is a render node name such as renderD129.
-            label = "VAAPI (Intel Quick Sync)" if node.intel else _("VAAPI (device {device})").format(device=os.path.basename(node.device))
+            label = "VAAPI (Intel Quick Sync)" if node is quick_sync else _("VAAPI (device {device})").format(device=os.path.basename(node.device))
             gpus.append({"label": label, "encoder": "vaapi", "adapter": node.device})
         gpus.extend(
             [
@@ -4148,8 +4154,7 @@ class HostView(Gtk.Box):
             if hasattr(self, "guest_pair_button"):
                 self.guest_pair_button.set_sensitive(True)
 
-            for r in [self.game_mode_row, self.hardware_group, self.streaming_group, self.advanced_group, self.reset_group]:
-                r.set_sensitive(False)
+            self._lock_choices(True)
 
             if hasattr(self, "summary_box"):
                 self.summary_box.set_visible(True)
@@ -4200,8 +4205,7 @@ class HostView(Gtk.Box):
             if hasattr(self, "guest_pair_button"):
                 self.guest_pair_button.set_sensitive(False)
 
-            for r in [self.game_mode_row, self.hardware_group, self.streaming_group, self.advanced_group, self.reset_group]:
-                r.set_sensitive(True)
+            self._lock_choices(False)
             self._set_paired_devices_overview_message(
                 _("Start sharing to show paired devices"),
                 _("Paired devices appear here."),
@@ -4233,7 +4237,8 @@ class HostView(Gtk.Box):
             self._stop_router_renewal()
             self.direct_access_group.set_visible(False)
             self._router_worker.cancel()
-            if wanted_before:
+            # The second case: turned off during a stop that failed.
+            if wanted_before or (settled and self._router_ports_open):
                 # Not a daemon: a window closed now must not leave the ports open.
                 threading.Thread(target=self._close_router_ports).start()
             return
@@ -4511,6 +4516,8 @@ class HostView(Gtk.Box):
         session = self.audio_session
         if session is None:
             return
+        # The switches on screen are the person's choice, also one made while sharing started.
+        session.set_options(send_microphone=self.audio_microphone_row.get_active(), send_calls=self.audio_calls_row.get_active())
         self._audio_generation += 1
         generation = self._audio_generation
         self._audio_status = None  # the previous sharing's facts no longer apply
@@ -5192,8 +5199,7 @@ class HostView(Gtk.Box):
                 _log.warning("Could not read the audio links: %s", exc)
         stopped = False
         try:
-            # One that is back was started by someone else since: it is followed, not ended.
-            stopped = not self.sunshine.is_running() if ended else self.sunshine.stop()
+            stopped = ended or self.sunshine.stop()
         except Exception as exc:
             _log.error("Error stopping Sunshine: %s", exc)
         if not stopped:
@@ -5230,23 +5236,27 @@ class HostView(Gtk.Box):
                 session.end(sunshine_stopped=not self.sunshine.is_running())
             except Exception as exc:
                 _log.error("Error restoring audio: %s", exc)
-        GLib.idle_add(self._on_hosting_stopped, True)
+        # One running after it ended by itself was started by someone else: it is followed, not ended.
+        GLib.idle_add(self._on_hosting_stopped, True, ended and self.sunshine.is_running())
         self._close_router_ports()  # last: a router can take seconds to answer
 
-    def _on_hosting_stopped(self, stopped: bool) -> bool:
+    def _on_hosting_stopped(self, stopped: bool, came_back: bool = False) -> bool:
         self.is_hosting = not stopped  # devices still reach a Sunshine that stayed
         self.sharing_transition = None  # announced by sync_ui_state() below
         self.loading_bar.set_visible(False)
         if stopped:
             self._game_window_session = None
+        if came_back and not self._closed:
+            self._sunshine_ended = False
+            self._adopt_sharing()
+            return False
         self.sync_ui_state()
         ended, self._sunshine_ended = self._sunshine_ended, False
         if not stopped:
             self._restart_after_stop = False
             if not self._closed:
                 self._watch_again()
-            if not ended:
-                self.show_toast(_("{name} could not be stopped.").format(name="Sunshine"))
+            self.show_toast(_("{name} could not be stopped.").format(name="Sunshine"))
             return False
         if getattr(self, "_restart_after_stop", False) and not self._closed:
             # A restart the person confirmed (a new capture method).

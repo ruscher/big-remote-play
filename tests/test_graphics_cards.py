@@ -44,6 +44,12 @@ def test_quick_sync_uses_the_node_of_the_intel_card(computer):
     assert [card["adapter"] for card in HostView.detect_gpus(None) if "Quick Sync" in card["label"]] == ["/dev/dri/renderD129"]  # type: ignore[arg-type]
 
 
+def test_two_intel_cards_have_two_names(computer):
+    computer("0x8086", "0x8086")
+    names = [card["label"] for card in HostView.detect_gpus(None) if card["encoder"] == "vaapi"]  # type: ignore[arg-type]
+    assert "Quick Sync" in names[0] and "renderD129" in names[1]
+
+
 def test_an_intel_chipset_is_not_intel_graphics(computer):
     """Only a render node counts: an AMD card beside an Intel chipset has no Quick Sync."""
     assert computer("0x1002") == [("vaapi", "/dev/dri/renderD128"), *ALWAYS]

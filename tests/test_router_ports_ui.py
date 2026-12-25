@@ -139,10 +139,10 @@ def test_ports_past_their_lease_are_forgotten(host, monkeypatch):
 def stopping(host, monkeypatch):
     """Sharing with its ports open, and a Sunshine that stops when told."""
     router = Router(monkeypatch)
-    router.stopped = threading.Event()
+    router.stopped, router.stays = threading.Event(), False
     monkeypatch.setattr(host, "_sync_audio_controls", lambda: None)
-    monkeypatch.setattr(host.sunshine, "stop", lambda: router.stopped.wait(5))
-    monkeypatch.setattr(host.sunshine, "is_running", lambda: False)
+    monkeypatch.setattr(host.sunshine, "stop", lambda: router.stopped.wait(5) and not router.stays)
+    monkeypatch.setattr(host.sunshine, "is_running", lambda: router.stays or not router.stopped.is_set())
     host.upnp_row.set_active(True)
     host._sync_router_ports()
     assert wait(lambda: router.open)
@@ -161,6 +161,14 @@ def test_the_option_turned_on_while_sharing_stops_opens_nothing_after(host, stop
     host.upnp_row.set_active(True)
     stopping.stopped.set()
     assert wait(lambda: not host.is_hosting and not stopping.open) and not host._router_wanted
+
+
+def test_the_option_turned_off_during_a_stop_that_failed_closes_the_ports(host, stopping):
+    host.upnp_row.set_active(False)
+    stopping.stays = True
+    stopping.stopped.set()
+    assert wait(lambda: host.sharing_transition is None) and host.is_hosting
+    assert wait(lambda: not stopping.open)
 
 
 def test_the_window_closed_while_sharing_stops_leaves_no_port_open(host, stopping, monkeypatch):

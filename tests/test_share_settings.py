@@ -78,6 +78,11 @@ def test_the_choices_locked_while_sharing_cannot_be_reset(host, monkeypatch):
         host.is_hosting = sharing
         host.sync_ui_state()
         assert host.reset_group.get_sensitive() is host.game_mode_row.get_sensitive() is not sharing
+    host._set_sharing_transition("starting")  # they were read when it began
+    assert not host.reset_group.get_sensitive() and not host.game_mode_row.get_sensitive()
+    host.sharing_transition = None
+    host.sync_ui_state()
+    assert host.reset_group.get_sensitive()
 
 
 def _full_disk(*_args):

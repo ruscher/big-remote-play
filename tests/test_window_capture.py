@@ -587,10 +587,11 @@ def test_unconfirmed_window_times_out_as_not_confirmed(monkeypatch):
 
 
 def test_the_wait_for_a_window_ends_when_it_is_cancelled(monkeypatch):
-    monkeypatch.setattr(wc.select, "select", lambda readers, *_args: ([], [], []))
-    answers = iter([False, True])
+    waits = []
+    monkeypatch.setattr(wc.select, "select", lambda readers, *_args: waits.append(True) or ([], [], []))
     with pytest.raises(wc.CaptureError):
-        wc.start_helper(wc.Spec.from_mapping(spec()), timeout=600, cancelled=lambda: next(answers), popen=fake_popen("", alive=True))
+        wc.start_helper(wc.Spec.from_mapping(spec()), timeout=1, cancelled=lambda: bool(waits), popen=fake_popen("", alive=True))
+    assert len(waits) == 1
 
 
 def _sleeper(*argv: str) -> subprocess.Popen:
