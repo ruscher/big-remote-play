@@ -65,6 +65,18 @@ class Transport:
         "https://x.example/?token=SECRETVALUE&a=1",
         "tailscale up --auth-key tskey-auth-kSECRET1-XYZ",
         "registered with hskey-api-SECRET1.XYZ",
+        "{'Authorization': 'Bearer SECRETVALUE'}",
+        '{"Authorization": "token SECRETVALUE", "Accept": "x"}',
+        "{b'authorization': b'Basic SECRETVALUE'}",
+        "{'token': 'SECRETVALUE'}",
+        '{"newPassword": "SECRET\\"SECRET"}',
+        '{"password": "SECRETVAL',
+        'password="SECRET SECRET"',
+        "newPassword=SECRETVALUE",
+        "tailscale up --auth-key SECRETVALUE --reset",
+        "['tailscale', 'up', '--auth-key', 'SECRETVALUE']",
+        "GET https://user:SECRETVALUE@vpn.example.test/x failed",
+        "GET https://SECRETVALUE@vpn.example.test failed",
     ],
 )
 def test_redaction_removes_every_known_credential_shape(text):
@@ -73,7 +85,15 @@ def test_redaction_removes_every_known_credential_shape(text):
 
 def test_redaction_keeps_file_references_and_ordinary_text():
     assert redact("--auth-key=file:/run/user/1000/key") == "--auth-key=file:/run/user/1000/key"
-    assert redact("Provider: tailscale operation: connect result: timeout") == "Provider: tailscale operation: connect result: timeout"
+    for text in (
+        "--auth-key file:/run/user/1000/key",
+        "--auth-key='file:/run/user/1000/key'",
+        "Provider: tailscale operation: connect result: timeout",
+        "https://vpn.example.test/users/ana@example.test?at=x@y",
+        "https://vpn.example.test:8443 told ana@example.test",
+        "--auth-key --reset",
+    ):
+        assert redact(text) == text
     assert redact_values("value abcdef123 here", ["abcdef123"]) == "value [REDACTED] here"
 
 

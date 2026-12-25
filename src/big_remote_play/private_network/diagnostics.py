@@ -18,6 +18,8 @@ import subprocess
 
 from big_remote_play.integration_contracts import SUNSHINE_DEFAULT_BASE_PORT
 
+from .http import TimedResponse
+
 # Project heuristic for the latency label, documented in
 # docs/private-network-architecture.md. The measured value is always shown too.
 LATENCY_EXCELLENT_MS = 30.0
@@ -105,6 +107,7 @@ def probe_sunshine(address: str, port: int = SUNSHINE_DEFAULT_BASE_PORT, *, time
         return SunshineProbe(False)
     host = address.strip().strip("[]")
     connection = http.client.HTTPConnection(host, int(port), timeout=timeout)
+    connection.response_class = TimedResponse
     try:
         connection.request("GET", "/serverinfo", headers={"User-Agent": "BigRemotePlay"})
         response = connection.getresponse()

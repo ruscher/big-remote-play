@@ -25,6 +25,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
+import http.client
 import ipaddress
 import re
 import secrets
@@ -163,7 +164,7 @@ def https_lookup(url: str, *, transport=None, timeout: float = TIMEOUT) -> str:
     send = transport or _default_transport
     try:
         status, payload = send("GET", url, {"User-Agent": "BigRemotePlay", "Accept": "text/plain, application/json"}, None, timeout)
-    except (OSError, ValueError):
+    except (OSError, ValueError, http.client.HTTPException):
         return ""
     if not 200 <= status < 300 or len(payload) > 4096:
         return ""

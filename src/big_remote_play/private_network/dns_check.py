@@ -22,7 +22,7 @@ from dataclasses import dataclass
 import ipaddress
 import re
 
-from .http import ApiResult, JsonHttpClient, Transport
+from .http import ApiResult, JsonHttpClient, Transport, json_list
 
 DOH_RESOLVERS: tuple[tuple[str, str], ...] = (
     ("https://cloudflare-dns.com", "/dns-query"),
@@ -143,20 +143,20 @@ def _parse(result: ApiResult, code: int) -> DnsAnswer | None:
     if not result.ok or not isinstance(result.data, dict):
         return None
     status = result.data.get("Status")
-    if not isinstance(status, int):
+    if status not in (NOERROR, NXDOMAIN):  # SERVFAIL, REFUSED: this resolver does not know
         return None
     records = tuple(
         str(item.get("data") or "").rstrip(".").lower() if code == TYPE_CODES["NS"] else str(item.get("data") or "")
-        for item in result.data.get("Answer") or []
+        for item in json_list(result.data, "Answer")
         if isinstance(item, dict) and item.get("type") == code and item.get("data")
     )
     zone = ""
-    for item in result.data.get("Authority") or []:
+    for item in json_list(result.data, "Authority"):
         if isinstance(item, dict) and item.get("type") == TYPE_CODES["SOA"]:
             zone = str(item.get("name") or "").rstrip(".").lower()
             break
     if not zone:
-        for item in result.data.get("Answer") or []:
+        for item in json_list(result.data, "Answer"):
             if isinstance(item, dict) and item.get("type") == TYPE_CODES["SOA"]:
                 zone = str(item.get("name") or "").rstrip(".").lower()
                 break

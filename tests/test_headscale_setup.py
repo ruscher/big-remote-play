@@ -193,6 +193,15 @@ def test_the_second_resolver_answers_when_the_first_is_down():
     assert check.state == "ready" and resolver.asked == ["cloudflare-dns.com", "dns.google"]
 
 
+@pytest.mark.parametrize("code", [2, 5], ids=["SERVFAIL", "REFUSED"])
+def test_resolver_failure_is_no_answer(code):
+    failing = {("h.example.com", kind): {"Status": code} for kind in ("A", "SOA", "NS")}
+    asked = client(failing)
+    assert dns_check.check_record("h.example.com", "8.8.8.8", client=asked).state == "error"
+    assert dns_check.check_nameservers("h.example.com", client=asked).state == "error"
+    assert asked._transport.asked[:2] == ["cloudflare-dns.com", "dns.google"]
+
+
 @pytest.mark.parametrize(
     ("records", "state"),
     [

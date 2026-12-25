@@ -6,19 +6,24 @@ Security properties, all covered by tests:
 * redirects are refused, so an ``Authorization`` header can never be replayed
   to another host;
 * only ``https`` is accepted, except ``http`` to a loopback address when the
-  caller explicitly allows it (a Headscale server on the same computer);
-* every request has a timeout and a response-size limit;
+  caller explicitly allows it (a Headscale server on the same computer), and
+  that one never goes through a proxy;
+* every request has a timeout for the whole answer and a response-size limit;
 * error details are redacted before they reach a caller.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
+from datetime import datetime
 from enum import Enum
+import http.client
+import io
 import ipaddress
 import json
 import socket
+import time
 from typing import Any
 import urllib.error
 import urllib.parse
@@ -57,6 +62,71 @@ class ApiResult:
         return cls(False, status=status, error=error, detail=redact(detail)[:300])
 
 
+class AuthLookupFailed(Exception):
+    """Raised by ``auth_headers`` when asking for the credential failed; ``result`` says how."""
+
+    def __init__(self, result: ApiResult) -> None:
+        super().__init__(result.detail)
+        self.result = result
+
+
+class _TimedReader(io.RawIOBase):
+    """Bytes of one answer, with one time limit for all of them."""
+
+    def __init__(self, raw: io.RawIOBase, sock: socket.socket, seconds: float) -> None:
+        self._raw = raw
+        self._sock = sock
+        self._seconds = seconds
+        self._deadline = time.monotonic() + seconds
+
+    def readable(self) -> bool:
+        return True
+
+    def readinto(self, buffer) -> int | None:
+        left = self._deadline - time.monotonic()
+        if left <= 0:
+            raise TimeoutError("the answer took too long")
+        self._sock.settimeout(left)
+        try:
+            return self._raw.readinto(buffer)
+        finally:
+            self._sock.settimeout(self._seconds)
+
+    def close(self) -> None:
+        self._raw.close()
+        super().close()
+
+
+class TimedResponse(http.client.HTTPResponse):
+    """A response whose whole answer, headers included, must arrive within the connection's timeout.
+
+    The socket's own timeout starts again at every byte, so a server that
+    sends one at a time would hold the caller for hours.
+    """
+
+    def __init__(self, sock: socket.socket, *args: Any, **kwargs: Any) -> None:
+        super().__init__(sock, *args, **kwargs)
+        self.fp = io.BufferedReader(_TimedReader(self.fp.detach(), sock, sock.gettimeout() or DEFAULT_TIMEOUT))
+
+
+class _HttpConnection(http.client.HTTPConnection):
+    response_class = TimedResponse
+
+
+class _HttpsConnection(http.client.HTTPSConnection):
+    response_class = TimedResponse
+
+
+class _HttpHandler(urllib.request.HTTPHandler):
+    def http_open(self, req):
+        return self.do_open(_HttpConnection, req)
+
+
+class _HttpsHandler(urllib.request.HTTPSHandler):
+    def https_open(self, req):
+        return self.do_open(_HttpsConnection, req)
+
+
 # (method, url, headers, body, timeout) -> (status, body bytes)
 Transport = Callable[[str, str, Mapping[str, str], bytes | None, float], tuple[int, bytes]]
 
@@ -66,18 +136,21 @@ class _RefuseRedirects(urllib.request.HTTPRedirectHandler):
         return None  # urllib then raises HTTPError with the 3xx status
 
 
-_OPENER = urllib.request.build_opener(_RefuseRedirects())
+_OPENER = urllib.request.build_opener(_HttpHandler, _HttpsHandler, _RefuseRedirects)
+# A server on this computer is asked directly: a proxy would read the credential.
+_LOOPBACK_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}), _HttpHandler, _HttpsHandler, _RefuseRedirects)
 
 
 def _default_transport(method: str, url: str, headers: Mapping[str, str], body: bytes | None, timeout: float) -> tuple[int, bytes]:
     request = urllib.request.Request(url, data=body, method=method, headers=dict(headers))
+    opener = _LOOPBACK_OPENER if _is_loopback(urllib.parse.urlsplit(url).hostname or "") else _OPENER
     try:
-        with _OPENER.open(request, timeout=timeout) as response:  # nosec B310 - scheme validated by normalize_base_url
+        with opener.open(request, timeout=timeout) as response:  # nosec B310 - scheme validated by normalize_base_url
             return int(response.status), response.read(MAX_RESPONSE_BYTES + 1)
     except urllib.error.HTTPError as error:
         try:
             payload = error.read(MAX_RESPONSE_BYTES + 1)
-        except OSError:
+        except (OSError, http.client.HTTPException):
             payload = b""
         return int(error.code), payload
 
@@ -128,6 +201,23 @@ def path_segment(value: object) -> str:
     return urllib.parse.quote(text, safe="")
 
 
+def json_list(data: Any, key: str) -> list:
+    """A JSON list, whether returned bare or wrapped as ``{key: [...]}``; empty for anything else."""
+    if isinstance(data, dict):
+        data = data.get(key)
+    return data if isinstance(data, list) else []
+
+
+def parse_timestamp(value: object) -> float | None:
+    """Epoch seconds of an RFC 3339 time (``2026-10-06T12:00:00.123456789Z``), else ``None``."""
+    if not isinstance(value, str):
+        return None
+    try:
+        return datetime.fromisoformat(value.strip()).timestamp()
+    except ValueError:
+        return None
+
+
 class JsonHttpClient:
     """Send JSON requests to one API origin with caller-supplied auth headers."""
 
@@ -173,6 +263,8 @@ class JsonHttpClient:
         if authenticated:
             try:
                 auth = dict(self._auth_headers())
+            except AuthLookupFailed as failure:
+                return failure.result
             except Exception as error:  # a credential lookup failure is an auth problem
                 return ApiResult.failure(ApiErrorKind.AUTH, str(error))
             headers.update(auth)
@@ -191,10 +283,11 @@ class JsonHttpClient:
             return ApiResult.failure(ApiErrorKind.UNAVAILABLE, str(reason))
         except OSError as error:
             return ApiResult.failure(ApiErrorKind.UNAVAILABLE, str(error))
-        result = self._interpret(status, payload)
-        if result.detail and secrets:
-            return ApiResult(result.ok, result.status, result.data, result.error, redact_values(result.detail, secrets))
-        return result
+        except UnicodeEncodeError:  # only a credential can hold text that no header takes
+            return ApiResult.failure(ApiErrorKind.AUTH)
+        except (http.client.HTTPException, ValueError) as error:  # its message can quote a header
+            return ApiResult.failure(ApiErrorKind.INVALID_RESPONSE, type(error).__name__)
+        return self._interpret(status, payload, secrets)
 
     def get(self, path: str, **kwargs: Any) -> ApiResult:
         return self.request("GET", path, **kwargs)
@@ -206,18 +299,19 @@ class JsonHttpClient:
         return self.request("DELETE", path, **kwargs)
 
     @staticmethod
-    def _interpret(status: int, payload: bytes) -> ApiResult:
+    def _interpret(status: int, payload: bytes, secrets: Iterable[str]) -> ApiResult:
         if len(payload) > MAX_RESPONSE_BYTES:
             return ApiResult.failure(ApiErrorKind.INVALID_RESPONSE, "response too large", status)
         data: Any = None
+        is_json = True
         text = payload.decode("utf-8", errors="replace").strip()
         if text:
             try:
                 data = json.loads(text)
-            except ValueError:
-                data = None
+            except (ValueError, RecursionError):
+                is_json = False
         if 200 <= status < 300:
-            if text and data is None:
+            if not is_json:
                 return ApiResult.failure(ApiErrorKind.INVALID_RESPONSE, "response is not JSON", status)
             return ApiResult(True, status=status, data=data)
         detail = ""
@@ -236,4 +330,5 @@ class JsonHttpClient:
                 kind = ApiErrorKind.BAD_REQUEST
             else:
                 kind = ApiErrorKind.UNAVAILABLE
-        return ApiResult.failure(kind, detail, status)
+        # Removed before failure() shortens the text, which could keep the first part of one.
+        return ApiResult.failure(kind, redact_values(detail, secrets), status)

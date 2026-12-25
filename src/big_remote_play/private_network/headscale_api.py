@@ -19,7 +19,7 @@ from datetime import datetime, timedelta, timezone
 import re
 from typing import Any
 
-from .http import ApiErrorKind, ApiResult, JsonHttpClient, Transport, path_segment
+from .http import ApiErrorKind, ApiResult, JsonHttpClient, Transport, json_list, path_segment
 
 # 0.29 prints ``…/register/hskey-authreq-<24 URL-safe characters>``; older
 # servers used other identifiers, which are accepted as typed.
@@ -102,7 +102,7 @@ class HeadscaleApi:
 
     def users(self) -> tuple[list[HeadscaleUser], ApiResult]:
         result = self._client.get("/api/v1/user")
-        items = result.data.get("users", []) if result.ok and isinstance(result.data, dict) else []
+        items = json_list(result.data, "users") if result.ok else []
         users = [HeadscaleUser(str(item.get("id")), str(item.get("name") or ""), str(item.get("displayName") or "")) for item in items if isinstance(item, dict) and item.get("id") is not None]
         return users, result
 
@@ -116,7 +116,7 @@ class HeadscaleApi:
 
     def nodes(self) -> tuple[list[HeadscaleNode], ApiResult]:
         result = self._client.get("/api/v1/node")
-        items = result.data.get("nodes", []) if result.ok and isinstance(result.data, dict) else []
+        items = json_list(result.data, "nodes") if result.ok else []
         return [node for node in (self._node(item) for item in items) if node is not None], result
 
     @staticmethod

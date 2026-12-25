@@ -32,6 +32,7 @@ from big_remote_play.utils.secure_io import read_json_object, secure_write_text
 
 from .diagnostics import tcp_outcome, valid_host
 from .dns_check import normalize_domain
+from .http import TimedResponse
 
 HELPER = "/usr/share/big-remote-play/scripts/headscale-server-helper.sh"
 LOCAL_API = "http://127.0.0.1:8080"
@@ -205,7 +206,7 @@ def check_server(
     if 200 <= status < 300:
         try:
             healthy = json.loads(body.decode("utf-8", errors="replace") or "{}").get("status") == "pass"
-        except (ValueError, AttributeError):
+        except (ValueError, AttributeError, RecursionError):
             healthy = False
     if not healthy:
         return ServerCheck(
@@ -216,7 +217,7 @@ def check_server(
         status, body, _cert = (https_get or _https_get)(address, "/version", target)
         if 200 <= status < 300:
             version = str(json.loads(body.decode("utf-8", errors="replace")).get("version") or "")
-    except (OSError, ValueError, AttributeError, http.client.HTTPException, ssl.SSLError):
+    except (OSError, ValueError, AttributeError, RecursionError, http.client.HTTPException, ssl.SSLError):
         version = ""
     if version:
         details.append(f"version: {version}")
@@ -230,6 +231,7 @@ def _resolve(host: str, port: int) -> list[str]:
 def _https_get(address: ServerAddress, path: str, connect_host: str) -> tuple[int, bytes, dict]:
     context = ssl.create_default_context()
     connection = _PinnedHTTPSConnection(address.host, address.port, connect_host=connect_host or address.host, context=context, timeout=TIMEOUT)
+    connection.response_class = TimedResponse
     try:
         connection.request("GET", path, headers={"User-Agent": "BigRemotePlay", "Accept": "application/json"})
         response = connection.getresponse()
