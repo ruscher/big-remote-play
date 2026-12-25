@@ -8,12 +8,13 @@ key they never had.
 from __future__ import annotations
 
 import stat
+import threading
 from pathlib import Path
 
 import pytest
 
 from big_remote_play.private_network.credentials import CredentialKind, CredentialStore, CredentialsUnreadable
-from big_remote_play.utils.secret_store import InMemorySecretBackend, SecretStore, SecretStoreTimeout, SecretStoreUnavailable
+from big_remote_play.utils.secret_store import InMemorySecretBackend, SecretServiceMissing, SecretStore, SecretStoreTimeout, SecretStoreUnavailable
 from big_remote_play.utils.sunshine_credentials import LOCATION_FILE, LOCATION_KEYRING
 
 KEY = "hskey-api-" + "A" * 40
@@ -21,13 +22,13 @@ KEY = "hskey-api-" + "A" * 40
 
 class NoKeyring(InMemorySecretBackend):
     def store(self, key, value, label):
-        raise SecretStoreUnavailable("no service")
+        raise SecretServiceMissing("no service")
 
     def lookup(self, key):
-        raise SecretStoreUnavailable("no service")
+        raise SecretServiceMissing("no service")
 
     def clear(self, key):
-        raise SecretStoreUnavailable("no service")
+        raise SecretServiceMissing("no service")
 
 
 class Refusing(InMemorySecretBackend):
@@ -154,13 +155,62 @@ def test_open_secrets_file_tightened(tmp_path):
     assert stat.S_IMODE(secrets.stat().st_mode) == 0o600
 
 
-def test_keyring_save_survives_unreadable_file(tmp_path):
+def test_unreadable_file_refuses_keyring_save(tmp_path):
+    """Readable again, its older key would replace the one just saved."""
     secrets = _in_file(tmp_path)
     secrets.chmod(0)
     keyring = InMemorySecretBackend()
-    assert _store(tmp_path, keyring).save(CredentialKind.HEADSCALE_API_KEY, "hskey-api-NEW", scope="s").location == LOCATION_KEYRING
-    assert _store(tmp_path, keyring).secret(CredentialKind.HEADSCALE_API_KEY, "s") == "hskey-api-NEW"
     with pytest.raises(CredentialsUnreadable):
-        _store(tmp_path, InMemorySecretBackend()).secret(CredentialKind.HEADSCALE_API_KEY, "s")
+        _store(tmp_path, keyring).save(CredentialKind.HEADSCALE_API_KEY, "hskey-api-NEW", scope="s")
+    assert keyring._values == {}
+    with pytest.raises(CredentialsUnreadable):
+        _store(tmp_path, keyring).secret(CredentialKind.HEADSCALE_API_KEY, "s")
     secrets.chmod(0o600)
     assert KEY in secrets.read_text()
+
+
+def test_save_fails_while_older_copy_stays(tmp_path, monkeypatch):
+    _in_file(tmp_path)
+    _store(tmp_path, NoKeyring()).save(CredentialKind.ZEROTIER_API_TOKEN, "FAKE-token-value")
+
+    def full(*_args):
+        raise OSError("disk full")
+
+    monkeypatch.setattr("big_remote_play.private_network.credentials.secure_write_text", full)
+    with pytest.raises(CredentialsUnreadable):
+        _store(tmp_path, InMemorySecretBackend()).save(CredentialKind.HEADSCALE_API_KEY, "hskey-api-NEW", scope="s")
+
+
+class SlowFirstStore(InMemorySecretBackend):
+    """Its first save, the move out of the file, waits until ``release``."""
+
+    def __init__(self):
+        super().__init__()
+        self.moving, self.release = threading.Event(), threading.Event()
+
+    def store(self, key, value, label):
+        if not self.moving.is_set():
+            self.moving.set()
+            self.release.wait(5)
+        super().store(key, value, label)
+
+
+@pytest.mark.parametrize(
+    "change,left",
+    [(lambda store: store.save(CredentialKind.HEADSCALE_API_KEY, "hskey-api-NEW", scope="s"), ["hskey-api-NEW"]), (lambda store: store.remove(CredentialKind.HEADSCALE_API_KEY, "s"), [])],
+    ids=["save", "remove"],
+)
+def test_change_waits_for_running_move(tmp_path, change, left):
+    _in_file(tmp_path)
+    keyring = SlowFirstStore()
+    move = threading.Thread(target=_store(tmp_path, keyring).secret, args=(CredentialKind.HEADSCALE_API_KEY, "s"))
+    move.start()
+    assert keyring.moving.wait(3)
+    later = threading.Thread(target=change, args=(_store(tmp_path, keyring),))
+    later.start()
+    later.join(0.3)
+    keyring.release.set()
+    move.join(3)
+    later.join(3)
+    assert list(keyring._values.values()) == left
+    assert not (tmp_path / "pn" / "secrets.json").exists()

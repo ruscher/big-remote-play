@@ -203,7 +203,7 @@ def test_saved_message_names_key_location(tmp_path, monkeypatch, keyring):
 
     class Absent(InMemorySecretBackend):
         def _refuse(self, *_args):
-            raise secret_store.SecretStoreUnavailable("no keyring")
+            raise secret_store.SecretServiceMissing("no keyring")
 
         lookup = store = clear = _refuse
 

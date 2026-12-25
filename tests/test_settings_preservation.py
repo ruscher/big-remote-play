@@ -8,7 +8,7 @@ from big_remote_play import paths
 from big_remote_play.private_network.credentials import CredentialKind, CredentialStore
 from big_remote_play.private_network.devices import DevicePreferences
 from big_remote_play.utils.config import Config
-from big_remote_play.utils.secret_store import InMemorySecretBackend, SecretStore, SecretStoreUnavailable
+from big_remote_play.utils.secret_store import InMemorySecretBackend, SecretServiceMissing, SecretStore, SecretStoreUnavailable
 from big_remote_play.utils.vpn_accounts import VPNAccountManager, _load_metadata, _save_metadata
 
 
@@ -61,10 +61,10 @@ def test_an_unreadable_file_is_left_where_it_is(tmp_path):
 
 class _NoKeyring(InMemorySecretBackend):
     def store(self, key, value, label):
-        raise SecretStoreUnavailable("no service")
+        raise SecretServiceMissing("no service")
 
     def lookup(self, key):
-        raise SecretStoreUnavailable("no service")
+        raise SecretServiceMissing("no service")
 
 
 def _save_credential(path):

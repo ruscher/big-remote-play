@@ -33,15 +33,17 @@ import time
 from typing import Any
 
 from big_remote_play import paths
-from big_remote_play.utils.secret_store import SecretKey, SecretStore, SecretStoreUnavailable
+from big_remote_play.utils.secret_store import SecretKey, SecretServiceMissing, SecretStore, SecretStoreUnavailable
 from big_remote_play.utils.secure_io import read_json_object, secure_write_text
-from big_remote_play.utils.sunshine_credentials import LOCATION_FILE, LOCATION_KEYRING, keyring_absent
+from big_remote_play.utils.sunshine_credentials import LOCATION_FILE, LOCATION_KEYRING
 
 _log = logging.getLogger("big-remoteplay")
 
-# Held while secrets.json or credentials.json is read, changed and written,
-# never during a keyring call.
-_FILES_LOCK = threading.RLock()
+# A secret is in the keyring or in secrets.json: held while one moves, is saved
+# or removed, keyring call included, so only a worker thread may wait for it.
+_SECRETS_LOCK = threading.Lock()
+# Held while credentials.json is read, changed and written.
+_METADATA_LOCK = threading.Lock()
 
 MASK = "••••••••"
 _MAX_SECRET_LENGTH = 4096
@@ -83,7 +85,7 @@ class CredentialError(ValueError):
 
 
 class CredentialsUnreadable(SecretStoreUnavailable):
-    """A file that holds credentials exists but could not be read, so nothing may be saved over it."""
+    """A file that holds credentials exists but could not be read or changed: nothing was saved."""
 
 
 @dataclass(frozen=True)
@@ -169,7 +171,7 @@ def _read_credentials_file(path: Path) -> dict[str, Any]:
         raise CredentialsUnreadable(f"{path.name} could not be read") from error
 
 
-class _KeyringOrFile:
+class KeyringOrFile:
     """The keyring, or an owner-only file when no keyring exists (see the module notes)."""
 
     def __init__(self, keyring: SecretStore, path: Path) -> None:
@@ -189,70 +191,70 @@ class _KeyringOrFile:
             raise CredentialsUnreadable(f"{self.path.name} could not be read") from error
         return {key: value for key, value in _read_credentials_file(self.path).items() if isinstance(value, str)}
 
-    def _drop(self, key: SecretKey, value: str | None = None) -> bool:
-        """Remove the file's copy (only while it still is ``value``, when given); True when there was one."""
-        with _FILES_LOCK:
-            data = self._read()
-            kept = data.pop(_file_id(key), None)
-            if kept is None or (value is not None and kept != value):
-                return False
+    def _write(self, data: dict[str, str]) -> None:
+        try:
             if data:
                 secure_write_text(str(self.path), json.dumps(data, sort_keys=True))
             else:
                 self.path.unlink(missing_ok=True)
-            return True
+        except OSError as error:
+            _log.warning("Cannot change %s: %s", self.path, error)
+            raise CredentialsUnreadable(f"{self.path.name} could not be changed") from error
 
     def store(self, key: SecretKey, value: str, label: str) -> str:
-        """Keep ``value`` and return where: LOCATION_KEYRING or LOCATION_FILE."""
-        try:
-            self.keyring.store(key, value, label)
-        except SecretStoreUnavailable:
-            if not keyring_absent(self.keyring):
-                raise
-            with _FILES_LOCK:
-                data = self._read()
-                data[_file_id(key)] = value
-                secure_write_text(str(self.path), json.dumps(data, sort_keys=True))
-            return LOCATION_FILE
-        try:
-            self._drop(key)
-        except (OSError, SecretStoreUnavailable) as error:
-            # The keyring has the value: the save itself did not fail.
-            _log.warning("Cannot remove an older credential from %s: %s", self.path, error)
-        return LOCATION_KEYRING
+        """Keep ``value`` and return where: LOCATION_KEYRING or LOCATION_FILE.
+
+        An older copy that stays in the file would replace ``value`` on the
+        next lookup, so failing to remove it fails the save.
+        """
+        with _SECRETS_LOCK:
+            data = self._read()
+            older = data.pop(_file_id(key), None)
+            try:
+                self.keyring.store(key, value, label)
+            except SecretServiceMissing:
+                self._write({**data, _file_id(key): value})
+                return LOCATION_FILE
+            if older is not None:
+                self._write(data)
+            return LOCATION_KEYRING
 
     def lookup(self, key: SecretKey) -> str:
-        unreadable: CredentialsUnreadable | None = None
-        try:
-            kept = self._read().get(_file_id(key), "")
-        except CredentialsUnreadable as error:
-            kept, unreadable = "", error
-        if kept:
-            # Saved while there was no keyring: a keyring that answers takes it over now.
+        with _SECRETS_LOCK:
+            unreadable: CredentialsUnreadable | None = None
+            data: dict[str, str] = {}
             try:
-                self.keyring.store(key, kept, "Big Remote Play")
-                self._drop(key, kept)
-            except (OSError, SecretStoreUnavailable):
-                pass  # still in the file
-            return kept
-        try:
-            value = self.keyring.lookup(key)
-        except SecretStoreUnavailable:
-            if not keyring_absent(self.keyring):
-                raise
-            value = ""
-        if not value and unreadable is not None:
-            raise unreadable
-        return value
+                data = self._read()
+            except CredentialsUnreadable as error:
+                unreadable = error
+            kept = data.pop(_file_id(key), "")
+            if kept:
+                # Saved while there was no keyring: a keyring that answers takes it over now.
+                try:
+                    self.keyring.store(key, kept, "Big Remote Play")
+                    self._write(data)
+                except SecretStoreUnavailable:
+                    pass  # still in the file
+                return kept
+            try:
+                value = self.keyring.lookup(key)
+            except SecretServiceMissing:
+                value = ""
+            if not value and unreadable is not None:
+                raise unreadable
+            return value
 
     def clear(self, key: SecretKey) -> bool:
-        try:
-            removed = self.keyring.clear(key)
-        except SecretStoreUnavailable:
-            if not keyring_absent(self.keyring):
-                raise  # the file keeps its copy too: nothing was removed
-            removed = False
-        return self._drop(key) or removed
+        with _SECRETS_LOCK:
+            data = self._read()
+            in_file = data.pop(_file_id(key), None) is not None
+            try:
+                removed = self.keyring.clear(key)
+            except SecretServiceMissing:
+                removed = False
+            if in_file:
+                self._write(data)
+            return in_file or removed
 
 
 class CredentialStore:
@@ -265,7 +267,7 @@ class CredentialStore:
 
     def __init__(self, secret_store: SecretStore | None = None, metadata_file: Path | None = None, secrets_file: Path | None = None) -> None:
         self._metadata_file = metadata_file
-        self._secrets = _KeyringOrFile(secret_store or SecretStore(), secrets_file or self.metadata_file.with_name("secrets.json"))
+        self._secrets = KeyringOrFile(secret_store or SecretStore(), secrets_file or self.metadata_file.with_name("secrets.json"))
 
     @property
     def metadata_file(self) -> Path:
@@ -292,14 +294,14 @@ class CredentialStore:
         self._load()  # an unreadable list refuses the save before the keyring has the secret
         location = self._secrets.store(_secret_key(kind, scope), stored, _label(kind))
         info = CredentialInfo(kind, scope=scope, hint=mask_secret(value), created_at=time.time(), client_id=client, tags=tuple(tags), location=location)
-        with _FILES_LOCK:
+        with _METADATA_LOCK:
             payload = self._load()
             payload.setdefault(kind.value, {})[scope] = {"hint": info.hint, "created_at": info.created_at, "client_id": client, "tags": list(info.tags)}
             self._save(payload)
         return info
 
     def set_note(self, kind: CredentialKind, scope: str, note: str) -> None:
-        with _FILES_LOCK:
+        with _METADATA_LOCK:
             payload = self._load()
             entry = payload.setdefault(kind.value, {}).setdefault(scope, {})
             if entry.get("note") != note:
@@ -353,7 +355,7 @@ class CredentialStore:
         self._secrets.clear(_secret_key(kind, scope))
         if kind is CredentialKind.ZEROTIER_API_TOKEN and scope == "default":
             self._remove_legacy_zerotier_file()
-        with _FILES_LOCK:
+        with _METADATA_LOCK:
             payload = self._load()
             entries = payload.get(kind.value)
             if isinstance(entries, dict) and scope in entries:

@@ -27,7 +27,7 @@ from big_remote_play.private_network.redaction import RedactingFilter, redact, r
 from big_remote_play.private_network.service import PrivateNetworkService, recommended_status
 from big_remote_play.private_network.tailscale_api import TailscaleApi
 from big_remote_play.private_network.zerotier_api import ZeroTierCentral, choose_subnet
-from big_remote_play.utils.secret_store import InMemorySecretBackend, SecretKey, SecretStore, SecretStoreUnavailable
+from big_remote_play.utils.secret_store import InMemorySecretBackend, SecretKey, SecretServiceMissing, SecretStore
 from big_remote_play.utils.vpn_accounts import CommandResult, VPNAccountManager, ZeroTierNetwork
 
 FAKE_TS_TOKEN = "tskey-api-kFAKE1CNTRL-abcdefghijklmnop3FxQ"
@@ -858,11 +858,8 @@ def test_clear_all_data_removes_every_api_credential_and_migrated_legacy_secret(
 
 def test_clear_all_data_without_keyring(monkeypatch):
     class NoKeyring(InMemorySecretBackend):
-        def lookup(self, key):
-            raise SecretStoreUnavailable("no service")
-
-        def clear_all(self):
-            raise SecretStoreUnavailable("no service")
+        def unlock_all(self):
+            raise SecretServiceMissing("no service")
 
     _wipe(monkeypatch, NoKeyring())
 
