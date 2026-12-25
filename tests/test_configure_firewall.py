@@ -49,5 +49,5 @@ def test_refused_firewalld_rule_fails(tmp_path):
 def test_iptables_rules_are_called_temporary(tmp_path):
     computer = RootSandbox(tmp_path, without=("firewall-cmd", "ufw"))
     result = computer.run(SCRIPT, "47989")
-    assert result.returncode == 0 and "until this computer restarts" in result.stdout
+    assert result.returncode == 0 and "BRP_DATA UNTIL_RESTART=1" in result.stdout
     assert "iptables -I INPUT -p tcp --dport 47989 -j ACCEPT" in computer.commands

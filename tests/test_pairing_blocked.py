@@ -283,6 +283,21 @@ def test_a_firewall_that_blocks_sunshine_is_shown_with_the_way_to_allow_it(host,
     assert not host.firewall_allow_row.get_visible()
 
 
+@pytest.mark.parametrize("output,said", [("BRP_DATA UNTIL_RESTART=1\n", True), ("TCP ports: 47989\n", False)])
+def test_temporary_firewall_rules_are_said(host, monkeypatch, output, said):
+    import subprocess
+
+    from big_remote_play.ui import host_view
+
+    toasts: list[str] = []
+    monkeypatch.setattr(host, "show_toast", toasts.append)
+    monkeypatch.setattr(host, "_check_firewall", lambda: None)
+    monkeypatch.setattr(host_view.subprocess, "run", lambda argv, **_kw: subprocess.CompletedProcess(argv, 0, output, ""))
+    host._configure_firewall()
+    assert wait_for(lambda: len(toasts) == 2)
+    assert ("until this computer restarts" in toasts[1]) is said
+
+
 def test_controller_problems_on_this_computer_are_shown_while_sharing(host, monkeypatch):
     """Neither shows on the other computer: its controller just does nothing in the game."""
     from big_remote_play.host import controllers

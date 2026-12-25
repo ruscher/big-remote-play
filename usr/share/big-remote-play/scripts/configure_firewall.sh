@@ -59,6 +59,6 @@ else
         done
     done
     if ! $found; then printf '%s\n' "$(gettext 'No supported firewall tool was found.')" >&2; exit 1; fi
-    printf '%s\n' "$(gettext 'These rules last until this computer restarts.')"
+    echo 'BRP_DATA UNTIL_RESTART=1'  # the Share page says it
 fi
 printf '%s\n' "$(gettext 'Firewall configuration finished.')"
