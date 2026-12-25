@@ -276,6 +276,11 @@ class SupportCenter(Gtk.Box):
         callback = self._actions.get(check.action) if with_action else None
         if check.action and callback is not None:
             button = Gtk.Button(label=check.action_label, valign=Gtk.Align.CENTER)
+            # A long action wraps, so the explanation keeps its width in a narrow window.
+            text = button.get_child()
+            text.set_wrap(True)
+            text.set_max_width_chars(12)
+            text.set_justify(Gtk.Justification.CENTER)
             button.update_property([Gtk.AccessibleProperty.DESCRIPTION], [check.title])
             button.connect("clicked", lambda _button, run=callback: run())
             row.add_suffix(button)

@@ -31,6 +31,8 @@ from pathlib import Path
 import shutil
 from typing import Any
 
+from big_remote_play.utils.sunshine_conf import is_on
+
 _log = logging.getLogger("big-remoteplay")
 
 # ── modes ─────────────────────────────────────────────────────────────────
@@ -163,8 +165,7 @@ def priority_pauses_touch(mode: str) -> bool:
 
 def native_touch_enabled(config: Mapping[str, str]) -> bool:
     """Sunshine's ``native_pen_touch`` (enabled when absent)."""
-    value = str(config.get("native_pen_touch", "enabled")).strip().lower()
-    return value not in ("disabled", "false", "0", "off", "no")
+    return is_on(str(config.get("native_pen_touch", "enabled")))
 
 
 def sunshine_touchscreens(sys_root: Path = Path("/sys/class/input")) -> list[str]:

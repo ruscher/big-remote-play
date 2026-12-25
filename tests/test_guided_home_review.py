@@ -9,6 +9,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import GLib, Gtk, Adw
+from test_pairing_requests import wait_for
 from test_ui_task_flows import ui as _ui_fixture, drain
 
 ui = _ui_fixture
@@ -235,6 +236,49 @@ def test_closed_host_cannot_start_new_server(ui, monkeypatch):
     host._run_start_hosting({"sunshine_config": {}})
     start.assert_not_called()
     host._closed = False
+
+
+def test_a_server_that_does_not_stop_is_told(ui, monkeypatch):
+    host = ui.host_view
+    said, errors, start = [], [], Mock()
+    monkeypatch.setattr(host.sunshine, "is_running", lambda: True)
+    monkeypatch.setattr(host.sunshine, "stop", lambda: False)
+    monkeypatch.setattr(host.sunshine, "start", start)
+    monkeypatch.setattr(host, "show_toast", said.append)
+    monkeypatch.setattr(host, "show_error_dialog", lambda _heading, message: errors.append(message))
+    monkeypatch.setattr(host.perf_monitor, "start_monitoring", lambda: None)
+    monkeypatch.setattr(host, "_refresh_paired_devices", lambda: None)
+    monkeypatch.setattr(GLib, "idle_add", lambda callback, *args, **_kw: callback(*args) and 0)
+    audio = host.audio_session = Mock()
+    host._run_start_hosting({"sunshine_config": {}})
+    assert len(errors) == 1 and "Sunshine" in errors[0]
+    assert host.is_hosting  # it still answers
+    audio.end.assert_not_called()
+    host.audio_session = None
+
+    host._restart_after_stop = True
+    host._run_stop_hosting()
+    assert said == errors
+    assert host.is_hosting and host.overview_start_button.get_sensitive()  # Stop sharing, again
+    start.assert_not_called()
+
+    monkeypatch.setattr(host.sunshine, "stop", lambda: True)
+    host._run_stop_hosting()
+    assert not host.is_hosting and said[1:] and said[1] != said[0]
+
+
+def test_a_password_the_old_server_still_ignores_is_not_called_changed(ui, monkeypatch):
+    host = ui.host_view
+    said = []
+    monkeypatch.setattr(host.sunshine, "reset_credentials", lambda _user, _password: (True, "changed"))
+    monkeypatch.setattr(host.sunshine, "is_running", lambda: True)
+    monkeypatch.setattr(host.sunshine, "stop", lambda: False)
+    monkeypatch.setattr(host, "_save_sunshine_creds", lambda _user, _password: None)
+    monkeypatch.setattr(host, "_show_credentials_state", lambda: None)
+    monkeypatch.setattr(host, "show_toast", said.append)
+    host._reset_password_async("admin", "new")
+    assert wait_for(lambda: said)
+    assert said == ["Sunshine could not be stopped."]
 
 
 def test_first_passive_discovery_displays_an_empty_state(ui):

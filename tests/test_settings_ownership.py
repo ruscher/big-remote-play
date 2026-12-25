@@ -22,7 +22,8 @@ def _sunshine_keys_written_by_the_sharing_page() -> set[str]:
     saved = source.split("sunshine_settings = {", 1)[1].split("}", 1)[0]
     presets = source.split("def _encoding_settings", 1)[1].split("def _build_sunshine_config", 1)[0]
     started = source.split("config = {", 1)[1].split("return config", 1)[0]
-    return set(re.findall(r'"([a-z0-9_.]+)":', saved)) | set(re.findall(r'"([a-z0-9_]+)":\s*"', presets)) | set(re.findall(r'"([a-z0-9_.]+)":', started))
+    assigned = set(re.findall(r'sunshine_config\["([a-z0-9_]+)"\] = ', source))
+    return assigned | set(re.findall(r'"([a-z0-9_.]+)":', saved)) | set(re.findall(r'"([a-z0-9_]+)":\s*"', presets)) | set(re.findall(r'"([a-z0-9_.]+)":', started))
 
 
 def _sunshine_keys_offered_by_the_advanced_sheet() -> set[str]:
