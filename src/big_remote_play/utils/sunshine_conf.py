@@ -14,11 +14,18 @@ from __future__ import annotations
 
 from collections.abc import Iterator, Mapping
 import errno
+import logging
 from pathlib import Path
 import re
 from typing import NamedTuple
 
 from big_remote_play.utils.secure_io import secure_write_text
+
+_log = logging.getLogger("big-remoteplay")
+
+# Options in which older Big Remote Play versions kept Sunshine's password.
+LEGACY_SECRET_KEYS = {"sunshine_password", "credentials"}
+_NO_SECRETS = dict.fromkeys(LEGACY_SECRET_KEYS)
 
 _COMMENT = re.compile(r"#[^\n]*")
 _LINE = re.compile(r"[^\n]*\n|[^\n]+")
@@ -113,9 +120,21 @@ def update(path: Path, changes: Mapping[str, str | None]) -> None:
     previous = read(path)
     text = edit(previous, changes)
     if text != previous and previous:
-        secure_write_text(f"{path}.previous", previous)
+        secure_write_text(f"{path}.previous", edit(previous, _NO_SECRETS))
     if text != previous or not path.exists():
         secure_write_text(str(path), text)
+    remove_copied_secrets(path)
 
 
-__all__ = ["edit", "read", "update", "values"]
+def remove_copied_secrets(path: Path) -> None:
+    """Take a password of an older version out of the file's ``.previous`` copy."""
+    copy = Path(f"{path}.previous")
+    try:
+        text = read(copy)
+        if (clean := edit(text, _NO_SECRETS)) != text:
+            secure_write_text(str(copy), clean)
+    except OSError as error:
+        _log.warning("The copy of Sunshine's older settings was not checked for a password: %s", error)
+
+
+__all__ = ["LEGACY_SECRET_KEYS", "edit", "read", "remove_copied_secrets", "update", "values"]

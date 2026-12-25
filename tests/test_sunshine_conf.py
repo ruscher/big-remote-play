@@ -85,3 +85,25 @@ def test_a_file_that_is_not_utf8_is_read_but_never_rewritten(tmp_path, monkeypat
     with pytest.raises(OSError):
         host.configure({"upnp": "disabled"})
     assert conf.read_bytes() == content and not (tmp_path / "sunshine.conf.previous").exists()
+
+
+def test_the_copy_of_older_settings_never_holds_a_password(tmp_path):
+    conf, copy = tmp_path / "sunshine.conf", tmp_path / "sunshine.conf.previous"
+    secret = "port = 48100\nsunshine_password = old#secret\ncredentials = me:old#secret\n"
+    conf.write_text(secret)
+    host = SunshineHost(tmp_path)
+    assert host.configure({"upnp": "disabled"})
+    assert copy.read_text() == "port = 48100\n"
+    assert "old#secret" in conf.read_text()  # not in the keyring yet: never lost here
+    conf.write_text("port = 48100\nfile_apps = apps.json\n")
+    copy.write_text(secret)
+    assert host.configure({})  # nothing to change, but an older version left this copy
+    assert copy.read_text() == "port = 48100\n"
+
+
+def test_a_settings_page_leaves_an_unsaved_password_alone():
+    paths.SUNSHINE_CONFIG_DIR.mkdir(parents=True)
+    paths.SUNSHINE_CONF.write_text("sunshine_user = me\nsunshine_password = secret\n")
+    assert SunshineConfigManager().set("upnp", "disabled")
+    assert "sunshine_password = secret\n" in paths.SUNSHINE_CONF.read_text()
+    assert "secret" not in paths.SUNSHINE_CONF.with_name("sunshine.conf.previous").read_text()

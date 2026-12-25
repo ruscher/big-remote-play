@@ -31,6 +31,7 @@ from big_remote_play import paths
 from big_remote_play.utils import sunshine_conf
 from big_remote_play.utils.secret_store import SecretKey, SecretServiceMissing, SecretStore, SecretStoreTimeout, SecretStoreUnavailable, retry_keyring
 from big_remote_play.utils.secure_io import secure_write_text
+from big_remote_play.utils.sunshine_conf import LEGACY_SECRET_KEYS
 
 _log = logging.getLogger("big-remoteplay")
 
@@ -38,7 +39,6 @@ SUNSHINE_PASSWORD_KEY = SecretKey("sunshine", "api_password", "default")
 SUNSHINE_PASSWORD_LABEL = "Big Remote Play Sunshine API password"
 # The administrator user Big Remote Play creates on a Sunshine that has none.
 DEFAULT_SUNSHINE_USER = "sunshine"
-LEGACY_SECRET_KEYS = {"sunshine_password", "credentials"}
 API_CONFIG_DEFAULTS: dict[str, str] = {}  # The API is built in; no enabling keys or port reset is needed.
 
 
@@ -122,6 +122,7 @@ def _legacy_credentials(config: dict[str, str]) -> tuple[str, str] | None:
 def _rewrite_config(conf_path: Path, updates: dict[str, str], removed_keys: set[str]) -> None:
     changes = {**updates, **dict.fromkeys(removed_keys)}
     secure_write_text(str(conf_path), sunshine_conf.edit(sunshine_conf.read(conf_path), changes))
+    sunshine_conf.remove_copied_secrets(conf_path)
 
 
 def save_sunshine_credentials(
