@@ -474,29 +474,27 @@ cmd_status() {
 	finish ok
 }
 
-# Rewrite /etc/hosts atomically, keeping its owner and mode. A symlinked
-# /etc/hosts is written through to its target, never replaced by a file.
-write_hosts() {
+# Rewrite /etc/hosts atomically with the awk program and options given,
+# keeping its owner and mode. A symlinked /etc/hosts is written through to its
+# target, never replaced by a file.
+rewrite_hosts() {
 	local tmp target
-	target="$(readlink -f -- "$HOSTS")" || finish error 1
-	tmp="$(mktemp "${target%/*}/.hosts.XXXXXX")" || finish error 1
-	cat >"$tmp" || {
-		rm -f "$tmp"
-		finish error 1
-	}
-	if ! { chmod --reference="$target" "$tmp" && chown --reference="$target" "$tmp" && mv -f "$tmp" "$target"; }; then
-		rm -f "$tmp"
-		finish error 1
+	target="$(readlink -f -- "$HOSTS")" || return 1
+	tmp="$(mktemp "${target%/*}/.hosts.XXXXXX")" || return 1
+	if awk "$@" "$target" >"$tmp" && chmod --reference="$target" "$tmp" && chown --reference="$target" "$tmp" && mv -f "$tmp" "$target"; then
+		return 0
 	fi
+	rm -f "$tmp"
+	return 1
 }
 
 cmd_hosts_pin() {
-	local host="$1"
+	local host="$1" line="127.0.0.1 $1 $HOSTS_MARK"
 	valid_domain "$host" || {
 		say "$(gettext 'This server address is not valid.')"
 		finish invalid 2
 	}
-	if grep -qF "127.0.0.1 ${host} ${HOSTS_MARK}" "$HOSTS"; then
+	if grep -qxF "$line" "$HOSTS"; then
 		finish ok
 	fi
 	# A line someone else wrote for this name stays as it is.
@@ -504,18 +502,15 @@ cmd_hosts_pin() {
 		say "$(gettext 'This name is already set in /etc/hosts. Nothing was changed.')"
 		finish hosts_conflict 4
 	fi
-	{
-		cat "$HOSTS"
-		printf '127.0.0.1 %s %s\n' "$host" "$HOSTS_MARK"
-	} | write_hosts
+	rewrite_hosts -v line="$line" '{ print } END { print line }' || finish error 1
 	finish ok
 }
 
 cmd_hosts_unpin() {
-	local host="$1"
-	valid_domain "$host" || finish invalid 2
-	grep -qF "127.0.0.1 ${host} ${HOSTS_MARK}" "$HOSTS" || finish ok
-	grep -vF "127.0.0.1 ${host} ${HOSTS_MARK}" "$HOSTS" | write_hosts
+	local line="127.0.0.1 $1 $HOSTS_MARK"
+	valid_domain "$1" || finish invalid 2
+	grep -qxF "$line" "$HOSTS" || finish ok
+	rewrite_hosts -v line="$line" '$0 != line' || finish error 1
 	finish ok
 }
 

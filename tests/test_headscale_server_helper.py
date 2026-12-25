@@ -15,7 +15,7 @@ import xml.etree.ElementTree as ET
 import pytest
 from root_sandbox import RootSandbox, markers, needs_sandbox
 
-from big_remote_play.private_network.headscale_server import HELPER as INSTALLED
+from big_remote_play.private_network.headscale_server import HELPER as INSTALLED, pinned_names
 
 pytestmark = needs_sandbox
 
@@ -220,11 +220,35 @@ def test_refused_firewall_rule_fails(computer):
     assert (result.returncode, markers(result)["RESULT"]) == (1, "error")
 
 
+@pytest.mark.parametrize("ending", ["\n", ""])
+def test_pin_and_unpin_touch_one_line(computer, ending):
+    hosts = computer.etc / "hosts"
+    mine = f"192.168.1.5 nas\n10.0.0.1 web # 127.0.0.1 {HOST} # big-remote-play headscale"
+    hosts.write_text(mine + ending)
+    assert markers(computer.run(HELPER, "hosts-pin", HOST)) == {"RESULT": "ok"}
+    assert hosts.read_text() == mine + "\n" + PIN
+    assert pinned_names(hosts) == (HOST,)  # what the application offers to remove
+    assert markers(computer.run(HELPER, "hosts-pin", HOST)) == {"RESULT": "ok"}  # once is enough
+    assert hosts.read_text() == mine + "\n" + PIN
+    assert markers(computer.run(HELPER, "hosts-unpin", HOST)) == {"RESULT": "ok"}
+    assert hosts.read_text() == mine + "\n"
+
+
 def test_existing_hosts_name_is_refused(computer):
     (computer.etc / "hosts").write_text(f"192.168.1.5 nas {HOST}\n")
     refused = computer.run(HELPER, "hosts-pin", HOST)
     assert (refused.returncode, markers(refused)["RESULT"]) == (4, "hosts_conflict")
     assert (computer.etc / "hosts").read_text() == f"192.168.1.5 nas {HOST}\n"
+
+
+@pytest.mark.parametrize("command", ["hosts-pin", "hosts-unpin"])
+def test_unwritable_hosts_file_fails(computer, command):
+    text = "127.0.0.1 localhost\n" + (PIN if command == "hosts-unpin" else "")
+    (computer.etc / "hosts").write_text(text)
+    (computer._bin / "mv").write_text("#!/usr/bin/bash\nexit 1\n")
+    failed = computer.run(HELPER, command, HOST)
+    assert (failed.returncode, markers(failed)["RESULT"]) == (1, "error")
+    assert (computer.etc / "hosts").read_text() == text and len(computer.files()) == 3
 
 
 # In the locale of a language [a-z] also matches é.

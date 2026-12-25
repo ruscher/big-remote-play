@@ -299,7 +299,7 @@ active local session only):
 - when Caddy refuses the HTTPS configuration, `config.yaml` goes back to how
   it was before that attempt;
 - a symlinked `/etc/hosts` is written through to its target, never replaced by
-  a regular file;
+  a regular file, and only a line that is exactly the helper's is removed;
 - files are written atomically with the original owner and mode;
 - the API key appears once on the helper's stdout as `BRP_DATA API_KEY=…`. The
   application never logs it, never shows it, and stores it only in the keyring.
