@@ -19,6 +19,7 @@ from gi.repository import Adw, Gdk, GLib, Gtk  # noqa: E402
 from big_remote_play import paths  # noqa: E402
 from big_remote_play.host.sunshine_manager import SunshineHost  # noqa: E402
 from big_remote_play.ui import sunshine_preferences  # noqa: E402
+from big_remote_play.ui.components import show_split_content  # noqa: E402
 from big_remote_play.ui.sunshine_preferences import SunshineSettings  # noqa: E402
 
 pytestmark = pytest.mark.skipif(Gdk.Display.get_default() is None, reason="needs a display (gui-run, xvfb-run)")
@@ -266,6 +267,16 @@ def test_a_closed_sheet_leaves_no_memory_behind(conf):
         del settings, dialog
     wait_for(lambda: gc.collect() is not None and not any(reference() for reference in opened))
     window.destroy()
+
+
+def test_a_view_closed_while_changing_page_is_kept_until_it_is_written():
+    split = Adw.NavigationSplitView(sidebar=Adw.NavigationPage.new(Gtk.Box(), "a"), content=Adw.NavigationPage.new(Gtk.Box(), "b"), collapsed=True)
+    view = split.weak_ref()
+    show_split_content(split)
+    del split
+    gc.collect()
+    assert view() is not None
+    wait_for(lambda: gc.collect() is not None and view() is None)
 
 
 def test_a_refused_certificate_is_not_called_a_wrong_password(page, server, monkeypatch):
