@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+from contextlib import contextmanager
 import io
 import hashlib
 import json
 from pathlib import Path
 import stat
 import tarfile
+import tracemalloc
 
 import pytest
 
@@ -380,6 +382,16 @@ def test_sparse_member_refused(tmp_path):
         backup.restore(archive)
 
 
+@contextmanager
+def traced_memory(megabytes: int):
+    tracemalloc.start()
+    try:
+        yield
+        assert tracemalloc.get_traced_memory()[1] < megabytes * 1024 * 1024
+    finally:
+        tracemalloc.stop()
+
+
 def raw_header(name: bytes, size: int, kind: bytes) -> bytes:
     """One ustar header (POSIX.1-1988) with a size its data need not have."""
     fields = name.ljust(100, b"\0") + b"0000600\0" + b"0000000\0" * 2 + b"%011o\0" % size + b"0" * 11 + b"\0"
@@ -390,22 +402,38 @@ def raw_header(name: bytes, size: int, kind: bytes) -> bytes:
 
 @pytest.mark.parametrize("kind", [tarfile.GNUTYPE_LONGNAME, tarfile.XHDTYPE], ids=["long name", "attributes"])
 def test_giant_header_refused_unread(tmp_path, kind):
-    """Guards: resource limit: 300 KB of zeros unpack to the memory of the claimed length."""
+    """300 KB of zeros would unpack to the memory of the claimed length."""
     import gzip
-    import tracemalloc
 
     archive = tmp_path / "bomb.tar.gz"
     with gzip.open(archive, "wb") as output:
         output.write(raw_header(b"long", 64 * 1024 * 1024, kind))
         for _ in range(64):
             output.write(bytes(1024 * 1024))
-    tracemalloc.start()
-    try:
+    with traced_memory(8):
         with pytest.raises(BackupValidationError, match="header that is too large"):
             manager(tmp_path).inspect(archive)
-        assert tracemalloc.get_traced_memory()[1] < 8 * 1024 * 1024
-    finally:
-        tracemalloc.stop()
+
+
+def test_global_attributes_refused(tmp_path):
+    archive = tmp_path / "global.tar.gz"
+    with tarfile.open(archive, "w:gz", format=tarfile.PAX_FORMAT, pax_headers={f"k{number}": "v" for number in range(4000)}) as handle:
+        for number in range(4100):
+            handle.addfile(tarfile.TarInfo(f"big-remote-play/{number}"))
+    with traced_memory(16):
+        with pytest.raises(BackupValidationError, match="global attributes"):
+            manager(tmp_path).inspect(archive)
+
+
+def test_member_attributes_released(tmp_path):
+    archive = tmp_path / "members.tar.gz"
+    with tarfile.open(archive, "w:gz", format=tarfile.PAX_FORMAT) as handle:
+        for number in range(600):
+            member = tarfile.TarInfo(f"big-remote-play/{number}")
+            member.pax_headers = {f"k{index}": "v" for index in range(3000)}
+            handle.addfile(member)
+    with traced_memory(16):
+        assert manager(tmp_path).inspect(archive).file_count == 600
 
 
 @pytest.mark.parametrize("damage", [lambda data: data[: len(data) // 2], lambda _data: b"not an archive", lambda data: data[:40] + b"\xff" * 40 + data[80:]], ids=["cut", "other file", "altered"])

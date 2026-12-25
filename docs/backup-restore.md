@@ -54,6 +54,7 @@ total uncompressed size while it reads, and rejects:
 - absolute, non-normalized, traversal and backslash paths;
 - duplicate names, unknown components and overlapping namespaces;
 - symbolic/hard links, sparse files, devices and other special members;
+- global pax attributes, which `tarfile` copies into every member;
 - missing/malformed manifests, unsupported versions, unexpected files and hash
   or size mismatches;
 - symbolic-link or non-directory destinations.

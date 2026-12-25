@@ -313,6 +313,10 @@ class BackupManager:
                 stream = _BoundedStream(unpacked)
                 with tarfile.open(fileobj=cast(IO[bytes], stream), mode="r:") as archive:
                     while (member := archive.next()) is not None:
+                        # tarfile keeps every member with its own copy of the global attributes.
+                        archive.members.clear()
+                        if archive.pax_headers:
+                            raise BackupValidationError("The backup contains global attributes.")
                         if len(seen) == MAX_ENTRIES + 64:
                             raise BackupValidationError("The backup has an unsupported number of entries.")
                         normalized = _safe_relative(member.name).as_posix()
