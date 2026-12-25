@@ -38,9 +38,11 @@ def live_apply_blocked() -> str | None:
 def web_ui_origin(anyone: bool, current: str) -> str:
     """Who may open Sunshine's web interface: "wan" when the person allows
     anyone; otherwise their own narrower choice ("pc", this computer only) is
-    kept rather than widened to the local network."""
+    kept rather than widened to the local network, also when a comment after it
+    left a space that makes Sunshine ignore it."""
     if anyone:
         return "wan"
+    current = current.strip()
     return current if current in ("pc", "lan") else "lan"
 
 
