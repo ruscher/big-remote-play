@@ -339,8 +339,6 @@ def unreadable_rows(title: str, detail: str, retry: Callable[[], object]) -> lis
 
 def turn_on_again(button: Gtk.Button) -> None:
     """The request ``button`` was turned off for has ended; the keyboard focus it lost meanwhile returns."""
-    if button.get_sensitive():
-        return
     button.set_sensitive(True)
     root = button.get_root()
     if isinstance(root, Gtk.Window) and root.get_focus() is None:

@@ -375,7 +375,7 @@ class ZeroTierJoinPanel(Gtk.Box):
         self.entry.set_sensitive(not busy)
         if busy:
             self.button.set_sensitive(False)
-        else:
+        elif not self.button.get_sensitive():  # a check nobody asked for leaves the focus where it is
             turn_on_again(self.button)
 
     def _render(self, snapshot: JoinSnapshot) -> None:

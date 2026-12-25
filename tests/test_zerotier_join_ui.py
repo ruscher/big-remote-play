@@ -133,6 +133,18 @@ def test_a_request_that_could_not_be_cancelled_is_told():
     window.destroy()
 
 
+def test_only_an_ended_request_brings_the_focus_back():
+    panel, window = make_panel(FakeZeroTier(["ACCESS_DENIED"]))
+    window.set_focus(None)
+    panel.join(NETWORK)
+    assert wait_for(lambda: phase(panel) is JoinPhase.WAITING_AUTHORIZATION)
+    assert window.get_focus() is panel.button
+    window.set_focus(None)
+    panel._render(panel.snapshot)
+    assert window.get_focus() is None
+    window.destroy()
+
+
 def test_progress_of_a_closed_panel_is_not_shown():
     reports = []
 
