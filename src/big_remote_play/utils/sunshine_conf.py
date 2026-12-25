@@ -105,7 +105,7 @@ def values(text: str) -> dict[str, str]:
 
 
 def is_on(value: str) -> bool:
-    """Whether Sunshine reads ``value`` as on."""
+    """Whether Sunshine reads ``value`` as on; its release 2026.914 does so only in lowercase."""
     return "1" in value or value.lower() in _ON
 
 

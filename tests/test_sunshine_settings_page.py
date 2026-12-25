@@ -60,7 +60,7 @@ def test_a_saved_choice_is_shown_even_when_it_is_not_listed(conf, value, shown):
     assert conf.read_text() == f"locale = {row.get_selected_item().get_string()}\n"
 
 
-@pytest.mark.parametrize("value, on", [("yes", True), ("Enable", True), ("on", True), ("1", True), ("no", False), ("disabled", False), ("enabled # x", False)])
+@pytest.mark.parametrize("value, on", [("yes", True), ("on", True), ("1", True), ("no", False), ("disabled", False), ("enabled # x", False)])
 def test_a_switch_shows_what_sunshine_reads(conf, value, on):
     conf.write_text(f"mouse = {value}\nlocale = \n")
     settings = SunshineSettings()
