@@ -3,10 +3,12 @@ import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Gtk, Adw, GLib  # type: ignore
+from collections.abc import Callable
+import ipaddress
 import logging
+import re
 
 _log = logging.getLogger("big-remoteplay")
-
 
 from big_remote_play import paths
 from big_remote_play.utils import sunshine_conf
@@ -110,16 +112,40 @@ class SunshineConfigManager:
         return self.config.get(key, str(default))
 
     def set(self, key, value) -> bool:
-        self.load()  # Another settings page may have changed unrelated keys.
-        self.config[key] = str(value)
-        return self.save()
+        return self.update({key: value})
 
     def update(self, values: dict) -> bool:
-        """Set many keys and persist once (one file write, not one per key)."""
-        self.load()
+        """Set many keys (``None`` removes one) and persist once (one file write, not one per key)."""
+        self.load()  # Another settings page may have changed unrelated keys.
         for key, value in values.items():
-            self.config[key] = str(value)
-        return self.save()
+            if value is None:
+                self.config.pop(key, None)
+            else:
+                self.config[key] = str(value)
+        if self.save():
+            return True
+        self.load()  # A value that was not saved is not a setting.
+        return False
+
+
+_HTTPS_ORIGIN = re.compile(r"https://(\[[0-9A-Fa-f:.]+\]|[\w.-]+)(:\d{1,5})?")
+
+
+def _is_ip_address(text: str) -> bool:
+    try:
+        ipaddress.ip_address(text)
+    except ValueError:
+        return False
+    return True
+
+
+def entry_problem(key: str, text: str) -> str:
+    """Why Sunshine could not use ``text`` as this option, or ``""``. Empty is its own default."""
+    if key in ("bind_address", "external_ip") and text and not _is_ip_address(text):
+        return _("This is not an IP address, so it was not saved.")
+    if key == "csrf_allowed_origins" and text and not all(_HTTPS_ORIGIN.fullmatch(origin.strip()) for origin in text.split(",")):
+        return _("Not saved: write each origin as https://name or https://name:port, separated by commas.")
+    return ""
 
 
 class SunshineSettings:
@@ -130,15 +156,18 @@ class SunshineSettings:
     stays short and the current category is always visible.
     """
 
-    def __init__(self, main_config=None):
-        self.main_config = main_config
+    def __init__(self) -> None:
         self.config = SunshineConfigManager()
         # Shares the same config dir as SunshineHost; used for live API apply/reload.
         self.sunshine = SunshineHost()
 
     def build_dialog(self) -> Adw.Dialog:
         pages = [(title, icon, self._build_page(description, fill)) for title, icon, description, fill in self._categories()]
-        return sidebar_dialog(_("Advanced server settings"), pages)
+        dialog = sidebar_dialog(_("Advanced server settings"), pages)
+        content = dialog.get_child()
+        dialog.set_child(None)
+        dialog.set_child(Adw.ToastOverlay(child=content))  # the window's own toasts are behind the sheet
+        return dialog
 
     def _categories(self):
         return (
@@ -194,23 +223,14 @@ class SunshineSettings:
             active = current_val.lower() in ("true", "enabled", "1", "on")
             row.set_active(active)
 
-            def on_switch_change(w, p):
-                val = str(w.get_active()).lower()
-                self.config.set(key, val)
-
-                # Sync 'stream_audio' with Main Config Host Audio
-                if key == "stream_audio" and self.main_config:
-                    h = self.main_config.get("host", {})
-                    h["audio"] = w.get_active()
-                    self.main_config.set("host", h)
-
-            row.connect("notify::active", on_switch_change)
+            self._save_changes(row, "active", key, lambda active: str(active).lower())
 
         elif type_ == "entry":
             row = Adw.EntryRow(use_markup=False)
             row.set_title(label)
             row.set_text(str(current_val))
-            row.connect("changed", lambda w: self.config.set(key, w.get_text()))
+            row.set_show_apply_button(True)
+            self._save_applied_text(row, key)
 
         elif type_ == "spin":
             lower = -1 if key == "back_button_timeout" else 0
@@ -222,7 +242,7 @@ class SunshineSettings:
             except (TypeError, ValueError):
                 val = float(default) if default else 0
             row.set_value(val)
-            row.connect("notify::value", lambda widget, _p: self.config.set(key, int(widget.get_value())))
+            self._save_changes(row, "value", key, int)
 
         elif type_ == "combo":
             row = Adw.ComboRow(use_markup=False)
@@ -251,7 +271,7 @@ class SunshineSettings:
                 idx = 0
             row.set_selected(idx)
 
-            row.connect("notify::selected", lambda w, p, k=keys, key_name=key: self.config.set(key_name, k[w.get_selected()]))
+            self._save_changes(row, "selected", key, keys.__getitem__)
 
         if row and description:
             if isinstance(row, Adw.ActionRow):
@@ -260,6 +280,50 @@ class SunshineSettings:
                 row.set_tooltip_text(description)
 
         return row
+
+    def _save_changes(self, row: Gtk.Widget, prop: str, key: str, option_value: Callable) -> None:
+        """Save each change of the row; one that cannot be saved is taken back."""
+        saved = row.get_property(prop)
+
+        def on_change(widget: Gtk.Widget, _pspec: object) -> None:
+            nonlocal saved
+            chosen = widget.get_property(prop)
+            if chosen == saved:
+                return
+            if self.config.set(key, option_value(chosen)):
+                saved = chosen
+            else:
+                widget.set_property(prop, saved)
+                self._toast_not_saved(widget)
+
+        row.connect(f"notify::{prop}", on_change)
+
+    def _save_applied_text(self, row: Adw.EntryRow, key: str) -> None:
+        """Save the text when the person applies it, if Sunshine can use it."""
+        saved = row.get_text()
+
+        def on_apply(entry: Adw.EntryRow) -> None:
+            nonlocal saved
+            text = entry.get_text().strip()
+            problem = entry_problem(key, text)
+            if problem:
+                entry.add_css_class("error")
+                self._toast(entry, problem)
+                return
+            entry.remove_css_class("error")
+            if self.config.set(key, text or None):
+                saved = text
+            else:
+                entry.set_text(saved)
+                self._toast_not_saved(entry)
+
+        row.connect("apply", on_apply)
+
+    def _toast_not_saved(self, widget: Gtk.Widget) -> None:
+        if self.config.load_error:
+            self._toast(widget, _("Sunshine's settings file could not be read, so it was left as it is. Check its permissions or contents."))
+        else:
+            self._toast(widget, _("Could not save the server configuration."))
 
     def setup_config_files_tab(self, group):
         files = [
@@ -342,13 +406,10 @@ class SunshineSettings:
         """Worker thread only: reads the keyring (bounded)."""
         return load_sunshine_credentials(conf_path=self.config.config_file)
 
-    def _toast(self, widget, message):
-        root = widget.get_root()
-        if root and hasattr(root, "add_toast"):
-            root.add_toast(Adw.Toast.new(message))
-        elif root and hasattr(root, "show_toast"):
-            root.show_toast(message)
-        return False
+    def _toast(self, widget: Gtk.Widget, message: str) -> None:
+        overlay = widget.get_ancestor(Adw.ToastOverlay)
+        if overlay is not None:  # None once the sheet is closed
+            overlay.add_toast(Adw.Toast(title=message, use_markup=False))
 
     def on_apply_live_clicked(self, btn: Gtk.Widget) -> None:
         if not self.sunshine.is_running():

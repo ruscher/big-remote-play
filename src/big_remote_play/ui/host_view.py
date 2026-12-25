@@ -5612,7 +5612,7 @@ class HostView(Gtk.Box):
         """Full Sunshine server tuning + library fix, opened from the task itself."""
         from big_remote_play.ui.sunshine_preferences import SunshineSettings
 
-        SunshineSettings(main_config=self.config).build_dialog().present(self)
+        SunshineSettings().build_dialog().present(self)
 
     def open_password_dialog(self, _widget):
         # A form belongs in an adaptive sheet, not in a confirmation dialog.
