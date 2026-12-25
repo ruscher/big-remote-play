@@ -198,6 +198,8 @@ def controller_connection_text(report, now=None) -> tuple[str, str] | None:
 
 class HostView(Gtk.Box):
     def __init__(self):
+        from .network_common import Worker
+
         self.loading_settings = True
         self._closed = False
         self._fetching_global_ips = False
@@ -222,6 +224,9 @@ class HostView(Gtk.Box):
         self._audio_generation = 0
         self._audio_status = None
         self.stop_pin_listener = None
+        self._launch_cancelled = threading.Event()  # set when sharing stops: a game still to open is not opened
+        self._sunshine_ended = False  # the stop under way was not asked for
+        self._follow_worker = Worker()
         self._uptime_timer_id = None
         self._save_timer_id = None
         self._hosting_started_at = None
@@ -282,11 +287,14 @@ class HostView(Gtk.Box):
         # GTK thread: a locked keyring must never delay the window.
         self._ensure_sunshine_config()
 
+        # First: a Game Window share never opens the router's ports.
+        self._recover_game_window_capture()
+        if self.is_hosting:
+            self._answer_searches()
         self.sync_ui_state()
         # Read-only: what still needs doing shows on Support and in the sidebar.
         self._schedule_support_check()
         self._recover_audio_session()
-        self._recover_game_window_capture()
         if self._source() == "game_window":
             self.refresh_game_windows()
         # A server still running from before this window was opened.
@@ -306,6 +314,7 @@ class HostView(Gtk.Box):
 
     def _set_sharing_transition(self, transition: str | None) -> None:
         if transition != self.sharing_transition:
+            self._follow_worker.cancel()
             self.sharing_transition = transition
             self._show_transition()
             self._announce_state()
@@ -335,11 +344,54 @@ class HostView(Gtk.Box):
         if self._unanswered >= 2:
             self._set_state_pill(_("Not responding"), "attention")
             self.overview_status_label.set_label(_("Sunshine is not answering yet. If the desktop asks which screen to share, choose one; otherwise Support → Server log shows why."))
+            if self._unanswered % 2 == 0:
+                self._check_sunshine_runs()
         elif reachable and self.overview_state_label.has_css_class("attention"):
             self._set_state_pill(pgettext("sharing state", "Sharing"), "online")
             self.overview_status_label.set_label(_("Sharing. Other devices can connect now."))
             # It just started serving: its capture and encoders are known now.
             self._check_cursor()
+
+    def follow_sunshine(self, running: bool) -> None:
+        """Sunshine was seen running or not: follow it when it was started or ended elsewhere."""
+        if running != self.is_hosting and self.sharing_transition is None:
+            self._check_sunshine_runs()
+
+    def _check_sunshine_runs(self) -> None:
+        """Ask again now: what was seen may be older than the last start or stop."""
+        from big_remote_play.host import window_capture
+
+        def done(running: bool) -> None:
+            if self.sharing_transition is not None or running == self.is_hosting:
+                return
+            if running:
+                self._adopt_sharing()
+            elif self._capture_watch_id is None or window_capture.helper_running(window_capture.read_state()):
+                self._sunshine_ended = True
+                self.stop_hosting()
+            # Otherwise the shared game's window ended: its own watch stops sharing and says why.
+
+        self._follow_worker.submit(self.sunshine.is_running, done)
+
+    def _adopt_sharing(self) -> None:
+        """A Sunshine this window did not start is sharing: show it, and give it what this window adds."""
+        self.is_hosting = True
+        self._answer_searches()
+        self.sync_ui_state()
+        self._recover_audio_session()
+        self.input_priority.sync(hosting=True, source=self._source())
+
+    def _answer_searches(self) -> None:
+        """Find by code, and Connect's search of a private network (ZeroTier)."""
+        from big_remote_play.utils.network import NetworkDiscovery
+
+        if self.pin_code is None:
+            self.pin_code = self._new_search_code()
+        self.stop_pin_listener = NetworkDiscovery().start_pin_listener(self.pin_code, socket.gethostname(), self.sunshine.api_port - 1)
+
+    @staticmethod
+    def _new_search_code() -> str:
+        return "".join(random.choices(string.digits, k=BRP_DISCOVERY_CODE_LENGTH))
 
     def _set_state_pill(self, text: str, tone: str) -> None:
         for css in ("online", "offline", "starting", "attention"):
@@ -376,7 +428,6 @@ class HostView(Gtk.Box):
             # closed) or a helper that died: the watch stops Sunshine and says why.
             if state.get("state") == "running" or state.get("reason") not in (None, "stopped"):
                 self._game_window_session = {"name": str(state.get("name") or "")}
-                self.sync_ui_state()
                 self._watch_capture()
         else:
             # A private screen without a server serves nobody.
@@ -4004,6 +4055,8 @@ class HostView(Gtk.Box):
             self.show_toast(_("Copied!"))
 
     def toggle_hosting(self, button: Gtk.Widget) -> None:
+        if self.sharing_transition is not None:
+            return
         self.show_toast(_("Stop sharing") if self.is_hosting else _("Starting game sharing…"))
         if hasattr(self, "overview_start_button"):
             self.overview_start_button.set_sensitive(False)
@@ -4012,6 +4065,8 @@ class HostView(Gtk.Box):
         GLib.timeout_add(100, self._perform_toggle_hosting)
 
     def _perform_toggle_hosting(self) -> bool:
+        if self.sharing_transition is not None:
+            return False  # asked twice before the first one began
         if self.is_hosting:
             self.stop_hosting()
         else:
@@ -4093,9 +4148,7 @@ class HostView(Gtk.Box):
             if hasattr(self, "internet_access_group"):
                 self._internet_worker.cancel()
                 self.internet_access_group.set_visible(False)
-            if hasattr(self, "direct_access_group"):
-                self._stop_router_renewal()
-                self.direct_access_group.set_visible(False)
+            self._sync_router_ports()
             self.pin_code = None
             if hasattr(self, "overview_status_label"):
                 self.overview_status_label.set_label(_("Choose a source, then start sharing."))
@@ -4156,8 +4209,6 @@ class HostView(Gtk.Box):
         """GTK thread: open (and keep renewing) or close the router's game ports."""
         from .network_common import loading_row
 
-        if not hasattr(self, "direct_access_group"):
-            return
         self._router_wanted = self.is_hosting and self.upnp_row.get_active() and self._game_window_session is None
         if not self._router_wanted:
             self._stop_router_renewal()
@@ -4696,7 +4747,8 @@ class HostView(Gtk.Box):
             self._on_hosting_error(str(e))
             return
         self._set_sharing_transition(TRANSITION_STARTING)
-        threading.Thread(target=self._run_start_hosting, args=(cfg,), daemon=True).start()
+        # Not a daemon: closing the window lets it finish, and undo what it began.
+        threading.Thread(target=self._run_start_hosting, args=(cfg,)).start()
 
     def _resolve_game_launch_info(self) -> dict | None:
         """Read the selected game/app into a launch descriptor, or None (nothing to launch)."""
@@ -4800,8 +4852,8 @@ class HostView(Gtk.Box):
                 raise ValueError(_("Select a game or complete the app name and command. To share the whole screen instead, choose Full Desktop."))
         if self._game_launch_info and self._game_launch_info["type"] in ("custom", "lutris") and not _split_launch_command(self._game_launch_info["cmd"]):
             raise ValueError(_("The app command is not valid. Check its quotation marks and try again."))
-        self.pin_code = "".join(random.choices(string.digits, k=BRP_DISCOVERY_CODE_LENGTH))
-        self._game_processes: list[subprocess.Popen[bytes]] = []
+        self.pin_code = self._new_search_code()
+        self._launch_cancelled.clear()
         sunshine_config = self._build_sunshine_config()
         if game_window is not None:
             from big_remote_play.host.stream_display import prep_command
@@ -4837,10 +4889,7 @@ class HostView(Gtk.Box):
                     return
                 time.sleep(1)
 
-            from big_remote_play.utils.network import NetworkDiscovery
-
-            # Also answers Connect's search of a private network (ZeroTier).
-            self.stop_pin_listener = NetworkDiscovery().start_pin_listener(cfg["pin_code"], socket.gethostname(), self.sunshine.api_port - 1)
+            self._answer_searches()
 
             # Always Desktop in apps.json — games are launched directly.
             if not self.sunshine.ensure_desktop_app():
@@ -4953,8 +5002,6 @@ class HostView(Gtk.Box):
             return False
         self.sharing_transition = None  # announced by sync_ui_state() below
         self.loading_bar.set_visible(False)
-        if hasattr(self, "overview_start_button"):
-            self.overview_start_button.set_sensitive(True)
 
         if not result["success"]:
             self.is_hosting = False
@@ -4990,22 +5037,17 @@ class HostView(Gtk.Box):
             return False
         self.sharing_transition = None  # announced by sync_ui_state() below
         self.loading_bar.set_visible(False)
-        if hasattr(self, "overview_start_button"):
-            self.overview_start_button.set_sensitive(True)
         self.show_error_dialog(_("Error"), message)
         self.is_hosting = sunshine_running  # devices still reach one that did not stop
         self.sync_ui_state()
         return False
 
     def _launch_game_direct(self):
-        """Directly launch game/platform via subprocess - radical approach"""
+        """Open the chosen game on this computer. It stays open when sharing stops."""
         info = getattr(self, "_game_launch_info", None)
         if not info:
             _log.debug("Game Mode: Desktop (no game to launch)")
             return
-
-        if not hasattr(self, "_game_processes"):
-            self._game_processes = []
 
         env = os.environ.copy()
 
@@ -5017,20 +5059,16 @@ class HostView(Gtk.Box):
 
                 # 1. Open Steam Big Picture Mode
                 steam = list(info.get("launcher") or ["steam"])
-                p1 = subprocess.Popen([*steam, "steam://open/bigpicture"], env=env, start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                self._game_processes.append(p1)
+                subprocess.Popen([*steam, "steam://open/bigpicture"], env=env, start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 self.show_toast(_("Opening Steam Big Picture…"))
 
                 # 2. Launch the game after a delay (give Big Picture time to open)
                 def _delayed_game_launch():
-                    import time
-
-                    time.sleep(4)
+                    if self._launch_cancelled.wait(4):
+                        return
                     try:
-                        p2 = subprocess.Popen([*steam, f"steam://rungameid/{app_id}"], env=env, start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                        self._game_processes.append(p2)
+                        subprocess.Popen([*steam, f"steam://rungameid/{app_id}"], env=env, start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                         GLib.idle_add(self.show_toast, _("Launching {game}…").format(game=game_name))
-                        _log.debug(f"DIRECT LAUNCH: Game {game_name} launched (PID: {p2.pid})")
                     except Exception as e:
                         _log.error(f"Error launching game: {e}")
                         GLib.idle_add(self.show_toast, _("Error launching game: {error}").format(error=e))
@@ -5046,8 +5084,7 @@ class HostView(Gtk.Box):
                     self.show_toast(_("Invalid launch command"))
                     return
 
-                p = subprocess.Popen(argv, env=env, start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                self._game_processes.append(p)
+                subprocess.Popen(argv, env=env, start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 self.show_toast(_("Launching {game}…").format(game=game_name))
 
             elif info["type"] == "custom":
@@ -5059,38 +5096,22 @@ class HostView(Gtk.Box):
                     self.show_toast(_("Invalid launch command"))
                     return
 
-                p = subprocess.Popen(argv, env=env, start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                self._game_processes.append(p)
+                subprocess.Popen(argv, env=env, start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 self.show_toast(_("Launching {game}…").format(game=game_name))
 
         except Exception as e:
             _log.error(f"Error in _launch_game_direct: {e}")
             self.show_toast(_("Error launching game: {error}").format(error=e))
 
-    def _stop_game_direct(self):
-        """Kill any directly launched game processes"""
-        info = getattr(self, "_game_launch_info", None)
-
-        # Close Steam Big Picture if we opened it
-        if info and info.get("type") == "steam":
+    def _close_big_picture(self) -> None:
+        """Close the Steam Big Picture this share opened, never the game: it may hold unsaved progress."""
+        self._launch_cancelled.set()
+        info, self._game_launch_info = getattr(self, "_game_launch_info", None), None
+        if info and info["type"] == "steam":
             try:
-                subprocess.Popen([*(info.get("launcher") or ["steam"]), "steam://close/bigpicture"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                _log.debug("Closing Steam Big Picture")
-            except Exception:
-                pass
-
-        # Kill tracked processes
-        for p in getattr(self, "_game_processes", []):
-            try:
-                if p.poll() is None:  # Still running
-                    import signal
-
-                    os.killpg(os.getpgid(p.pid), signal.SIGTERM)
-            except Exception:
-                pass
-
-        self._game_processes = []
-        self._game_launch_info = None
+                subprocess.Popen([*(info.get("launcher") or ["steam"]), "steam://close/bigpicture"], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            except OSError as error:
+                _log.warning("Could not close Steam Big Picture: %s", error)
 
     def stop_hosting(self, b=None) -> None:
         from .task_activity import TRANSITION_STOPPING
@@ -5100,9 +5121,9 @@ class HostView(Gtk.Box):
         self.loading_bar.pulse()
         self._set_sharing_transition(TRANSITION_STOPPING)
 
-        # Main-thread teardown: kill launched games, stop the GLib timers.
+        # Main-thread teardown: stop the GLib timers.
         # The blocking audio-restore + server stop go to a worker.
-        self._stop_game_direct()
+        self._close_big_picture()
         self._stop_audio_watch()
         self._stop_capture_watch()
         self._stop_router_renewal()
@@ -5112,7 +5133,8 @@ class HostView(Gtk.Box):
         # No one can be playing now: the on-screen controller lets go of every button.
         self.touch_controls.on_connections(0)
 
-        threading.Thread(target=self._run_stop_hosting, daemon=True).start()
+        # Not a daemon: closing the window now must not leave the computer shared.
+        threading.Thread(target=self._run_stop_hosting).start()
 
     def _run_stop_hosting(self) -> None:
         session = self.audio_session
@@ -5167,12 +5189,11 @@ class HostView(Gtk.Box):
     def _on_hosting_stopped(self, stopped: bool) -> bool:
         self.is_hosting = not stopped  # devices still reach a Sunshine that stayed
         self.sharing_transition = None  # announced by sync_ui_state() below
+        self.loading_bar.set_visible(False)
         if stopped:
             self._game_window_session = None
         self.sync_ui_state()
-        self.loading_bar.set_visible(False)
-        if hasattr(self, "overview_start_button"):
-            self.overview_start_button.set_sensitive(True)
+        ended, self._sunshine_ended = self._sunshine_ended, False
         if not stopped:
             self._restart_after_stop = False
             if not self._closed:
@@ -5184,7 +5205,10 @@ class HostView(Gtk.Box):
             self._restart_after_stop = False
             self.start_hosting()
             return False
-        self.show_toast(_("Sharing stopped"))
+        if ended and not self._closed:
+            self.show_error_dialog(_("Sharing ended"), _("Sunshine is no longer running. If you did not stop it, Support → Server log shows why. Start sharing again to let devices connect."))
+        else:
+            self.show_toast(_("Sharing stopped"))
         return False
 
     def _watch_again(self) -> None:
@@ -6215,6 +6239,9 @@ class HostView(Gtk.Box):
                 _log.warning("Could not close a connection history entry: %s", error)
         if hasattr(self, "_history_sessions"):
             self._history_sessions.clear()
+        self._launch_cancelled.set()
+        self._follow_worker.close()
+        self._stop_router_renewal()
         stop_pin_listener = self.stop_pin_listener
         if callable(stop_pin_listener):
             stop_pin_listener()

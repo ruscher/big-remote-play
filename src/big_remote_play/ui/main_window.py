@@ -1489,6 +1489,8 @@ class MainWindow(Adw.ApplicationWindow):
                 for service_id, running in states.items():
                     self._service_running[service_id] = running
                     self._refresh_service_state(service_id)
+                if "sunshine" in states:
+                    self.host_view.follow_sunshine(states["sunshine"])
             return False
 
         def check():

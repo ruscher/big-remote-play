@@ -154,6 +154,7 @@ def host(ui, monkeypatch):
     toasts: list[str] = []
     monkeypatch.setattr(h, "show_toast", toasts.append)
     h.is_hosting = True
+    monkeypatch.setattr(h.sunshine, "is_running", lambda: True)
     h.fake, h.toasts = fake, toasts
     yield h
     h._end_pair_requests()
