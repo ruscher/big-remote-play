@@ -39,7 +39,6 @@ SUNSHINE_PASSWORD_KEY = SecretKey("sunshine", "api_password", "default")
 SUNSHINE_PASSWORD_LABEL = "Big Remote Play Sunshine API password"
 # The administrator user Big Remote Play creates on a Sunshine that has none.
 DEFAULT_SUNSHINE_USER = "sunshine"
-API_CONFIG_DEFAULTS: dict[str, str] = {}  # The API is built in; no enabling keys or port reset is needed.
 
 
 def default_sunshine_conf_path() -> Path:
@@ -119,10 +118,9 @@ def _legacy_credentials(config: dict[str, str]) -> tuple[str, str] | None:
     return (legacy_user, legacy_password) if legacy_user and legacy_password else None
 
 
-def _rewrite_config(conf_path: Path, updates: dict[str, str], removed_keys: set[str]) -> None:
-    changes = {**updates, **dict.fromkeys(removed_keys)}
-    secure_write_text(str(conf_path), sunshine_conf.edit(sunshine_conf.read(conf_path), changes))
-    sunshine_conf.remove_copied_secrets(conf_path)
+def _name_user(conf_path: Path, user: str) -> None:
+    """Keep the user in ``sunshine.conf`` and take an older version's password out of it."""
+    sunshine_conf.update(conf_path, {"sunshine_user": user, **dict.fromkeys(LEGACY_SECRET_KEYS)})
 
 
 def save_sunshine_credentials(
@@ -144,12 +142,10 @@ def save_sunshine_credentials(
         raise ValueError("Sunshine username and password cannot be empty")
     path = conf_path or default_sunshine_conf_path()
     local = local_path or default_local_password_path()
-    updates = dict(API_CONFIG_DEFAULTS)
-    updates["sunshine_user"] = user
 
     def finish() -> None:
         try:
-            _rewrite_config(path, updates, LEGACY_SECRET_KEYS)
+            _name_user(path, user)
         except OSError:
             # The private file also names the user, so it stays; not with an older password.
             if read_local_credentials(local) != (user, password):
@@ -189,7 +185,7 @@ def load_sunshine_credentials(
             password = ""
         if password:
             if migrate_legacy and LEGACY_SECRET_KEYS.intersection(config):
-                _rewrite_config(path, {"sunshine_user": user, **API_CONFIG_DEFAULTS}, LEGACY_SECRET_KEYS)
+                _name_user(path, user)
             return (user, password)
 
     legacy = _legacy_credentials(config)
@@ -398,7 +394,7 @@ class SunshineCredentials:
             _log.warning("Cannot keep the Sunshine password in a private file: %s", type(error).__name__)
             return False
         try:
-            _rewrite_config(self._conf_path(), {"sunshine_user": user}, LEGACY_SECRET_KEYS)
+            _name_user(self._conf_path(), user)
         except OSError as error:
             _log.warning("Sunshine user name not written to its configuration: %s", type(error).__name__)
         return True

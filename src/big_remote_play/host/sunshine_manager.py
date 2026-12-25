@@ -15,7 +15,7 @@ from collections.abc import Callable
 from typing import NamedTuple
 from big_remote_play import paths
 from big_remote_play.host.controllers import tail
-from big_remote_play.integration_contracts import sunshine_web_ui_port
+from big_remote_play.integration_contracts import SUNSHINE_DEFAULT_BASE_PORT, sunshine_web_ui_port
 from big_remote_play.utils import sunshine_conf
 from big_remote_play.utils.i18n import _
 from big_remote_play.utils.secure_io import secure_write_text
@@ -50,7 +50,7 @@ class PinResult(NamedTuple):
 # binds 0.0.0.0, and a name would be decided by /etc/hosts. The self-signed
 # certificate is checked by its fingerprint (see _trust_fingerprint).
 API_HOST = "127.0.0.1"
-API_PORT = 47990
+BASE_PORTS = range(1024 - 5, 65535 - 21 + 1)  # what Sunshine accepts as port: its others are counted from it
 
 
 def sunshine_executable() -> str | None:
@@ -190,11 +190,15 @@ class SunshineHost:
             return default
 
     @property
+    def base_port(self) -> int:
+        """The port Sunshine counts its others from; its default when it cannot use the one in the file."""
+        port = self._config_value("port", "")
+        # Not int() alone, which accepts the space before a comment that spoils the number for Sunshine.
+        return int(port) if port.isascii() and port.isdigit() and int(port) in BASE_PORTS else SUNSHINE_DEFAULT_BASE_PORT
+
+    @property
     def api_port(self) -> int:
-        try:
-            return sunshine_web_ui_port(int(self._config_value("port", "47989")))
-        except ValueError:
-            return API_PORT
+        return sunshine_web_ui_port(self.base_port)
 
     @property
     def web_ui_url(self) -> str:
@@ -692,10 +696,7 @@ class SunshineHost:
         pending, status = self.pending_pairings(auth)
         if not pending or status != 200:
             return 0
-        try:
-            port = int(self._config_value("port", "47989"))
-        except ValueError:
-            port = 47989
+        port = self.base_port
         output = (ss or _ss)(["ss", "-tan"])
         if not output.strip():
             return 0
@@ -885,10 +886,7 @@ class SunshineHost:
         Moonlight checks: it refuses to pair while it is not 0 ("The computer
         is currently in a game"), even when nobody is connected any more.
         """
-        try:
-            port = int(self._config_value("port", "47989"))
-        except ValueError:
-            port = 47989
+        port = self.base_port
         conn = http.client.HTTPConnection(API_HOST, port, timeout=timeout)
         try:
             conn.request("GET", "/serverinfo", headers={"User-Agent": "BigRemotePlay"})

@@ -49,7 +49,7 @@ def test_sunshine_config_manager_save_filters_legacy_secrets(tmp_path: Path, mon
     from big_remote_play.ui.sunshine_preferences import SunshineConfigManager
 
     manager = SunshineConfigManager()
-    manager.config.update(
+    assert manager.update(
         {
             "sunshine_user": "admin",
             "sunshine_password": "plain-secret",
@@ -57,8 +57,6 @@ def test_sunshine_config_manager_save_filters_legacy_secrets(tmp_path: Path, mon
             "min_log_level": "2",
         }
     )
-
-    manager.save()
 
     config_text = manager.config_file.read_text()
     assert "plain-secret" not in config_text

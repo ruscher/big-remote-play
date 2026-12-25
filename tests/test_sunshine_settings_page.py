@@ -60,6 +60,15 @@ def test_a_saved_choice_is_shown_even_when_it_is_not_listed(conf, value, shown):
     assert conf.read_text() == f"locale = {row.get_selected_item().get_string()}\n"
 
 
+@pytest.mark.parametrize("value, on", [("yes", True), ("Enable", True), ("on", True), ("1", True), ("no", False), ("disabled", False), ("enabled # x", False)])
+def test_a_switch_shows_what_sunshine_reads(conf, value, on):
+    conf.write_text(f"mouse = {value}\nlocale = \n")
+    settings = SunshineSettings()
+    rows = {option[0]: settings.create_option_row(option) for option in [*settings.get_input_options(), *settings.get_general_options()] if option[0] in ("mouse", "locale")}
+    assert rows["mouse"].get_active() == on
+    assert rows["locale"].get_selected_item().get_string() == "en"  # blank: Sunshine's default
+
+
 def test_config_files_are_the_ones_sunshine_uses(conf, monkeypatch):
     opened = []
     monkeypatch.setattr("big_remote_play.utils.uri.open_uri", lambda widget, uri: opened.append((widget, uri)))

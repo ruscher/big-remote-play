@@ -4126,10 +4126,7 @@ class HostView(Gtk.Box):
 
     # ── without a VPN: the router's game ports ───────────────────────────
     def _sunshine_base_port(self) -> int:
-        try:
-            return int(self.sunshine._config_value("port", "47989"))
-        except ValueError:
-            return 47989
+        return self.sunshine.base_port
 
     def _sync_router_ports(self) -> None:
         """GTK thread: open (and keep renewing) or close the router's game ports."""
@@ -5871,6 +5868,7 @@ class HostView(Gtk.Box):
             # Sync from Sunshine Config first
             try:
                 from big_remote_play.ui.sunshine_preferences import SunshineConfigManager
+                from big_remote_play.utils.sunshine_conf import is_on
 
                 scm = SunshineConfigManager()
 
@@ -5878,10 +5876,10 @@ class HostView(Gtk.Box):
                 h = self.config.get("host", {})
                 if not isinstance(h, dict):
                     h = {}
-                h["upnp"] = scm.get("upnp", "disabled") == "enabled"
+                h["upnp"] = is_on(scm.get("upnp", "disabled"))
                 h["ipv6"] = scm.get("address_family", "ipv4") == "both"
                 h["webui_anyone"] = scm.get("origin_web_ui_allowed", "lan") == "wan"
-                h["audio"] = scm.get("stream_audio", "enabled").lower() in ("true", "enabled", "1")
+                h["audio"] = is_on(scm.get("stream_audio", "enabled"))
 
                 # Reverse Map Codecs
                 # 1 disables advertising; 0 means automatic capability detection.

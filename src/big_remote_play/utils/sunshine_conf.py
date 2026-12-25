@@ -5,9 +5,11 @@ the credentials all go through it. An edit changes only the lines of the
 options it sets; comments, blank lines and options it does not know stay.
 
 Sunshine's own rules (``config.cpp``): ``#`` starts a comment anywhere in a
-line, the first of two equal options wins, and a value that starts with ``[``
-goes on to its matching ``]``, on as many lines as it needs. Without that
-bracket Sunshine ignores the option and everything after it.
+line, but the spaces before it stay in the value (``capture = kwin # x`` is
+``"kwin "``, no known method). A line with nothing after ``=`` is skipped and
+the first of two equal options wins. A value that starts with ``[`` goes on to
+its matching ``]``, on as many lines as it needs, and another option may follow
+that bracket. Without the bracket the rest of the file is the value.
 """
 
 from __future__ import annotations
@@ -17,6 +19,7 @@ import errno
 import logging
 from pathlib import Path
 import re
+import threading
 from typing import NamedTuple
 
 from big_remote_play.utils.secure_io import secure_write_text
@@ -28,11 +31,14 @@ LEGACY_SECRET_KEYS = {"sunshine_password", "credentials"}
 _NO_SECRETS = dict.fromkeys(LEGACY_SECRET_KEYS)
 
 _COMMENT = re.compile(r"#[^\n]*")
-_LINE = re.compile(r"[^\n]*\n|[^\n]+")
+_ON = frozenset({"true", "yes", "enable", "enabled", "on", "1"})
+
+# Held from reading the file until it is written, so that no writer undoes another's change.
+lock = threading.RLock()
 
 
 class _Entry(NamedTuple):
-    text: str  # the whole lines, as they are in the file
+    text: str  # as it is in the file, with the character that ends it
     key: str = ""  # empty: a comment, a blank line or one Sunshine skips
     value: str = ""
     comment: str = ""  # after the value, on its line
@@ -51,23 +57,28 @@ def _list_end(text: str, start: int) -> int:
 
 def _entries(text: str) -> Iterator[_Entry]:
     position = 0
-    while line := _LINE.match(text, position):
-        code, hash_sign, comment = line.group().partition("#")
-        name, equals, value = code.partition("=")
-        start, position = position, line.end()
-        if not equals or not name.strip():
-            yield _Entry(line.group())
+    while position < len(text):
+        start = position
+        position = text.find("\n", start) + 1 or len(text)
+        entry = text[start:position]
+        line = entry.removesuffix("\n")
+        code = line.partition("#")[0].rstrip(" \t\r")
+        name, _equals, value = code.partition("=")
+        name, value = name.strip(" \t\r"), value.lstrip(" \t")
+        if not name or "=" not in code or (not value and code == line):
+            yield _Entry(entry)
             continue
-        if not value.lstrip().startswith("["):
-            yield _Entry(line.group(), name.strip(), value.strip(), (hash_sign + comment).rstrip("\n"))
+        begin = len(code) - len(value)
+        if not value.startswith("["):
+            value, hash_sign, comment = line[begin:].partition("#")
+            yield _Entry(entry, name, value, hash_sign + comment)
             continue
-        opening = text.index("[", start + len(name))
-        end = _list_end(text, opening)
+        end = _list_end(text, start + begin)
         if end < 0:
-            yield _Entry(line.group(), name.strip(), unclosed=True)
+            yield _Entry(entry, name, unclosed=True)
             continue
-        position = _LINE.match(text, end - 1).end()  # type: ignore[union-attr]  # the bracket itself is there
-        yield _Entry(text[start:position], name.strip(), _COMMENT.sub("", text[opening:end]).strip())
+        position = min(end + 1, len(text))
+        yield _Entry(text[start:position], name, _COMMENT.sub("", text[start + begin : end]))
 
 
 def read(path: Path, errors: str = "strict") -> str:
@@ -81,35 +92,46 @@ def read(path: Path, errors: str = "strict") -> str:
 
 
 def values(text: str) -> dict[str, str]:
-    """Each option Sunshine would find in ``text``."""
+    """Each option as Sunshine reads it; one with an empty value is not set.
+
+    An unclosed list is left out and the options after it are kept, as they
+    will be once :func:`edit` has made a comment of its first line.
+    """
     found: dict[str, str] = {}
     for entry in _entries(text):
         if entry.key and not entry.unclosed:
             found.setdefault(entry.key, entry.value)
-    return found
+    return {key: value for key, value in found.items() if value}
+
+
+def is_on(value: str) -> bool:
+    """Whether Sunshine reads ``value`` as on."""
+    return "1" in value or value.lower() in _ON
 
 
 def edit(text: str, changes: Mapping[str, str | None]) -> str:
     """``text`` with the options of ``changes`` set, or removed where the value is ``None``."""
     written: set[str] = set()
-    lines: list[str] = []
+    parts: list[str] = []
     for entry in _entries(text):
         if entry.key not in changes:
             # An unclosed list would hide every option after it from Sunshine.
-            lines.append(f"# {entry.text}" if entry.unclosed else entry.text)
+            parts.append(f"# {entry.text}" if entry.unclosed else entry.text)
             continue
         value = changes[entry.key]
         if value is None or entry.key in written:
             continue
         written.add(entry.key)
         if value == entry.value and not entry.unclosed:
-            lines.append(entry.text)
-        else:
-            lines.append(" ".join(part for part in (entry.key, "=", value, entry.comment) if part) + "\n")
-    if lines and not lines[-1].endswith("\n"):
-        lines[-1] += "\n"
-    lines += [f"{key} = {value}".rstrip() + "\n" for key, value in changes.items() if value is not None and key not in written]
-    return "".join(lines)
+            parts.append(entry.text)
+            continue
+        if entry.comment:
+            parts.append(f"{entry.comment}\n")
+        parts.append(f"{entry.key} = {value}".rstrip() + "\n")
+    if parts and not parts[-1].endswith("\n"):
+        parts[-1] += "\n"
+    parts += [f"{key} = {value}".rstrip() + "\n" for key, value in changes.items() if value is not None and key not in written]
+    return "".join(parts)
 
 
 def update(path: Path, changes: Mapping[str, str | None]) -> None:
@@ -117,13 +139,14 @@ def update(path: Path, changes: Mapping[str, str | None]) -> None:
 
     An ``OSError`` means nothing was changed: a file that cannot be read is never written over.
     """
-    previous = read(path)
-    text = edit(previous, changes)
-    if text != previous and previous:
-        secure_write_text(f"{path}.previous", edit(previous, _NO_SECRETS))
-    if text != previous or not path.exists():
-        secure_write_text(str(path), text)
-    remove_copied_secrets(path)
+    with lock:
+        previous = read(path)
+        text = edit(previous, changes)
+        if text != previous and previous:
+            secure_write_text(f"{path}.previous", edit(previous, _NO_SECRETS))
+        if text != previous or not path.exists():
+            secure_write_text(str(path), text)
+        remove_copied_secrets(path)
 
 
 def remove_copied_secrets(path: Path) -> None:
@@ -137,4 +160,4 @@ def remove_copied_secrets(path: Path) -> None:
         _log.warning("The copy of Sunshine's older settings was not checked for a password: %s", error)
 
 
-__all__ = ["LEGACY_SECRET_KEYS", "edit", "read", "remove_copied_secrets", "update", "values"]
+__all__ = ["LEGACY_SECRET_KEYS", "edit", "is_on", "lock", "read", "remove_copied_secrets", "update", "values"]

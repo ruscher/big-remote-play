@@ -92,23 +92,6 @@ class SunshineConfigManager:
             self.load_error = str(e)
             _log.error("Error loading Sunshine config: %s", e)
 
-    def save(self) -> bool:
-        """Write the settings; the previous file is kept as ``sunshine.conf.previous``."""
-        if self.load_error:
-            _log.error("Sunshine config not saved: %s could not be read (%s)", self.config_file, self.load_error)
-            return False
-        try:
-            changes: dict[str, str | None] = dict.fromkeys(sunshine_conf.values(sunshine_conf.read(self.config_file)))
-            changes.update(self.config)
-            for key in LEGACY_SECRET_KEYS:
-                # Moved to the keyring by SunshineCredentials, which removes them there.
-                changes.pop(key, None)
-            sunshine_conf.update(self.config_file, changes)
-            return True
-        except OSError as e:
-            _log.error("Error saving Sunshine config: %s", e)
-            return False
-
     def get(self, key, default=None):
         return self.config.get(key, str(default))
 
@@ -116,17 +99,20 @@ class SunshineConfigManager:
         return self.update({key: value})
 
     def update(self, values: dict) -> bool:
-        """Set many keys (``None`` removes one) and persist once (one file write, not one per key)."""
-        self.load()  # Another settings page may have changed unrelated keys.
-        for key, value in values.items():
-            if value is None:
-                self.config.pop(key, None)
-            else:
-                self.config[key] = str(value)
-        if self.save():
+        """Set these options (``None`` removes one) in one write; every other line stays as it is.
+
+        The previous file is kept as ``sunshine.conf.previous``.
+        """
+        # An older version's password is moved to the keyring, and removed here, by SunshineCredentials.
+        changes = {key: None if value is None else str(value) for key, value in values.items() if key not in LEGACY_SECRET_KEYS}
+        try:
+            sunshine_conf.update(self.config_file, changes)
             return True
-        self.load()  # A value that was not saved is not a setting.
-        return False
+        except OSError as error:
+            _log.error("Sunshine config not saved: %s", error)
+            return False
+        finally:
+            self.load()
 
 
 _HTTPS_ORIGIN = re.compile(r"https://(\[[0-9A-Fa-f:.]+\]|[\w.-]+)(:\d{1,5})?")
@@ -223,8 +209,7 @@ class SunshineSettings:
         if type_ == "switch":
             row = Adw.SwitchRow(use_markup=False)
             row.set_title(label)
-            active = current_val.lower() in ("true", "enabled", "1", "on")
-            row.set_active(active)
+            row.set_active(sunshine_conf.is_on(current_val))
 
             self._save_changes(row, "active", key, lambda active: str(active).lower())
 
@@ -252,6 +237,8 @@ class SunshineSettings:
             row.set_title(label)
 
             choices = [choice if isinstance(choice, tuple) else (choice, choice) for choice in choices]
+            if not current_val.strip():
+                current_val = default
             if current_val not in dict(choices):
                 choices.append((current_val, current_val))  # set by hand, or by a newer Sunshine
             keys = [value for value, _name in choices]
@@ -700,7 +687,6 @@ def reset_sunshine_settings(manager: SunshineConfigManager | None = None) -> boo
     """Back to Sunshine's defaults except :data:`RESET_KEEPS`; the previous
     file stays as ``sunshine.conf.previous``. An unreadable file is left alone."""
     manager = manager or SunshineConfigManager()
-    if manager.load_error:
-        return False
-    manager.config = {key: value for key, value in manager.config.items() if key in RESET_KEEPS}
-    return manager.save()
+    with sunshine_conf.lock:
+        manager.load()
+        return manager.update({key: None for key in manager.config if key not in RESET_KEEPS})
