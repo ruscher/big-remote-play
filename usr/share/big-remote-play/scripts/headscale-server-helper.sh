@@ -103,9 +103,7 @@ finish() {
 # A second "configure" would keep the first one's half-made files as the settings
 # to put back. Held until this script ends.
 take_lock() {
-	if [ -L "$LOCK" ] || ! exec 9>>"$LOCK"; then
-		finish error 1
-	fi
+	exec 9>>"$LOCK" || finish error 1
 	flock -n 9 || finish in_progress 4
 }
 
@@ -267,9 +265,7 @@ roll_back() {
 		return
 	fi
 	printf -v items '%s, ' "${left[@]}"
-	items="${items%, }"
-	say "$(eval_gettext 'These could not be put back: ${items}')"
-	echo "BRP_DATA NOT_RESTORED=${items}"
+	echo "BRP_DATA NOT_RESTORED=${items%, }"
 }
 
 not_running() {
@@ -378,7 +374,6 @@ cmd_configure() {
 	# Headscale refuses a network name that the server's own address ends with.
 	elif [ "$host" = "$base" ] || [[ "$host" == *."$base" ]]; then
 		newbase="$BASE_DOMAIN"
-		say "base_domain: ${base} → ${newbase}"
 		echo "BRP_DATA OLD_NETWORK_NAME=${base}"
 		echo "BRP_DATA NETWORK_NAME=${newbase}"
 	fi

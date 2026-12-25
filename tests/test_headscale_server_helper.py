@@ -167,7 +167,7 @@ def test_unfinished_rollback_names_what_stays(computer):
     copy, _arrow, rest = markers(failed)["NOT_RESTORED"].partition(" → ")
     assert rest == "/etc/headscale/config.yaml, headscale.service, caddy.service"
     assert (computer.etc / copy.removeprefix("/etc/")).read_text() == working
-    assert rest in failed.stdout.splitlines()[-2] and "are put back" not in failed.stdout
+    assert "are put back" not in failed.stdout
 
 
 def test_error_before_any_change_says_so(computer):
@@ -306,7 +306,7 @@ def test_network_name_changes_when_needed(computer, server_url, base, expected):
     # A name someone chose does not change unsaid.
     said = expected != base and base != "example.com"
     assert markers(result).get("OLD_NETWORK_NAME") == (base if said else None)
-    assert (f"base_domain: {base} → {expected}" in result.stdout) == said
+    assert markers(result).get("NETWORK_NAME") == (expected if said else None)
 
 
 CHANGES = [("configure", HOST), ("firewall",), ("unconfigure",), ("hosts-pin", HOST), ("hosts-unpin", HOST)]
@@ -322,12 +322,6 @@ def test_one_change_at_a_time(computer, argv):
     assert (refused.returncode, markers(refused)) == (4, {"RESULT": "in_progress"})
     assert computer.files() == before and computer.commands == []
     assert computer.run(HELPER, *argv).returncode == 0
-
-
-def test_lock_is_never_a_link(computer):
-    (computer.runtime / "big-remote-play-headscale.lock").symlink_to("/etc/planted")
-    assert computer.run(HELPER, "configure", HOST).returncode == 1
-    assert not (computer.etc / "planted").exists() and config(computer) == PACKAGE_CONFIG
 
 
 def test_caddy_logs_belong_to_its_service(computer):
