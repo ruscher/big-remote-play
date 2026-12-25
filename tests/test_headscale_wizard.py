@@ -697,8 +697,21 @@ def test_busy_web_ports_are_found_before_installing_anything(ui, tmp_path):
     local = FakeLocal()
     wiz = install_page(ui, tmp_path, ready=False, local=local, web_ports=lambda: (80, 443))
     assert wait(lambda: "Another program already uses the web ports (80 and 443)" in texts(visible(ui)))
-    assert not wiz.setup_button.is_sensitive() and local.calls == []
     assert buttons(visible(ui), "Use another server")
+    wiz.checklist.installed_here = True
+    wiz._components_ready()  # an installation goes on by itself only when the ports are free
+    assert not wait(lambda: local.calls != [], timeout=0.3)
+
+
+def test_busy_ports_can_be_named(ui, tmp_path):
+    """Only root sees who listens: the setup button leads to the helper, which refuses and names it."""
+    local = FakeLocal(configure=HelperResult(False, "ports_busy", {"BUSY_PORTS": "80", "BUSY_BY": "nginx"}))
+    wiz = install_page(ui, tmp_path, local=local, web_ports=lambda: (80,))
+    assert wait(lambda: "Another program already uses the web ports (80 and 443)" in texts(visible(ui)))
+    assert wait(wiz.setup_button.is_sensitive)
+    press(ui, "Set up the server")
+    assert wait(lambda: "In use by: nginx" in texts(visible(ui)))
+    assert local.calls == [("configure", DOMAIN)]
 
 
 def test_the_helper_refusing_busy_ports_is_explained(ui, tmp_path):

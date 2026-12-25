@@ -218,10 +218,11 @@ installed:
 - **Web ports.** HTTPS needs ports 80 and 443 for Caddy. If another program
   already listens there (a web server, a Docker container), the page says
   *Another program already uses the web ports (80 and 443) on this computer.*
-  It keeps **Set up the server** off and offers **Use another server**.
+  It offers **Use another server**, and an installation does not go on by itself.
   When Caddy's own service is running, the ports are its own and a site is
   added. This check runs as the user (`ss -ltnH`), so it cannot see who
-  listens. The helper repeats it as root and the page names the programs
+  listens. Once Headscale and Caddy are installed, **Set up the server** asks the
+  helper, which repeats the check as root, changes nothing and names the programs
   (*In use by: nginx*).
 - **A server already there.** If the address already answers as a working
   Headscale, the page says *A Headscale server already answers at this

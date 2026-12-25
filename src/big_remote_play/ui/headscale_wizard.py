@@ -851,6 +851,7 @@ class HeadscaleWizard:
         self.setup_button.set_sensitive(False)
         self._components_ok = False
         self._ports_ok = False
+        self._ports_busy = False
         self.preflight_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         self.install_status = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         secure = note(_("Big Remote Play will configure HTTPS for you."), "brp-dialog-password-symbolic")
@@ -890,12 +891,13 @@ class HeadscaleWizard:
             self._run_local_setup()  # installed just now: go on without another click
 
     def _sync_setup_button(self) -> None:
-        self.setup_button.set_sensitive(self._components_ok and self._ports_ok)
+        # With busy ports the helper refuses, but as root it can name the program.
+        self.setup_button.set_sensitive(self._components_ok and (self._ports_ok or self._ports_busy))
 
     def _preflight(self) -> None:
         """Before installing anything: are the web ports free, and is a server already there?"""
         url = self.progress.server_url
-        self._ports_ok = False
+        self._ports_ok = self._ports_busy = False
         self._sync_setup_button()
         self._replace(self.preflight_box, _group("", "", loading_row(_("Checking this computer…"))))
 
@@ -915,6 +917,8 @@ class HeadscaleWizard:
                 )
                 return
             if busy:
+                self._ports_busy = True
+                self._sync_setup_button()
                 self._replace(
                     self.preflight_box,
                     _group(
