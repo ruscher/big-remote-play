@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from pathlib import Path
 import json
+import threading
 from types import SimpleNamespace
 from unittest.mock import Mock
 import xml.etree.ElementTree as ET
@@ -549,6 +550,165 @@ def test_backup_round_trips_and_refuses_a_crafted_archive(ui, tmp_path, monkeypa
     drain()
 
 
+@pytest.fixture
+def preferences(ui, monkeypatch):
+    """Preferences over a running window, with every dialog answered by a list."""
+    from big_remote_play.ui.preferences import PreferencesWindow
+
+    window = PreferencesWindow(transient_for=ui, config=ui.config)
+    window.present()
+    drain()
+    errors: list[str] = []
+    quits: list[bool] = []
+    monkeypatch.setattr(window, "_show_error", lambda _heading, body: errors.append(body))
+    monkeypatch.setattr(window, "get_application", lambda: SimpleNamespace(quit=lambda: quits.append(True)))
+    yield SimpleNamespace(window=window, errors=errors, quits=quits)
+    window._storage_busy = False
+    window.close()
+    drain()
+
+
+def test_preferences_stay_open_during_restore(preferences, monkeypatch, tmp_path):
+    release = threading.Event()
+    monkeypatch.setattr(preferences.window, "_restore_backup", lambda _path: release.wait(5))
+    preferences.window._start_restore(tmp_path / "backup.tar.gz")
+    preferences.window.close()
+    drain()
+    assert preferences.window.get_visible()
+    assert not preferences.quits
+    release.set()
+    assert _wait_for(lambda: preferences.quits)
+
+
+def test_share_edit_keeps_restored_settings(ui, preferences, monkeypatch, tmp_path):
+    restored = '{"host": {"bandwidth_mbps": 77}}'
+    monkeypatch.setattr(preferences.window, "_restore_backup", lambda _path: Path(ui.config.config_file).write_text(restored))
+    ui.host_view.bandwidth_row.set_value(33)
+    preferences.window._start_restore(tmp_path / "backup.tar.gz")
+    ui.host_view.bandwidth_row.set_value(44)
+    assert _wait_for(lambda: preferences.quits)
+    _wait_for(lambda: False, timeout=1)  # longer than the delay before an edit is saved
+    ui._shutdown_resources()
+    assert Path(ui.config.config_file).read_text() == restored
+
+
+def test_pages_save_after_failed_restore(ui, preferences, monkeypatch, tmp_path):
+    def fail(_path):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(preferences.window, "_restore_backup", fail)
+    preferences.window._start_restore(tmp_path / "backup.tar.gz")
+    assert _wait_for(lambda: preferences.errors)
+    assert not preferences.quits
+    ui.host_view.bandwidth_row.set_value(44)
+    assert _wait_for(lambda: json.loads(Path(ui.config.config_file).read_text())["host"].get("bandwidth_mbps") == 44)
+
+
+LEGACY_CONF = "port = 1\nsunshine_user = me\nsunshine_password = SUN\n"
+LEGACY_HISTORY = '{"history": [{"id": 1, "vpn": "headscale", "auth_key": "AUTH"}]}'
+
+
+def _restore_over_legacy_secrets(window, tmp_path) -> None:
+    """Restore a backup of plain settings over settings where an older version left passwords."""
+    conf, history = paths.SUNSHINE_CONF, paths.CONFIG_DIR / "private_network" / "history.json"
+    for path, text in ((conf, "port = 2\n"), (history, '{"history": []}')):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+    window._write_backup(tmp_path / "backup.tar.gz")
+    conf.write_text(LEGACY_CONF)
+    history.write_text(LEGACY_HISTORY)
+    window._restore_backup(tmp_path / "backup.tar.gz")
+
+
+def test_restore_keeps_legacy_secrets_in_files(preferences, monkeypatch, tmp_path):
+    from big_remote_play.utils import secret_store
+    from big_remote_play.utils.sunshine_credentials import default_local_password_path, read_local_credentials
+
+    class Missing(secret_store.InMemorySecretBackend):
+        def _refuse(self, *_args):
+            raise secret_store.SecretServiceMissing("no keyring")
+
+        lookup = store = clear = _refuse
+
+        def is_available(self):
+            return False
+
+    monkeypatch.setattr(secret_store, "default_backend_factory", Missing)
+    _restore_over_legacy_secrets(preferences.window, tmp_path)
+    assert paths.SUNSHINE_CONF.read_text() == "port = 2\n"
+    assert read_local_credentials(default_local_password_path()) == ("me", "SUN")
+    assert "AUTH" in (paths.CONFIG_DIR / "private_network" / "secrets.json").read_text()
+
+
+def test_restore_asks_an_unlocked_keyring_again(preferences, tmp_path):
+    from big_remote_play.utils import secret_store
+    from big_remote_play.utils.sunshine_credentials import SUNSHINE_PASSWORD_KEY
+
+    secret_store._BREAKER.open_for(60)  # it did not answer the last try
+    _restore_over_legacy_secrets(preferences.window, tmp_path)
+    assert paths.SUNSHINE_CONF.read_text() == "port = 2\n"
+    assert secret_store.SecretStore().lookup(SUNSHINE_PASSWORD_KEY) == "SUN"
+
+
+def test_restore_refused_while_secrets_would_go(preferences, monkeypatch, tmp_path):
+    from big_remote_play.utils import secret_store
+
+    class Locked(secret_store.InMemorySecretBackend):
+        def _refuse(self, *_args):
+            raise secret_store.SecretStoreUnavailable("locked")
+
+        lookup = store = clear = _refuse
+
+    monkeypatch.setattr(secret_store, "default_backend_factory", Locked)
+    with pytest.raises(secret_store.SecretStoreUnavailable):
+        _restore_over_legacy_secrets(preferences.window, tmp_path)
+    assert paths.SUNSHINE_CONF.read_text() == LEGACY_CONF
+    assert (paths.CONFIG_DIR / "private_network" / "history.json").read_text() == LEGACY_HISTORY
+
+
+def test_locked_keyring_stops_clear_everything(preferences, monkeypatch):
+    from big_remote_play.utils import secret_store
+
+    class Locked(secret_store.InMemorySecretBackend):
+        def lookup(self, key):
+            raise secret_store.SecretStoreUnavailable("locked")
+
+        def clear_all(self):
+            raise secret_store.SecretStoreUnavailable("locked")
+
+    monkeypatch.setattr(secret_store, "default_backend_factory", Locked)
+    paths.CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+    kept = paths.CONFIG_DIR / "history.json"
+    kept.write_text("{}")
+    preferences.window._perform_clear_all()
+    assert _wait_for(lambda: preferences.errors)
+    assert kept.exists()
+    assert not preferences.quits
+    assert "keyring" in preferences.errors[0]
+
+
+def test_failed_settings_save_reported_once(ui, monkeypatch):
+    from big_remote_play.utils import config
+
+    def full(*_args, **_kwargs):
+        raise OSError("disk full")
+
+    toasts: list[str] = []
+    monkeypatch.setattr(ui, "show_toast", toasts.append)
+    monkeypatch.setattr(config, "secure_write_text", full)
+    ui.config.set("theme", "light")
+    ui.config.set("theme", "dark")
+    assert _wait_for(lambda: toasts)
+    assert len(toasts) == 1
+    assert str(ui.config.config_file) in toasts[0]
+    assert ui.config.get("theme") == "dark"
+
+
+def test_monitor_uses_session_password(ui, monkeypatch):
+    monkeypatch.setattr(ui.host_view.credentials, "get", lambda: ("admin", "session-only"))
+    assert ui.host_view.perf_monitor._sunshine_auth() == ("admin", "session-only")
+
+
 def test_background_discovery_keeps_the_chosen_computer(ui, monkeypatch):
     guest = ui.guest_view
     hosts = [{"name": "one", "ip": "10.0.0.1", "port": 47989}, {"name": "two", "ip": "10.0.0.2", "port": 47989}]
@@ -576,8 +736,9 @@ def _wait_for(predicate, timeout=2.0):
 
     deadline = time.monotonic() + timeout
     while not predicate() and time.monotonic() < deadline:
-        GLib.MainContext.default().iteration(False)
-        time.sleep(0.01)
+        # Sleep only when idle: a sleep after each event lets redraws hold back a worker's answer.
+        if not GLib.MainContext.default().iteration(False):
+            time.sleep(0.01)
     return predicate()
 
 
@@ -610,6 +771,24 @@ def test_join_page_never_prefills_a_secret_from_old_history(ui, monkeypatch):
     page = pnv.ConnectPage("headscale", ui)
     assert page._e_domain.get_text() == "vpn.example.test"
     assert page._e_key.get_text() == ""
+
+
+def test_unreadable_network_list_reported(ui, monkeypatch):
+    import big_remote_play.ui.private_network_view as pnv
+
+    def unreadable():
+        raise PermissionError("no access")
+
+    toasts: list[str] = []
+    monkeypatch.setattr(ui, "show_toast", toasts.append)
+    monkeypatch.setattr(pnv, "_load_history", unreadable)
+    page = pnv.ConnectPage("zerotier", ui)
+    page._refresh_history()
+    state = page._hist_list.get_first_child()
+    assert isinstance(state, Adw.StatusPage)
+    assert state.get_description() == "no access"
+    pnv._remember_network({"vpn": "zerotier", "network_id": "8056c2e21c000001"}, ui.show_toast)
+    assert len(toasts) == 1
 
 
 @pytest.mark.parametrize(

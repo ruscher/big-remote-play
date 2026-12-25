@@ -395,3 +395,35 @@ def test_a_new_account_left_stopped_is_brought_up(tmp_path):
 
     assert [argv[2] if argv[0] == "pkexec" else argv[1] for argv in attempts] == ["login", "up"]
     assert result.connected and result.backend_state == "Running"
+
+
+def test_concurrent_renames_all_kept(tmp_path, monkeypatch):
+    """A status check, the accounts dialog and a sign-in write from different threads."""
+    import threading
+    import time
+
+    from big_remote_play.utils import vpn_accounts
+
+    read = vpn_accounts._load_metadata
+
+    def slow_read(path):
+        payload = read(path)
+        time.sleep(0.05)
+        return payload
+
+    monkeypatch.setattr(vpn_accounts, "_load_metadata", slow_read)
+    path = tmp_path / "accounts.json"
+    writers = [threading.Thread(target=VPNAccountManager(metadata_file=path).set_tailscale_metadata, args=(profile,), kwargs={"friendly_name": profile}) for profile in ("one", "two", "three")]
+    for writer in writers:
+        writer.start()
+    for writer in writers:
+        writer.join()
+    assert set(read(path)["tailscale_profiles"]) == {"one", "two", "three"}
+
+
+def test_account_removed_despite_unreadable_names(tmp_path):
+    path = tmp_path / "accounts.json"
+    path.write_text("{}")
+    path.chmod(0)
+    manager = VPNAccountManager(metadata_file=path, runner=lambda _argv, **_kwargs: CommandResult(0))
+    assert manager.remove_tailscale_profile("1ab3").returncode == 0

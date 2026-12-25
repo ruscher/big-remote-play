@@ -162,6 +162,8 @@ class MainWindow(Adw.ApplicationWindow):
         self.set_title("Big Remote Play")
         self.add_css_class("brp-window")
         self.config = config or Config()
+        self._settings_held = False
+        Config.on_save_failed = lambda: GLib.idle_add(self._settings_not_saved)
         self._restore_window_size()
 
         self.system_check = SystemCheck()
@@ -263,15 +265,32 @@ class MainWindow(Adw.ApplicationWindow):
         )
         self.config.set("window", saved_window_config)
 
+    def hold_settings(self, held: bool) -> None:
+        """Stop the pages from saving while the files they would write are replaced.
+
+        An edit still waiting to be saved goes to disk first, so that it is
+        kept if the replacement fails.
+        """
+        if held and self.host_view._save_timer_id is not None:
+            self.host_view.save_host_settings()
+        self._settings_held = held
+        self.host_view.loading_settings = self.guest_view.loading_settings = held
+
+    def _settings_not_saved(self) -> bool:
+        self.show_toast(_("Your settings could not be saved. They last until you close Big Remote Play. Check the permissions of {path} and the free disk space.").format(path=self.config.config_file))
+        return GLib.SOURCE_REMOVE
+
     def _shutdown_resources(self) -> None:
         """Flush local settings once, including application-menu Quit."""
         if getattr(self, "_resources_closed", False):
             return
         self._resources_closed = True
-        try:
-            self._save_window_size()
-        except Exception:
-            _log.exception("Could not save window size on shutdown")
+        Config.on_save_failed = None
+        if not self._settings_held:
+            try:
+                self._save_window_size()
+            except Exception:
+                _log.exception("Could not save window size on shutdown")
         if self._status_timer_id:
             GLib.source_remove(self._status_timer_id)
             self._status_timer_id = None

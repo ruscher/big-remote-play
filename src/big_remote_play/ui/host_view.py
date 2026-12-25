@@ -557,7 +557,7 @@ class HostView(Gtk.Box):
 
         from .performance_monitor import PerformanceMonitor
 
-        self.perf_monitor = PerformanceMonitor(sunshine=self.sunshine)
+        self.perf_monitor = PerformanceMonitor(sunshine=self.sunshine, credentials=self.credentials)
         self.perf_monitor.set_visible(True)
         self.perf_monitor.set_connection_status("Localhost", _("Sunshine Offline"), False)
 
@@ -2646,8 +2646,10 @@ class HostView(Gtk.Box):
                 pending, status = self.sunshine.pending_pairings(credentials)
         if status == 401:
             # Not asked again every few seconds: a new password is needed.
-            self.credentials.mark_rejected()
-            return app_id, "rejected", None, {}
+            self.credentials.mark_rejected(credentials)
+            return app_id, "" if self.credentials.cached() else "rejected", None, {}
+        if status == 200:
+            self.credentials.mark_accepted(credentials)
         if status == 200 and pending:
             if self.sunshine.discard_abandoned_pairings(credentials):
                 pending, status = self.sunshine.pending_pairings(credentials)
@@ -2671,7 +2673,7 @@ class HostView(Gtk.Box):
         """
         import secrets
 
-        from big_remote_play.utils.secret_store import SecretStore, SecretStoreTimeout, SecretStoreUnavailable
+        from big_remote_play.utils.secret_store import SecretServiceMissing, SecretStore, SecretStoreTimeout, SecretStoreUnavailable
         from big_remote_play.utils.sunshine_credentials import SUNSHINE_PASSWORD_KEY, save_sunshine_credentials
 
         if getattr(self, "_credentials_created", False) or getattr(self, "_auto_create_paused", False) or getattr(self, "_sunshine_has_user", False):
@@ -2704,18 +2706,13 @@ class HostView(Gtk.Box):
             self._auto_create_paused = True
             self.credentials.note_keyring(KEYRING_UNRESPONSIVE)
             return None
-        except SecretStoreUnavailable:
-            from big_remote_play.utils.sunshine_credentials import keyring_absent
-
+        except SecretServiceMissing:
             # No keyring in this session (Window Maker, wlmaker…): a private
             # file keeps it, so devices are still approved with the PIN alone.
+            return self._create_sunshine_user_locally(user, password)
+        except (OSError, SecretStoreUnavailable):
             # A keyring that is there but refused (its prompt dismissed) is
             # not replaced by a file: the person chooses a password instead.
-            if keyring_absent(store):
-                return self._create_sunshine_user_locally(user, password)
-            self._credentials_need_keyring = True
-            return None
-        except OSError:
             self._credentials_need_keyring = True
             return None
         self._credentials_created = True
@@ -3407,6 +3404,8 @@ class HostView(Gtk.Box):
             # A request the device abandoned would take this PIN.
             self.sunshine.discard_abandoned_pairings(credentials)
             outcome = self.sunshine.send_pin(pin, name=_("Other computer"), auth=credentials)
+            if outcome.ok:
+                self.credentials.mark_accepted(credentials)
             return credentials, outcome, "", self._pairing_blocked(outcome)
 
         self._pin_worker.submit(submit, finish, failed=lambda error: finish((None, None, str(error) or "error", False)))
@@ -3432,7 +3431,11 @@ class HostView(Gtk.Box):
             self.show_toast(message)
             self._refresh_paired_devices()
         elif result.status == 401:
-            self.credentials.mark_rejected()
+            self.credentials.mark_rejected(auth)
+            other = self.credentials.cached()
+            if other:  # a second saved password that Sunshine has not been asked about
+                self._send_pin_async(pin, _("Other computer"), other, success=success)
+                return
             self._show_password_needed("rejected")
             self.open_sunshine_credentials_dialog(then=lambda new_auth: self._send_pin_async(pin, _("Other computer"), new_auth))
         elif result.status == 307:
@@ -3494,6 +3497,8 @@ class HostView(Gtk.Box):
             if auth and pairing_id is None:
                 self.sunshine.discard_abandoned_pairings(auth)
             outcome = self.sunshine.send_pin(pin, name=name, auth=auth, pairing_id=pairing_id)
+            if outcome.ok:
+                self.credentials.mark_accepted(auth)
             return outcome, self._pairing_blocked(outcome)
 
         def failed(_error) -> None:

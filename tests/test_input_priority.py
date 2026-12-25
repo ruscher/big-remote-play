@@ -363,10 +363,10 @@ class Helper:
     def messages(self):
         return [json.loads(line) for line in self.stdout.getvalue().splitlines()]
 
-    def wait_for(self, event, timeout=3.0):
+    def wait_for(self, event, timeout=3.0, count=1):
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
-            if any(message.get("event") == event for message in self.messages()):
+            if sum(message.get("event") == event for message in self.messages()) >= count:
                 return True
             time.sleep(0.01)
         return False
@@ -433,7 +433,7 @@ def test_helper_pauses_on_local_use_resumes_after_the_delay_and_exits_with_its_i
     assert remote not in kernel.grabbed
 
     kernel.emit("/dev/input/event3", [(ip.EV_REL, ip.REL_X, 2)])
-    assert helper.wait_for("paused")
+    assert helper.wait_for("paused", count=2)
     helper.close()  # Big Remote Play stopped sharing while paused
 
     assert helper.code == [0]
