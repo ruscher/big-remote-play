@@ -292,8 +292,10 @@ def test_firewalld_zones_are_read_per_interface():
             ("firewall-cmd", "--get-default-zone"): (0, "public\n"),
             ("firewall-cmd", "--get-zone-of-interface=tailscale0"): (0, "trusted\n"),
             ("firewall-cmd", "--zone=public", "--list-ports"): (0, "47984/tcp 47989/tcp 48010/tcp 47998-48000/udp\n"),
+            ("firewall-cmd", "--zone=public", "--list-services"): (0, "\n"),
             ("firewall-cmd", "--permanent", "--zone=public", "--get-target"): (0, "default\n"),
             ("firewall-cmd", "--zone=trusted", "--list-ports"): (0, "\n"),
+            ("firewall-cmd", "--zone=trusted", "--list-services"): (0, "\n"),
             ("firewall-cmd", "--permanent", "--zone=trusted", "--get-target"): (0, "ACCEPT\n"),
         },
     )
@@ -310,8 +312,71 @@ def test_firewalld_without_the_ports_blocks():
             ("firewall-cmd", "--state"): (0, "running\n"),
             ("firewall-cmd", "--get-default-zone"): (0, "public\n"),
             ("firewall-cmd", "--zone=public", "--list-ports"): (0, "\n"),
+            ("firewall-cmd", "--zone=public", "--list-services"): (0, "\n"),
             ("firewall-cmd", "--permanent", "--zone=public", "--get-target"): (0, "default\n"),
         },
     )
     report = fc.check_firewall(47989, runner=runner, read=read)
     assert report.blocks and "47989/tcp" in report.blocked_ports and "zerotier" in report.blocked
+
+
+@pytest.mark.parametrize(
+    "rule",
+    [
+        "allow any any 0.0.0.0/0 any 192.168.0.9 in",  # one computer, not the network
+        "allow any any 0.0.0.0/0 any 0.0.0.0/0 out",
+        "allow any any ::/0 any ::/0 in",
+    ],
+)
+def test_a_rule_for_something_else_opens_nothing(rule):
+    assert "local" in blocked(f"### tuple ### {rule}\n")
+
+
+FIREWALLD = {
+    ("ip",): (0, IP_JSON),
+    ("systemctl", "is-active", "--quiet", "firewalld"): (0, ""),
+    ("firewall-cmd", "--state"): (0, "running\n"),
+    ("firewall-cmd", "--get-default-zone"): (0, "public\n"),
+    ("firewall-cmd", "--zone=public", "--list-ports"): (0, "\n"),
+    ("firewall-cmd", "--zone=public", "--list-services"): (0, "ssh sunshine\n"),
+    ("firewall-cmd", "--info-service=ssh"): (0, "ssh\n  ports: 22/tcp\n"),
+    ("firewall-cmd", "--info-service=sunshine"): (0, "sunshine\n  ports: 47984/tcp 47989/tcp 48010/tcp 47998-48000/udp\n  protocols: \n"),
+}
+
+
+def test_ports_open_through_a_firewalld_service_count():
+    read, runner = fake_system({}, FIREWALLD)
+    report = fc.check_firewall(47989, runner=runner, read=read)
+    assert report.tool == "firewalld" and not report.blocks
+
+
+def test_a_firewalld_zone_bound_by_address_decides():
+    zones = "public (default)\n  interfaces: enp7s0 ztabc123\nwork\n  sources: 192.168.0.0/16 aa:bb:cc:dd:ee:ff\n"
+    closed = {("firewall-cmd", "--get-active-zones"): (0, zones), ("firewall-cmd", "--zone=work", "--list-ports"): (0, "\n"), ("firewall-cmd", "--zone=work", "--list-services"): (0, "\n")}
+    read, runner = fake_system({}, FIREWALLD | closed)
+    assert set(fc.check_firewall(47989, runner=runner, read=read).blocked) == {"local"}
+
+
+@pytest.mark.parametrize(
+    "files,commands",
+    [
+        ({}, FIREWALLD | {("firewall-cmd", "--get-default-zone"): (1, "")}),
+        ({}, FIREWALLD | {("firewall-cmd", "--zone=public", "--list-ports"): (1, "")}),
+        ({}, FIREWALLD | {("firewall-cmd", "--info-service=sunshine"): (1, "")}),
+        # "ufw enable" loads the rules without the unit.
+        ({fc.UFW_CONF: "ENABLED=yes\n", fc.UFW_DEFAULTS: 'DEFAULT_INPUT_POLICY="DROP"\n', fc.UFW_RULES: ""}, {("ip",): (0, IP_JSON)}),
+        ({}, {("ip",): (0, IP_JSON), ("systemctl", "is-active", "--quiet", "nftables"): (0, "")}),
+    ],
+)
+def test_rules_that_cannot_be_read_are_unknown(files, commands):
+    read, runner = fake_system(files, commands)
+    report = fc.check_firewall(47989, runner=runner, read=read)
+    assert report.tool == "unknown" and not report.blocks
+
+
+def test_ufw_turned_off_is_not_judged_by_its_rules():
+    read, runner = fake_system(
+        {fc.UFW_CONF: "ENABLED=no\n", fc.UFW_DEFAULTS: 'DEFAULT_INPUT_POLICY="DROP"\n', fc.UFW_RULES: ""},
+        {("ip",): (0, IP_JSON), ("systemctl", "is-active", "--quiet", "ufw"): (0, "")},
+    )
+    assert fc.check_firewall(47989, runner=runner, read=read) == fc.FirewallReport("ufw", False)
