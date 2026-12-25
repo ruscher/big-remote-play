@@ -157,13 +157,11 @@ class ManageNetworkFlow(_Flow):
         *,
         show_toast: Callable[[str], None],
         on_changed: Callable[[], None] | None = None,
-        advanced: bool = True,
     ) -> None:
         self.service = service
         self.status = status
         self.show_toast = show_toast
         self.on_changed = on_changed or (lambda: None)
-        self.advanced = advanced
         self.content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
         self.devices = RowGroup(title=_("Devices"))
         refresh = Gtk.Button(icon_name="brp-view-refresh-symbolic", valign=Gtk.Align.CENTER)
@@ -234,10 +232,9 @@ class ManageNetworkFlow(_Flow):
                 rows.append(copy_row(_("Computer name on the network"), me.dns_name, icon="brp-computer-symbolic", toast=self.show_toast))
         if status.provider is ProviderId.ZEROTIER:
             if me is not None and me.node_id:
-                rows.append(copy_row(_("Node ID") if self.advanced else _("Code for this computer"), me.node_id, icon="brp-dialog-password-symbolic", toast=self.show_toast, subtitle=me.node_id))
+                rows.append(copy_row(_("Node ID"), me.node_id, icon="brp-dialog-password-symbolic", toast=self.show_toast, subtitle=me.node_id))
             for network in status.networks:
-                label = _("Network ID") if self.advanced else _("Network code")
-                row = copy_row(network.name or network.network_id, network.network_id, icon="brp-zerotier-symbolic", toast=self.show_toast, subtitle=f"{label} {network.network_id}")
+                row = copy_row(network.name or network.network_id, network.network_id, icon="brp-zerotier-symbolic", toast=self.show_toast, subtitle=f"{_('Network ID')} {network.network_id}")
                 leave = Gtk.Button(label=_("Leave network"), valign=Gtk.Align.CENTER)
                 leave.add_css_class("flat")
                 leave.update_property([Gtk.AccessibleProperty.DESCRIPTION], [_("This computer stops using this network. The network itself is not deleted.")])
@@ -257,7 +254,7 @@ class ManageNetworkFlow(_Flow):
 
     # ── device rows ────────────────────────────────────────────────────────
     def _peer_row(self, peer: PeerDevice) -> Adw.ActionRow:
-        details = (device_status_text(peer), peer.best_address, peer.os) if self.advanced else (device_status_text(peer),)
+        details = (device_status_text(peer), peer.best_address, peer.os)
         detail = " · ".join(value for value in details if value)
         row = Adw.ActionRow(title=peer.name or peer.best_address, subtitle=detail, use_markup=False)
         row.set_subtitle_lines(0)
@@ -544,14 +541,12 @@ class AddDeviceFlow(_Flow):
         *,
         show_toast: Callable[[str], None],
         on_changed: Callable[[], None] | None = None,
-        advanced: bool = False,
         network_id: str = "",
     ) -> None:
         self.service = service
         self.status = status
         self.show_toast = show_toast
         self.on_changed = on_changed or (lambda: None)
-        self.advanced = advanced
         self.network_id = network_id
         self.capabilities = ProviderCapabilities()
         self._poll_source = 0
@@ -615,7 +610,7 @@ class AddDeviceFlow(_Flow):
             _("On the other computer"),
             [
                 (_("Install ZeroTier"), _("Download it from the official website, or use Big Remote Play on that computer.")),
-                (_("Join this network"), _("Enter the ID on this page and choose Connect.") if self.advanced else _("In Big Remote Play, open Connect your devices → ZeroTier and type this code.")),
+                (_("Join this network"), _("In Big Remote Play, open Connect your devices → ZeroTier and type this code.")),
                 *(
                     [(_("Wait for it to appear"), _("It shows up in the list below within a minute.")), (_("Approve the device"), _("A new device cannot use the network until it is approved."))]
                     if self.capabilities.can_authorize_member
@@ -624,9 +619,9 @@ class AddDeviceFlow(_Flow):
             ],
         )
         ids = Adw.PreferencesGroup()
-        network_label = _("Network ID") if self.advanced else _("Network code")
+        network_label = _("Network code")
         # Shown in groups of four so it can be read aloud; copied without spaces.
-        readable = network.network_id if self.advanced else " ".join(network.network_id[i : i + 4] for i in range(0, len(network.network_id), 4))
+        readable = " ".join(network.network_id[i : i + 4] for i in range(0, len(network.network_id), 4))
         network_row = copy_row(network_label, network.network_id, icon="brp-zerotier-symbolic", toast=self.show_toast, subtitle=readable)
         add_qr_button(network_row, network_label, network.network_id)
         ids.add(network_row)
@@ -641,11 +636,7 @@ class AddDeviceFlow(_Flow):
             self._poll_members()
             self._poll_source = GLib.timeout_add_seconds(MEMBER_POLL_SECONDS, self._poll_members)
         else:
-            if self.advanced:
-                widgets.append(note(_("Approve it on the ZeroTier website, or add a ZeroTier API token under API access to approve it here."), "brp-dialog-password-symbolic"))
-            console = _button(
-                _("Open ZeroTier Central") if self.advanced else _("Approve on the ZeroTier website"), lambda button: open_uri(button, f"https://my.zerotier.com/network/{network.network_id}")
-            )
+            console = _button(_("Approve on the ZeroTier website"), lambda button: open_uri(button, f"https://my.zerotier.com/network/{network.network_id}"))
             widgets.append(console)
         self._set_root(*widgets)
 
@@ -868,11 +859,7 @@ class AddDeviceFlow(_Flow):
             ],
         )
         box = _column(steps, _button(_("Tailscale download page"), lambda button: open_uri(button, TAILSCALE_DOWNLOAD)))
-        if self.advanced:
-            commands = Adw.PreferencesGroup(title=_("Linux command"))
-            commands.add(copy_row(_("Command"), "sudo tailscale up", icon="brp-text-x-generic-symbolic", toast=self.show_toast))
-            box.append(commands)
-        if self.advanced and self.capabilities.can_create_auth_key:
+        if self.capabilities.can_create_auth_key:
             box.append(self._auth_key_group(lambda: lambda: _tailscale(self.service).create_auth_key(), "sudo tailscale up --auth-key=file:$HOME/tailscale-key"))
         return _page(_("Add another computer of mine"), box)
 
@@ -909,7 +896,6 @@ class AddDeviceFlow(_Flow):
     # ── Headscale ──────────────────────────────────────────────────────────
     def _build_headscale(self, server: str, users: list) -> None:
         server = server or "https://vpn.example.com"
-        join_command = f"sudo tailscale up --login-server={server}"
         steps = _steps(
             _("On the other computer"),
             [
@@ -922,8 +908,6 @@ class AddDeviceFlow(_Flow):
         server_row = copy_row(_("Server address"), server, icon="brp-network-server-symbolic", toast=self.show_toast)
         add_qr_button(server_row, _("Server address"), server)
         ids.add(server_row)
-        if self.advanced:
-            ids.add(copy_row(_("Command"), join_command, icon="brp-text-x-generic-symbolic", toast=self.show_toast))
         widgets: list[Gtk.Widget] = [ids, steps]
         if self.capabilities.can_authorize_member and users:
             owner = Adw.PreferencesGroup(title=_("New computers belong to"))
@@ -931,7 +915,7 @@ class AddDeviceFlow(_Flow):
             owner.add(self._hs_user)
             widgets.append(owner)
             widgets.append(self._headscale_register(users))
-            if self.advanced:
+            if self.capabilities.can_create_auth_key:
                 widgets.append(self._auth_key_group(lambda: self._headscale_key(users), f"sudo tailscale up --login-server={server} --auth-key=file:$HOME/headscale-key"))
         else:
             # No usable API key: the code is still approved here when the

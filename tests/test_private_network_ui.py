@@ -603,15 +603,30 @@ def test_add_device_messages_are_list_rows(state):
     window.close()
 
 
-def test_add_device_keeps_terminal_commands_in_advanced_mode():
-    from big_remote_play.ui.network_devices import AddDeviceFlow
-
-    service = FakeService([TS_CONNECTED], ProviderCapabilities(can_create_auth_key=True))
-    window, navigation = flow_window()
-    simple = AddDeviceFlow(navigation, navigation, service, TS_CONNECTED, show_toast=lambda _m: None)
-    assert "Linux command" not in texts(simple._own_computer_page())
-    advanced = AddDeviceFlow(navigation, navigation, service, TS_CONNECTED, show_toast=lambda _m: None, advanced=True)
-    assert "Linux command" in texts(advanced._own_computer_page())
+@pytest.mark.parametrize("status", [TS_CONNECTED, HS_CONNECTED], ids=["tailscale", "headscale"])
+@pytest.mark.parametrize("api", [True, False], ids=["api", "no api"])
+def test_one_time_key_follows_the_api(status, api):
+    service = headscale_service(FakeHeadscale())
+    service._ts_api = SimpleNamespace(create_auth_key=lambda: ("tskey-auth-1", ApiResult(True, 200)))
+    if not api:
+        service._capabilities = ProviderCapabilities()
+    window, flow = add_device_page(service, status)
+    if status is TS_CONNECTED:
+        assert wait_for(lambda: "Who is the other computer for?" in texts(flow.root_box))
+        page = flow._own_computer_page()
+        flow.navigation.push(page)
+    else:
+        assert wait_for(lambda: "Server address" in texts(flow.root_box))
+        page = flow.root
+    offers = [row for row in _walk(page) if isinstance(row, Adw.ExpanderRow) and row.get_title() == "Without a browser (advanced)"]
+    assert len(offers) == int(api)
+    if api:
+        assert not offers[0].get_expanded()
+        press(page, "Create one-time key")
+        assert wait_for(lambda: "Key created" in texts(page))
+        key = "tskey-auth-1" if status is TS_CONNECTED else "hskey-auth-1"
+        assert key not in texts(page)  # copied, never drawn
+        assert page.measure(Gtk.Orientation.HORIZONTAL, -1).minimum <= 360
     window.close()
 
 
