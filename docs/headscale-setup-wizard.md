@@ -218,7 +218,8 @@ installed:
   It keeps **Set up the server** off and offers **Use another server**.
   When Caddy's own service is running, the ports are its own and a site is
   added. This check runs as the user (`ss -ltnH`), so it cannot see who
-  listens. The helper repeats it as root and names the programs.
+  listens. The helper repeats it as root and the page names the programs
+  (*In use by: nginx*).
 - **A server already there.** If the address already answers as a working
   Headscale, the page says *A Headscale server already answers at this
   address.* and offers **Use this server** (the *Another server* path)

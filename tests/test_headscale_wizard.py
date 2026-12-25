@@ -599,6 +599,7 @@ def test_the_helper_refusing_busy_ports_is_explained(ui, tmp_path):
     wiz = install_page(ui, tmp_path, local=FakeLocal(configure=HelperResult(False, "ports_busy", {"BUSY_BY": "docker-proxy"})))
     press(ui, "Set up the server")
     assert wait(lambda: "Another program already uses the web ports" in texts(visible(ui)))
+    assert "docker-proxy" in texts(visible(ui))  # what to stop
     assert not wiz.progress.is_done("https")
 
 

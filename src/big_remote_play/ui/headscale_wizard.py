@@ -965,6 +965,10 @@ class HeadscaleWizard:
             "not_running": (_("Headscale did not start."), _("See its log in Advanced on the Headscale page.")),
         }
         title, subtitle = words.get(result, (_("The server could not be set up."), _("See the technical details.")))
+        programs = ", ".join(dict.fromkeys(name for name in data.get("BUSY_BY", "").split(",") if name))
+        if result == "ports_busy" and programs:
+            # TRANSLATORS: {programs} is one program name, or several separated by commas, such as "nginx".
+            subtitle += "\n" + _("In use by: {programs}").format(programs=programs)
         if result == "not_running" and data.get("SERVICE") == "caddy":
             title = _("Caddy did not start.")
             subtitle = _("Its log says why: {command}").format(command="journalctl -u caddy")
