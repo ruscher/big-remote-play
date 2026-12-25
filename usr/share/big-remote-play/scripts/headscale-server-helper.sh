@@ -90,6 +90,8 @@ config_before=""
 site_before=""
 made_backup=""
 made_caddy_mark=""
+# Set when Caddy refused to reload: it still runs with its earlier settings.
+kept_running=""
 declare -A units_before=()
 
 say() { printf '%s\n' "$1"; }
@@ -220,7 +222,7 @@ restore_unit() {
 	*active*)
 		if [ "$1" = headscale ]; then
 			systemctl restart "$unit" || return 1
-		else
+		elif [ -z "$kept_running" ]; then
 			systemctl reload-or-restart "$unit" || return 1
 		fi
 		[[ "$2" == *enabled* ]] || systemctl disable "$unit"
@@ -427,7 +429,10 @@ cmd_configure() {
 		systemctl enable "$unit.service" >/dev/null 2>&1 || not_running "$unit"
 	done
 	systemctl restart headscale.service || not_running headscale
-	systemctl reload-or-restart caddy.service || not_running caddy
+	if ! systemctl reload-or-restart caddy.service; then
+		[[ "${units_before[caddy]}" == *active ]] && systemctl is-active --quiet caddy.service && kept_running=1
+		not_running caddy
+	fi
 	echo "BRP_PHASE 0.7"
 	say "$(gettext 'Checking…')"
 	wait_health || not_running headscale

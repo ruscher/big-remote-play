@@ -253,6 +253,16 @@ def test_undo_after_the_package_is_removed(computer, mark):
     assert not site(computer).exists() and not list((computer.etc / "headscale").glob(".brp-*"))
 
 
+def test_refused_caddy_reload_leaves_it_alone(computer):
+    """It still runs with its earlier settings; a second refusal would say that it is not back."""
+    computer.units(caddy="active")
+    computer.fail("systemctl reload-or-restart caddy.service")
+    failed = computer.run(HELPER, "configure", HOST)
+    assert markers(failed) == {"SERVICE": "caddy", "RESULT": "not_running"}
+    assert computer.commands.count("systemctl reload-or-restart caddy.service") == 1
+    assert computer.unit_states() == {"active-caddy"}
+
+
 def test_original_copy_survives_failed_attempt(computer):
     assert computer.run(HELPER, "configure", HOST).returncode == 0
     computer.fail(VALIDATE)
