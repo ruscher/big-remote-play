@@ -495,6 +495,14 @@ def test_another_headscale_network_is_not_the_one_just_joined(ui, tmp_path, monk
     assert not wiz.progress.is_done("this_computer")
 
 
+def test_the_same_domain_confirmed_keeps_its_port(ui, tmp_path):
+    wiz = wizard(ui, tmp_path)
+    wiz.progress = SetupProgress(mode="another_server", domain=DOMAIN, address_kind="domain", port=8443)
+    wiz._push(wiz._domain_entry_page())
+    wiz._submit_domain()
+    assert wiz.progress.server_url == f"https://{DOMAIN}:8443"
+
+
 def test_a_new_domain_does_not_keep_the_port_of_another_server(ui, tmp_path):
     wiz = wizard(ui, tmp_path)
     other = SetupProgress(mode="another_server", domain="old.example.test", address_kind="domain", port=8443)

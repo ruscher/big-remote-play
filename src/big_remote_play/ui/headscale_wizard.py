@@ -544,7 +544,8 @@ class HeadscaleWizard:
             return
         self.domain_entry.remove_css_class("error")
         manager = "cloudflare" if self.cloudflare_check.get_active() else "other"
-        self._save(replace(self.progress, domain=domain, port=443, has_domain=True, dns_manager=manager, registrar=""))
+        port = self.progress.port if domain == self.progress.domain else 443
+        self._save(replace(self.progress, domain=domain, port=port, has_domain=True, dns_manager=manager, registrar=""))
         self._replace(self.domain_status, _group("", "", loading_row(_("Checking your domain…"))))
 
         def work():
