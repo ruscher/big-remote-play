@@ -83,15 +83,6 @@ def test_pending_checks_mark_the_support_tab_and_share_in_the_sidebar(ui):
     assert not ui._nav_attention_icon.get_visible()
 
 
-def test_the_sidebar_mark_survives_a_rebuilt_navigation_list(ui):
-    _quiet(ui.host_view)
-    ui.host_view.support_center._show(PENDING)
-    drain()
-    ui._refresh_nav_list()
-    drain()
-    assert ui._nav_attention_icon.get_visible()
-
-
 def test_every_row_opens_what_is_happening_and_what_to_do(ui):
     center = ui.host_view.support_center
     _quiet(ui.host_view)

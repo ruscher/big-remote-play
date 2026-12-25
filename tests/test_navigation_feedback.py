@@ -70,7 +70,7 @@ def test_home_click_opens_the_task_directly(ui, role):
     assert ui.content_stack.get_visible_child_name() == role
     assert not card.get_mapped()
     assert not ui.host_view.is_hosting
-    ui.nav_list.select_row(ui.nav_list.get_row_at_index(0))
+    ui.nav_list.get_row_at_index(0).activate()
     drain()
     assert ui.current_page == "welcome"
     assert ui.home_navigation.get_visible_page_tag() == "choices"
@@ -140,7 +140,7 @@ def test_sidebar_home_has_a_single_choice_page(ui):
     ui.guest_card.emit("clicked")
     drain()
     assert ui.current_page == "guest"
-    ui.nav_list.select_row(ui.nav_list.get_row_at_index(0))
+    ui.nav_list.get_row_at_index(0).activate()
     drain()
     assert ui.current_page == "welcome"
     assert ui.home_navigation.get_visible_page_tag() == "choices"

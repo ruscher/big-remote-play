@@ -343,8 +343,7 @@ def test_sidebar_internet_item_always_opens_the_internet_page(ui):
     ui._apply_vpn_selection("zerotier", destination="create_private")
     ui.navigate_to("welcome")
     row = next(row for row, page in ui._nav_page_by_row.items() if page == "vpn_selector")
-    ui.nav_list.select_row(None)
-    ui.nav_list.select_row(row)
+    row.activate()
     drain()
     assert ui.current_page == "vpn_selector"
 

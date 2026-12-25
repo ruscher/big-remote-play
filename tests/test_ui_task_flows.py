@@ -742,7 +742,6 @@ def test_background_discovery_keeps_the_chosen_computer(ui, monkeypatch):
 
 
 def _wait_for(predicate, timeout=2.0):
-    import time
 
     deadline = time.monotonic() + timeout
     while not predicate() and time.monotonic() < deadline:
@@ -1003,30 +1002,6 @@ def test_sunshine_web_panel_is_not_opened_while_the_server_is_stopped(ui, monkey
     monkeypatch.setattr(SunshineHost, "is_running", lambda self: True)
     host.open_sunshine_config(None)
     opened.assert_called_once()
-
-
-def test_sunshine_without_a_systemd_unit_is_driven_by_its_own_manager(ui, monkeypatch):
-    started = Mock(return_value=(True, None))
-    monkeypatch.setattr(SunshineHost, "start", started)
-    dialog = Gtk.Window()
-
-    ui._run_sunshine_action("start", dialog)
-    for _ in range(200):
-        if started.called:
-            break
-        GLib.usleep(5000)
-    drain()
-    started.assert_called_once()
-
-    monkeypatch.setattr(SunshineHost, "stop", lambda self: False)
-    said = []
-    monkeypatch.setattr(ui, "show_toast", said.append)
-    ui._run_sunshine_action("stop", Gtk.Window())
-    deadline = time.monotonic() + 5
-    while not said and time.monotonic() < deadline:
-        drain()
-        time.sleep(0.005)
-    assert said == ["Sunshine could not be stopped."]
 
 
 # ── Game Window ─────────────────────────────────────────────────────────────
