@@ -14,6 +14,7 @@ from pathlib import Path
 from collections.abc import Callable
 from typing import NamedTuple
 from big_remote_play import paths
+from big_remote_play.host.controllers import tail
 from big_remote_play.integration_contracts import sunshine_web_ui_port
 from big_remote_play.utils import sunshine_conf
 from big_remote_play.utils.i18n import _
@@ -137,6 +138,9 @@ STOP_GRACE_SECONDS = 10.0
 STARTUP_PROBE_SECONDS = 10.0
 STARTUP_PROBE_INTERVAL = 0.1
 
+
+# Sunshine's output is kept across starts, up to this size.
+LOG_LIMIT = 5 * 1024 * 1024
 
 PIN_CHOOSE = 300
 # Seconds Sunshine may take to answer a PIN (it waits for the device's check).
@@ -333,7 +337,9 @@ class SunshineHost:
 
             # Start process redirecting logs to file
             log_path = self.config_dir / "sunshine.log"
-            self.log_file = open(log_path, "a")
+            if log_path.exists() and log_path.stat().st_size > LOG_LIMIT:
+                log_path.unlink()  # a new file, not a shorter one, tells its readers to start again
+            self.log_file = open(log_path, "a", encoding="utf-8")
 
             process = self.process = subprocess.Popen(
                 cmd,
@@ -353,18 +359,8 @@ class SunshineHost:
             if exit_code is not None:
                 self.log_file.flush()
                 # Try to read the error from the log
-                error_detail = ""
-                try:
-                    with open(log_path, "r") as f:
-                        lines = f.readlines()
-                        if lines:
-                            # Look for shared library errors in the last 10 lines
-                            for line in lines[-10:]:
-                                if "error while loading shared libraries" in line or "symbol lookup error" in line:
-                                    error_detail = line.strip()
-                                    break
-                except Exception:
-                    pass
+                last_lines = tail(log_path).splitlines()[-10:]
+                error_detail = next((line.strip() for line in last_lines if "error while loading shared libraries" in line or "symbol lookup error" in line), "")
 
                 self.log_file.write(_("Sunshine failed to start (exit code {code}).\n").format(code=exit_code))
                 if error_detail:

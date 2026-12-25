@@ -564,6 +564,24 @@ def test_start_does_not_inject_the_game_vulkan_layer_into_sunshine(tmp_path, mon
         host.log_file.close()
 
 
+def test_a_large_log_is_replaced_before_a_start(tmp_path, monkeypatch):
+    from big_remote_play.host import sunshine_manager
+
+    log = tmp_path / "sunshine.log"
+    monkeypatch.setattr(sunshine_manager, "LOG_LIMIT", 100)
+    monkeypatch.setattr(sunshine_manager, "sunshine_executable", lambda: "/usr/bin/sunshine")
+    monkeypatch.setattr(sunshine_manager.subprocess, "Popen", lambda *a, **k: _RunningSunshine())
+    host = SunshineHost(tmp_path)
+    monkeypatch.setattr(host, "_wait_for_startup", lambda: None)
+    for size, kept in ((100, 100), (101, 0)):
+        log.write_text("x" * size)
+        assert host.start()[0]
+        host.log_file.close()
+        host.process = None
+        (tmp_path / "sunshine.pid").unlink()
+        assert log.stat().st_size == kept
+
+
 def test_start_reports_a_crash_that_happens_before_the_api_is_ready(tmp_path, monkeypatch):
     """Do not announce success merely because Sunshine survived one instant."""
     from big_remote_play.host import sunshine_manager
