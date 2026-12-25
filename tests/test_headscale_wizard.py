@@ -709,6 +709,12 @@ def test_the_helper_refusing_busy_ports_is_explained(ui, tmp_path):
     assert not wiz.progress.is_done("https")
 
 
+def test_setup_still_running_is_explained(ui, tmp_path):
+    install_page(ui, tmp_path, local=FakeLocal(configure=HelperResult(False, "in_progress")))
+    press(ui, "Set up the server")
+    assert wait(lambda: "Another change to the server is still running." in texts(visible(ui)))
+
+
 def test_failed_service_is_named(ui, tmp_path):
     install_page(ui, tmp_path, local=FakeLocal(configure=HelperResult(False, "not_running", {"SERVICE": "caddy"})))
     press(ui, "Set up the server")

@@ -22,6 +22,7 @@
 #     the package's default address, or the address this helper wrote;
 #   * an existing Caddy site file is replaced only when this helper wrote it;
 #   * the original configuration is kept once as config.yaml.brp-backup;
+#   * one run at a time changes the files, the services or the firewall;
 #   * a "configure" that is refused or fails puts back everything it changed;
 #   * Headscale keeps listening on 127.0.0.1 only; Caddy is the only listener
 #     on the network (ports 80 and 443).
@@ -74,6 +75,8 @@ HEADSCALE_KEEP=/etc/headscale/.brp-headscale-was-enabled
 FIREWALL_MARK=/etc/headscale/.brp-opened-firewall
 CADDY_LOGS=/var/log/caddy
 HOSTS=/etc/hosts
+# Only root can create a file in /run.
+LOCK=/run/big-remote-play-headscale.lock
 HOSTS_MARK="# big-remote-play headscale"
 LOCAL_PORT=""
 LOCAL_LISTEN=""
@@ -88,6 +91,15 @@ say() { printf '%s\n' "$1"; }
 finish() {
 	echo "BRP_DATA RESULT=$1"
 	exit "${2:-0}"
+}
+
+# A second "configure" would keep the first one's half-made files as the settings
+# to put back. Held until this script ends.
+take_lock() {
+	if [ -L "$LOCK" ] || ! exec 9>>"$LOCK"; then
+		finish error 1
+	fi
+	flock -n 9 || finish in_progress 4
 }
 
 # Under a UTF-8 locale [a-z] and [0-9] also match accented letters and other digits.
@@ -253,6 +265,7 @@ cmd_configure() {
 		say "$(gettext 'This server address is not valid.')"
 		finish invalid 2
 	}
+	take_lock
 	require_programs
 	echo "BRP_PHASE 0.1"
 	current="$(config_value server_url)"
@@ -398,6 +411,7 @@ remember_rule() {
 
 cmd_firewall() {
 	local rule added
+	take_lock
 	if systemctl is-active --quiet firewalld; then
 		for rule in http https; do
 			firewall-cmd --quiet --permanent --query-service="$rule" || remember_rule "firewalld $rule" || finish error 1
@@ -535,6 +549,7 @@ cmd_hosts_pin() {
 		say "$(gettext 'This server address is not valid.')"
 		finish invalid 2
 	}
+	take_lock
 	if grep -qxF "$line" "$HOSTS"; then
 		finish ok
 	fi
@@ -550,6 +565,7 @@ cmd_hosts_pin() {
 cmd_hosts_unpin() {
 	local line="127.0.0.1 $1 $HOSTS_MARK"
 	valid_domain "$1" || finish invalid 2
+	take_lock
 	grep -qxF "$line" "$HOSTS" || finish ok
 	rewrite_hosts -v line="$line" '$0 != line' || finish error 1
 	finish ok
@@ -557,6 +573,7 @@ cmd_hosts_unpin() {
 
 cmd_unconfigure() {
 	local tmp ours="" failed=""
+	take_lock
 	# Only what this helper set up is undone.
 	if [ -e "$SITE" ] && grep -qF "$MARKER" "$SITE"; then
 		ours=1

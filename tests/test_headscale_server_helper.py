@@ -7,6 +7,7 @@ found them.
 
 from __future__ import annotations
 
+import fcntl
 from pathlib import Path
 import signal
 import subprocess
@@ -189,6 +190,27 @@ def test_network_name_changes_when_needed(computer, server_url, base, expected):
     prepare_config(computer, "base_domain: example.com", f"base_domain: {base}")
     assert computer.run(HELPER, "configure", HOST).returncode == 0
     assert f"  base_domain: {expected}\n" in config(computer)
+
+
+CHANGES = [("configure", HOST), ("firewall",), ("unconfigure",), ("hosts-pin", HOST), ("hosts-unpin", HOST)]
+
+
+@pytest.mark.parametrize("argv", CHANGES, ids=[argv[0] for argv in CHANGES])
+def test_one_change_at_a_time(computer, argv):
+    """A second setup would keep the first one's half-made files as the settings to put back."""
+    before = computer.files()
+    with (computer.runtime / "big-remote-play-headscale.lock").open("w") as held:
+        fcntl.flock(held, fcntl.LOCK_EX)
+        refused = computer.run(HELPER, *argv)
+    assert (refused.returncode, markers(refused)) == (4, {"RESULT": "in_progress"})
+    assert computer.files() == before and computer.commands == []
+    assert computer.run(HELPER, *argv).returncode == 0
+
+
+def test_lock_is_never_a_link(computer):
+    (computer.runtime / "big-remote-play-headscale.lock").symlink_to("/etc/planted")
+    assert computer.run(HELPER, "configure", HOST).returncode == 1
+    assert not (computer.etc / "planted").exists() and config(computer) == PACKAGE_CONFIG
 
 
 def test_caddy_logs_belong_to_its_service(computer):

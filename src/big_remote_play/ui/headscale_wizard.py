@@ -1005,6 +1005,7 @@ class HeadscaleWizard:
             "custom_listen": (_("Headscale on this computer has its own settings."), _("Nothing was changed. See Advanced on the Headscale page.")),
             "caddy_conflict": (_("Caddy already has a site with the same file name."), _("Nothing was changed.")),
             "hosts_conflict": (_("This name is already set in /etc/hosts."), _("Nothing was changed.")),
+            "in_progress": (_("Another change to the server is still running."), _("Nothing was changed. Wait a minute and try again.")),
             "ports_busy": (
                 _("Another program already uses the web ports (80 and 443) on this computer."),
                 _("Big Remote Play cannot add a secure address next to it. Use another server, or stop that program first."),

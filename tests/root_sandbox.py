@@ -18,7 +18,7 @@ import pytest
 SCRIPTS = Path(__file__).resolve().parents[1] / "usr/share/big-remote-play/scripts"
 
 _TOOLS = (
-    "awk bash cat chmod cp cut env envsubst find gettext gettext.sh grep head jq mkdir mktemp paste ps readlink rm sed seq sh sort tail touch tr".split()
+    "awk bash cat chmod cp cut env envsubst find flock gettext gettext.sh grep head jq mkdir mktemp paste ps readlink rm sed seq sh sort tail touch tr".split()
 )  # fmt: skip
 
 # Every stand-in writes its command to /state/log and fails when that command is a line of /state/fail.
@@ -106,11 +106,11 @@ needs_sandbox = pytest.mark.skipif(bool(_REASON), reason=_REASON)
 
 
 class RootSandbox:
-    """A computer for one script: ``etc``, ``var`` and the stand-ins' ``state`` are plain folders."""
+    """A computer for one script: ``etc``, ``var``, ``runtime`` (/run) and the stand-ins' ``state`` are plain folders."""
 
     def __init__(self, folder: Path, *, without: tuple[str, ...] = ()) -> None:
-        self.etc, self.var, self.state, self._bin = (folder / name for name in ("etc", "var", "state", "bin"))
-        for path in (self.etc, self.var, self.state, self._bin):
+        self.etc, self.var, self.state, self.runtime, self._bin = (folder / name for name in ("etc", "var", "state", "run", "bin"))
+        for path in (self.etc, self.var, self.state, self.runtime, self._bin):
             path.mkdir()
         (self.state / "log").touch()
         for name in _TOOLS:
@@ -150,7 +150,7 @@ class RootSandbox:
             "bwrap", "--unshare-all", "--die-with-parent", "--new-session", "--clearenv", "--uid", "0", "--gid", "0",
             *system, "--ro-bind", "/usr/bin", "/host-bin", "--ro-bind", str(self._bin), "/usr/bin",
             "--symlink", "usr/bin", "/bin", "--symlink", "usr/lib", "/lib", "--symlink", "usr/lib64", "/lib64",
-            "--bind", str(self.etc), "/etc", "--bind", str(self.var), "/var", "--bind", str(self.state), "/state",
+            "--bind", str(self.etc), "/etc", "--bind", str(self.var), "/var", "--bind", str(self.state), "/state", "--bind", str(self.runtime), "/run",
             "--ro-bind", str(SCRIPTS / script), "/script", "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp",
             "--setenv", "PATH", "/usr/bin:/bin", "--setenv", "LC_ALL", locale, "--setenv", "LANGUAGE", "C",
             "/usr/bin/bash", "/script", *argv,

@@ -303,6 +303,9 @@ active local session only):
   the firewall rules the helper added, and disables Headscale and Caddy again
   only when the helper was the one that enabled them. If a step fails, the
   helper answers `RESULT=error` and a new attempt finishes the rest;
+- one run at a time changes the files, the services or the firewall (a lock in
+  `/run`). A second one answers `RESULT=in_progress` and changes nothing: it would
+  take the half-made files of the first for the settings to put back;
 - a `configure` that is refused, fails or is interrupted puts back everything it
   changed: `config.yaml`, the site file of an earlier setup, the backup when
   that run made it, and the two services;
