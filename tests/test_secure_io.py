@@ -4,7 +4,7 @@ import stat
 from pathlib import Path
 
 from big_remote_play import paths
-from big_remote_play.utils.secure_io import secure_write_text
+from big_remote_play.utils.secure_io import read_json_object, secure_write_text
 
 
 def test_writes_content(tmp_path: Path) -> None:
@@ -57,3 +57,10 @@ def test_linked_file_written_through_link(tmp_path: Path) -> None:
     link.symlink_to(target)
     secure_write_text(str(link), "new")
     assert link.is_symlink() and target.read_text() == "new"
+
+
+def test_deeply_nested_json_set_aside(tmp_path: Path) -> None:
+    path = tmp_path / "config.json"
+    path.write_text("[" * 200_000)
+    assert read_json_object(path) is None
+    assert [item.name.startswith("config.json.corrupt-") for item in tmp_path.iterdir()] == [True]

@@ -69,7 +69,7 @@ def read_json_object(path) -> dict[str, Any] | None:
             value = json.load(stream)
     except FileNotFoundError:
         return None
-    except ValueError:  # UnicodeError and JSONDecodeError
+    except (ValueError, RecursionError):  # UnicodeError, JSONDecodeError, or nested too deep
         value = None
     if isinstance(value, dict):
         return value
