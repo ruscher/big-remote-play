@@ -20,6 +20,7 @@ from gi.repository import Adw, Gtk  # noqa: E402
 from big_remote_play.private_network import dns_check, public_address, service as service_module  # noqa: E402
 from big_remote_play.private_network.credentials import CredentialKind  # noqa: E402
 from big_remote_play.private_network.headscale_server import HelperResult, ServerAddress, ServerCheck, SetupProgress, SetupStore  # noqa: E402
+from big_remote_play.private_network.http import ApiErrorKind, ApiResult  # noqa: E402
 from big_remote_play.private_network.models import ConnectionState as S, PeerDevice, ProviderId as P, ProviderStatus  # noqa: E402
 from big_remote_play.utils.vpn_accounts import TailscaleConnection  # noqa: E402
 from test_connect_your_devices import Service, buttons, texts, wait  # noqa: E402
@@ -78,20 +79,16 @@ class FakeApi:
         self.origin, self.key = origin, key
 
     def test(self):
-        from big_remote_play.private_network.http import ApiResult
-
         FakeApi.tested.append(self.origin)
         return ApiResult(self.key.startswith("hskey-api-"), 200 if self.key.startswith("hskey-api-") else 401)
 
     def users(self):
         from big_remote_play.private_network.headscale_api import HeadscaleUser
-        from big_remote_play.private_network.http import ApiResult
 
         return [HeadscaleUser("1", "player")], ApiResult(True, 200)
 
     def create_user(self, name):
         from big_remote_play.private_network.headscale_api import HeadscaleUser
-        from big_remote_play.private_network.http import ApiResult
 
         return HeadscaleUser("2", name), ApiResult(True, 200)
 
@@ -99,14 +96,10 @@ class FakeApi:
     accept = True
 
     def register_node(self, user_name, key):
-        from big_remote_play.private_network.http import ApiResult
-
         FakeApi.registered.append((self.origin, user_name, key))
         return ApiResult(True, 200, {"node": {"givenName": "pixel-8"}}) if FakeApi.accept else ApiResult(False, 404)
 
     def create_preauth_key(self, user_id, *, hours=1, **kwargs):
-        from big_remote_play.private_network.http import ApiResult
-
         FakeApi.created.append((self.origin, user_id, hours))
         return "hskey-auth-ONETIME", ApiResult(True, 200)
 
@@ -539,6 +532,21 @@ def test_api_and_pre_auth_keys_cannot_be_swapped(ui, tmp_path):
     press(ui, "Use this key")
     assert wait(lambda: "This computer is connected" in texts(visible(ui)))
     assert wiz.service.manager.joins == [(f"https://{DOMAIN}", "hskey-auth-abcdef123456")]
+
+
+@pytest.mark.parametrize(("error", "said"), [(ApiErrorKind.AUTH, "did not accept this API key"), (ApiErrorKind.TIMEOUT, "took longer than expected")])
+def test_refused_api_key_keeps_the_saved_one(ui, tmp_path, monkeypatch, error, said):
+    """Guards: persisted secret: only a key the server accepts replaces the saved one."""
+    wiz = wizard(ui, tmp_path)
+    wiz.progress = SetupProgress(mode="another_server", domain=DOMAIN, address_kind="domain")
+    wiz.service.credentials.save(CredentialKind.HEADSCALE_API_KEY, "hskey-api-WORKING", scope=f"https://{DOMAIN}")
+    monkeypatch.setattr(FakeApi, "test", lambda self: ApiResult(False, error=error))
+    wiz._push(wiz._this_computer_page())
+    wiz.api_entry.set_text("hskey-api-MISTYPED")
+    press(ui, "Use the API key")
+    assert wait(lambda: said in texts(visible(ui)))
+    assert wiz.service.credentials.secret(CredentialKind.HEADSCALE_API_KEY, f"https://{DOMAIN}") == "hskey-api-WORKING"
+    assert wiz.api_entry.get_text() == "" and wiz.service.manager.joins == []
 
 
 def test_asking_the_owner_shows_the_approval_command(ui, tmp_path):

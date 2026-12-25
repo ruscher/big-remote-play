@@ -52,12 +52,13 @@ from big_remote_play.private_network.headscale_server import (
     valid_user_name,
     web_ports_in_use,
 )
+from big_remote_play.private_network.http import ApiErrorKind
 from big_remote_play.private_network.models import ProviderId
 from big_remote_play.utils.i18n import _
 from big_remote_play.utils.uri import open_uri
 
 from .components import note
-from .network_common import Worker, copy_row, in_stack, loading_row, message_row, notice, push_page, server_busy_words
+from .network_common import Worker, api_error_message, copy_row, in_stack, loading_row, message_row, notice, push_page, server_busy_words
 
 _log = logging.getLogger("big-remoteplay")
 
@@ -1380,7 +1381,7 @@ class HeadscaleWizard:
         return self._page("hs-this-computer", _("This computer"), _("Add this computer"), _("This computer joins your Headscale network."), *widgets, step="this_computer")
 
     def _use_api_key(self) -> None:
-        from big_remote_play.private_network.credentials import CredentialError, CredentialKind
+        from big_remote_play.private_network.credentials import CredentialError, CredentialKind, validate_secret
 
         text = self.api_entry.get_text().strip()
         if preauth_key_kind(text) == "preauth":
@@ -1391,14 +1392,17 @@ class HeadscaleWizard:
         def work():
             from big_remote_play.private_network.headscale_api import HeadscaleApi
 
-            service = self.service_factory()
-            service.credentials.save(CredentialKind.HEADSCALE_API_KEY, text, scope=origin)
-            return HeadscaleApi(origin, text).test()
+            result = HeadscaleApi(origin, validate_secret(CredentialKind.HEADSCALE_API_KEY, text)).test()
+            if result.ok:  # a refused key must not replace the one that works
+                self.service_factory().credentials.save(CredentialKind.HEADSCALE_API_KEY, text, scope=origin)
+            return result
 
         def done(result) -> None:
             self.api_entry.set_text("")
-            if getattr(result, "ok", False):
+            if result.ok:
                 self.add_this_computer()
+            elif result.error in (ApiErrorKind.UNAVAILABLE, ApiErrorKind.TIMEOUT):
+                self._replace(self.this_status, _group("", "", message_row(api_error_message(result), "", "dialog-warning-symbolic")))
             else:
                 self._replace(self.this_status, _group("", "", message_row(_("The server did not accept this API key."), _("Check that you copied all of it."), "dialog-warning-symbolic")))
 

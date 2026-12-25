@@ -390,7 +390,8 @@ another computer: no SSH is used.
 - **Another server**, three choices:
   - *1. I manage this server (recommended)*: the page shows the command to
     run on the server (`sudo headscale apikeys create --expiration 90d`, with
-    **Copy**); paste the **API key** it prints. It is stored, tested, and then
+    **Copy**); paste the **API key** it prints. It is tested, saved only when the
+    server accepts it (a mistyped key never replaces the one that works), and then
     used like above (creating the user if needed);
   - *I have a key from the server owner*: a **pre-auth key**, used once and
     never saved;
