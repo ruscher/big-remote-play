@@ -22,6 +22,7 @@ import http.client
 import io
 import ipaddress
 import json
+import re
 import socket
 import time
 from typing import Any
@@ -32,6 +33,7 @@ import urllib.request
 from .redaction import redact, redact_values
 
 MAX_RESPONSE_BYTES = 4 * 1024 * 1024
+DETAIL_LIMIT = 4000
 DEFAULT_TIMEOUT = 10.0
 USER_AGENT = "BigRemotePlay"
 
@@ -49,6 +51,14 @@ class ApiErrorKind(str, Enum):
     INSECURE_URL = "insecure_url"
 
 
+def _beginning(detail: str) -> str:
+    """What is redacted of a long error text, cut between words: half a credential is not recognized."""
+    if len(detail) <= DETAIL_LIMIT:
+        return detail
+    words = re.match(r"(?s).*(?=\s)", detail[: DETAIL_LIMIT + 1])
+    return words.group() if words else ""
+
+
 @dataclass(frozen=True)
 class ApiResult:
     ok: bool
@@ -59,7 +69,7 @@ class ApiResult:
 
     @classmethod
     def failure(cls, error: ApiErrorKind, detail: str = "", status: int = 0) -> "ApiResult":
-        return cls(False, status=status, error=error, detail=redact(detail)[:300])
+        return cls(False, status=status, error=error, detail=redact(_beginning(detail))[:300])
 
 
 class AuthLookupFailed(Exception):
@@ -331,4 +341,4 @@ class JsonHttpClient:
             else:
                 kind = ApiErrorKind.UNAVAILABLE
         # Removed before failure() shortens the text, which could keep the first part of one.
-        return ApiResult.failure(kind, redact_values(detail, secrets), status)
+        return ApiResult.failure(kind, redact_values(_beginning(detail), secrets), status)

@@ -178,6 +178,21 @@ def test_typographic_credential_refused():
     assert error.value.reason == "not_ascii"
 
 
+@pytest.mark.parametrize("quoted", ["tskey-auth-SECRETSECRETSECRETSECRETSECRETSECRET", 'password="' + "SECRET " * 9 + '"', "SECRET" * 9], ids=["key", "phrase", "exact"])
+def test_long_error_text_is_cut_without_showing_half_a_credential(quoted):
+    """A key long enough to bring the cut into the part that is kept, then a credential across it."""
+    for padding in range(3900, 3990):
+        detail = f"tskey-auth-{'a' * padding} {quoted}{' z' * 3000}"
+        result = JsonHttpClient._interpret(500, json.dumps({"message": detail}).encode(), ["SECRET" * 9])
+        assert result.detail.startswith("tskey-auth-[REDACTED]") and "SECRET" not in result.detail
+
+
+def test_long_hostile_error_is_read_quickly():
+    started = time.monotonic()
+    result = JsonHttpClient._interpret(500, json.dumps({"message": "-" * 1_000_000}).encode(), ["ACREDENTIAL"])
+    assert result.error is ApiErrorKind.UNAVAILABLE and time.monotonic() - started < 5
+
+
 @pytest.mark.parametrize("payload", [{"users": None, "nodes": None}, {"users": 3, "nodes": "x"}, None])
 def test_headscale_lists_without_items(payload):
     api = HeadscaleApi("https://vpn.example.test", "k", transport=lambda *_args: (200, json.dumps(payload).encode()))

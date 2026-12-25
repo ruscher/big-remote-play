@@ -17,7 +17,10 @@ REDACTED = "[REDACTED]"
 
 # ``newPassword``, ``client_secret``, ``X-Auth-Key``: whatever comes before these words.
 _NAME = r"(?:auth[_-]?key|api[_-]?key|password|passwd|secret|token)"
-_VALUE = r"(?:\"[^\"]*\"|'[^']*'|[^\s&\"',;]+)"
+# A quoted value may miss its last quote where the text was cut.
+_VALUE = r"(?:\"[^\"]*\"|'[^']*'|\"[^\"\n]+|'[^'\n]+|[^\s&\"',;]+)"
+# ``use --auth-key to add a computer``: a short word of plain letters is prose.
+_NOT_PROSE = r"(?!(?-i:[A-Za-z][a-z]{0,15})[.:!?)]*(?:[\s&\"',;]|$))"
 # A ``file:`` reference names a path, not the secret, and is kept.
 _NOT_KEPT = r"(?![\"']?file:)"
 
@@ -39,7 +42,8 @@ _PATTERNS: tuple[tuple[re.Pattern[str], str | Callable[[re.Match[str]], str]], .
     # key=value / key: value pairs in CLI output, argv or query strings.
     (re.compile(rf"(?i)(?<![\w-])([\w-]*{_NAME}\s*[=:]\s*){_NOT_KEPT}(?!\[REDACTED\]){_VALUE}"), r"\1" + REDACTED),
     # ``--auth-key VALUE``, also as two items of a printed argument list.
-    (re.compile(rf"(?i)(--(?:[\w-]*{_NAME})(?:[\"']?,)?[ \t]+)(?![\"']?-){_NOT_KEPT}{_VALUE}"), r"\1" + REDACTED),
+    # A run of hyphens is one option, tried once.
+    (re.compile(rf"(?i)((?<![\w-])--(?:[\w-]*{_NAME})(?:[\"']?,)?[ \t]+)(?![\"']?-){_NOT_KEPT}{_NOT_PROSE}{_VALUE}"), r"\1" + REDACTED),
     # ``https://user:password@host``; an ``@`` after the host is part of the path.
     (re.compile(r"\b(\w+://)[^/?#\s\"'<>]+@"), r"\1" + REDACTED + "@"),
 )

@@ -12,6 +12,7 @@ import logging
 import os
 from pathlib import Path
 import stat
+import time
 from types import SimpleNamespace
 
 import pytest
@@ -75,6 +76,9 @@ class Transport:
         'password="SECRET SECRET"',
         "newPassword=SECRETVALUE",
         "tailscale up --auth-key SECRETVALUE --reset",
+        "sunshine --password 9SECRET",
+        "tailscale up --auth-key 'SECRET'",
+        'password="SECRET SECRET cut her',
         "['tailscale', 'up', '--auth-key', 'SECRETVALUE']",
         "GET https://user:SECRETVALUE@vpn.example.test/x failed",
         "GET https://SECRETVALUE@vpn.example.test failed",
@@ -93,9 +97,18 @@ def test_redaction_keeps_file_references_and_ordinary_text():
         "https://vpn.example.test/users/ana@example.test?at=x@y",
         "https://vpn.example.test:8443 told ana@example.test",
         "--auth-key --reset",
+        "use --auth-key to add a computer",
+        "Create one, then pass it with --auth-key. Or sign in.",
     ):
         assert redact(text) == text
     assert redact_values("value abcdef123 here", ["abcdef123"]) == "value [REDACTED] here"
+
+
+@pytest.mark.parametrize("run", ["-", "--", "a-", "--auth-key ", "token=", "token='", "'token': ", "authorization ", "a://", "tskey-a"])
+def test_redaction_of_a_long_run_stays_fast(run):
+    started = time.monotonic()
+    redact(run * (16_000 // len(run)))
+    assert time.monotonic() - started < 5
 
 
 def test_log_filter_redacts_arguments_and_tracebacks(caplog):
