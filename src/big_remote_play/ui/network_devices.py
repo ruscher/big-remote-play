@@ -556,6 +556,12 @@ class AddDeviceFlow(_Flow):
         self.capabilities = ProviderCapabilities()
         self._poll_source = 0
         self._polls = 0
+        self._stopped = False
+        self._pending: list[CentralMember] = []
+        self._approving: set[str] = set()
+        self._approve_buttons: dict[str, Gtk.Button] = {}
+        self._read_error = ("", "")
+        self._shown: tuple | None = None
         self.root_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
         self.root_box.append(boxed_rows(loading_row(_("Checking what this network allows…"))))
         super().__init__(parent, navigation, _page(_("Add another device"), self.root_box, tag="add-device"))
@@ -646,9 +652,14 @@ class AddDeviceFlow(_Flow):
     def _poll_members(self) -> bool:
         self._polls += 1
         if self._polls > MEMBER_POLL_LIMIT:
-            self.waiting.replace([message_row(_("Stopped looking for new devices"), _("Go back and choose Add device again to keep looking."), "brp-network-idle-symbolic")])
             self._poll_source = 0
+            self._stopped = True
+            self._show_waiting()
             return False
+        self._read_members()
+        return True
+
+    def _read_members(self) -> None:
         network_id = self._network_id
 
         def load():
@@ -657,35 +668,68 @@ class AddDeviceFlow(_Flow):
 
         def apply(loaded) -> None:
             members, result = loaded
-            if not result.ok:
-                self.waiting.replace([message_row(api_error_message(result), technical_detail(result), "dialog-warning-symbolic")])
-                return
-            pending = [member for member in members if not member.authorized and not member.rejected]
-            if not pending:
-                self.waiting.replace([loading_row(_("No device is waiting yet…"))])
-                return
-            rows = []
-            for member in pending:
-                row = Adw.ActionRow(title=member.name or member.node_id, subtitle=f"{_('Node ID')} {member.node_id}", use_markup=False)
-                approve = Gtk.Button(label=_("Approve"), valign=Gtk.Align.CENTER)
-                approve.add_css_class("suggested-action")
-                approve.connect("clicked", lambda _button, item=member: self._approve_member(item))
-                row.add_suffix(approve)
-                rows.append(row)
-            self.waiting.replace(rows)
+            if result.ok:
+                self._pending = [member for member in members if not member.authorized and not member.rejected]
+            self._read_error = ("", "") if result.ok else (api_error_message(result), technical_detail(result))
+            self._show_waiting()
 
-        self.worker.submit(load, apply, keep_previous=True)
-        return True
+        def failed(_error) -> None:
+            self._read_error = (_("The device list could not be read."), "")
+            self._show_waiting()
+
+        self.worker.submit(load, apply, failed=failed, keep_previous=True)
+
+    def _show_waiting(self) -> None:
+        """Draw the waiting devices again only when they changed: new rows take the keyboard focus away."""
+        shown = ([(member.node_id, member.name) for member in self._pending], self._read_error, self._stopped)
+        if shown == self._shown:
+            return
+        self._shown = shown
+        focused = next((node_id for node_id, button in self._approve_buttons.items() if button.has_focus()), "")
+        self._approve_buttons = {}
+        rows: list[Gtk.Widget] = []
+        for member in self._pending:
+            row = Adw.ActionRow(title=member.name or member.node_id, subtitle=f"{_('Node ID')} {member.node_id}", use_markup=False)
+            approve = Gtk.Button(label=_("Approve"), valign=Gtk.Align.CENTER, sensitive=member.node_id not in self._approving)
+            approve.add_css_class("suggested-action")
+            approve.connect("clicked", lambda _button, item=member: self._approve_member(item))
+            row.add_suffix(approve)
+            rows.append(row)
+            self._approve_buttons[member.node_id] = approve
+        problem, detail = self._read_error
+        if problem:
+            rows.append(message_row(problem, detail, "dialog-warning-symbolic"))
+        if self._stopped:
+            rows.append(message_row(_("Stopped looking for new devices"), _("Go back and choose Add device again to keep looking."), "brp-network-idle-symbolic"))
+        self.waiting.replace(rows or [loading_row(_("No device is waiting yet…"))])
+        if focused in self._approve_buttons:
+            self._approve_buttons[focused].grab_focus()
 
     def _approve_member(self, member: CentralMember) -> None:
         network_id = self._network_id
+        self._approving.add(member.node_id)
+        self._approve_buttons[member.node_id].set_sensitive(False)
+
+        def ended(message: str) -> None:
+            self._approving.discard(member.node_id)
+            if member.node_id in self._approve_buttons:
+                turn_on_again(self._approve_buttons[member.node_id])
+            self.show_toast(message)
 
         def done(result: ApiResult) -> None:
-            self.show_toast(_("Device approved") if result.ok else api_error_message(result))
+            if result.ok:
+                self._pending = [item for item in self._pending if item.node_id != member.node_id]
+                self._show_waiting()
+            ended(_("Device approved") if result.ok else api_error_message(result))
             self.on_changed()
-            self._poll_members()
+            self._read_members()
 
-        self.worker.submit(lambda: _central(self.service).set_authorized(network_id, member.node_id, True), done, keep_previous=True)
+        self.worker.submit(
+            lambda: _central(self.service).set_authorized(network_id, member.node_id, True),
+            done,
+            failed=lambda _error: ended(_("The operation failed.")),
+            keep_previous=True,
+        )
 
     # ── Tailscale ──────────────────────────────────────────────────────────
     def _build_tailscale(self) -> None:

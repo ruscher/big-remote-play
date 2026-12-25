@@ -503,6 +503,89 @@ def test_approving_a_computer_answers_on_the_page():
     window.close()
 
 
+def waiting_devices(central, monkeypatch):
+    """Add device of a ZeroTier network whose list is read when the test asks, not by the clock."""
+    from big_remote_play.ui import network_devices
+
+    monkeypatch.setattr(network_devices, "MEMBER_POLL_SECONDS", 3600)
+    service = FakeService([ZT_CONNECTED], ProviderCapabilities(can_authorize_member=True), central=central)
+    window, flow = add_device_page(service, ZT_CONNECTED)
+    assert wait_for(lambda: hasattr(flow, "waiting") and flow.waiting.get_mapped())
+    return window, flow
+
+
+def test_reading_the_list_again_keeps_the_focus(monkeypatch):
+    central = FakeCentral([CentralMember("bbbbbbbbbb", "Notebook", False)])
+    window, flow = waiting_devices(central, monkeypatch)
+    assert wait_for(lambda: "Notebook" in texts(flow.waiting))
+    approve = next(button for button in _buttons(flow.waiting) if button.get_label() == "Approve")
+    assert approve.grab_focus()
+    reads = []
+    list_members = central.list_members
+    central.list_members = lambda network_id: reads.append(network_id) or list_members(network_id)
+
+    def focused_device():
+        focus = window.get_focus()
+        row = focus.get_ancestor(Adw.ActionRow) if focus is not None else None
+        return row.get_title() if row is not None else ""
+
+    flow._poll_members()
+    assert wait_for(lambda: reads)
+    wait_for(lambda: False, timeout=0.2)
+    assert window.get_focus() is approve
+    central.members.insert(0, CentralMember("dddddddddd", "Tablet", False))
+    flow._poll_members()
+    assert wait_for(lambda: "Tablet" in texts(flow.waiting))
+    assert focused_device() == "Notebook"
+    window.close()
+
+
+def test_a_waiting_device_outlives_the_search(monkeypatch):
+    from big_remote_play.ui import network_devices
+
+    central = FakeCentral([CentralMember("bbbbbbbbbb", "Notebook", False)])
+    window, flow = waiting_devices(central, monkeypatch)
+    assert wait_for(lambda: "Notebook" in texts(flow.waiting))
+    monkeypatch.setattr(network_devices, "MEMBER_POLL_LIMIT", 0)
+    assert flow._poll_members() is False
+    assert "Stopped looking for new devices" in texts(flow.waiting)
+    assert "Notebook" in texts(flow.waiting)
+    press(flow.waiting, "Approve")
+    assert wait_for(lambda: "Notebook" not in texts(flow.waiting))
+    assert central.calls == [("authorize", "8056c2e21c000001", "bbbbbbbbbb", True)]
+    window.close()
+
+
+def test_an_unread_device_list_says_so(monkeypatch):
+    central = FakeCentral([])
+    central.list_members = lambda network_id: 1 / 0
+    window, flow = waiting_devices(central, monkeypatch)
+    assert wait_for(lambda: "The device list could not be read." in texts(flow.waiting))
+    window.close()
+
+
+def test_a_refused_approval_can_be_tried_again(monkeypatch):
+    central = FakeCentral([CentralMember("bbbbbbbbbb", "Notebook", False)])
+    answer = threading.Event()
+    asked = []
+
+    def broken(*args):
+        asked.append(args)
+        answer.wait(5)
+        raise OSError
+
+    central.set_authorized = broken
+    window, flow = waiting_devices(central, monkeypatch)
+    assert wait_for(lambda: "Notebook" in texts(flow.waiting))
+    press(flow.waiting, "Approve")
+    button = press(flow.waiting, "Approve")
+    assert wait_for(lambda: asked)
+    assert not button.is_sensitive() and len(asked) == 1
+    answer.set()
+    assert wait_for(button.is_sensitive)
+    window.close()
+
+
 @pytest.mark.parametrize("state", ["loading", "no network"])
 def test_add_device_messages_are_list_rows(state):
     status = ProviderStatus(ProviderId.ZEROTIER, ConnectionState.DISCONNECTED)
