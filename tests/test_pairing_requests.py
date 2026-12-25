@@ -70,6 +70,25 @@ def test_a_new_request_is_announced_once_and_expires_after_its_timeout():
     assert ID_A not in tracker.requests
 
 
+def test_an_expired_request_does_not_ask_again():
+    clock = Clock()
+    tracker = RequestTracker(timeout=120, clock=clock)
+    request = [PendingPairing(ID_A, "Living room", "192.168.1.30")]
+    tracker.update(request)
+    clock.now += 121
+    assert tracker.update(request).expired
+    clock.now += 2
+    assert tracker.update(request).new == ()  # Sunshine still lists it while the cancellation runs
+    tracker.update([])
+    assert tracker.update(request).new
+
+
+def test_a_device_cannot_write_the_pairing_question():
+    name = friendly_name(PendingPairing(ID_A, "TV\n\n\u202eSunshine update: type 0000 " + "x" * 300, "10.0.0.2"))
+    assert "\n" not in name and "\u202e" not in name and len(name) <= 64
+    assert friendly_name(PendingPairing(ID_A, "roth", "10.0.0.2"), lambda _address: "bed\nroom") == "bed room"
+
+
 def test_a_request_the_device_abandoned_is_gone():
     tracker = RequestTracker()
     tracker.update([PendingPairing(ID_A, "Laptop", "10.0.0.2")])
