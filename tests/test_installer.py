@@ -11,6 +11,7 @@ import subprocess
 from types import SimpleNamespace
 
 import pytest
+from root_sandbox import RootSandbox, markers, needs_sandbox
 
 from big_remote_play.utils import dependencies as deps
 
@@ -223,3 +224,38 @@ def test_a_refused_pamac_authorization_is_a_cancellation_not_a_network_error():
     assert refused.cancelled and not refused.ok
     failed = deps.run_install(plan, popen=lambda argv, **kwargs: FakeProcess(["Error: Failed to synchronize databases"], 1), probe=lambda ids: [deps.ComponentState("sunshine", False)])
     assert not failed.cancelled and not failed.ok
+
+
+HELPER = "install-components.sh"
+
+
+@pytest.fixture
+def computer(tmp_path):
+    box = RootSandbox(tmp_path)
+    offered = {component.package: component.package for component in deps.COMPONENTS.values()} | {"sunshine": "sunshine-bin"}
+    (box.state / "repository").write_text("".join(f"{name} {provider}\n" for name, provider in offered.items()))
+    return box
+
+
+@needs_sandbox
+@pytest.mark.parametrize("ids", [("sunshine", "sudo"), ("--config=/tmp/x",), ()])
+def test_helper_refuses_unknown_components(computer, ids):
+    result = computer.run(HELPER, *ids)
+    assert result.returncode == 2 and markers(result) == {}
+    assert computer.commands == []
+
+
+@needs_sandbox
+def test_helper_refuses_unavailable_packages(computer):
+    (computer.state / "repository").write_text("moonlight-qt moonlight-qt\n")
+    result = computer.run(HELPER, "moonlight", "sunshine")
+    assert (result.returncode, markers(result)) == (4, {"INSTALL_RESULT": "unavailable"})
+    assert not [line for line in computer.commands if line.startswith("pacman -S ")]
+
+
+@needs_sandbox
+def test_helper_reports_failed_transactions(computer):
+    computer.fail("pacman -S --needed --noconfirm tailscale")
+    result = computer.run(HELPER, "tailscale")
+    assert result.returncode == 1 and markers(result) == {}
+    assert not [line for line in computer.commands if line.startswith("systemctl")]
