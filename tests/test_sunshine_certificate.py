@@ -130,6 +130,14 @@ def test_a_reinstalled_sunshine_is_trusted_by_its_own_file(sunshine, certificate
     assert client.cert_fp_file.read_text() != "a" * 64
 
 
+def test_the_persons_own_certificate_is_never_called_foreign(sunshine, certificates, monkeypatch):
+    client, serve = sunshine
+    _keep_own_certificate(certificates)
+    serve("own")
+    monkeypatch.setattr(client, "trust_certificate", lambda _fingerprint: False)  # a full disk
+    assert client.certificate_refused() and not client.refused_is_foreign
+
+
 def test_another_programs_certificate_is_not_trusted_on_first_contact(sunshine, certificates):
     client, serve = sunshine
     _keep_own_certificate(certificates)

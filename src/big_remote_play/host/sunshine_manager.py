@@ -576,7 +576,7 @@ class SunshineHost:
         if not trusted:
             own = self._own_certificate_fingerprint()
             trusted = (own == fingerprint if own else not pinned) and self.trust_certificate(fingerprint)
-            self.refused_is_foreign = bool(own)
+            self.refused_is_foreign = own not in ("", fingerprint)
         if trusted:
             self.refused_certificate = ""
         elif self.refused_certificate != fingerprint:
