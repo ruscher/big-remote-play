@@ -179,12 +179,16 @@ def _load_history() -> list[dict]:
     return [_with_its_product(entry) for entry in entries if isinstance(entry, dict)] if isinstance(entries, list) else []
 
 
+# What older versions saved as the server of a plain Tailscale sign-in.
+_TAILSCALE_SIGN_IN = "Default Login"
+
+
 def _with_its_product(entry: dict) -> dict:
     """A Tailscale entry with a server of its own is a Headscale network."""
     from big_remote_play.private_network.tailscale import is_tailscale_control
 
     server = str(entry.get("domain") or "")
-    if entry.get("vpn") != "tailscale" or not server or is_tailscale_control(server if "://" in server else f"https://{server}"):
+    if entry.get("vpn") != "tailscale" or server in ("", _TAILSCALE_SIGN_IN) or is_tailscale_control(server if "://" in server else f"https://{server}"):
         return entry
     return {**entry, "vpn": "headscale"}
 
