@@ -17,20 +17,21 @@ from gi.repository import Adw, Gtk  # type: ignore
 
 from big_remote_play.private_network.credentials import CredentialError, CredentialInfo, CredentialKind, CredentialsUnreadable
 from big_remote_play.private_network.http import ApiResult, normalize_base_url
-from big_remote_play.private_network.service import PrivateNetworkService
+from big_remote_play.private_network.service import PrivateNetworkService, ReplacementRefused
 from big_remote_play.private_network.tailscale_api import valid_tags
 from big_remote_play.utils.i18n import _
 from big_remote_play.utils.secret_store import SecretStoreUnavailable
 from big_remote_play.utils.sunshine_credentials import LOCATION_FILE
 from big_remote_play.utils.uri import open_uri
 
-from .components import content_dialog, content_page, note
-from .network_common import RowGroup, Worker, api_error_message, confirm, loading_row, message_row, push_page, technical_detail
+from .components import content_dialog, content_page, note, release_widgets
+from .network_common import RowGroup, Worker, api_error_message, confirm, loading_row, message_row, push_page, technical_detail, unreadable_rows
 
 ZEROTIER_TOKEN_HELP = "https://docs.zerotier.com/tokens/"
 TAILSCALE_KEYS_PAGE = "https://login.tailscale.com/admin/settings/keys"
 TAILSCALE_OAUTH_PAGE = "https://tailscale.com/kb/1215/oauth-clients"
 HEADSCALE_API_DOCS = "https://headscale.net/stable/ref/api/"
+SECTIONS = (CredentialKind.ZEROTIER_API_TOKEN, CredentialKind.TAILSCALE_API_TOKEN, CredentialKind.HEADSCALE_API_KEY)
 
 
 def credential_error_message(error: CredentialError) -> str:
@@ -68,6 +69,7 @@ class ApiAccessDialog:
         self.on_changed = on_changed or (lambda: None)
         self.worker = Worker()
         self._headscale_scope = ""
+        self._before: dict[CredentialKind, list[Gtk.Widget]] = {}  # what a section said before the request it is running
 
         content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=20)
         content.append(
@@ -91,7 +93,7 @@ class ApiAccessDialog:
         self.page: Adw.NavigationPage | None = None
         if navigation is None:
             dialog = content_dialog(_("API access"), content, description=description, width=720, height=680)
-            dialog.connect("closed", lambda *_args: self.worker.close())
+            dialog.connect("closed", lambda _dialog: self._closed())
             self.dialog = dialog
         else:
             self.page = content_page(_("API access"), content, description=description, tag="api-access")
@@ -102,10 +104,14 @@ class ApiAccessDialog:
 
     def present(self) -> None:
         if self.navigation is not None and self.page is not None:
-            push_page(self.navigation, self.page, on_closed=self.worker.close)
+            push_page(self.navigation, self.page, on_closed=self._closed)
         elif self.dialog is not None:
             self.dialog.present(self.parent)
         self.refresh()
+
+    def _closed(self) -> None:
+        self.worker.close()
+        release_widgets(self, keep=("parent", "navigation"))
 
     # ── sections ───────────────────────────────────────────────────────────
     def _entry(self, title: str, *, secret: bool) -> Adw.EntryRow:
@@ -114,7 +120,7 @@ class ApiAccessDialog:
         return row
 
     def _buttons(self, group: RowGroup, kind: CredentialKind, save: Callable[[], None]) -> tuple[Gtk.Button, Gtk.Button, Gtk.Button, Gtk.Button]:
-        box = Gtk.Box(spacing=8, halign=Gtk.Align.END, margin_top=8)
+        box = Adw.WrapBox(child_spacing=8, line_spacing=8, align=1.0, margin_top=8)
         save_button = Gtk.Button(label=_("Save"))
         save_button.add_css_class("suggested-action")
         save_button.connect("clicked", lambda _button: save())
@@ -231,9 +237,32 @@ class ApiAccessDialog:
         save.set_visible(visible)
         replace.set_visible(not visible)
 
-    def refresh(self) -> None:
-        for kind in (CredentialKind.ZEROTIER_API_TOKEN, CredentialKind.TAILSCALE_API_TOKEN, CredentialKind.HEADSCALE_API_KEY):
-            self._widgets(kind)[0].replace([loading_row(_("Checking the keyring…"))])
+    def _submit(self, kind: CredentialKind, waiting: str, work: Callable[[], object], done: Callable[..., object], failed: Callable[[BaseException], object]) -> None:
+        """One request at a time in each section, whose buttons are off until :meth:`_end`."""
+        status, _form, buttons = self._widgets(kind)
+        self._before[kind] = status.dynamic_rows
+        for button in buttons:
+            button.set_sensitive(False)
+        status.replace([loading_row(waiting)])
+        self.worker.submit(work, done, failed=failed, keep_previous=True)
+
+    def _end(self, kind: CredentialKind) -> None:
+        buttons = self._widgets(kind)[2]
+        for button in buttons:
+            button.set_sensitive(True)
+        root = buttons[0].get_root()
+        asked = self._before.pop(kind, None) is not None
+        if asked and isinstance(root, Gtk.Window) and root.get_focus() is None:
+            next(button for button in buttons if button.get_visible()).grab_focus()
+
+    def refresh(self, kinds: tuple[CredentialKind, ...] = SECTIONS) -> None:
+        for kind in kinds:
+            status, _form, buttons = self._widgets(kind)
+            status.replace([loading_row(_("Checking the keyring…"))])
+            for button in buttons:
+                button.set_sensitive(False)
+
+        shown = self._headscale_scope
 
         def load():
             server = self.service.headscale_server()
@@ -244,37 +273,42 @@ class ApiAccessDialog:
                 except ValueError:
                     scope = ""
             store = self.service.credentials
+            # The key just saved or shown, then this computer's server, then a key kept for any other server.
+            scopes = [shown, scope, *store.scopes(CredentialKind.HEADSCALE_API_KEY)]
+            headscale = next((info for item in dict.fromkeys(scopes) if item and (info := store.info(CredentialKind.HEADSCALE_API_KEY, item))), None)
             return {
                 "zerotier": store.info(CredentialKind.ZEROTIER_API_TOKEN),
                 "tailscale": store.info(CredentialKind.TAILSCALE_API_TOKEN) or store.info(CredentialKind.TAILSCALE_OAUTH_CLIENT),
-                "headscale": store.info(CredentialKind.HEADSCALE_API_KEY, scope) if scope else None,
-                "headscale_scope": scope or next(iter(store.scopes(CredentialKind.HEADSCALE_API_KEY)), ""),
+                "headscale": headscale,
+                "headscale_scope": headscale.scope if headscale is not None else scope,
             }
 
-        self.worker.submit(load, self._apply, failed=self._keyring_failed)
+        self.worker.submit(load, lambda infos: self._apply(infos, kinds), failed=lambda error: self._keyring_failed(error, kinds), keep_previous=True)
 
-    def _keyring_failed(self, error: BaseException) -> None:
+    def _keyring_failed(self, error: BaseException, kinds: tuple[CredentialKind, ...]) -> None:
         message = _("The system keyring is locked or unavailable. Unlock it and try again.") if _keyring_refused(error) else _("The saved credentials could not be read.")
-        for kind in (CredentialKind.ZEROTIER_API_TOKEN, CredentialKind.TAILSCALE_API_TOKEN, CredentialKind.HEADSCALE_API_KEY):
-            status, form, (save, test, replace, remove) = self._widgets(kind)
-            status.replace([message_row(message, "", "dialog-warning-symbolic")])
-            for button in (save, test, replace, remove):
-                button.set_sensitive(False)
+        for kind in kinds:
+            status, form, _buttons = self._widgets(kind)
+            self._before.pop(kind, None)
+            status.replace(unreadable_rows(message, str(error), lambda: self.refresh(kinds)))
             form.set_visible(False)
 
-    def _apply(self, infos: dict) -> None:
-        self._headscale_scope = infos.get("headscale_scope") or ""
-        if self._headscale_scope and not self.hs_server.get_text():
-            self.hs_server.set_text(self._headscale_scope)
-        for kind, info in ((CredentialKind.ZEROTIER_API_TOKEN, infos["zerotier"]), (CredentialKind.TAILSCALE_API_TOKEN, infos["tailscale"]), (CredentialKind.HEADSCALE_API_KEY, infos["headscale"])):
-            status, _form, (save, test, replace, remove) = self._widgets(kind)
-            for button in (save, test, replace, remove):
-                button.set_sensitive(True)
+    def _apply(self, infos: dict, kinds: tuple[CredentialKind, ...]) -> None:
+        if CredentialKind.HEADSCALE_API_KEY in kinds:
+            scope = infos["headscale_scope"]
+            if scope and self.hs_server.get_text() in ("", self._headscale_scope):  # what the person typed stays
+                self.hs_server.set_text(scope)
+            self._headscale_scope = scope
+        for kind, info in zip(SECTIONS, (infos["zerotier"], infos["tailscale"], infos["headscale"]), strict=True):
+            if kind not in kinds:
+                continue
+            status, _form, (_save, test, _replace, remove) = self._widgets(kind)
             configured = info is not None
             status.replace([self._status_row(kind, info)])
             test.set_visible(configured)
             remove.set_visible(configured)
             self._show_form(kind, not configured)
+            self._end(kind)
 
     def _status_row(self, kind: CredentialKind, info: CredentialInfo | None) -> Adw.ActionRow:
         if info is None:
@@ -296,25 +330,44 @@ class ApiAccessDialog:
             return _("Kept in a file only your user can read, because no system keyring is available.")
         return _("Saved in the system keyring")
 
-    def _finish_save(self, entries: list[Adw.EntryRow], message: str) -> None:
-        for entry in entries:
-            if isinstance(entry, Adw.PasswordEntryRow):
-                entry.set_text("")
+    def _saved(self, kind: CredentialKind, entry: Adw.EntryRow, info: CredentialInfo) -> None:
+        if kind is CredentialKind.HEADSCALE_API_KEY:
+            self._headscale_scope = info.scope
+        entry.set_text("")
+        self._changed(kind, self._saved_message(info))
+
+    def _changed(self, kind: CredentialKind, message: str) -> None:
         self.show_toast(message)
-        self.refresh()
+        self.refresh((kind,))
         self.on_changed()
 
-    def _save_failed(self, error: BaseException) -> None:
+    def _show_problem(self, kind: CredentialKind, title: str, sentence: str, detail: str) -> None:
+        text = sentence + ("\n" + _("Technical details: {detail}").format(detail=detail) if detail else "")
+        self._widgets(kind)[0].replace([message_row(title, text, "dialog-warning-symbolic")])
+
+    def _failed(self, kind: CredentialKind, error: BaseException) -> None:
+        if isinstance(error, ReplacementRefused):
+            self._show_problem(kind, _("The new credential was not saved. The one in use was kept."), api_error_message(error.result), technical_detail(error.result))
+            self._end(kind)
+            return
         if isinstance(error, CredentialError):
             self.show_toast(credential_error_message(error))
         elif _keyring_refused(error):
             self.show_toast(_("The system keyring is locked or unavailable. Nothing was saved."))
         else:
             self.show_toast(_("The credential could not be saved."))
+        self._widgets(kind)[0].replace(self._before.get(kind, []))
+        self._end(kind)
 
     def _save(self, kind: CredentialKind, entry: Adw.EntryRow, *, scope: str = "default") -> None:
         value = entry.get_text()
-        self.worker.submit(lambda: self.service.credentials.save(kind, value, scope=scope), lambda info: self._finish_save([entry], self._saved_message(info)), failed=self._save_failed)
+        self._submit(
+            kind,
+            _("Saving…"),
+            lambda: self.service.save_credential(kind, value, scope=scope),
+            lambda info: self._saved(kind, entry, info),
+            lambda error: self._failed(kind, error),
+        )
 
     def _save_tailscale(self) -> None:
         if self.ts_kind.get_selected() == 0:
@@ -326,14 +379,14 @@ class ApiAccessDialog:
         if tags and not valid_tags(tags):
             self.show_toast(_("Tags look like tag:name, using lowercase letters, digits and hyphens."))
             return
-
-        def save() -> CredentialInfo:
-            info = self.service.credentials.save(CredentialKind.TAILSCALE_OAUTH_CLIENT, secret, client_id=client_id, tags=tags)
-            # One Tailscale credential at a time keeps it obvious which is used.
-            self.service.credentials.remove(CredentialKind.TAILSCALE_API_TOKEN)
-            return info
-
-        self.worker.submit(save, lambda info: self._finish_save([self.ts_client_secret], self._saved_message(info)), failed=self._save_failed)
+        section = CredentialKind.TAILSCALE_API_TOKEN
+        self._submit(
+            section,
+            _("Saving…"),
+            lambda: self.service.save_credential(CredentialKind.TAILSCALE_OAUTH_CLIENT, secret, client_id=client_id, tags=tags),
+            lambda info: self._saved(section, self.ts_client_secret, info),
+            lambda error: self._failed(section, error),
+        )
 
     def _save_headscale(self) -> None:
         try:
@@ -348,8 +401,6 @@ class ApiAccessDialog:
         return self._headscale_scope if kind is CredentialKind.HEADSCALE_API_KEY else "default"
 
     def _test(self, kind: CredentialKind) -> None:
-        status, *_rest = self._widgets(kind)
-        status.replace([loading_row(_("Contacting the service…"))])
         scope = self._scope(kind)
 
         def run() -> ApiResult:
@@ -357,18 +408,17 @@ class ApiAccessDialog:
                 return self.service.test_credential(CredentialKind.TAILSCALE_OAUTH_CLIENT)
             return self.service.test_credential(kind, scope)
 
-        self.worker.submit(run, lambda result: self._tested(kind, result), failed=lambda _error: self._tested(kind, None))
+        self._submit(kind, _("Contacting the service…"), run, lambda result: self._tested(kind, result), lambda _error: self._tested(kind, None))
 
     def _tested(self, kind: CredentialKind, result: ApiResult | None) -> None:
-        status, *_rest = self._widgets(kind)
+        self._end(kind)
         if result is not None and result.ok:
-            status.replace([message_row(_("Connection works"), _("The service accepted the credential."), "brp-emblem-ok-symbolic")])
+            self._widgets(kind)[0].replace([message_row(_("Connection works"), _("The service accepted the credential."), "brp-emblem-ok-symbolic")])
             self.show_toast(_("Connection works"))
             return
         sentence = api_error_message(result) if result is not None else _("The operation failed.")
         detail = technical_detail(result) if result is not None else ""
-        row = message_row(_("Needs attention"), sentence + ("\n" + _("Technical details: {detail}").format(detail=detail) if detail else ""), "dialog-warning-symbolic")
-        status.replace([row])
+        self._show_problem(kind, _("Needs attention"), sentence, detail)
 
     def _confirm_remove(self, kind: CredentialKind) -> None:
         scope = self._scope(kind)
@@ -383,5 +433,5 @@ class ApiAccessDialog:
             _("Remove this credential?"),
             _("Big Remote Play will stop managing this network. The credential is not revoked at the provider; revoke it there if it may have leaked."),
             _("Remove credential"),
-            lambda: self.worker.submit(remove, lambda _value: self._finish_save([], _("Credential removed")), failed=self._save_failed),
+            lambda: self._submit(kind, _("Removing…"), remove, lambda _value: self._changed(kind, _("Credential removed")), lambda error: self._failed(kind, error)),
         )

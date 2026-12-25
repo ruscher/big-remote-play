@@ -23,7 +23,7 @@ from big_remote_play.host.moonlight_entries import DESKTOP_LOW_NAME, DESKTOP_NAM
 from big_remote_play.utils.game_detector import Game, GameDetector, in_library  # noqa: E402
 from big_remote_play.utils.i18n import _, ngettext  # noqa: E402
 
-from .components import create_icon_widget  # noqa: E402
+from .components import create_icon_widget, weakly  # noqa: E402
 from .network_common import Worker  # noqa: E402
 
 _FILTERS = ("", "steam", "lutris", "heroic")
@@ -88,11 +88,11 @@ class GameLibraryDialog(Adw.Dialog):
         # Bottom bar: the one primary action of this sheet.
         bottom = Gtk.Box(spacing=8, margin_top=8, margin_bottom=8, margin_start=12, margin_end=12)
         self.manual_button = Gtk.Button(label=_("Add Manually…"))
-        self.manual_button.connect("clicked", lambda *_a: self._open_manual())
+        self.manual_button.connect("clicked", weakly(self._open_manual))
         self.add_button = Gtk.Button(label=_("Add Selected"), hexpand=True, halign=Gtk.Align.END, sensitive=False)
         self.add_button.add_css_class("suggested-action")
         self.add_button.add_css_class("pill")
-        self.add_button.connect("clicked", lambda *_a: self._add_selected())
+        self.add_button.connect("clicked", weakly(self._add_selected))
         bottom.append(self.manual_button)
         bottom.append(self.add_button)
         toolbar.add_bottom_bar(bottom)
@@ -114,18 +114,18 @@ class GameLibraryDialog(Adw.Dialog):
         refresh.set_child(create_icon_widget("brp-view-refresh-symbolic", size=16))
         refresh.add_css_class("flat")
         refresh.update_property([Gtk.AccessibleProperty.LABEL], [_("Search Again")])
-        refresh.connect("clicked", lambda *_a: self.search_games())
+        refresh.connect("clicked", weakly(self.search_games))
         self.games_group.set_header_suffix(refresh)
         page.add(self.games_group)
 
         controls = Gtk.Box(spacing=8, margin_bottom=8)
         self.search_entry = Gtk.SearchEntry(hexpand=True, placeholder_text=_("Search games"))
         self.search_entry.update_property([Gtk.AccessibleProperty.LABEL], [_("Search games")])
-        self.search_entry.connect("search-changed", lambda *_a: self._render_games())
+        self.search_entry.connect("search-changed", weakly(self._render_games))
         # TRANSLATORS: filter of the game list; the others are launcher names.
         self.filter_dropdown = Gtk.DropDown.new_from_strings([_("All"), "Steam", "Lutris", "Heroic"])
         self.filter_dropdown.update_property([Gtk.AccessibleProperty.LABEL], [_("Launcher")])
-        self.filter_dropdown.connect("notify::selected", lambda *_a: self._render_games())
+        self.filter_dropdown.connect("notify::selected", weakly(self._render_games))
         controls.append(self.search_entry)
         controls.append(self.filter_dropdown)
         self.games_group.add(controls)
@@ -179,7 +179,7 @@ class GameLibraryDialog(Adw.Dialog):
                 remove.update_property(
                     [Gtk.AccessibleProperty.LABEL, Gtk.AccessibleProperty.DESCRIPTION], [_("Remove {name} from Moonlight").format(name=app.get("name")), _("The game stays installed.")]
                 )
-                remove.connect("clicked", lambda _b, item=app: self._remove(item))
+                remove.connect("clicked", weakly(self._remove, app))
                 row.add_suffix(remove)
             self.library_group.add(row)
             self._library_rows.append(row)
@@ -227,10 +227,10 @@ class GameLibraryDialog(Adw.Dialog):
             row.set_sensitive(False)
         self.low_rate_row.set_sensitive(False)
         self._show_entry_settings(self._entries.settings(), supported=False, steam=False)
-        self.low_row.connect("notify::active", lambda *_a: self._entries_changed())
-        self.steam_row.connect("notify::active", lambda *_a: self._entries_changed())
-        self.screens_row.connect("notify::active", lambda *_a: self._entries_changed())
-        self.low_rate_row.connect("notify::selected", lambda *_a: self._entries_changed())
+        self.low_row.connect("notify::active", weakly(self._entries_changed))
+        self.steam_row.connect("notify::active", weakly(self._entries_changed))
+        self.screens_row.connect("notify::active", weakly(self._entries_changed))
+        self.low_rate_row.connect("notify::selected", weakly(self._entries_changed))
         self._entries_worker.submit(self._entries.probe, self._entries_probed, failed=lambda _e: self._entries_probed((False, False)))
 
     def _show_entry_settings(self, settings: dict, *, supported: bool, steam: bool) -> None:
@@ -335,7 +335,7 @@ class GameLibraryDialog(Adw.Dialog):
             else:
                 row.set_subtitle(platform)
                 check.set_active(game.key in checked)
-                check.connect("toggled", lambda *_a: self._update_add_button())
+                check.connect("toggled", weakly(self._update_add_button))
                 self._checks[game.key] = check
                 row.set_activatable_widget(check)
             row.add_prefix(check)

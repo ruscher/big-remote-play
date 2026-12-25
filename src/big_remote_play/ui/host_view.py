@@ -1258,11 +1258,10 @@ class HostView(Gtk.Box):
         self.pair_spinner = Adw.Spinner(visible=False, valign=Gtk.Align.CENTER)
         pin_line.append(self.pair_spinner)
         pair_card.append(pin_line)
-        self.pair_status_label = Gtk.Label(xalign=0, wrap=True)
+        self.pair_status_label = Gtk.Label(xalign=0, wrap=True, accessible_role=Gtk.AccessibleRole.STATUS)
         self.pair_status_label.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
         self.pair_status_label.add_css_class("caption")
         # Polite live region: the waiting state, a result or an error is read out.
-        self.pair_status_label.set_accessible_role(Gtk.AccessibleRole.STATUS)
         pair_card.append(self.pair_status_label)
         self._pair_feedback = ""
         self._pair_feedback_kind = ""
@@ -1695,12 +1694,11 @@ class HostView(Gtk.Box):
         display = Gdk.Display.get_default()
         theme = Gtk.IconTheme.get_for_display(display) if display is not None else None
         if item.icon_name and theme is not None and theme.has_icon(item.icon_name):
-            image = Gtk.Image.new_from_icon_name(item.icon_name)
+            image = Gtk.Image(icon_name=item.icon_name, accessible_role=Gtk.AccessibleRole.PRESENTATION)
             image.set_pixel_size(32)
         else:
             image = create_icon_widget("brp-input-gaming-symbolic", size=18, css_class="brp-row-icon")
         image.set_valign(Gtk.Align.CENTER)
-        image.set_accessible_role(Gtk.AccessibleRole.PRESENTATION)
         return image
 
     def _show_game_window_rows(self, windows, *, problem: tuple[str, str] | None = None) -> None:
@@ -3068,8 +3066,7 @@ class HostView(Gtk.Box):
         for row in (user_row, pass_row, confirm_row, remember_row):
             group.add(row)
         box.append(group)
-        status = Gtk.Label(xalign=0, wrap=True, visible=False)
-        status.set_accessible_role(Gtk.AccessibleRole.ALERT)
+        status = Gtk.Label(xalign=0, wrap=True, visible=False, accessible_role=Gtk.AccessibleRole.ALERT)
         box.append(status)
         actions = Gtk.Box(spacing=12, halign=Gtk.Align.END)
         cancel = Gtk.Button(label=_("Cancel"))
@@ -3653,7 +3650,6 @@ class HostView(Gtk.Box):
         self.connected_devices_list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
         self.connected_devices_list.add_css_class("boxed-list")
         self.connected_devices_list.add_css_class("brp-boxed")
-        self.connected_devices_list.set_accessible_role(Gtk.AccessibleRole.LIST)
         nobody = Adw.ActionRow(title=_("No one is playing yet"), subtitle=_("When another device starts playing, it appears here with its connection quality."), use_markup=False)
         nobody.set_subtitle_lines(0)
         set_row_icon(nobody, "brp-client-symbolic")

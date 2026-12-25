@@ -86,7 +86,7 @@ def touch(ui, monkeypatch):
 def test_defaults_keep_the_previous_behaviour(touch) -> None:
     touch.load({})
     assert touch.values() == {"touch_mode": "automatic", "touch_open_on_connect": True}
-    assert not touch.open_row.get_visible()  # only for controller modes
+    assert touch.open_row.get_parent() is None  # only for controller modes
     assert not touch._saved  # loading is not a change
 
 
@@ -94,10 +94,10 @@ def test_settings_round_trip_and_mode_explains_itself(touch) -> None:
     touch.load({"touch_mode": "gamepad", "touch_open_on_connect": False})
     assert touch.values() == {"touch_mode": "gamepad", "touch_open_on_connect": False}
     assert (touch.mode_row.get_subtitle(), touch.mode_text.get_label()) == ("On-screen controller", mode_description("gamepad"))
-    assert touch.open_row.get_visible()
+    assert touch.open_row.get_parent() is not None
     touch.mode_row.set_selected(backend.MODES.index("mouse"))
     assert touch._saved and touch.values()["touch_mode"] == "mouse"
-    assert not touch.open_row.get_visible()
+    assert touch.open_row.get_parent() is None
 
 
 def test_every_mode_and_check_has_words(touch) -> None:
@@ -173,6 +173,18 @@ def test_the_phones_controller_turned_on_over_this_one_is_explained_once(touch) 
     touch.on_connections(1)
     touch.on_connections(1)
     assert len(notices) == 1 and notices[0]
+
+
+def test_a_failure_is_told_without_the_sheet(touch) -> None:
+    class Broken(FakeKeyboard):
+        def start(self):
+            raise RuntimeError("no display")
+
+    notices: list[str] = []
+    touch._notify, touch._keyboard_factory = notices.append, Broken
+    touch.run_action("open")
+    assert wait(lambda: bool(notices))
+    assert "no display" in notices[0]
 
 
 def test_open_on_connect_can_be_turned_off(touch) -> None:

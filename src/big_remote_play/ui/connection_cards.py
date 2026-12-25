@@ -133,9 +133,8 @@ class DeviceConnectionCard(Gtk.Box):
     """Name · quality · ms · path, with the numbers behind **Details**."""
 
     def __init__(self, info: ConnectionInfo | None = None, *, margin: int = 0, on_disconnect: Callable[[str], None] | None = None) -> None:
-        super().__init__(spacing=14, margin_top=margin, margin_bottom=margin, margin_start=margin, margin_end=margin)
+        super().__init__(spacing=14, margin_top=margin, margin_bottom=margin, margin_start=margin, margin_end=margin, accessible_role=Gtk.AccessibleRole.GROUP)
         self.add_css_class("brp-connection-card")
-        self.set_accessible_role(Gtk.AccessibleRole.GROUP)
         self._tile = Gtk.Box(valign=Gtk.Align.CENTER)
         self._tile.append(icon_tile("brp-computer-symbolic"))
         self.append(self._tile)

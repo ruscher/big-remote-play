@@ -161,7 +161,10 @@ def is_tailscale_control(url: str) -> bool:
     """True for Tailscale's own coordination servers (``*.tailscale.com``)."""
     import urllib.parse
 
-    host = (urllib.parse.urlsplit(url).hostname or "").lower()
+    try:
+        host = (urllib.parse.urlsplit(url).hostname or "").lower()
+    except ValueError:  # not an address at all
+        return False
     return host == "tailscale.com" or host.endswith(".tailscale.com")
 
 

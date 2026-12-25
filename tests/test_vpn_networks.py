@@ -35,35 +35,6 @@ def _window(**extra):
     return window
 
 
-def test_join_reports_success_only_when_the_daemon_is_connected(monkeypatch):
-    """A reachable auth URL is not membership: the client has the last word."""
-    outcomes = []
-    page = types.SimpleNamespace(
-        vpn_id="tailscale",
-        _add_account=False,
-        main_window=types.SimpleNamespace(show_toast=lambda _message: None, system_check=types.SimpleNamespace(tailscale_cmd=lambda: ["tailscale"])),
-        _c_done=lambda connected, connection=None: outcomes.append((connected, connection)),
-        _open_login_url=lambda url: outcomes.append(("url", url)),
-        _report_connect_output=lambda line: None,
-    )
-
-    class PendingSignIn:
-        def connect_tailscale(self, *, login_server, auth_key, on_auth_url, on_output, add_account):
-            on_auth_url("https://login.tailscale.com/a/abc")
-            return TailscaleConnection(False, backend_state="NeedsLogin", auth_url="https://login.tailscale.com/a/abc")
-
-    monkeypatch.setattr(pnv, "VPNAccountManager", lambda _system_check: PendingSignIn())
-    monkeypatch.setattr(pnv.threading, "Thread", lambda target, daemon: types.SimpleNamespace(start=target))
-    monkeypatch.setattr(pnv.GLib, "idle_add", lambda callback, *args: callback(*args))
-
-    pnv.ConnectPage._connect_tailnet(page, login_server="", auth_key="")
-
-    assert ("url", "https://login.tailscale.com/a/abc") in outcomes
-    connected, connection = outcomes[-1]
-    assert connected is False
-    assert connection.awaiting_authentication
-
-
 @pytest.mark.parametrize(
     "connection,expected",
     [
@@ -95,7 +66,7 @@ def test_settings_of_the_old_network_offer_the_way_out_on_this_page(monkeypatch)
 def test_a_page_without_accounts_names_the_row_of_the_method(monkeypatch):
     monkeypatch.setattr(pnv, "_load_history", lambda: [])
     said = []
-    pnv.ConnectPage("headscale", _window(show_toast=said.append))._c_done(False, TailscaleConnection(False, "Running", other_network=True))
+    pnv.ConnectPage("tailscale", _window(show_toast=said.append), add_account=True)._c_done(False, TailscaleConnection(False, "Running", other_network=True))
     assert "Use another account" in said[0]
 
 

@@ -21,7 +21,7 @@ from gi.repository import Adw, GLib, Gtk, Pango  # type: ignore
 from big_remote_play.host.pairing_requests import PairRequest, countdown_text, valid_pin
 from big_remote_play.utils.i18n import _
 
-from .components import set_row_icon
+from .components import set_row_icon, weakly
 
 
 class PairingRequestDialog(Adw.AlertDialog):
@@ -45,14 +45,13 @@ class PairingRequestDialog(Adw.AlertDialog):
         self.entry.set_input_purpose(Gtk.InputPurpose.DIGITS)
         self.entry.add_css_class("brp-code-entry")
         self.entry.update_property([Gtk.AccessibleProperty.DESCRIPTION], [_("The four digits shown by Moonlight on the other computer.")])
-        self.entry.connect("changed", lambda _entry: self._validate())
-        self.entry.connect("entry-activated", lambda _entry: self._approve_from_keyboard())
+        self.entry.connect("changed", weakly(self._validate))
+        self.entry.connect("entry-activated", weakly(self._approve_from_keyboard))
         group.add(self.entry)
         box.append(group)
-        self.error = Gtk.Label(label=_("The PIN has four digits, as shown on the other computer."), xalign=0, wrap=True, visible=False)
+        self.error = Gtk.Label(label=_("The PIN has four digits, as shown on the other computer."), xalign=0, wrap=True, visible=False, accessible_role=Gtk.AccessibleRole.ALERT)
         self.error.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
         self.error.add_css_class("error")
-        self.error.set_accessible_role(Gtk.AccessibleRole.ALERT)
         box.append(self.error)
         self.countdown = Gtk.Label(xalign=0, wrap=True)
         self.countdown.add_css_class("caption")
@@ -156,11 +155,11 @@ class PairingRequestsGroup(Adw.PreferencesGroup):
             set_row_icon(row, "brp-computer-symbolic")
             reject = Gtk.Button(label=_("Reject"), valign=Gtk.Align.CENTER)
             reject.add_css_class("flat")
-            reject.connect("clicked", lambda _button, item=request: self._on_reject(item))
+            reject.connect("clicked", lambda _button, answer=self._on_reject, item=request: answer(item))
             approve = Gtk.Button(label=_("Approve"), valign=Gtk.Align.CENTER)
             approve.add_css_class("suggested-action")
             approve.update_property([Gtk.AccessibleProperty.DESCRIPTION], [_("Type the PIN shown on {name}").format(name=request.name)])
-            approve.connect("clicked", lambda _button, item=request: self._on_approve(item))
+            approve.connect("clicked", lambda _button, answer=self._on_approve, item=request: answer(item))
             row.add_suffix(reject)
             row.add_suffix(approve)
             row.set_activatable_widget(approve)

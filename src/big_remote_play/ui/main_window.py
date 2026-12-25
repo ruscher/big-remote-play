@@ -179,7 +179,6 @@ class MainWindow(Adw.ApplicationWindow):
         self._vpn_choice = load_vpn_choice()  # None if not yet chosen
         self.provider_page = None
         self.zerotier_network_id = ""  # the ZeroTier network the card and the ZeroTier page show
-        self.network_advanced_mode = bool(self.config.get("network_advanced_mode", False))
         self._nav_page_by_row: dict[Gtk.ListBoxRow, str] = {}
         self._service_by_row: dict[Gtk.Widget, str] = {}
         self._status_rows: dict[str, ServiceStatusCard] = {}
@@ -294,6 +293,9 @@ class MainWindow(Adw.ApplicationWindow):
         if self._status_timer_id:
             GLib.source_remove(self._status_timer_id)
             self._status_timer_id = None
+        # Leaving a page ends what it started: a sign-in, a join, a search.
+        for navigation in (self.home_navigation, self.network_navigation):
+            navigation.pop_to_page(navigation.get_navigation_stack().get_item(0))
         # One adapter failing cleanup must not prevent the other from flushing
         # its pending settings or cancelling in-flight UI operations.
         for name in ("host_view", "guest_view"):
@@ -915,14 +917,6 @@ class MainWindow(Adw.ApplicationWindow):
         else:
             self._set_header_title(_("Connect your devices"), "")
 
-    def set_network_advanced_mode(self, advanced: bool) -> None:
-        """Remember the disclosure level; a method's dialog follows it when opened again."""
-        advanced = bool(advanced)
-        if advanced == self.network_advanced_mode:
-            return
-        self.network_advanced_mode = advanced
-        self.config.set("network_advanced_mode", advanced)
-
     def _network_pages(self) -> Adw.NavigationView | None:
         """Connect your devices' navigation while it is on screen: its tools open there as pages, not dialogs."""
         navigation = getattr(self, "network_navigation", None)
@@ -1071,10 +1065,9 @@ class MainWindow(Adw.ApplicationWindow):
         self.home_logo.set_halign(Gtk.Align.CENTER)
         hero_content.append(self.home_logo)
         hero_copy = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, hexpand=True, valign=Gtk.Align.CENTER)
-        headline = Gtk.Label(label=_("Your games. Any screen. Anywhere."), xalign=0, wrap=True)
+        headline = Gtk.Label(label=_("Your games. Any screen. Anywhere."), xalign=0, wrap=True, accessible_role=Gtk.AccessibleRole.HEADING)
         headline.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
         headline.add_css_class("title-1")
-        headline.set_accessible_role(Gtk.AccessibleRole.HEADING)
         hero_copy.append(headline)
         description = Gtk.Label(label=_("Play on another screen using this computer, or invite a friend to play with you."), xalign=0, wrap=True)
         description.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
@@ -1105,10 +1098,9 @@ class MainWindow(Adw.ApplicationWindow):
         hero.append(hero_content)
         main_box.append(hero)
 
-        self.home_question_label = Gtk.Label(label=_("Or choose what you want to do"), xalign=0, wrap=True)
+        self.home_question_label = Gtk.Label(label=_("Or choose what you want to do"), xalign=0, wrap=True, accessible_role=Gtk.AccessibleRole.HEADING)
         self.home_question_label.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
         self.home_question_label.add_css_class("title-3")
-        self.home_question_label.set_accessible_role(Gtk.AccessibleRole.HEADING)
         main_box.append(self.home_question_label)
 
         cards_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=16, homogeneous=True)

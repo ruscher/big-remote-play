@@ -274,7 +274,8 @@ def _show_copied(button: Gtk.Button) -> None:
 
 def copy_row(title: str, value: str, *, icon: str = "brp-address-symbolic", toast: Callable[[str], None] | None = None, subtitle: str = "") -> Adw.ActionRow:
     """A row showing a value someone may need to send to another computer."""
-    row = Adw.ActionRow(title=title, subtitle=subtitle or value, use_markup=False)
+    row = Adw.ActionRow(title=title, use_markup=False)
+    row.set_subtitle(subtitle or value)  # with the constructor, libadwaita reads it as markup first
     row.set_subtitle_selectable(True)
     row.set_subtitle_lines(0)
     image = create_icon_widget(icon, size=18, css_class="brp-row-icon")
@@ -313,13 +314,35 @@ def loading_row(title: str) -> Adw.ActionRow:
 
 
 def message_row(title: str, subtitle: str = "", icon: str = "brp-dialog-information-symbolic") -> Adw.ActionRow:
-    row = Adw.ActionRow(title=title, subtitle=subtitle, use_markup=False)
+    row = Adw.ActionRow(title=title, use_markup=False)
+    row.set_subtitle(subtitle)  # with the constructor, libadwaita reads it as markup first
     row.set_title_lines(0)
     row.set_subtitle_lines(0)
     image = create_icon_widget(icon, size=18, css_class="brp-row-icon")
     image.set_valign(Gtk.Align.CENTER)
     row.add_prefix(image)
     return row
+
+
+def unreadable_rows(title: str, detail: str, retry: Callable[[], object]) -> list[Gtk.Widget]:
+    """A list that could not be read: said as such, with Try again and the program's own words."""
+    row = message_row(title, "", "dialog-warning-symbolic")
+    button = Gtk.Button(label=_("Try again"), valign=Gtk.Align.CENTER)
+    button.connect("clicked", lambda _button: retry())
+    row.add_suffix(button)
+    details = Adw.ExpanderRow(title=_("Technical details"), use_markup=False)
+    line = Adw.ActionRow(title=redact(detail) or _("No details reported."), use_markup=False, title_selectable=True)
+    line.set_title_lines(0)
+    details.add_row(line)
+    return [row, details]
+
+
+def turn_on_again(button: Gtk.Button) -> None:
+    """The request ``button`` was turned off for has ended; the keyboard focus it lost meanwhile returns."""
+    button.set_sensitive(True)
+    root = button.get_root()
+    if isinstance(root, Gtk.Window) and root.get_focus() is None:
+        button.grab_focus()
 
 
 class RowGroup(Adw.PreferencesGroup):
@@ -364,7 +387,9 @@ def push_page(navigation: Adw.NavigationView, page: Adw.NavigationPage, *, on_cl
     return page
 
 
-def confirm(parent: Gtk.Widget, heading: str, body: str, action_label: str, on_confirm: Callable[[], object], *, destructive: bool = True) -> Adw.AlertDialog:
+def confirm(
+    parent: Gtk.Widget, heading: str, body: str, action_label: str, on_confirm: Callable[[], object], *, destructive: bool = True, on_cancel: Callable[[], object] = lambda: None
+) -> Adw.AlertDialog:
     dialog = Adw.AlertDialog(heading=heading, body=body)
     dialog.set_body_use_markup(False)
     dialog.add_response("cancel", _("Cancel"))
@@ -372,7 +397,24 @@ def confirm(parent: Gtk.Widget, heading: str, body: str, action_label: str, on_c
     dialog.set_response_appearance("confirm", Adw.ResponseAppearance.DESTRUCTIVE if destructive else Adw.ResponseAppearance.SUGGESTED)
     dialog.set_default_response("cancel")
     dialog.set_close_response("cancel")
-    dialog.connect("response", lambda _dialog, response: on_confirm() if response == "confirm" else None)
+    dialog.connect("response", lambda _dialog, response: on_confirm() if response == "confirm" else on_cancel())
+    dialog.present(parent)
+    return dialog
+
+
+def ask_name(parent: Gtk.Widget, heading: str, body: str, current: str, save: Callable[[str], object]) -> Adw.AlertDialog:
+    """Ask for a new name; Enter saves it."""
+    dialog = Adw.AlertDialog(heading=heading, body=body)
+    dialog.set_body_use_markup(False)
+    entry = Gtk.Entry(text=current, activates_default=True)
+    entry.update_property([Gtk.AccessibleProperty.LABEL], [_("Name")])
+    dialog.set_extra_child(entry)
+    dialog.add_response("cancel", _("Cancel"))
+    dialog.add_response("save", _("Save"))
+    dialog.set_response_appearance("save", Adw.ResponseAppearance.SUGGESTED)
+    dialog.set_default_response("save")
+    dialog.set_close_response("cancel")
+    dialog.connect("response", lambda _dialog, response: save(entry.get_text()) if response == "save" else None)
     dialog.present(parent)
     return dialog
 
@@ -382,6 +424,10 @@ def notice(parent: Gtk.Widget, heading: str, body: str) -> None:
     dialog.set_body_use_markup(False)
     dialog.add_response("close", _("Close"))
     dialog.present(parent)
+
+
+def administrator_sign_in_words() -> str:
+    return _("This sign-in runs as administrator and cannot be stopped here. It ends by itself within five minutes; then you can sign in again.")
 
 
 def server_busy_words() -> tuple[str, str]:
@@ -423,9 +469,8 @@ def qr_code(text: str, *, size: int = 220, description: str = "") -> Gtk.Widget:
                     cr.rectangle(left + (x + quiet) * scale, top + (y + quiet) * scale, scale + 0.5, scale + 0.5)
         cr.fill()
 
-    area = Gtk.DrawingArea(content_width=size, content_height=size, halign=Gtk.Align.CENTER)
+    area = Gtk.DrawingArea(content_width=size, content_height=size, halign=Gtk.Align.CENTER, accessible_role=Gtk.AccessibleRole.IMG)
     area.set_draw_func(draw)
-    area.set_accessible_role(Gtk.AccessibleRole.IMG)
     area.update_property([Gtk.AccessibleProperty.LABEL], [description or _("QR code")])
     area._brp_qr_text = text
     return area

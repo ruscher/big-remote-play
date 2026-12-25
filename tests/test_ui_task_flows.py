@@ -96,6 +96,16 @@ def test_sharing_selects_source_before_start_and_keeps_advanced_off_main(ui):
     assert host.game_mode_row.get_use_subtitle()  # full selected source, not clipped suffix
 
 
+def test_the_window_changes_no_role_of_a_whole_class(ui):
+    """PyGObject's set_accessible_role() on one widget gives its role to every widget of the class."""
+    from big_remote_play.ui.connection_history import DayBars
+
+    ui.navigate_to("vpn_selector")
+    DayBars()
+    roles = {Gtk.Box: "GENERIC", Gtk.Label: "LABEL", Gtk.Image: "IMG", Gtk.ListBox: "LIST", Adw.ActionRow: "LIST_ITEM"}
+    assert {kind: kind().get_accessible_role().name for kind in roles} == roles
+
+
 def test_automatic_quality_locks_the_rows_it_owns_and_frees_them_when_turned_off(ui):
     host = ui.host_view
     host.auto_quality_row.set_active(True)
@@ -232,7 +242,7 @@ def test_connect_is_one_page_and_private_network_keeps_the_header_switcher(ui):
     assert ui._header_context == "network" and ui.header_view_switcher.get_stack() is page.view_stack
     assert ui._network_return_page == "guest"
     ui.navigate_to("connect_private")
-    assert ui.network_navigation.get_visible_page() is ui.provider_page.setup_page
+    assert ui.network_navigation.get_visible_page().get_tag() == "setup"
     assert ui.get_visible_dialog() is None
     ui.network_back_button.emit("clicked")
     drain()
@@ -435,8 +445,7 @@ def test_a_connected_tailscale_page_still_offers_another_tailnet(ui, monkeypatch
     drain()
     assert selected == [("tailscale", {"add_account": True})]
 
-    for provider in ("headscale", "zerotier"):
-        assert pnv.ConnectPage(provider, ui)._accounts is None
+    assert pnv.ConnectPage("zerotier", ui)._accounts is None
 
     monkeypatch.setattr(pnv, "provider_connected", lambda *args: False)
     signed_out = pnv.ConnectPage("tailscale", ui)
@@ -767,11 +776,12 @@ def test_home_always_opens_the_connection_hub_first(ui):
 def test_join_page_never_prefills_a_secret_from_old_history(ui, monkeypatch):
     import big_remote_play.ui.private_network_view as pnv
 
-    old = [{"vpn": "headscale", "domain": "vpn.example.test", "auth_key": "hskey-auth-OLD"}]
+    old = [{"vpn": "zerotier", "network_id": "8056c2e21c000001", "api_key": "OLD-SECRET"}]
     monkeypatch.setattr(pnv, "_load_history", lambda: old)
-    page = pnv.ConnectPage("headscale", ui)
-    assert page._e_domain.get_text() == "vpn.example.test"
-    assert page._e_key.get_text() == ""
+    page = pnv.ConnectPage("zerotier", ui)
+    assert page._e_netid.get_text() == "8056c2e21c000001"
+    page._refresh_history()
+    assert not any("OLD-SECRET" in (row.get_subtitle() or "") for row in _walk_widgets(page._hist_list) if isinstance(row, Adw.ActionRow))
 
 
 def test_unreadable_network_list_reported(ui, monkeypatch):
@@ -902,7 +912,7 @@ def test_reused_network_page_updates_return_label_for_current_role(ui, monkeypat
     for role, title in (("host", "Share"), ("guest", "Connect")):
         ui.navigate_to(role)
         ui.navigate_to("connect_private")
-        page = ui.provider_page.setup_page.get_child()
+        page = ui.network_navigation.find_page("setup").get_child()
         assert page._return_to_game.get_first_child().get_subtitle() == title
         # Ready to play? leaves the person on that task.
         page.navigator.finish()

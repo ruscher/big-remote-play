@@ -9,9 +9,11 @@ How Big Remote Play handles credentials, privileges and personal data for Tailsc
 | Examples | ZeroTier API token, Tailscale API access token, Tailscale OAuth client, Headscale API key | Tailscale auth key, Headscale pre-auth key |
 | Purpose | Lets Big Remote Play *manage* a network | Adds *one computer* to a network |
 | Stored | Secret Service only, until removed | Never stored; shown once and forgotten |
-| UI | Settings → **API access** | **Add device**, or the auth-key field on **Join a network** |
+| UI | Settings → **API access** | **Add device** creates it; **I have a key from the server owner** in the Headscale setup uses it |
 
 The API access dialog refuses an auth key pasted into an API field (`tskey-auth-…`, `hskey-auth-…`) and explains the difference, because that is the most common mix-up. The [Headscale setup wizard](headscale-setup-wizard.md) refuses each kind in the other's field the same way, stores an API key it created or received only in the keyring, and shows a pre-auth key it creates for another device only behind **Copy** (one use, one hour).
+
+A credential that replaces one already saved is tried first. When the provider refuses it, or cannot be reached, nothing is saved and the one in use stays; a Tailscale one that works but lacks a permission is accepted. The first credential is saved without a trial: **Test connection** checks it.
 
 ## Where secrets can and cannot be
 

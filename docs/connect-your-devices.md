@@ -19,7 +19,7 @@ Main window
    │  ├─ Manage network           ManageNetworkFlow
    │  ├─ API access               ApiAccessDialog shown as a page
    │  ├─ VPN accounts and networks
-   │  └─ guides                   Internet, router and firewall · Host a Headscale VPN server
+   │  └─ guide                    Internet, router and firewall
    └─ (from the cards' Advanced)  Internet, router and firewall · Direct connection with a domain
 ```
 
@@ -112,7 +112,7 @@ reverse.
 | Devices with API | the same, with *last seen*, and removable | every member of the chosen network, approval state, last seen, removable | the same, with *last seen*, and removable |
 | **Remove device** uses | Tailscale API `DELETE /device/{id}` (API token or OAuth client) | ZeroTier Central API token: `DELETE /network/{id}/member/{node}` (legacy Central) or `DELETE /network/{id}/member` with the device (new Central) | Headscale `DELETE /api/v1/node/{id}` (API key) |
 | **Manage devices** | `login.tailscale.com/admin/machines` | `my.zerotier.com/network/{id}` | none: the server is the person's own |
-| Add device | share this computer, invite a person, or another computer of mine (sign-in or a one-time key) | network code with QR and the steps, then approval here (API) or on the website | server address with QR and the steps; approve the sign-in link here (API) or on the server |
+| Add device | share this computer, invite a person, or another computer of mine (sign-in, or a one-time key with API access) | network code with QR and the steps, then approval here (API) or on the website | server address with QR and the steps; approve the sign-in link here (API) or on the server; a one-time key with API access |
 
 Headscale's **Set up** is a [step-by-step wizard](headscale-setup-wizard.md)
 (where the server runs, its address, DNS, HTTPS, this computer). Tailscale and

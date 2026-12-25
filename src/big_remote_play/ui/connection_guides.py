@@ -1,4 +1,4 @@
-"""Separate native guides for direct game access and for a Headscale VPN.
+"""Native guides for playing over the internet without a private network.
 
 These dialogs only explain configuration and open official websites on request.
 Opening a guide never opens ports, queries an external IP or changes a service.
@@ -20,7 +20,6 @@ SUNSHINE_NETWORK_DOCS = "https://docs.lizardbyte.dev/projects/sunshine/latest/md
 MOONLIGHT_SETUP_DOCS = "https://github.com/moonlight-stream/moonlight-docs/wiki/Setup-Guide"
 CLOUDFLARE_DNS_DOCS = "https://developers.cloudflare.com/dns/proxy-status/"
 DIGITALPLAT_WEBSITE = "https://domain.digitalplat.org/"
-HEADSCALE_DOCS = "https://headscale.net/stable/"
 
 
 def _section(title: str, text: str) -> Adw.PreferencesGroup:
@@ -92,59 +91,6 @@ def build_direct_internet_dialog(*, as_page: bool = False) -> Adw.PreferencesDia
         description=_(
             "Advanced alternative without a VPN. A domain only helps find the public address; video travels directly between the computers, not through Cloudflare’s web proxy. Nothing is configured automatically by this guide."
         ),
-        height=660,
-    )
-
-
-def build_headscale_hosting_dialog(*, as_page: bool = False) -> Adw.PreferencesDialog | Adw.NavigationPage:
-    """Self-hosting a control server still creates a private Tailscale network."""
-    role = _section(
-        _("This still creates a VPN"),
-        _(
-            "Headscale is a self-hosted control server for a private network. Its domain points to that control server, not directly to the game stream. For direct game access without a VPN, use the separate guide on the Connect your devices page."
-        ),
-    )
-    needs = _section(
-        _("What you need"),
-        _("A Linux server that stays on (a small VPS is enough), a domain or subdomain you control, and SSH access to that server. Big Remote Play never changes a remote server by itself."),
-    )
-    install = _section(
-        _("1. Install Headscale on the server"),
-        _(
-            "Follow the official installation page; the Debian/Ubuntu package is the recommended method and installs a systemd service. Keep the configuration in /etc/headscale/config.yaml and set server_url to your https address."
-        ),
-    )
-    install.add(_link(_("Headscale documentation"), HEADSCALE_DOCS))
-    tls = _section(
-        _("2. Domain and HTTPS"),
-        _(
-            "Point an A (and AAAA, if the server has IPv6) record at the server. Use Headscale's built-in Let's Encrypt support or a reverse proxy that passes WebSocket upgrades. Cloudflare's proxy (orange cloud) and Cloudflare Tunnel are not supported by Headscale: keep that record DNS only."
-        ),
-    )
-    tls.add(_link(_("Cloudflare DNS-only documentation"), CLOUDFLARE_DNS_DOCS))
-    ports = _section(
-        _("3. Open only the server's ports"),
-        _(
-            "Allow HTTPS (443/TCP) and, when using the embedded relay, STUN (3478/UDP) on the server firewall. These are not Sunshine's streaming ports, and the game computer needs no open port for this."
-        ),
-    )
-    keys = _section(
-        _("4. Connect Big Remote Play"),
-        _(
-            "On the server, create a user and an API key (“headscale apikeys create --expiration 90d”). In Big Remote Play add the server address and the key under API access. The API key manages the server; a pre-auth key only registers one computer."
-        ),
-    )
-    join = _section(
-        _("5. Join the private network on every computer"),
-        _(
-            "Open Connect your devices → Headscale → Set up, enter the server address, and approve each computer from Add device. Once the computers can reach one another privately, share on the game computer and connect using its private address."
-        ),
-    )
-    return _sheet(
-        as_page,
-        _("Host a Headscale VPN server"),
-        [role, needs, install, tls, ports, keys, join],
-        description=_("For administrators who want to run their own VPN. This is separate from direct internet play through a public domain."),
         height=660,
     )
 

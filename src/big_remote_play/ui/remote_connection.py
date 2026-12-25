@@ -192,7 +192,10 @@ class RemoteConnectionPage(Gtk.ScrolledWindow):
         summary = self._summaries.get(provider)
         if provider is ProviderId.HEADSCALE and summary is not None and summary.setup_incomplete:
             return self.main_window.open_provider(provider.value, view="setup")
-        return self.main_window.open_provider(provider.value)
+        page = self.main_window.open_provider(provider.value)
+        if self.cards[provider].problem:
+            page.show_failed_action(self.cards[provider].problem == "connect")
+        return page
 
     # ── the switch ─────────────────────────────────────────────────────────
     def switch(self, provider: ProviderId, wanted: bool) -> None:
@@ -212,8 +215,8 @@ class RemoteConnectionPage(Gtk.ScrolledWindow):
                     _("Every ZeroTier network on this computer will disconnect. Saved network memberships are kept."),
                     _("Turn off"),
                     lambda: self._run(provider, False),
+                    on_cancel=lambda: card.settle(summary),
                 )
-                card.on_cancel = lambda: card.settle(summary)
                 return
             self._run(provider, False)
             return
@@ -305,7 +308,6 @@ class ProviderCard(Gtk.Box):
         self.state: SimpleState | None = None
         self.busy = False
         self.problem = ""
-        self.on_cancel: Callable[[], object] | None = None
         self._on_switch = on_switch
         self._syncing = False
         self.add_css_class("card")
@@ -428,7 +430,6 @@ class ProviderCard(Gtk.Box):
     def settle(self, summary: CardSummary | None, *, problem: str = "") -> None:
         """End of a switch action (or a cancelled one): show what is true now."""
         self.busy = False
-        self.on_cancel = None
         self.problem = problem
         self.switch.set_sensitive(True)
         self.spinner.set_visible(False)
@@ -453,6 +454,8 @@ class ProviderCard(Gtk.Box):
             self._describe(label.get_label())
             return
         self.state = summary.state
+        if self.problem and summary.switch_on == (self.problem == "connect"):
+            self.problem = ""  # it came to be after all
         self.switch.set_sensitive(True)
         self._set_switch(summary.switch_on)
         word = _("Setup incomplete") if summary.setup_incomplete else state_text(summary.state)

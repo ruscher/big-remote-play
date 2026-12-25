@@ -52,12 +52,15 @@ from big_remote_play.private_network.headscale_server import (
     valid_user_name,
     web_ports_in_use,
 )
-from big_remote_play.private_network.models import ProviderId
+from big_remote_play.private_network.http import ApiErrorKind, ApiResult
+from big_remote_play.private_network.models import ConnectionState, ProviderId, ProviderStatus
+from big_remote_play.private_network.redaction import redact
 from big_remote_play.utils.i18n import _
 from big_remote_play.utils.uri import open_uri
+from big_remote_play.utils.vpn_accounts import VPNAccountManager
 
-from .components import note
-from .network_common import Worker, copy_row, in_stack, loading_row, message_row, notice, push_page, server_busy_words
+from .components import note, release_widgets, weakly
+from .network_common import RowGroup, Worker, administrator_sign_in_words, api_error_message, copy_row, in_stack, loading_row, message_row, notice, push_page, server_busy_words, turn_on_again
 
 _log = logging.getLogger("big-remoteplay")
 
@@ -114,8 +117,8 @@ def default_user_name() -> str:
     return name if valid_user_name(name) else DEFAULT_USER
 
 
-def _label(text: str, *classes: str) -> Gtk.Label:
-    label = Gtk.Label(label=text, xalign=0, wrap=True)
+def _label(text: str, *classes: str, role: Gtk.AccessibleRole = Gtk.AccessibleRole.LABEL) -> Gtk.Label:
+    label = Gtk.Label(label=text, xalign=0, wrap=True, accessible_role=role)
     label.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
     for css in classes:
         label.add_css_class(css)
@@ -142,6 +145,20 @@ def _actions(*buttons: Gtk.Widget) -> Gtk.FlowBox:
         flow.append(button)
         button.get_parent().set_focusable(False)
     return flow
+
+
+def _scroll_to(box: Gtk.Box) -> None:
+    """Bring ``box`` into view once its new rows have been given their place."""
+    viewport = box.get_ancestor(Gtk.Viewport)
+    if viewport is None or (clock := viewport.get_frame_clock()) is None:
+        return  # the page is not on screen
+
+    def laid_out(clock) -> None:
+        clock.disconnect(handler)
+        if box.is_ancestor(viewport):
+            viewport.scroll_to(box, None)
+
+    handler = clock.connect_after("layout", laid_out)
 
 
 def _group(title: str = "", description: str = "", *rows: Gtk.Widget) -> Adw.PreferencesGroup:
@@ -187,6 +204,7 @@ class HeadscaleWizard:
             record=lambda name, expected, rtype: dns_check.check_record(name, expected, rtype=rtype),
             check_server=lambda address, connect_host: check_server(address, connect_host=connect_host),
             web_ports=web_ports_in_use,
+            account_manager=lambda: VPNAccountManager(main_window.system_check),  # one for each attempt to join: a cancelled one starts nothing more
             open_uri=open_uri,
             sleep=time.sleep,
             clock=time.monotonic,
@@ -202,6 +220,9 @@ class HeadscaleWizard:
         self.pages: dict[str, Adw.NavigationPage] = {}
         self.last_check: ServerCheck | None = None
         self.switch_dialog: Adw.AlertDialog | None = None
+        self._joining = False
+        self._sign_in: VPNAccountManager | None = None
+        self._given_up = False  # of an attempt that goes on by itself
         self.approval = None
 
     # ── lifecycle ──────────────────────────────────────────────────────────
@@ -216,6 +237,8 @@ class HeadscaleWizard:
 
     def close(self) -> None:
         self.worker.close()
+        self._leave_join()
+        release_widgets(self, keep=("window", "navigation"))
 
     def toast(self, text: str) -> None:
         show = getattr(self.window, "show_toast", None)
@@ -235,7 +258,7 @@ class HeadscaleWizard:
             progress = progress.mark(step)
         self._save(progress)
 
-    def _push(self, page: Adw.NavigationPage) -> Adw.NavigationPage:
+    def _push(self, page: Adw.NavigationPage, *, on_closed: Callable[[], object] | None = None) -> Adw.NavigationPage:
         tag = page.get_tag() or ""
         if tag:
             # A step visited again (the server check after setting up its
@@ -246,8 +269,7 @@ class HeadscaleWizard:
                 if previous is not None:
                     self.navigation.pop_to_page(previous)
             self.pages[tag] = page
-        self.navigation.push(page)
-        return page
+        return push_page(self.navigation, page, on_closed=on_closed)
 
     def _later(self, callback: Callable[[], object]) -> Callable[[], None]:
         """A callback safe to call from a worker thread (dropped once the wizard closed)."""
@@ -272,9 +294,7 @@ class HeadscaleWizard:
             steps = self.progress.steps
             caption = _label(_("Step {number} of {total} · {name}").format(number=steps.index(step) + 1, total=len(steps), name=step_name(step)), "dim-label", "caption-heading")
             box.append(caption)
-        heading_label = _label(heading, "title-2")
-        heading_label.set_accessible_role(Gtk.AccessibleRole.HEADING)
-        box.append(heading_label)
+        box.append(_label(heading, "title-2", role=Gtk.AccessibleRole.HEADING))
         if body:
             box.append(_label(body, "dim-label"))
         for widget in widgets:
@@ -321,7 +341,8 @@ class HeadscaleWizard:
         step = progress.next_step
         builder: Callable[[], Adw.NavigationPage]
         if step == "this_computer":
-            builder = self._this_computer_page
+            self._open_this_computer()
+            return
         elif step == "another_device" or not step:
             builder = self._another_device_page
         elif progress.mode == "this_computer":
@@ -351,7 +372,11 @@ class HeadscaleWizard:
         pinned = pinned_names()
 
         def restart() -> None:
-            self.store.clear()
+            try:
+                self.store.clear()
+            except OSError:
+                notice(self.navigation, _("The finished steps could not be forgotten."), _("Remove this file yourself, then try again: {path}").format(path=self.store.path))
+                return
             self.progress = SetupProgress()
             if self.root is not None and in_stack(self.navigation, self.root):
                 previous = self.navigation.get_previous_page(self.root)
@@ -513,12 +538,13 @@ class HeadscaleWizard:
         self.domain_entry.set_text(self.progress.domain)
         self.domain_entry.connect("entry-activated", lambda _row: self._submit_domain())
         hint = _label(_("Example: headscale.example.com"), "dim-label", "caption")
-        self.cloudflare_check = Gtk.CheckButton(label=_("Cloudflare"))
-        other = Gtk.CheckButton(label=_("Other"), group=self.cloudflare_check)
+        self.cloudflare_check = Gtk.CheckButton()
+        other = Gtk.CheckButton(group=self.cloudflare_check)
         (other if self.progress.dns_manager == "other" else self.cloudflare_check).set_active(True)
         manager = _group(_("Where do you manage DNS?"), _("DNS is where your domain's records live."))
-        for check in (self.cloudflare_check, other):
-            row = Adw.ActionRow(title=check.get_label() or "", use_markup=False, activatable_widget=check)
+        for check, name in ((self.cloudflare_check, _("Cloudflare")), (other, _("Other"))):
+            check.update_property([Gtk.AccessibleProperty.LABEL], [name])
+            row = Adw.ActionRow(title=name, use_markup=False, activatable_widget=check)
             row.add_prefix(check)
             manager.add(row)
         self.domain_status = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
@@ -547,12 +573,15 @@ class HeadscaleWizard:
         port = self.progress.port if domain == self.progress.domain else 443
         self._save(replace(self.progress, domain=domain, port=port, has_domain=True, dns_manager=manager, registrar=""))
         self._replace(self.domain_status, _group("", "", loading_row(_("Checking your domain…"))))
+        page = self.navigation.get_visible_page()
 
         def work():
             zone = self.deps.zone_of(domain)
             return zone, self.deps.nameservers(zone, ())
 
         def done(result) -> None:
+            if self.navigation.get_visible_page() is not page:
+                return
             zone, check = result
             self._zone = zone
             if check.state == "missing":
@@ -894,10 +923,18 @@ class HeadscaleWizard:
         def work():
             busy = self.deps.web_ports()
             existing = self.deps.check_server(url, "") if url else None
-            return busy, existing
+            return busy, existing, existing is not None and self._name_is_proxied(existing)
 
         def done(result) -> None:
-            busy, existing = result
+            busy, existing, proxied = result
+            if proxied:
+                self._save(self.progress.unmark("dns"))
+                self._replace(
+                    self.preflight_box,
+                    _group(_("A Headscale server already answers at this address."), url, self._proxy_row()),
+                    _actions(_button(_("Check again"), self._preflight, suggested=True)),
+                )
+                return
             if existing is not None and existing.healthy:
                 # The address already leads to a working Headscale: use it instead.
                 self._replace(
@@ -923,12 +960,12 @@ class HeadscaleWizard:
             self._ports_ok = True
             self._sync_setup_button()
 
-        self.worker.submit(work, done, failed=lambda _error: done(((), None)))
+        self.worker.submit(work, done, failed=lambda _error: done(((), None, False)))
 
     def _use_existing(self) -> None:
         self._save(replace(self.progress, mode="another_server"))
         self._mark("server", "https", "headscale")
-        self._push(self._this_computer_page())
+        self._open_this_computer()
 
     def _phase(self, key: str, state: str, detail: str = "") -> None:
         row = getattr(self, "phase_rows", {}).get(key)
@@ -945,7 +982,6 @@ class HeadscaleWizard:
         self.setup_button.set_sensitive(False)
         self._replace(self.install_status)
         self._phase("configure", "working")
-        save_listen = self._later_value(lambda listen: self._save(replace(self.progress, local_listen=listen)))
 
         def work():
             configured = self.local.run("configure", host)
@@ -953,7 +989,7 @@ class HeadscaleWizard:
                 return "configure", configured, None
             listen = configured.data.get("LISTEN", "")
             if listen.startswith("127.0.0.1:"):
-                save_listen(listen)
+                self._later(lambda: self._save(replace(self.progress, local_listen=listen)))()
             self._later(lambda: (self._phase("configure", "done", self._network_name_words(configured.data)), self._phase("firewall", "working")))()
             opened = self.local.run("firewall")  # the HTTPS check says whether it is reachable
             kept = opened.data.get("KEPT_RULES", "")
@@ -1079,23 +1115,29 @@ class HeadscaleWizard:
             key = self.local.run("create-apikey")
             if not key.ok or not key.secret:
                 return False, key
-            service = self.service_factory()
-            service.credentials.save(CredentialKind.HEADSCALE_API_KEY, key.secret, scope=origin)
             test = HeadscaleApi(self.progress.local_api, key.secret).test()
-            return test.ok, user
+            if test.ok:  # a key that does not work must not replace the one that does
+                self.service_factory().credentials.save(CredentialKind.HEADSCALE_API_KEY, key.secret, scope=origin)
+            return test.ok, test
 
         def done(result) -> None:
-            ok, helper = result
+            ok, answer = result
             if not ok:
                 self._phase("network", "failed")
-                self._replace(self.install_status, _group("", "", self._helper_problem(helper)))
+                if isinstance(answer, ApiResult):
+                    silent = answer.error in (ApiErrorKind.UNAVAILABLE, ApiErrorKind.TIMEOUT)
+                    title = _("The Headscale server is not reachable.") if silent else api_error_message(answer)
+                    problem: Gtk.Widget = message_row(title, _("Choose Set up the server to try again."), "dialog-warning-symbolic")
+                else:
+                    problem = self._helper_problem(answer)
+                self._replace(self.install_status, _group("", "", problem))
                 return
             self._phase("network", "done")
             self._save(replace(self.progress, user=name).mark("headscale"))
             self._replace(
                 self.install_status,
                 _group("", "", message_row(_("Your Headscale server is ready"), self.progress.server_url, "brp-emblem-ok-symbolic")),
-                _actions(_button(_("Next"), lambda: self._push(self._this_computer_page()), suggested=True)),
+                _actions(_button(_("Next"), self._open_this_computer, suggested=True)),
             )
 
         self.worker.submit(work, done, failed=lambda _error: done((False, None)))
@@ -1134,6 +1176,10 @@ class HeadscaleWizard:
         self._replace(self.remote_status, _group("", "", loading_row(_("Checking the server…"))))
 
         def work():
+            check, here = look()
+            return check, here, self._name_is_proxied(check)
+
+        def look():
             check = self.deps.check_server(address.url, "")
             if check.healthy or check.problem in ("invalid", "dns"):
                 return check, False
@@ -1147,6 +1193,27 @@ class HeadscaleWizard:
 
         self.worker.submit(work, lambda result: self._show_remote(address, *result), failed=lambda _error: self._show_remote(address, ServerCheck(address, problem="error")))
 
+    def _name_is_proxied(self, check: ServerCheck) -> bool | None:
+        """Does the name of a working server lead to Cloudflare's proxy? It passes the check, but not Tailscale clients.
+
+        Blocking; ``None`` when the public record could not be read.
+        """
+        if not check.healthy or check.address is None or check.address.is_ip:
+            return False
+        addresses: Sequence[str] = check.resolved
+        if not any(public_address.address_kind(item) == "public" for item in addresses):
+            # /etc/hosts or a home router answered with its own address; other devices follow the public record.
+            record = self.deps.record(check.address.host, "", "A")
+            if record.state == "error":
+                return None
+            addresses = record.found
+        return any(dns_check.is_cloudflare_proxy(item) for item in addresses)
+
+    @staticmethod
+    def _proxy_row() -> Adw.ActionRow:
+        fix = _("Click the orange cloud in Cloudflare so it turns gray (DNS only).") + "\n" + _("This can take a little while.")
+        return message_row(_("Cloudflare's proxy is on for this record."), fix, "dialog-warning-symbolic")
+
     def _addresses_of_this_computer(self) -> set[str]:
         try:
             report = self.deps.detect(False)
@@ -1156,7 +1223,7 @@ class HeadscaleWizard:
             return set()
         return {value for value in (report.ipv4, report.ipv6, *report.local_ipv4, *report.local_ipv6) if value}
 
-    def _show_remote(self, address, check: ServerCheck, here: bool = False) -> None:
+    def _show_remote(self, address, check: ServerCheck, here: bool = False, proxied: bool | None = None) -> None:
         self.last_check = check
         rows: list[Gtk.Widget] = []
         for value, title in (
@@ -1171,8 +1238,11 @@ class HeadscaleWizard:
             icon = {"ok": "brp-emblem-ok-symbolic", "failed": "dialog-warning-symbolic"}.get(value, "brp-media-record-symbolic")
             rows.append(message_row(title, word, icon))
         widgets: list[Gtk.Widget] = []
+        progress = self.progress
+        if address.host != (progress.domain or progress.server_ip):  # what was checked belongs to the earlier address
+            progress = progress.unmark("server", "domain", "dns", "https", "headscale")
         progress = replace(
-            self.progress,
+            progress,
             mode="another_server",
             address_kind="ip" if address.is_ip else "domain",
             domain="" if address.is_ip else address.host,
@@ -1181,11 +1251,18 @@ class HeadscaleWizard:
         )
         if address.is_ip:
             progress = replace(progress, server_ip=address.host)
-        self._save(progress)
-        if check.healthy:
-            steps = ["server", "https", "headscale"] + ([] if address.is_ip else ["domain", "dns"])
+        version = _("Headscale {version}").format(version=check.version) if check.version else ""
+        if check.healthy and proxied:
+            self._save(progress.unmark("server", "dns", "https", "headscale").mark("domain"))
+            rows.append(self._proxy_row())
+            widgets.append(_group(_("Server found"), version, *rows))
+            widgets.append(_actions(_button(_("Check again"), self.check_remote, suggested=True), _button(_("Use a different address"), self._different_address)))
+        elif check.healthy:
+            self._save(progress)
+            steps = ["server", "https", "headscale"]
+            if not address.is_ip:
+                steps += ["domain"] if proxied is None else ["domain", "dns"]
             self._mark(*steps)
-            version = _("Headscale {version}").format(version=check.version) if check.version else ""
             widgets.append(_group(_("Server found"), version, *rows))
             if here:
                 widgets.append(
@@ -1203,9 +1280,10 @@ class HeadscaleWizard:
                 # TRANSLATORS: {servers} is one server name, or several separated by commas.
                 forgets = _("This computer still keeps {servers} as a server that runs here (a line in /etc/hosts). Next removes it and asks for the administrator password.")
                 widgets.append(note(forgets.format(servers=", ".join(earlier)), "brp-dialog-password-symbolic"))
-            on_next = (lambda: self._point_names_and_continue(host, pin=pin)) if pin or earlier else (lambda: self._push(self._this_computer_page()))
+            on_next = (lambda: self._point_names_and_continue(host, pin=pin)) if pin or earlier else self._open_this_computer
             widgets.append(_actions(_button(_("Next"), on_next, suggested=True)))
         else:
+            self._save(progress)
             sentence, detail = server_problem_words(check)
             widgets.append(_group(sentence, detail, *rows))
             buttons = []
@@ -1225,6 +1303,7 @@ class HeadscaleWizard:
         The Tailscale app and the API calls use the public name; without its
         line in /etc/hosts the router would answer them itself.
         """
+        page = self.navigation.get_visible_page()
 
         def work():
             result = self.local.run("hosts-pin", host) if pin else HelperResult(True)
@@ -1235,7 +1314,8 @@ class HeadscaleWizard:
             if not result.ok:
                 self._replace(self.remote_status, _group("", "", self._helper_problem(result)))
                 return
-            self._push(self._this_computer_page())
+            if self.navigation.get_visible_page() is page:
+                self._open_this_computer()
             if left:
                 self._still_pinned_dialog(*left)
 
@@ -1264,7 +1344,9 @@ class HeadscaleWizard:
             ),
             (
                 _("Or on Debian and Ubuntu"),
-                _("Download the .deb for your server from Headscale's releases page, then install it and Caddy."),
+                _("Download the .deb for your server from Headscale's releases page, then install it and Caddy.")
+                + "\n"
+                + _("Debian 12, Ubuntu 24.04 and newer have Caddy. On an older system, add Caddy's own repository first (caddyserver.com)."),
                 [("sudo apt install ./headscale_*.deb caddy", _("Command"))],
             ),
             (_("Set the server address"), "", [(f"sudo sed -i 's|^server_url:.*|server_url: {url}|' /etc/headscale/config.yaml", _("Command"))]),
@@ -1275,7 +1357,7 @@ class HeadscaleWizard:
             ),
             (
                 _("Start both and open the ports"),
-                _("Allow ports 80 and 443 (TCP) in the server's firewall and in your VPS provider's panel."),
+                _("Allow ports 80 and {port} (TCP) in the server's firewall and in your VPS provider's panel.").format(port=self.progress.port),
                 [("sudo systemctl enable --now headscale caddy && sudo systemctl restart caddy", _("Command"))],
             ),
             (
@@ -1320,10 +1402,15 @@ class HeadscaleWizard:
         except Exception:
             return ""
 
+    def _open_this_computer(self) -> None:
+        self._push(self._this_computer_page(), on_closed=self._leave_join)
+
     def _this_computer_page(self) -> Adw.NavigationPage:
         from big_remote_play.private_network.headscale_server import serves_here
 
         self.this_status = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        self.join_buttons: dict[str, Gtk.Button] = {}
+        self.join_pressed = ""
         widgets: list[Gtk.Widget] = [_group("", "", _value_row(_("Server"), self.progress.server_url, self.toast))]
         self.api_entry = Adw.PasswordEntryRow(title=_("API key"))
         self.key_entry = Adw.PasswordEntryRow(title=_("Key for this computer"))
@@ -1347,26 +1434,21 @@ class HeadscaleWizard:
                     ),
                 )
             )
-            widgets.append(_actions(_button(_("Add this computer"), lambda: self.add_this_computer(), suggested=True)))
+            widgets.append(self._join_action("local", _("Add this computer"), self.add_this_computer, suggested=True))
         else:
             widgets.append(_label(_("How do you want to add this computer?"), "title-3"))
-            widgets.append(
-                _group(
-                    _("1. I manage this server (recommended)"),
-                    _("On the server, run this command and paste the key it prints. Big Remote Play then does the rest and remembers the key."),
-                    copy_row(_("Command for the server"), "sudo headscale apikeys create --expiration 90d", icon="brp-text-x-generic-symbolic", toast=self.toast),
-                    self.api_entry,
-                )
+            self.api_group = RowGroup(
+                title=_("1. I manage this server (recommended)"),
+                description=_("On the server, run this command and paste the key it prints. Big Remote Play then does the rest and remembers the key."),
             )
-            widgets.append(_actions(_button(_("Use the API key"), self._use_api_key, suggested=True)))
-            widgets.append(
-                _group(
-                    _("2. I have a key from the server owner"),
-                    _("A key that adds one computer, starting with hskey-auth-. It is used once and not saved."),
-                    self.key_entry,
-                )
-            )
-            widgets.append(_actions(_button(_("Use this key"), self._use_preauth_key)))
+            self.api_group.add(copy_row(_("Command for the server"), "sudo headscale apikeys create --expiration 90d", icon="brp-text-x-generic-symbolic", toast=self.toast))
+            self.api_group.add(self.api_entry)
+            widgets.append(self.api_group)
+            widgets.append(self._join_action("api_key", _("Use the API key"), self._use_api_key, suggested=True))
+            self.key_group = RowGroup(title=_("2. I have a key from the server owner"), description=_("A key that adds one computer, starting with hskey-auth-. It is used once and not saved."))
+            self.key_group.add(self.key_entry)
+            widgets.append(self.key_group)
+            widgets.append(self._join_action("one_time_key", _("Use this key"), self._use_preauth_key))
             widgets.append(
                 _group(
                     _("3. Ask the server owner to approve"),
@@ -1374,38 +1456,134 @@ class HeadscaleWizard:
                     _("This computer asks to join; Big Remote Play shows the exact commands for the owner, with your user “{user}”.").format(user=name),
                 )
             )
-            widgets.append(_actions(_button(_("Ask to join"), self._ask_owner)))
+            widgets.append(self._join_action("ask", _("Ask to join"), self._ask_owner))
         widgets.append(self.this_status)
         return self._page("hs-this-computer", _("This computer"), _("Add this computer"), _("This computer joins your Headscale network."), *widgets, step="this_computer")
 
+    def _join_action(self, way: str, text: str, start: Callable[[], object], *, suggested: bool = False) -> Gtk.FlowBox:
+        """The button of one way to add this computer; the answer appears under it."""
+        self.join_buttons[way] = _button(text, start, suggested=suggested)
+        return _actions(self.join_buttons[way])
+
+    def _begin_join(self, way: str) -> bool:
+        """One attempt at a time, each makes a key on the server: this one ends a request that waits for the owner.
+
+        False: that request cannot be ended, and this attempt did not start.
+        """
+        if not self._end_join():
+            self._wait_for_the_administrator()
+            return False
+        self._joining = True
+        self._given_up = False
+        self.join_pressed = way
+        column = self.this_status.get_parent()
+        if isinstance(column, Gtk.Box):
+            column.reorder_child_after(self.this_status, self.join_buttons[way].get_ancestor(Gtk.FlowBox))
+        for button in self.join_buttons.values():
+            button.set_sensitive(False)
+        self._replace(self.this_status, _group("", "", loading_row(_("Adding this computer…"))), self._cancel_action())
+        _scroll_to(self.this_status)
+        return True
+
+    def _end_join(self) -> bool:
+        """End the attempt in progress, if any; nothing it started answers any more. False: it cannot be ended and goes on."""
+        if not self._joining:
+            return True
+        if self._sign_in is not None and not self._sign_in.cancel_sign_in():
+            return False
+        self._forget_join()
+        return True
+
+    def _forget_join(self) -> None:
+        self._joining = False
+        self._sign_in = None
+        self.worker.cancel()
+
+    def _leave_join(self) -> None:
+        """The page closed: also an attempt that goes on has nowhere left to answer."""
+        if not self._end_join():
+            self._forget_join()
+
+    def _wait_for_the_administrator(self) -> None:
+        """Another sign-in now would meet the one in progress: its own end turns the buttons on."""
+        self._given_up = True
+        for button in self.join_buttons.values():
+            button.set_sensitive(False)
+        self._replace(self.this_status, _group("", "", message_row(administrator_sign_in_words(), "", "brp-dialog-information-symbolic")))
+        _scroll_to(self.this_status)
+
+    def _cancel_action(self) -> Gtk.FlowBox:
+        return _actions(_button(_("Cancel"), self.cancel_join))
+
+    def cancel_join(self) -> None:
+        if not self._end_join():
+            self._wait_for_the_administrator()
+            return
+        self._show_cancelled()
+        self.join_buttons[self.join_pressed].grab_focus()
+
+    def _show_cancelled(self) -> None:
+        self._show_join_answer(_group("", "", message_row(_("Sign-in cancelled."), "", "brp-dialog-information-symbolic")))
+
+    @staticmethod
+    def _refuse_key(group: RowGroup, entry: Adw.PasswordEntryRow, title: str, detail: str = "") -> None:
+        """Said under the field: an attempt that waits for the owner goes on."""
+        entry.add_css_class("error")
+        group.replace([message_row(title, detail, "dialog-warning-symbolic")])
+        entry.grab_focus()
+
+    @staticmethod
+    def _accept_key(group: RowGroup, entry: Adw.PasswordEntryRow) -> None:
+        entry.remove_css_class("error")
+        group.replace([])
+
+    def _show_join_answer(self, *widgets: Gtk.Widget) -> None:
+        self._joining = False
+        self._sign_in = None
+        for button in self.join_buttons.values():
+            button.set_sensitive(True)
+        self._replace(self.this_status, *widgets)
+        _scroll_to(self.this_status)
+        if self.join_pressed:
+            turn_on_again(self.join_buttons[self.join_pressed])
+
     def _use_api_key(self) -> None:
-        from big_remote_play.private_network.credentials import CredentialError, CredentialKind
+        from big_remote_play.private_network.credentials import CredentialError, CredentialKind, validate_secret
 
         text = self.api_entry.get_text().strip()
         if preauth_key_kind(text) == "preauth":
-            self._replace(self.this_status, _group("", "", message_row(_("This key adds one computer; it is not an API key."), _("Use it in the second option instead."), "dialog-warning-symbolic")))
+            self._refuse_key(self.api_group, self.api_entry, _("This key adds one computer; it is not an API key."), _("Use it in the second option instead."))
             return
+        try:
+            validate_secret(CredentialKind.HEADSCALE_API_KEY, text)
+        except CredentialError:
+            self._refuse_key(self.api_group, self.api_entry, _("This is not an API key."), _("Check that you copied all of it."))
+            return
+        self._accept_key(self.api_group, self.api_entry)
         origin = self.progress.server_url
+        if not self._begin_join("api_key"):
+            return
 
         def work():
             from big_remote_play.private_network.headscale_api import HeadscaleApi
 
-            service = self.service_factory()
-            service.credentials.save(CredentialKind.HEADSCALE_API_KEY, text, scope=origin)
-            return HeadscaleApi(origin, text).test()
+            result = HeadscaleApi(origin, text).test()
+            if result.ok:  # a refused key must not replace the one that works
+                self.service_factory().credentials.save(CredentialKind.HEADSCALE_API_KEY, text, scope=origin)
+            return result
 
         def done(result) -> None:
-            self.api_entry.set_text("")
-            if getattr(result, "ok", False):
-                self.add_this_computer()
-            else:
-                self._replace(self.this_status, _group("", "", message_row(_("The server did not accept this API key."), _("Check that you copied all of it."), "dialog-warning-symbolic")))
+            if result.ok:
+                self.api_entry.set_text("")
+                self._add_with_api_key()
+            elif result.error in (ApiErrorKind.AUTH, ApiErrorKind.FORBIDDEN):
+                self.api_entry.set_text("")
+                self._show_join_answer(_group("", "", message_row(_("The server did not accept this API key."), _("Check that you copied all of it."), "dialog-warning-symbolic")))
+            else:  # nothing was learned about the key: it stays typed for another try
+                self._show_join_answer(_group("", "", message_row(api_error_message(result), "", "dialog-warning-symbolic")))
 
-        def failed(error) -> None:
-            self.api_entry.set_text("")
-            reason = getattr(error, "reason", "")
-            sentence = _("This is not an API key.") if isinstance(error, CredentialError) or reason else _("The API key could not be saved.")
-            self._replace(self.this_status, _group("", "", message_row(sentence, "", "dialog-warning-symbolic")))
+        def failed(_error) -> None:
+            self._show_join_answer(_group("", "", message_row(_("The API key could not be saved."), "", "dialog-warning-symbolic")))
 
         self.worker.submit(work, done, failed=failed)
 
@@ -1413,20 +1591,24 @@ class HeadscaleWizard:
         text = self.key_entry.get_text().strip()
         kind = preauth_key_kind(text)
         if kind == "api":
-            self._replace(
-                self.this_status, _group("", "", message_row(_("This is an administrator key."), _("Use it in the first option, or ask for a key that adds one computer."), "dialog-warning-symbolic"))
-            )
+            self._refuse_key(self.key_group, self.key_entry, _("This is an administrator key."), _("Use it in the first option, or ask for a key that adds one computer."))
             return
         if kind != "preauth":
-            self._replace(self.this_status, _group("", "", message_row(_("This does not look like a key that adds a computer."), "", "dialog-warning-symbolic")))
+            self._refuse_key(self.key_group, self.key_entry, _("This does not look like a key that adds a computer."))
             return
-        self.key_entry.set_text("")
-        self._connect(auth_key=text)
+        self._accept_key(self.key_group, self.key_entry)
+        if self._begin_join("one_time_key"):
+            self._connect(auth_key=text)
 
     def _ask_owner(self) -> None:
-        self._connect(auth_key="", ask=True)
+        if self._begin_join("ask"):
+            self._connect(auth_key="", ask=True)
 
     def add_this_computer(self) -> None:
+        if self._begin_join("local"):
+            self._add_with_api_key()
+
+    def _add_with_api_key(self) -> None:
         """Create a one-time key with the API key, then join with it.
 
         On a server running here without a saved API key (the keyring could
@@ -1443,6 +1625,7 @@ class HeadscaleWizard:
             from big_remote_play.private_network.headscale_api import HeadscaleApi
 
             key = self._api_key()
+            new_key = ""
             if not key and local:
                 user = self.local.run("create-user", name)
                 if not user.ok:
@@ -1450,17 +1633,18 @@ class HeadscaleWizard:
                 made = self.local.run("create-apikey")
                 if not made.ok or not made.secret:
                     return "", made
-                key = made.secret
-                try:
-                    self.service_factory().credentials.save(CredentialKind.HEADSCALE_API_KEY, key, scope=scope)
-                except Exception as error:  # still used now; Advanced offers saving it again
-                    _log.warning("Headscale API key not kept: %s", type(error).__name__)
+                key = new_key = made.secret
             if not key:
                 return "no-key", None
             api = HeadscaleApi(origin, key)
             users, result = api.users()
             if not result.ok:
                 return "", result
+            if new_key:
+                try:
+                    self.service_factory().credentials.save(CredentialKind.HEADSCALE_API_KEY, new_key, scope=scope)
+                except Exception as error:  # still used now; Advanced offers saving it again
+                    _log.warning("Headscale API key not kept: %s", type(error).__name__)
             user = next((item for item in users if item.name == name), None)
             if user is None:
                 user, result = api.create_user(name)
@@ -1472,7 +1656,7 @@ class HeadscaleWizard:
         def done(result) -> None:
             preauth, outcome = result
             if preauth == "no-key":
-                self._replace(self.this_status, _group("", "", message_row(_("No API key for this server yet."), _("Choose one of the options above."), "dialog-warning-symbolic")))
+                self._show_join_answer(_group("", "", message_row(_("No API key for this server yet."), _("Choose one of the options above."), "dialog-warning-symbolic")))
                 return
             if not preauth:
                 problem = (
@@ -1480,12 +1664,11 @@ class HeadscaleWizard:
                     if isinstance(outcome, HelperResult)
                     else message_row(_("The server did not give a key for this computer."), _("Check the API key in Advanced."), "dialog-warning-symbolic")
                 )
-                self._replace(self.this_status, _group("", "", problem))
+                self._show_join_answer(_group("", "", problem))
                 return
             self._save(replace(self.progress, user=name))
             self._connect(auth_key=preauth)
 
-        self._replace(self.this_status, _group("", "", loading_row(_("Adding this computer…"))))
         self.worker.submit(work, done, failed=lambda _error: done(("", None)))
 
     def _connect(self, *, auth_key: str, ask: bool = False) -> None:
@@ -1494,14 +1677,26 @@ class HeadscaleWizard:
         def go() -> None:
             self._join(auth_key=auth_key, ask=ask)
 
-        def check_other():
-            service = self.service_factory()
-            return service.status(ProviderId.TAILSCALE).connected
+        def unread(detail: str = "") -> None:
+            title = _("The state of {name} could not be read.").format(name=ProviderId.TAILSCALE.display_name)
+            self._show_join_answer(_group("", "", message_row(title, _("Nothing was changed.") + (f"\n{detail}" if detail else ""), "dialog-warning-symbolic")))
 
-        def decided(tailscale_active: bool) -> None:
-            if not tailscale_active:
+        def decided(tailscale: ProviderStatus) -> None:
+            if tailscale.state is ConnectionState.ERROR:
+                unread(redact(tailscale.technical_detail))
+                return
+            if not tailscale.connected:
                 go()
                 return
+
+            def answered(_dialog, response: str) -> None:
+                if not self._joining:
+                    return  # the page was left behind the question
+                if response == "switch":
+                    go()
+                else:
+                    self._show_join_answer()
+
             dialog = Adw.AlertDialog(
                 heading=_("Switch from Tailscale to Headscale?"),
                 body=_("Only one Tailscale-based network can be active on this computer at a time. Tailscale stays saved and can be turned on again later. ZeroTier is not affected."),
@@ -1511,20 +1706,20 @@ class HeadscaleWizard:
             dialog.add_response("switch", _("Switch"))
             dialog.set_response_appearance("switch", Adw.ResponseAppearance.SUGGESTED)
             dialog.set_close_response("cancel")
-            dialog.connect("response", lambda _dialog, response: go() if response == "switch" else self._replace(self.this_status))
+            dialog.connect("response", answered)
             dialog.present(self.navigation)
             self.switch_dialog = dialog
 
-        self._replace(self.this_status, _group("", "", loading_row(_("Adding this computer…"))))
-        self.worker.submit(check_other, decided, failed=lambda _error: go())
+        self.worker.submit(lambda: self.service_factory().status(ProviderId.TAILSCALE), decided, failed=lambda _error: unread())
 
     def _join(self, *, auth_key: str, ask: bool) -> None:
         server = self.progress.server_url
         on_url = self._later_value(self._show_approval) if ask else None
+        manager = self._sign_in = self.deps.account_manager()
+        if self.join_pressed == "one_time_key":
+            self.key_entry.set_text("")
 
         def work():
-            service = self.service_factory()
-            manager = service.manager
             try:
                 profiles = manager.list_tailscale_profiles().profiles
             except Exception:
@@ -1537,13 +1732,12 @@ class HeadscaleWizard:
                         manager.set_tailscale_metadata(selected.profile_id, provider="headscale", login_server=server)
                 except Exception:
                     pass
-            return connection.connected and service.status(ProviderId.HEADSCALE).connected
+            return connection.connected and self.service_factory().status(ProviderId.HEADSCALE).connected
 
         def done(connected: bool) -> None:
             if connected:
                 self._mark("this_computer")
-                self._replace(
-                    self.this_status,
+                self._show_join_answer(
                     _group("", "", message_row(_("This computer is connected"), server, "brp-emblem-ok-symbolic")),
                     _actions(_button(_("Next"), lambda: self._push(self._another_device_page()), suggested=True)),
                 )
@@ -1551,16 +1745,20 @@ class HeadscaleWizard:
                 if callable(changed):
                     changed()
                 return
-            self._replace(self.this_status, _group("", "", message_row(_("This computer could not join."), _("Try again, or choose another option."), "dialog-warning-symbolic")))
+            if self._given_up:
+                self._show_cancelled()
+                return
+            self._show_join_answer(_group("", "", message_row(_("This computer could not join."), _("Try again, or choose another option."), "dialog-warning-symbolic")))
 
         self.worker.submit(work, done, failed=lambda _error: done(False))
 
     def _later_value(self, callback: Callable[[str], object]) -> Callable[[str], None]:
-        generation = self.worker.generation
+        """``callback`` for what the work submitted next says before it ends; dropped once that work is cancelled."""
+        generation = self.worker.generation + 1
 
         def call(value: str) -> None:
             def run() -> bool:
-                if not self.worker._closed and generation <= self.worker.generation:
+                if generation == self.worker.generation:
                     callback(value)
                 return False
 
@@ -1569,6 +1767,8 @@ class HeadscaleWizard:
         return call
 
     def _show_approval(self, url: str) -> None:
+        if self._given_up:
+            return
         from big_remote_play.private_network.headscale_api import registration_key
 
         key = registration_key(url)
@@ -1582,7 +1782,10 @@ class HeadscaleWizard:
             rows.append(copy_row(_("1. Create the user (once)"), f"sudo headscale users create {user}", icon="brp-text-x-generic-symbolic", toast=self.toast))
             rows.append(copy_row(_("2. Approve this computer"), f"sudo headscale auth register --auth-id {key} --user {user}", icon="brp-text-x-generic-symbolic", toast=self.toast))
         rows.append(copy_row(_("Sign-in link"), url, toast=self.toast))
-        self._replace(self.this_status, _group("", "", *rows))
+        self._replace(self.this_status, _group("", "", *rows), self._cancel_action())
+        for way, button in self.join_buttons.items():
+            button.set_sensitive(way != "ask")  # a key still works while the owner has not answered
+        _scroll_to(self.this_status)
 
     # ── add another device ─────────────────────────────────────────────────
     def _another_device_page(self) -> Adw.NavigationPage:
@@ -1606,7 +1809,8 @@ class HeadscaleWizard:
                 _("It adds one computer and stops working after one hour. It is not an administrator key."),
             )
         )
-        self.key_box.append(_actions(_button(_("Create a one-time key"), self._create_device_key)))
+        self.key_button = _button(_("Create a one-time key"), self._create_device_key)
+        self.key_box.append(_actions(self.key_button))
         self.key_box.append(self.key_result)
         widgets.append(self.key_box)
         self.worker.submit(self._api_key, lambda key: self.key_box.set_visible(bool(key)), keep_previous=True)
@@ -1686,6 +1890,8 @@ class HeadscaleWizard:
     def _create_device_key(self) -> None:
         origin = self.progress.local_api if self.progress.mode == "this_computer" else self.progress.server_url
         name = self.progress.user or default_user_name()
+        self.key_button.set_sensitive(False)
+        self._replace(self.key_result, _group("", "", loading_row(_("Working…"))))
 
         def work():
             from big_remote_play.private_network.headscale_api import HeadscaleApi
@@ -1699,26 +1905,29 @@ class HeadscaleWizard:
             return preauth
 
         def done(preauth: str) -> None:
+            turn_on_again(self.key_button)
             if not preauth:
                 self._replace(self.key_result, _group("", "", message_row(_("The server did not give a key."), _("Check the API key in Advanced."), "dialog-warning-symbolic")))
                 return
             row = copy_row(_("One-time key"), preauth, icon="brp-dialog-password-symbolic", toast=self.toast, subtitle=_("Hidden. Use Copy."))
             self._replace(self.key_result, _group(_("Key created"), _("It is shown only now and is not stored."), row))
 
-        self.worker.submit(work, done, failed=lambda _error: done(""))
+        self.worker.submit(work, done, failed=lambda _error: done(""), keep_previous=True)
 
     def _check_devices(self) -> None:
-        def work():
-            return len(self.service_factory().status(ProviderId.HEADSCALE).peers)
-
-        def done(count: int) -> None:
-            if count > 0:
+        def show(status: ProviderStatus | None) -> None:
+            if status is None or not status.connected:
+                row = message_row(_("The device list could not be read."), _("Check that this computer is connected to your Headscale network, then try again."), "dialog-warning-symbolic")
+            elif status.online_peers:
                 self._mark("another_device")
-                self._replace(self.device_status, _group("", "", message_row(_("Your other device is connected"), "", "brp-emblem-ok-symbolic")))
+                row = message_row(_("Your other device is connected"), "", "brp-emblem-ok-symbolic")
+            elif status.peers:
+                row = message_row(_("The other device is offline"), _("It joined this network before. Turn on Tailscale on it, then check again."), "brp-network-offline-symbolic")
             else:
-                self._replace(self.device_status, _group("", "", message_row(_("No other device yet"), _("It appears here once it joins."), "brp-network-idle-symbolic")))
+                row = message_row(_("No other device yet"), _("It appears here once it joins."), "brp-network-idle-symbolic")
+            self._replace(self.device_status, _group("", "", row))
 
-        self.worker.submit(work, done, failed=lambda _error: done(0))
+        self.worker.submit(lambda: self.service_factory().status(ProviderId.HEADSCALE), show, failed=lambda _error: show(None), keep_previous=True)
 
     def finish(self) -> None:
         """Back to the Headscale page, which now shows the connection."""
@@ -1742,8 +1951,7 @@ class StepGuide(Gtk.Box):
         self.on_show = on_show or (lambda _index: None)
         self.index = 0
         self.counter = _label("", "dim-label", "caption-heading")
-        self.text = _label("", "title-4")
-        self.text.set_accessible_role(Gtk.AccessibleRole.HEADING)
+        self.text = _label("", "title-4", role=Gtk.AccessibleRole.HEADING)
         self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, vhomogeneous=False)
         for number, (_text, widgets) in enumerate(steps):
             box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
@@ -1753,16 +1961,19 @@ class StepGuide(Gtk.Box):
                 box.append(widget)
             self.stack.add_named(box, str(number))
         self.back = Gtk.Button(label=_("Back"))
-        self.back.connect("clicked", lambda _button: self.show(self.index - 1))
+        self.back.connect("clicked", weakly(self.go_back))
         self.next = Gtk.Button(label=_("Next"))
         self.next.add_css_class("suggested-action")
-        self.next.connect("clicked", lambda _button: self.advance())
+        self.next.connect("clicked", weakly(self.advance))
         buttons = Gtk.Box(spacing=12, halign=Gtk.Align.END)
         buttons.append(self.back)
         buttons.append(self.next)
         for widget in (self.counter, self.text, self.stack, buttons):
             self.append(widget)
         self.show(0)
+
+    def go_back(self) -> None:
+        self.show(self.index - 1)
 
     def advance(self) -> None:
         if self.on_next(self.index):

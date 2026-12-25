@@ -26,6 +26,7 @@ from big_remote_play.utils import dependencies
 from big_remote_play.utils.i18n import _, ngettext
 from big_remote_play.utils.icons import create_icon_widget, set_icon
 
+from .components import weakly
 from .network_common import Worker
 
 # One package transaction at a time, whichever page started it.
@@ -147,9 +148,8 @@ class ComponentChecklist(Gtk.Box):
         self.append(self.rows)
 
         # The live region: a screen reader hears each step as it happens.
-        self.status = Gtk.Label(xalign=0, wrap=True, visible=False)
+        self.status = Gtk.Label(xalign=0, wrap=True, visible=False, accessible_role=Gtk.AccessibleRole.STATUS)
         self.status.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
-        self.status.set_accessible_role(Gtk.AccessibleRole.STATUS)
         self.append(self.status)
 
         self.button = Gtk.Button(halign=Gtk.Align.START, visible=False)
@@ -163,7 +163,7 @@ class ComponentChecklist(Gtk.Box):
         inner.append(self.spinner)
         inner.append(self.button_label)
         self.button.set_child(inner)
-        self.button.connect("clicked", lambda _button: self.install())
+        self.button.connect("clicked", weakly(self.install))
         self.append(self.button)
 
         # Package names, the method and the package manager's own words: for
@@ -185,7 +185,7 @@ class ComponentChecklist(Gtk.Box):
 
         # Removed from the window (page replaced, window closed): nothing it
         # started may continue a flow afterwards.
-        self.connect("unrealize", lambda *_args: self.close())
+        self.connect("unrealize", weakly(self.close))
         _SESSION.subscribe(self._on_session)
         self._show_session()
         self.refresh()
@@ -414,11 +414,14 @@ class InstallDialog(Adw.Dialog):
         intro.add_css_class("dim-label")
         box.append(intro)
         # A package transaction cannot be abandoned half-way from here.
-        self.checklist = ComponentChecklist(component_ids, on_ready=self._ready, on_busy=lambda busy: self.set_can_close(not busy))
+        self.checklist = ComponentChecklist(component_ids, on_ready=weakly(self._ready), on_busy=weakly(self._follow_busy))
         box.append(self.checklist)
         toolbar.set_content(box)
         self.set_child(toolbar)
         self.connect("closed", lambda *_args: self.checklist.close())
+
+    def _follow_busy(self) -> None:
+        self.set_can_close(not self.checklist.busy)
 
     def _ready(self) -> None:
         callback, self._continue = self._continue, None

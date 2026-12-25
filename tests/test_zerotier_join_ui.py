@@ -15,7 +15,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, GLib, Gtk  # noqa: E402
 
-from big_remote_play.private_network.zerotier_join import JoinPhase, ZeroTierJoiner  # noqa: E402
+from big_remote_play.private_network.zerotier_join import JoinPhase, JoinSnapshot, ZeroTierJoiner  # noqa: E402
 from big_remote_play.ui import zerotier_join as panel_module  # noqa: E402
 from big_remote_play.utils.vpn_accounts import CommandResult  # noqa: E402
 
@@ -120,6 +120,47 @@ def test_checking_stops_when_the_panel_leaves_the_screen():
     window.destroy()
 
 
+def test_a_request_that_could_not_be_cancelled_is_told():
+    service = FakeZeroTier(["ACCESS_DENIED"])
+    service.leave_zerotier_network = lambda network_id, allow_privileged=True: CommandResult(126, "", "Request dismissed")
+    panel, window = make_panel(service)
+    panel.join(NETWORK)
+    assert wait_for(lambda: phase(panel) is JoinPhase.WAITING_AUTHORIZATION)
+    panel.cancel_request()
+    assert wait_for(lambda: panel.main_window.toasts)
+    assert panel.main_window.toasts == ["The request could not be cancelled."]
+    assert phase(panel) is JoinPhase.WAITING_AUTHORIZATION
+    window.destroy()
+
+
+def test_only_an_ended_request_brings_the_focus_back():
+    panel, window = make_panel(FakeZeroTier(["ACCESS_DENIED"]))
+    window.set_focus(None)
+    panel.join(NETWORK)
+    assert wait_for(lambda: phase(panel) is JoinPhase.WAITING_AUTHORIZATION)
+    assert window.get_focus() is panel.button
+    window.set_focus(None)
+    panel._render(panel.snapshot)
+    assert window.get_focus() is None
+    window.destroy()
+
+
+def test_progress_of_a_closed_panel_is_not_shown():
+    reports = []
+
+    class Joiner:
+        def join(self, _network_id, *, report, cancelled):
+            reports.append(report)
+
+    panel = panel_module.ZeroTierJoinPanel(Window(), joiner_factory=Joiner)
+    panel.join(NETWORK)
+    assert wait_for(lambda: reports)
+    panel.close()
+    shown = panel.snapshot
+    reports[0](JoinSnapshot(JoinPhase.CONNECTED, network_id=NETWORK))
+    assert not wait_for(lambda: panel.snapshot is not shown, timeout=0.2)
+
+
 @pytest.mark.parametrize(
     "service, expected, title",
     [
@@ -164,3 +205,23 @@ def test_every_state_has_words_and_one_action():
         icon, _tone, title, body = panel_module.join_words(snapshot)
         assert icon and title and body
         assert panel_module.action_for(value)
+
+
+def test_an_automatic_check_leaves_the_field_to_the_person(monkeypatch):
+    monkeypatch.setattr(panel_module, "FAST_CHECK_SECONDS", 1)
+    remembered = []
+    monkeypatch.setattr("big_remote_play.ui.private_network_view._remember_network", lambda entry, _toast: remembered.append(entry["network_id"]))
+    service = FakeZeroTier(["ACCESS_DENIED"])
+    panel, window = make_panel(service)
+    panel.join(NETWORK)
+    assert wait_for(lambda: phase(panel) is JoinPhase.WAITING_AUTHORIZATION and panel._timer)
+    busy = []
+    panel.entry.connect("notify::sensitive", lambda entry, _spec: busy.append(entry.get_sensitive()))
+    row = panel._device_rows[0]
+    checks = panel._checks
+    assert wait_for(lambda: panel._checks > checks and panel._timer, timeout=4)
+    assert busy == [] and panel._device_rows[0] is row
+    assert remembered == [NETWORK]
+    panel.button.emit("clicked")  # asked by the person: this one shows
+    assert busy == [False]
+    window.destroy()

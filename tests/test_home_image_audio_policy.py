@@ -505,7 +505,7 @@ def test_router_ports_are_opt_in_and_checked_by_the_app_not_sunshine(ui):
     assert h._build_sunshine_config()["origin_web_ui_allowed"] == "lan"
 
 
-def test_direct_and_headscale_guides_are_distinct_and_read_only(ui, monkeypatch):
+def test_the_direct_guide_opens_nothing_by_itself(ui, monkeypatch):
     open_link = Mock()
     monkeypatch.setattr(connection_guides, "open_uri", open_link)
     direct = connection_guides.build_direct_internet_dialog()
@@ -515,16 +515,8 @@ def test_direct_and_headscale_guides_are_distinct_and_read_only(ui, monkeypatch)
     assert "DNS only (gray cloud)" in content
     assert "DigitalPlat" in content and "47990" in content
     assert "CGNAT" in content
-    direct.close()
-    drain()
-    vpn = connection_guides.build_headscale_hosting_dialog()
-    vpn.present(ui)
-    drain()
-    content = text(vpn)
-    assert "This still creates a VPN" in content
-    assert "not directly to the game stream" in content
     open_link.assert_not_called()
-    vpn.close()
+    direct.close()
     drain()
 
 

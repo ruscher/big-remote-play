@@ -14,7 +14,7 @@ from gi.repository import Adw, GLib, Gtk  # type: ignore
 from big_remote_play.private_network.history import RETENTION_CHOICES, SessionHistory, SessionRecord
 from big_remote_play.utils.i18n import _
 
-from .components import content_dialog, note
+from .components import content_dialog, note, weakly
 from .network_common import RowGroup, Worker, confirm, loading_row, message_row
 
 PROVIDER_NAMES = {"tailscale": "Tailscale", "headscale": "Headscale", "zerotier": "ZeroTier"}
@@ -73,11 +73,11 @@ class HistoryDialog:
         self.retention = Adw.ComboRow(title=_("Keep history"), use_markup=False)
         self.retention.set_model(Gtk.StringList.new([_("30 days"), _("90 days"), _("Always")]))
         self._syncing = True
-        self.retention.connect("notify::selected", self._on_retention)
+        self.retention.connect("notify::selected", weakly(self._on_retention))
         settings.add(self.retention)
         clear = Adw.ButtonRow(title=_("Clear history"))
         clear.add_css_class("destructive-action")
-        clear.connect("activated", lambda _row: self._confirm_clear())
+        clear.connect("activated", weakly(self._confirm_clear))
         settings.add(clear)
         content.append(settings)
 
@@ -126,13 +126,13 @@ class HistoryDialog:
             button = Gtk.Button(label=_("Connect again"), valign=Gtk.Align.CENTER)
             button.update_property([Gtk.AccessibleProperty.DESCRIPTION], [_("Connect to {name} again").format(name=session_title(record))])
 
-            def on_clicked(_button, item=record) -> None:
-                self.dialog.close()
-                reconnect(item)
-
-            button.connect("clicked", on_clicked)
+            button.connect("clicked", weakly(self._reconnect, reconnect, record))
             row.add_suffix(button)
         return row
+
+    def _reconnect(self, reconnect: Callable[[SessionRecord], None], record: SessionRecord) -> None:
+        self.dialog.close()
+        reconnect(record)
 
     def _on_retention(self, *_args) -> None:
         if self._syncing:

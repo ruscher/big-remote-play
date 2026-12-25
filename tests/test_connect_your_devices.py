@@ -449,19 +449,19 @@ def test_not_installed_offers_install_and_continue_then_goes_on_by_itself(ui):
     page = open_page(ui, Service([TS_MISSING]))
     assert page.install_slot.get_visible() and not page.connection_button.get_visible()
     page._after_install()
-    assert wait(lambda: ui.network_navigation.get_visible_page() is page.setup_page)
+    assert wait(lambda: ui.network_navigation.get_visible_page().get_tag() == "setup")
 
 
 def test_sign_in_is_a_page_in_the_window_and_starts_the_browser_sign_in(ui, monkeypatch):
     import big_remote_play.ui.private_network_view as pnv
 
     signed_in = []
-    monkeypatch.setattr(pnv.ConnectPage, "_connect_tailnet", lambda self, **kwargs: signed_in.append(kwargs))
+    monkeypatch.setattr(pnv.ConnectPage, "_sign_in_with_browser", lambda self: signed_in.append(self))
     page = open_page(ui, Service([TS_RUNNING_NOT_SIGNED_IN]))
     assert page.connection_label.get_label() == "Sign in"
     page.connection_button.emit("clicked")
     assert wait(lambda: bool(signed_in))
-    assert ui.network_navigation.get_visible_page() is page.setup_page and ui.get_visible_dialog() is None
+    assert ui.network_navigation.get_visible_page().get_tag() == "setup" and ui.get_visible_dialog() is None
 
 
 def test_technical_details_live_in_advanced(ui):
@@ -680,18 +680,15 @@ def test_a_tool_page_stops_its_work_when_navigation_jumps_past_it(ui):
     assert closed == [True]
 
 
-def test_set_up_steps_and_previous_networks_are_pages_and_return_to_the_form(ui, quiet_tools):
+def test_previous_networks_are_a_page_and_return_to_the_form(ui, quiet_tools):
     page = open_page(ui, Service([TS_RUNNING_NOT_SIGNED_IN]))
     page.show_setup()
     navigation = ui.network_navigation
-    connect = page.setup_page.get_child()
-    connect._show_tailscale_instructions()
-    assert navigation.get_visible_page().get_title() == "Tailscale Instructions" and ui.get_visible_dialog() is None
-    navigation.pop()
+    connect = ui.network_navigation.find_page("setup").get_child()
     connect._present_history()
-    assert navigation.get_visible_page().get_tag() == "previous-networks"
+    assert navigation.get_visible_page().get_tag() == "previous-networks" and ui.get_visible_dialog() is None
     connect._history_close()  # what choosing a saved network does
-    assert wait(lambda: navigation.get_visible_page() is page.setup_page)
+    assert wait(lambda: navigation.get_visible_page().get_tag() == "setup")
 
 
 def test_a_device_can_be_renamed_here_and_checked_through_connect(ui, monkeypatch, tmp_path):

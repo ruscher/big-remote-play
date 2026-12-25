@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+import weakref
+from types import MethodType
 from typing import Literal
 
 import gi
@@ -84,6 +86,40 @@ def intro(title: str, description: str, icon: str, *, tone: str = "accent") -> G
     return box
 
 
+def weakly(method: MethodType, *args: object, **options: object) -> Callable[..., object]:
+    """Call ``method`` with these arguments, whatever the signal passes, while its object exists.
+
+    For what a widget keeps: a handler that holds the page it is on makes a
+    cycle through GTK, which Python cannot collect, and the closed page stays
+    in memory.
+    """
+    owner, function = method.__self__, method.__func__
+    # A widget's Python object can end and be made again while the widget lives.
+    reference = owner.weak_ref() if isinstance(owner, GObject.Object) else weakref.ref(owner)
+
+    def call(*_signal: object) -> object:
+        alive = reference()
+        return function(alive, *args, **options) if alive is not None else None
+
+    return call
+
+
+def release_widgets(owner: object, *, keep: tuple[str, ...] = ()) -> None:
+    """Let the controller of a closed surface go of its widgets, except those named in ``keep``.
+
+    Their handlers hold the controller: the same cycle through GTK that
+    ``weakly`` avoids, ended here where one object drives many pages.
+    """
+    for name, value in list(vars(owner).items()):
+        if name in keep:
+            continue
+        if isinstance(value, dict):
+            if any(isinstance(item, Gtk.Widget) for item in value.values()):
+                value.clear()
+        elif isinstance(value, Gtk.Widget) or (isinstance(value, tuple) and any(isinstance(item, Gtk.Widget) for item in value)):
+            setattr(owner, name, None)
+
+
 def action_row(
     title: str,
     subtitle: str,
@@ -100,7 +136,8 @@ def action_row(
     reserved for a small number of high-level choices (for example selecting a
     VPN provider), so blue is meaningful instead of accidental decoration.
     """
-    row = Adw.ActionRow(title=title, subtitle=subtitle, activatable=True, use_markup=False)
+    row = Adw.ActionRow(title=title, activatable=True, use_markup=False)
+    row.set_subtitle(subtitle)
     row.set_title_lines(0)
     row.set_subtitle_lines(0)
     if icon_style == "tile":
@@ -336,6 +373,51 @@ def set_row_icon(row: Adw.ActionRow | Adw.ExpanderRow, name: str) -> None:
         row._brp_prefix_icon = image
     else:
         set_icon(image, name)
+
+
+class WrapRow(Adw.PreferencesRow):
+    """A row whose controls go under its text when the window is narrow.
+
+    ``Adw.ActionRow`` keeps its suffixes on the line of the title, which
+    leaves the title a letter wide beside a badge and two buttons.
+    """
+
+    __gtype_name__ = "BrpWrapRow"
+
+    def __init__(self, title: str, subtitle: str, prefix: Gtk.Widget, controls: list[Gtk.Widget], *, opens: bool = False) -> None:
+        super().__init__(title=title, use_markup=False, activatable=opens)
+        header = Gtk.Box()
+        header.add_css_class("header")
+        prefix.set_valign(Gtk.Align.CENTER)
+        header.append(prefix)
+        texts = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True, valign=Gtk.Align.CENTER)
+        texts.add_css_class("title")
+        self._subtitle = Gtk.Label(label=subtitle, visible=bool(subtitle))
+        self._subtitle.add_css_class("subtitle")
+        for label in (Gtk.Label(label=title), self._subtitle):
+            label.set_wrap(True)
+            label.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
+            label.set_xalign(0)
+            label.set_max_width_chars(28)  # the room it asks for before the controls move under it
+            texts.append(label)
+        lines = Adw.WrapBox(child_spacing=12, line_spacing=6, hexpand=True, margin_top=6, margin_bottom=6)
+        lines.append(texts)
+        for control in controls:
+            control.set_valign(Gtk.Align.CENTER)
+            lines.append(control)
+        header.append(lines)
+        if opens:
+            header.append(Gtk.Image(icon_name="go-next-symbolic", accessible_role=Gtk.AccessibleRole.PRESENTATION))
+        self.set_child(header)
+        self.update_property([Gtk.AccessibleProperty.LABEL, Gtk.AccessibleProperty.DESCRIPTION], [title, subtitle])
+
+    def get_subtitle(self) -> str:
+        return self._subtitle.get_label()
+
+    def set_subtitle(self, subtitle: str) -> None:
+        self._subtitle.set_label(subtitle)
+        self._subtitle.set_visible(bool(subtitle))
+        self.update_property([Gtk.AccessibleProperty.DESCRIPTION], [subtitle])
 
 
 def content_page(title: str, content: Gtk.Widget, *, description: str = "", tag: str = "") -> Adw.NavigationPage:
