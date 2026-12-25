@@ -39,12 +39,15 @@ from gi.repository import Adw, GLib, Gtk, Pango  # type: ignore
 from big_remote_play.private_network import dns_check, public_address
 from big_remote_play.private_network.headscale_server import (
     DEFAULT_USER,
+    HelperResult,
     LocalServer,
     ServerCheck,
     SetupProgress,
     SetupStore,
     check_server,
     parse_server_address,
+    pin_line,
+    pinned_names,
     preauth_key_kind,
     valid_user_name,
     web_ports_in_use,
@@ -346,6 +349,8 @@ class HeadscaleWizard:
     def _confirm_restart(self) -> None:
         from .network_common import confirm
 
+        pinned = pinned_names()
+
         def restart() -> None:
             self.store.clear()
             self.progress = SetupProgress()
@@ -356,7 +361,44 @@ class HeadscaleWizard:
             if self.on_restart is not None:
                 GLib.idle_add(lambda: self.on_restart() and False)  # type: ignore[misc]
 
-        confirm(self.navigation, _("Start over?"), _("The finished steps are forgotten. Nothing on the server is removed."), _("Start over"), restart)
+        def start_over() -> None:
+            if not pinned:
+                restart()
+                return
+            self.worker.submit(self._unpin_earlier, lambda left: self._still_pinned_dialog(left) if left else restart(), failed=lambda _error: self._still_pinned_dialog(pinned[0]))
+
+        body = _("The finished steps are forgotten. Nothing on the server is removed.")
+        if pinned:
+            # TRANSLATORS: {servers} is one server name, or several separated by commas.
+            forgotten = _("This computer also forgets that {servers} runs here (a line in /etc/hosts). This asks for the administrator password.")
+            body += "\n\n" + forgotten.format(servers=", ".join(pinned))
+        confirm(self.navigation, _("Start over?"), body, _("Start over"), start_over)
+
+    def _unpin_earlier(self, keep: str = "") -> str:
+        """Blocking: remove the /etc/hosts line of every server but ``keep``; the name whose line stayed, or ``""``."""
+        for name in pinned_names():
+            if name != keep and not self.local.run("hosts-unpin", name).ok:
+                return name
+        return ""
+
+    @staticmethod
+    def _still_pinned(name: str) -> tuple[str, str]:
+        return (
+            _("/etc/hosts still says that {server} runs on this computer.").format(server=name),
+            # TRANSLATORS: {line} is a line of the file /etc/hosts.
+            _("Try again and give the administrator password, or remove this line yourself: {line}").format(line=pin_line(name)),
+        )
+
+    def _still_pinned_group(self, name: str) -> Adw.PreferencesGroup:
+        title, subtitle = self._still_pinned(name)
+        return _group("", "", message_row(title, subtitle, "dialog-warning-symbolic"))
+
+    def _still_pinned_dialog(self, name: str) -> None:
+        heading, body = self._still_pinned(name)
+        dialog = Adw.AlertDialog(heading=heading, body=body)
+        dialog.set_body_use_markup(False)
+        dialog.add_response("close", _("Close"))
+        dialog.present(self.navigation)
 
     def choose_this_computer(self) -> None:
         self._save(replace(self.progress, mode="this_computer"))
@@ -918,6 +960,8 @@ class HeadscaleWizard:
             listen = configured.data.get("LISTEN", "")
             if listen.startswith("127.0.0.1:"):
                 save_listen(listen)
+            if left := self._unpin_earlier(keep=host):
+                return "hosts", left, None
             self._later(lambda: (self._phase("configure", "done"), self._phase("firewall", "working")))()
             opened = self.local.run("firewall")  # the HTTPS check says whether it is reachable
             self._later(lambda: (self._phase("firewall", "done" if opened.ok else "failed"), self._phase("https", "working")))()
@@ -936,6 +980,10 @@ class HeadscaleWizard:
         if stage == "configure":
             self._phase("configure", "failed")
             self._replace(self.install_status, _group("", "", self._helper_problem(helper)))
+            return
+        if stage == "hosts":
+            self._phase("configure", "done")
+            self._replace(self.install_status, self._still_pinned_group(helper))
             return
         self.last_check = check
         if stage == "https":
@@ -1140,7 +1188,14 @@ class HeadscaleWizard:
                         "brp-computer-symbolic",
                     )
                 )
-            on_next = self._pin_and_continue if here and not address.is_ip else (lambda: self._push(self._this_computer_page()))
+            host = "" if address.is_ip else address.host
+            pin = here and bool(host)
+            earlier = [name for name in pinned_names() if name != host]
+            if earlier:
+                # TRANSLATORS: {servers} is one server name, or several separated by commas.
+                forgets = _("This computer still keeps {servers} as a server that runs here (a line in /etc/hosts). Next removes it and asks for the administrator password.")
+                widgets.append(note(forgets.format(servers=", ".join(earlier)), "brp-dialog-password-symbolic"))
+            on_next = (lambda: self._point_names_and_continue(host, pin=pin)) if pin or earlier else (lambda: self._push(self._this_computer_page()))
             widgets.append(_actions(_button(_("Next"), on_next, suggested=True)))
         else:
             sentence, detail = server_problem_words(check)
@@ -1156,21 +1211,30 @@ class HeadscaleWizard:
         widgets.append(self._technical(list(check.details)))
         self._replace(self.remote_status, *widgets)
 
-    def _pin_and_continue(self) -> None:
-        """Point the server's name at this computer (127.0.0.1), then go on.
+    def _point_names_and_continue(self, host: str, *, pin: bool) -> None:
+        """Forget the servers that ran here before and, with ``pin``, point ``host`` at this computer; then go on.
 
-        The Tailscale app and the API calls use the public name; without this
-        line the router would answer them itself.
+        The Tailscale app and the API calls use the public name; without its
+        line in /etc/hosts the router would answer them itself.
         """
-        host = self.progress.domain
 
-        def done(result) -> None:
-            if getattr(result, "ok", False):
+        def work():
+            left = self._unpin_earlier(keep=host)
+            return left, self.local.run("hosts-pin", host) if pin and not left else None
+
+        def done(outcome) -> None:
+            left, result = outcome
+            if left:
+                buttons = [_button(_("Check again"), self.check_remote)]
+                if not pin:
+                    buttons.append(_button(_("Continue anyway"), lambda: self._push(self._this_computer_page())))
+                self._replace(self.remote_status, self._still_pinned_group(left), _actions(*buttons))
+            elif result is None or result.ok:
                 self._push(self._this_computer_page())
             else:
                 self._replace(self.remote_status, _group("", "", self._helper_problem(result)))
 
-        self.worker.submit(lambda: self.local.run("hosts-pin", host), done, failed=lambda _error: done(None))
+        self.worker.submit(work, done, failed=lambda _error: done(("", HelperResult(False, "error"))))
 
     def _different_address(self) -> None:
         self.remote_entry.set_text("")
@@ -1405,8 +1469,6 @@ class HeadscaleWizard:
                 self._replace(self.this_status, _group("", "", message_row(_("No API key for this server yet."), _("Choose one of the options above."), "dialog-warning-symbolic")))
                 return
             if not preauth:
-                from big_remote_play.private_network.headscale_server import HelperResult
-
                 problem = (
                     self._helper_problem(outcome)
                     if isinstance(outcome, HelperResult)

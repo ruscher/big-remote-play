@@ -121,7 +121,8 @@ def fake_api(monkeypatch):
     FakeApi.accept = True
     monkeypatch.setattr(api, "HeadscaleApi", FakeApi)
     monkeypatch.setattr("big_remote_play.ui.headscale_wizard.default_user_name", lambda: "player")
-    # Hermetic: the developer's own /etc/headscale never decides a test.
+    # Hermetic: the developer's own /etc/hosts and /etc/headscale never decide a test.
+    monkeypatch.setattr("big_remote_play.ui.headscale_wizard.pinned_names", lambda: ())
     monkeypatch.setattr("big_remote_play.private_network.headscale_server.serves_here", lambda url, **kwargs: "")
 
 
@@ -540,6 +541,111 @@ def test_start_over_forgets_the_steps(ui, tmp_path, monkeypatch):
     press(ui, "Start over")
     assert store.load() == SetupProgress()
     assert wait(lambda: restarted == [True])
+
+
+OLD = "old.example.net"
+
+
+class PinnedHosts(FakeLocal):
+    """The helper over a list of names that /etc/hosts leads to this computer."""
+
+    def __init__(self, monkeypatch, *names, **results):
+        super().__init__(**results)
+        self.names = list(names)
+        monkeypatch.setattr("big_remote_play.ui.headscale_wizard.pinned_names", lambda: tuple(self.names))
+
+    def run(self, command, *args, **kwargs):
+        result = super().run(command, *args, **kwargs)
+        if command == "hosts-unpin" and result.ok:
+            self.names.remove(args[0])
+        return result
+
+
+def test_start_over_unpins_the_server(ui, tmp_path, monkeypatch):
+    import big_remote_play.ui.network_common as common
+
+    said = []
+    monkeypatch.setattr(common, "confirm", lambda parent, heading, body, action, run: said.append(body) or run())
+    store = SetupStore(tmp_path / "setup.json")
+    store.save(SetupProgress(mode="another_server", domain=DOMAIN).mark("server"))
+    local = PinnedHosts(monkeypatch, DOMAIN)
+    wizard(ui, tmp_path, local=local)
+    press(ui, "Start over")
+    assert DOMAIN in said[0] and "administrator password" in said[0]
+    assert wait(lambda: store.load() == SetupProgress())
+    assert local.calls == [("hosts-unpin", DOMAIN)]
+
+
+def test_failed_unpin_keeps_the_steps(ui, tmp_path, monkeypatch):
+    import big_remote_play.ui.network_common as common
+
+    monkeypatch.setattr(common, "confirm", lambda parent, heading, body, action, run: run())
+    store = SetupStore(tmp_path / "setup.json")
+    store.save(SetupProgress(mode="another_server", domain=DOMAIN).mark("server"))
+    wiz = wizard(ui, tmp_path, local=PinnedHosts(monkeypatch, DOMAIN, **{"hosts-unpin": HelperResult(False, "not_authorized")}))
+    press(ui, "Start over")
+    assert wait(lambda: ui.get_visible_dialog() is not None)
+    dialog = ui.get_visible_dialog()
+    assert DOMAIN in dialog.get_heading() and f"127.0.0.1 {DOMAIN} # big-remote-play headscale" in dialog.get_body()
+    assert store.load().is_done("server") and wiz.progress.domain == DOMAIN
+    dialog.force_close()
+
+
+@pytest.mark.parametrize(("here", "calls"), [(False, [("hosts-unpin", OLD)]), (True, [("hosts-unpin", OLD), ("hosts-pin", DOMAIN)])])
+def test_new_address_unpins_the_earlier(ui, tmp_path, monkeypatch, here, calls):
+    local = PinnedHosts(monkeypatch, OLD)
+    wiz = wizard(ui, tmp_path, local=local, check_server=lambda address, host: HEALTHY if host or not here else ROUTER_ANSWERS)
+    wiz.choose_another_server()
+    wiz.remote_entry.set_text(DOMAIN)
+    press(ui, "Check server")
+    assert wait(lambda: "Server found" in texts(visible(ui)))
+    assert OLD in texts(visible(ui)) and "administrator password" in texts(visible(ui))
+    assert local.calls == []  # said before it is asked
+    press(ui, "Next")
+    assert wait(lambda: visible(ui).get_tag() == "hs-this-computer")
+    assert local.calls == calls
+
+
+def test_new_address_continues_without_unpinning(ui, tmp_path, monkeypatch):
+    local = PinnedHosts(monkeypatch, OLD, **{"hosts-unpin": HelperResult(False, "not_authorized")})
+    wiz = wizard(ui, tmp_path, local=local)
+    wiz.choose_another_server()
+    wiz.remote_entry.set_text(DOMAIN)
+    press(ui, "Check server")
+    assert wait(lambda: "Server found" in texts(visible(ui)))
+    press(ui, "Next")
+    assert wait(lambda: f"127.0.0.1 {OLD} # big-remote-play headscale" in texts(visible(ui)))
+    press(ui, "Continue anyway")
+    assert visible(ui).get_tag() == "hs-this-computer"
+
+
+def test_same_server_keeps_its_pin(ui, tmp_path, monkeypatch):
+    local = PinnedHosts(monkeypatch, DOMAIN)
+    wiz = wizard(ui, tmp_path, local=local)
+    wiz.choose_another_server()
+    wiz.remote_entry.set_text(DOMAIN)
+    press(ui, "Check server")
+    assert wait(lambda: "Server found" in texts(visible(ui)))
+    assert "administrator password" not in texts(visible(ui))
+    press(ui, "Next")
+    assert wait(lambda: visible(ui).get_tag() == "hs-this-computer") and local.calls == []
+
+
+def test_local_setup_unpins_the_earlier(ui, tmp_path, monkeypatch):
+    local = PinnedHosts(monkeypatch, OLD, DOMAIN)
+    install_page(ui, tmp_path, local=local)
+    press(ui, "Set up the server")
+    assert wait(lambda: "Your Headscale server is ready" in texts(visible(ui)))
+    assert local.calls[:3] == [("configure", DOMAIN), ("hosts-unpin", OLD), ("firewall",)]
+    assert local.names == [DOMAIN]
+
+
+def test_local_setup_shows_failed_unpin(ui, tmp_path, monkeypatch):
+    local = PinnedHosts(monkeypatch, OLD, **{"hosts-unpin": HelperResult(False, "error")})
+    wiz = install_page(ui, tmp_path, local=local)
+    press(ui, "Set up the server")
+    assert wait(lambda: f"/etc/hosts still says that {OLD} runs on this computer." in texts(visible(ui)))
+    assert wiz.setup_button.is_sensitive() and not wiz.progress.is_done("https")
 
 
 def test_no_check_mark_without_a_check(ui, tmp_path):

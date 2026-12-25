@@ -58,7 +58,10 @@ Headscale setup
 With the detected address instead of a domain, *Domain* and *DNS* do not apply
 and are left out. **Continue setup** opens the first step that is not verified.
 **Start over** forgets the steps (after asking). It never removes anything from a
-server.
+server. When this computer leads a server's name to itself (the `/etc/hosts` line
+described in [Another server](#another-server)), it first removes that line, which
+asks for the administrator password; the question says so. If the line cannot be
+removed, the steps are kept and the page shows the line to remove by hand.
 
 The progress is saved in `~/.config/big-remote-play/headscale-setup.json`
 (0600, atomic write): the choices (where, domain or address, DNS manager,
@@ -337,6 +340,13 @@ direct check passes, the page says *This server runs on this computer…*.
 **Next** then asks once (PolicyKit) to add `127.0.0.1 <name>  # big-remote-play
 headscale` to `/etc/hosts` (`hosts-pin`), so the API calls and the Tailscale app
 reach it directly too. A name someone else already set there is left alone.
+
+That line is removed again (`hosts-unpin`, administrator password) by **Start
+over**, and when another address is accepted: **Next** says so before it asks, and
+**Set up the server** does it once the new server is configured. A server that
+moved to another machine under the same name is found again after **Start over**.
+To remove the line by hand, delete the one that ends in
+`# big-remote-play headscale` from `/etc/hosts`.
 
 A failed check always offers a way out: **Guided server setup**,
 **Check again**, **Use a different address** and **Start over**.
