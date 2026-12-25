@@ -2,7 +2,7 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-import json, os, re, subprocess, threading, time
+import json, re, subprocess, threading, time
 from collections.abc import Callable
 from gi.repository import Adw, Gdk, GLib, Gtk  # type: ignore
 import logging
@@ -13,7 +13,7 @@ from big_remote_play.utils.icons import create_icon_widget
 from big_remote_play import paths
 from big_remote_play.private_network.models import ConnectionState, ProviderId
 from big_remote_play.private_network.redaction import redact
-from big_remote_play.utils.secure_io import secure_write_text
+from big_remote_play.utils.secure_io import read_json_object, secure_write_text
 from big_remote_play.utils.secret_store import SecretKey, SecretStore, SecretStoreUnavailable
 from big_remote_play.utils.uri import open_uri
 from big_remote_play.utils.vpn_accounts import VPNAccountManager, valid_zerotier_network_id
@@ -179,15 +179,10 @@ def provider_connected(vpn_id: str, system_check) -> bool:
     return False
 
 
-def _load_history():
-    try:
-        path = _history_path()
-        if os.path.exists(path):
-            with open(path) as f:
-                return json.load(f).get("history", [])
-    except Exception:
-        pass
-    return []
+def _load_history() -> list[dict]:
+    """The saved networks; ``OSError`` when their file is there but cannot be read."""
+    entries = (read_json_object(_history_path()) or {}).get("history")
+    return [entry for entry in entries if isinstance(entry, dict)] if isinstance(entries, list) else []
 
 
 def _write_history(history) -> None:
@@ -214,6 +209,15 @@ def _clear_history_secrets(entry: dict) -> None:
 
 def _history_identity(entry: dict) -> tuple[str, str, str]:
     return (str(entry.get("vpn", "")), str(entry.get("domain", "")), str(entry.get("network_id", "")))
+
+
+def _remember_network(entry: dict, show_toast) -> None:
+    """Save how this computer joined a network; say so when the list could not be saved."""
+    try:
+        _save_history(entry)
+    except OSError as error:
+        _log.warning("Cannot save the list of previous networks: %s", error)
+        show_toast(_("This network could not be added to the previous networks."))
 
 
 def _save_history(entry):
@@ -758,7 +762,10 @@ class ConnectPage(Adw.Bin):
 
     def _prefill_from_history(self):
         """Pre-fill non-secret fields with the last network used with this VPN."""
-        history = _load_history()
+        try:
+            history = _load_history()
+        except OSError:
+            return  # an empty form; the list of previous networks says why
         last_entry = next((h for h in reversed(history) if h.get("vpn") == self.vpn_id), None)
         if not last_entry:
             return
@@ -868,7 +875,7 @@ class ConnectPage(Adw.Bin):
                 entry["domain"] = self._e_server.get_text().strip() or "tailscale.com"
             elif self.vpn_id == "zerotier":
                 entry["network_id"] = self._e_netid.get_text().strip().lower()
-            _save_history(entry)
+            _remember_network(entry, self.main_window.show_toast)
             if hasattr(self, "_e_key"):
                 self._e_key.set_text("")
 
@@ -889,12 +896,13 @@ class ConnectPage(Adw.Bin):
                     manager = VPNAccountManager(self.main_window.system_check)
                     profiles = manager.list_tailscale_profiles()
                     selected = profiles.selected
-                    if selected is not None:
-                        manager.set_tailscale_metadata(
-                            selected.profile_id,
-                            provider=provider,
-                            login_server=str(login_server),
-                        )
+                    if selected is None:
+                        return
+                    try:
+                        manager.set_tailscale_metadata(selected.profile_id, provider=provider, login_server=str(login_server))
+                    except OSError as error:
+                        # The control server the client reports still tells the products apart.
+                        _log.warning("Cannot record the product of this account: %s", error)
 
                 threading.Thread(target=remember_profile, daemon=True).start()
 
@@ -919,7 +927,11 @@ class ConnectPage(Adw.Bin):
             self._hist_list.remove(child)
             child = next_child
 
-        history = _load_history()
+        try:
+            history = _load_history()
+        except OSError as error:
+            self._hist_list.append(Adw.StatusPage(title=_("The previous networks could not be read"), icon_name="dialog-warning-symbolic", description=GLib.markup_escape_text(str(error))))
+            return
         if not history:
             sp = Adw.StatusPage(title=_("No previous networks"), icon_name="brp-document-open-recent-symbolic", description=_("Your created/connected networks will appear here."))
             self._hist_list.append(sp)
@@ -1040,7 +1052,11 @@ class ConnectPage(Adw.Bin):
                     updated[key] = val
                 elif key == "domain" and vpn_id == "tailscale":
                     updated[key] = "tailscale.com"
-            _update_history(entry.get("id"), updated)
+            try:
+                _update_history(entry.get("id"), updated)
+            except OSError:
+                self.main_window.show_toast(_("Could not save the change."))
+                return
             self._refresh_history()
             self.main_window.show_toast(_("Entry updated"))
 
@@ -1057,7 +1073,11 @@ class ConnectPage(Adw.Bin):
 
         def on_resp(_dlg, resp):
             if resp == "delete":
-                _delete_history(entry.get("id"))
+                try:
+                    _delete_history(entry.get("id"))
+                except OSError:
+                    self.main_window.show_toast(_("Could not save the change."))
+                    return
                 self._refresh_history()
 
         d.connect("response", on_resp)

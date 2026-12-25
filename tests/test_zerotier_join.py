@@ -14,6 +14,7 @@ import pytest
 
 from big_remote_play.private_network.zerotier_join import (
     JoinPhase,
+    JoinSnapshot,
     ZeroTierJoiner,
     cli_status,
     phase_for_failed_command,
@@ -354,3 +355,9 @@ def test_manager_joins_with_json_output_and_reads_peers(tmp_path):
     assert manager.join_zerotier_network(NETWORK).returncode == 0
     assert calls[0] == ["zerotier-cli", "-j", "join", NETWORK]
     assert manager.list_zerotier_peers() == [{"role": "LEAF", "paths": []}]
+
+
+def test_copied_text_redacts_keys():
+    snapshot = JoinSnapshot(JoinPhase.FAILED, network_id=NETWORK, detail="refused hskey-api-SECRETVALUE")
+    text = "\n".join(snapshot.technical_lines())
+    assert "Detail: refused" in text and "SECRETVALUE" not in text

@@ -1307,6 +1307,7 @@ class HeadscaleWizard:
 
     # ── add this computer ──────────────────────────────────────────────────
     def _api_key(self) -> str:
+        """The server's API key, or ""; may wait for the keyring (worker thread)."""
         from big_remote_play.private_network.credentials import CredentialKind
 
         try:
@@ -1590,24 +1591,26 @@ class HeadscaleWizard:
             message_row(_("4. Use this server"), server, "brp-network-server-symbolic"),
         )
         copy = _button(_("Copy address"), lambda: self._copy(server), suggested=True)
-        self.key_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        self.key_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, visible=False)
+        self.key_result = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         self.device_status = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         widgets: list[Gtk.Widget] = [steps, _actions(copy), *self._phone_steps(server)]
-        if self._api_key():
-            widgets.append(
-                _group(
-                    _("A key for the other computer"),
-                    _("It adds one computer and stops working after one hour. It is not an administrator key."),
-                )
+        self.key_box.append(
+            _group(
+                _("A key for the other computer"),
+                _("It adds one computer and stops working after one hour. It is not an administrator key."),
             )
-            widgets.append(_actions(_button(_("Create a one-time key"), self._create_device_key)))
-            widgets.append(self.key_box)
+        )
+        self.key_box.append(_actions(_button(_("Create a one-time key"), self._create_device_key)))
+        self.key_box.append(self.key_result)
+        widgets.append(self.key_box)
+        self.worker.submit(self._api_key, lambda key: self.key_box.set_visible(bool(key)), keep_previous=True)
         from .network_devices import ApprovalGroup
 
         origin = self.progress.local_api if self.progress.mode == "this_computer" else self.progress.server_url
-        key = self._api_key()
 
         def api():
+            key = self._api_key()
             if not key:
                 return None
             from big_remote_play.private_network.headscale_api import HeadscaleApi
@@ -1676,14 +1679,13 @@ class HeadscaleWizard:
         copy_to_clipboard(self.navigation, text, self.toast)
 
     def _create_device_key(self) -> None:
-        key = self._api_key()
         origin = self.progress.local_api if self.progress.mode == "this_computer" else self.progress.server_url
         name = self.progress.user or default_user_name()
 
         def work():
             from big_remote_play.private_network.headscale_api import HeadscaleApi
 
-            api = HeadscaleApi(origin, key)
+            api = HeadscaleApi(origin, self._api_key())
             users, result = api.users()
             user = next((item for item in users if item.name == name), None) if result.ok else None
             if user is None:
@@ -1693,10 +1695,10 @@ class HeadscaleWizard:
 
         def done(preauth: str) -> None:
             if not preauth:
-                self._replace(self.key_box, _group("", "", message_row(_("The server did not give a key."), _("Check the API key in Advanced."), "dialog-warning-symbolic")))
+                self._replace(self.key_result, _group("", "", message_row(_("The server did not give a key."), _("Check the API key in Advanced."), "dialog-warning-symbolic")))
                 return
             row = copy_row(_("One-time key"), preauth, icon="brp-dialog-password-symbolic", toast=self.toast, subtitle=_("Hidden. Use Copy."))
-            self._replace(self.key_box, _group(_("Key created"), _("It is shown only now and is not stored."), row))
+            self._replace(self.key_result, _group(_("Key created"), _("It is shown only now and is not stored."), row))
 
         self.worker.submit(work, done, failed=lambda _error: done(""))
 

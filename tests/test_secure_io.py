@@ -3,7 +3,8 @@
 import stat
 from pathlib import Path
 
-from big_remote_play.utils.secure_io import secure_write_text
+from big_remote_play import paths
+from big_remote_play.utils.secure_io import read_json_object, secure_write_text
 
 
 def test_writes_content(tmp_path: Path) -> None:
@@ -30,3 +31,36 @@ def test_overwrite_no_temp_leftover(tmp_path: Path) -> None:
     secure_write_text(str(target), "two")
     assert target.read_text() == "two"
     assert not list(tmp_path.glob(".tmp-*"))
+
+
+def test_foreign_folder_keeps_its_mode(tmp_path: Path) -> None:
+    shared = tmp_path / "shared"
+    shared.mkdir(mode=0o755)
+    secure_write_text(str(shared / "apps.json"), "{}")
+    assert stat.S_IMODE(shared.stat().st_mode) == 0o755
+    assert stat.S_IMODE((shared / "apps.json").stat().st_mode) == 0o600
+
+
+def test_own_folders_tightened(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path / "run"))
+    for folder in (paths.CONFIG_DIR / "private_network", tmp_path / "run" / "big-remote-play"):
+        folder.mkdir(parents=True, mode=0o755)
+        secure_write_text(str(folder / "secret"), "x")
+        assert stat.S_IMODE(folder.stat().st_mode) == 0o700
+
+
+def test_linked_file_written_through_link(tmp_path: Path) -> None:
+    (tmp_path / "dotfiles").mkdir()
+    target = tmp_path / "dotfiles" / "sunshine.conf"
+    target.write_text("old")
+    link = tmp_path / "sunshine.conf"
+    link.symlink_to(target)
+    secure_write_text(str(link), "new")
+    assert link.is_symlink() and target.read_text() == "new"
+
+
+def test_deeply_nested_json_set_aside(tmp_path: Path) -> None:
+    path = tmp_path / "config.json"
+    path.write_text("[" * 200_000)
+    assert read_json_object(path) is None
+    assert [item.name.startswith("config.json.corrupt-") for item in tmp_path.iterdir()] == [True]
