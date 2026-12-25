@@ -373,8 +373,9 @@ A failed check always offers a way out: **Guided server setup**,
 **Guided server setup** lists the commands for a VPS with the typed address
 already in them: install (Arch, or Debian/Ubuntu `.deb` from the releases
 page), `server_url`, Caddy, ports, `headscale users create`, `headscale
-apikeys create`. Each one can be copied. Big Remote Play does not connect to
-another computer: no SSH is used.
+apikeys create`. Each one can be copied. `apt` finds Caddy in Debian 12, Ubuntu
+24.04 and newer; an older system needs Caddy's own repository first, and the page
+says so. Big Remote Play does not connect to another computer: no SSH is used.
 
 ## Adding this computer
 

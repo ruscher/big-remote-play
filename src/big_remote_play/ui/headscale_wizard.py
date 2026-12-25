@@ -1310,7 +1310,9 @@ class HeadscaleWizard:
             ),
             (
                 _("Or on Debian and Ubuntu"),
-                _("Download the .deb for your server from Headscale's releases page, then install it and Caddy."),
+                _("Download the .deb for your server from Headscale's releases page, then install it and Caddy.")
+                + "\n"
+                + _("Debian 12, Ubuntu 24.04 and newer have Caddy. On an older system, add Caddy's own repository first (caddyserver.com)."),
                 [("sudo apt install ./headscale_*.deb caddy", _("Command"))],
             ),
             (_("Set the server address"), "", [(f"sudo sed -i 's|^server_url:.*|server_url: {url}|' /etc/headscale/config.yaml", _("Command"))]),
