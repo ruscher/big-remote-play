@@ -142,7 +142,9 @@ def test_local_server_is_asked_without_the_proxy(peer):
 
 
 @pytest.mark.parametrize(
-    "raw", [b"not http at all\r\n\r\n", b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n64\r\n{}", response(b"[" * 200_000), response(b"<html>")], ids=["status line", "cut short", "too deep", "not json"]
+    "raw",
+    [b"not http at all\r\n\r\n", b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n64\r\n{}", response(b"[" * 200_000), response(b"<html>")],
+    ids=["status line", "cut short", "too deep", "not json"],
 )
 def test_improper_answer_is_a_result(peer, raw):
     assert client(peer(raw).url).get("/x").error is ApiErrorKind.INVALID_RESPONSE

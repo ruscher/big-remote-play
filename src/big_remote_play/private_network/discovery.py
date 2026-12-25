@@ -13,13 +13,14 @@ The search is started by the person, one network at a time:
   in the block around this computer's address, and the page says so;
 - addresses this computer already talked to (neighbour table of the
   ZeroTier interface) and computers found before are asked first;
-- each address gets one TCP connection to the GameStream port and, when it
+- each address gets one TCP connection to the GameStream port (first to the
+  one it answered or was found on, when that is another) and, when it
   answers, Sunshine's unauthenticated ``/serverinfo``; no ping sweep, no
   other port;
 - concurrency, per-address wait and total time are bounded, and the search
   stops as soon as it is cancelled.
 
-What was found is remembered per network (address, name, Sunshine's
+What was found is remembered per network (address, port, name, Sunshine's
 identity), so Connect can offer it later. A remembered computer is shown as
 "not checked" until it answers again.
 """
@@ -97,6 +98,7 @@ class FoundComputer:
     uniqueid: str = ""  # Sunshine's identity (Moonlight's host uuid)
     sharing: bool = False  # Sunshine answered /serverinfo
     seen: float = 0.0  # epoch seconds of the last answer
+    port: int = SUNSHINE_DEFAULT_BASE_PORT
 
     def as_dict(self) -> dict:
         return asdict(self)
@@ -141,8 +143,8 @@ def parse_answer(data: bytes) -> tuple[int, str] | None:
     return port, name
 
 
-def ask_who_shares(area: SearchArea, *, timeout: float = 2.0, cancel: threading.Event | None = None) -> dict[str, str]:
-    """Broadcast the question on the network of ``area``; ``{address: name}`` of the answers.
+def ask_who_shares(area: SearchArea, *, timeout: float = 2.0, cancel: threading.Event | None = None) -> dict[str, tuple[int, str]]:
+    """Broadcast the question on the network of ``area``; ``{address: (port, name)}`` of the answers.
 
     Sent from this computer's address on that network to the network's own
     broadcast address, so it stays on that network; answers from outside the
@@ -151,7 +153,7 @@ def ask_who_shares(area: SearchArea, *, timeout: float = 2.0, cancel: threading.
     network = ipaddress.ip_network(area.network, strict=False)
     if network.version != 4:
         return {}
-    answers: dict[str, str] = {}
+    answers: dict[str, tuple[int, str]] = {}
     try:
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
             sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
@@ -170,7 +172,7 @@ def ask_who_shares(area: SearchArea, *, timeout: float = 2.0, cancel: threading.
                 except ValueError:
                     inside = False
                 if parsed is not None and inside and address != area.own_address:
-                    answers[address] = parsed[1]
+                    answers[address] = parsed
     except OSError:
         return answers
     return answers
@@ -235,38 +237,47 @@ def search(
     area: SearchArea,
     *,
     cancel: threading.Event | None = None,
-    port: int = SUNSHINE_DEFAULT_BASE_PORT,
-    connect: Callable[[str], bool] | None = None,
-    probe: Callable[[str], SunshineProbe] | None = None,
+    ports: Mapping[str, int] | None = None,
+    connect: Callable[[str, int], bool] = port_open,
+    probe: Callable[..., SunshineProbe] = probe_sunshine,
     workers: int = WORKERS,
     deadline: float = DEADLINE_SECONDS,
     clock: Callable[[], float] = time.monotonic,
     progress: Callable[[int, int], object] | None = None,
 ) -> SearchResult:
-    """Ask every address of ``area`` for Sunshine; bounded and cancellable."""
+    """Ask every address of ``area`` for Sunshine; bounded and cancellable.
+
+    ``ports`` names the port an address is asked on before the default one.
+    """
     cancel = cancel or threading.Event()
-    connect = connect or (lambda address: port_open(address, port))
-    probe = probe or (lambda address: probe_sunshine(address, port, timeout=PROBE_SECONDS))
+    late = threading.Event()  # the time limit is not the caller's cancellation
+    ports = ports or {}
     addresses = area.addresses()
     total = len(addresses)
     found: list[FoundComputer] = []
     asked = 0
-    timed_out = False
     started = clock()
 
+    def ended() -> bool:
+        return cancel.is_set() or late.is_set()
+
     def ask(address: str) -> FoundComputer | None:
-        if cancel.is_set() or not connect(address):
-            return None
-        answer = probe(address)
-        if not answer.listening:
-            return None
-        return FoundComputer(address, area.network_id, answer.hostname, answer.uniqueid, bool(answer.answered), time.time())
+        for port in dict.fromkeys((ports.get(address, SUNSHINE_DEFAULT_BASE_PORT), SUNSHINE_DEFAULT_BASE_PORT)):
+            if ended():
+                return None
+            if not connect(address, port):
+                continue
+            answer = probe(address, port, timeout=PROBE_SECONDS)
+            if answer.listening:
+                return FoundComputer(address, area.network_id, answer.hostname, answer.uniqueid, bool(answer.answered), time.time(), port)
+        return None
 
     pending: set[Future] = set()
     queue = iter(addresses)
-    with ThreadPoolExecutor(max_workers=max(1, workers), thread_name_prefix="brp-zt-search") as pool:
+    pool = ThreadPoolExecutor(max_workers=max(1, workers), thread_name_prefix="brp-zt-search")
+    try:
         while True:
-            while len(pending) < workers and not cancel.is_set():
+            while len(pending) < workers and not ended():
                 address = next(queue, None)
                 if address is None:
                     break
@@ -282,15 +293,15 @@ def search(
             if progress is not None and done:
                 progress(asked, total)
             if clock() - started > deadline:
-                timed_out = True
-                cancel.set()
-            if cancel.is_set():
-                for future in pending:
-                    future.cancel()
+                late.set()
+            if ended():
                 break
+    finally:
+        # Computers being asked right now end by their own time limit; nobody waits for them.
+        pool.shutdown(wait=False, cancel_futures=True)
     order = {address: index for index, address in enumerate(addresses)}
     found.sort(key=lambda computer: (not computer.sharing, order.get(computer.address, 0)))
-    return SearchResult(area, tuple(found), asked, cancelled=cancel.is_set() and not timed_out, timed_out=timed_out)
+    return SearchResult(area, tuple(found), asked, cancelled=cancel.is_set(), timed_out=late.is_set())
 
 
 @dataclass
@@ -318,8 +329,11 @@ class FoundStore:
                         uniqueid=str(item.get("uniqueid", ""))[:64],
                         sharing=bool(item.get("sharing")),
                         seen=float(item.get("seen", 0.0)),
+                        port=int(item.get("port", SUNSHINE_DEFAULT_BASE_PORT)),
                     )
-                except (KeyError, TypeError, ValueError):
+                except (KeyError, TypeError, ValueError, OverflowError):
+                    continue
+                if not 1 <= computer.port <= 65535:
                     continue
                 if now - computer.seen < REMEMBER_SECONDS:
                     kept.append(computer)
@@ -358,14 +372,17 @@ class FoundStore:
 def find_computers(
     network,
     *,
-    known: Iterable[str] = (),
+    known: Mapping[str, int] | None = None,
     cancel: threading.Event | None = None,
     progress: Callable[[int, int], object] | None = None,
-    ask: Callable[..., dict[str, str]] = ask_who_shares,
+    ask: Callable[..., dict[str, tuple[int, str]]] = ask_who_shares,
     run_search: Callable[..., SearchResult] = search,
     run: Callable[..., subprocess.CompletedProcess] = subprocess.run,
 ) -> SearchResult:
-    """The whole search of one joined network (a ``ZeroTierNetwork``)."""
+    """The whole search of one joined network (a ``ZeroTierNetwork``).
+
+    ``known`` maps the address of each computer met before to its port.
+    """
     cancel = cancel or threading.Event()
     if not getattr(network, "ready", False):
         return SearchResult(None, problem="not_ready")
@@ -373,7 +390,9 @@ def find_computers(
     if area is None:
         return SearchResult(None, problem="no_address")
     answered = ask(area, cancel=cancel)
+    known = known or {}
     area = replace(area, first=(*answered, *neighbours(area.interface, run), *known))
-    result = run_search(area, cancel=cancel, progress=progress)
-    found = tuple(replace(computer, name=computer.name or answered.get(computer.address, "")) for computer in result.found)
+    ports = {**known, **{address: port for address, (port, _name) in answered.items()}}
+    result = run_search(area, cancel=cancel, ports=ports, progress=progress)
+    found = tuple(replace(computer, name=computer.name or answered.get(computer.address, (0, ""))[1]) for computer in result.found)
     return replace(result, found=found)

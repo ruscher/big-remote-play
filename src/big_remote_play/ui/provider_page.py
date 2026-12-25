@@ -805,10 +805,9 @@ class ProviderPage(Adw.NavigationPage):
         guest.connect_to_host(self._host(device))
 
     def _host(self, device: ProviderDevice) -> dict:
-        from big_remote_play.integration_contracts import SUNSHINE_DEFAULT_BASE_PORT
         from big_remote_play.private_network.models import HostCandidate
 
-        return HostCandidate(device.name, device.address, SUNSHINE_DEFAULT_BASE_PORT, provider=self.provider.value).as_host()
+        return HostCandidate(device.name, device.address, device.port, provider=self.provider.value).as_host()
 
     def check_connection(self, device: ProviderDevice) -> None:
         """Connect's read-only checks of that computer: the private network, the computer and Sunshine."""

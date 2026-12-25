@@ -12,13 +12,14 @@ from concurrent.futures import ThreadPoolExecutor
 import logging
 import time
 from dataclasses import replace
+from functools import cached_property
 from types import SimpleNamespace
 
 from big_remote_play.integration_contracts import SUNSHINE_DEFAULT_BASE_PORT
 from big_remote_play.utils.connection_health import LinkSample, ping_once
 from big_remote_play.utils.secret_store import SecretStoreUnavailable
 from big_remote_play.utils.system_check import SystemCheck
-from big_remote_play.utils.vpn_accounts import CommandResult, VPNAccountManager
+from big_remote_play.utils.vpn_accounts import CommandResult, TailscaleProfile, VPNAccountManager
 
 from . import tailscale as tailscale_provider
 from . import zerotier as zerotier_provider
@@ -48,7 +49,8 @@ SERVICE_ANSWER_SECONDS = 15.0
 
 # The cards refresh every few seconds; ZeroTier Central is asked at most this often.
 ZEROTIER_COUNT_SECONDS = 60.0
-_zerotier_counts: dict[str, tuple[float, DeviceListing]] = {}
+# A refused or failed listing counts too; the date of the token makes a new one asked at once.
+_zerotier_counts: dict[tuple[str, float], tuple[float, DeviceListing]] = {}
 
 
 def _installed(check: Callable[[], bool]) -> bool:
@@ -56,6 +58,44 @@ def _installed(check: Callable[[], bool]) -> bool:
         return bool(check())
     except Exception:
         return False
+
+
+def _tailscale_profiles(manager: VPNAccountManager) -> tuple[TailscaleProfile, ...]:
+    try:
+        return manager.list_tailscale_profiles().profiles
+    except Exception:
+        return ()
+
+
+class _TailnetReading:
+    """What the Tailscale client says, each question asked at most once.
+
+    Tailscale and Headscale are two uses of that one client, so one reading
+    answers for both.
+    """
+
+    def __init__(self, cli: tailscale_provider.TailscaleCli, manager: VPNAccountManager) -> None:
+        self._cli = cli
+        self._manager = manager
+
+    @cached_property
+    def _status_output(self) -> CommandResult:
+        return self._cli.status_output()
+
+    def status(self, provider: ProviderId) -> ProviderStatus:
+        return tailscale_provider.interpret_status(self._status_output, provider)
+
+    @cached_property
+    def profiles(self) -> tuple[TailscaleProfile, ...]:
+        return _tailscale_profiles(self._manager)
+
+    @cached_property
+    def control_url(self) -> str:
+        return self._cli.control_url()
+
+    def forget_profiles(self) -> None:
+        """Read the accounts again when next needed: what is recorded of one changed."""
+        self.__dict__.pop("profiles", None)
 
 
 _PROVIDER_ORDER = {
@@ -129,14 +169,17 @@ class PrivateNetworkService:
         if provider is ProviderId.HEADSCALE:
             server = self.headscale_server()
             return tailscale_provider.capabilities(api_configured=bool(server) and self.has_credential(CredentialKind.HEADSCALE_API_KEY, server), provider=provider)
-        configured = self.has_credential(CredentialKind.TAILSCALE_API_TOKEN) or self.has_credential(CredentialKind.TAILSCALE_OAUTH_CLIENT)
-        return tailscale_provider.capabilities(api_configured=configured)
+        user_token = self.has_credential(CredentialKind.TAILSCALE_API_TOKEN)
+        return tailscale_provider.capabilities(api_configured=user_token or self.has_credential(CredentialKind.TAILSCALE_OAUTH_CLIENT), user_token=user_token)
 
     # ── status ─────────────────────────────────────────────────────────────
     def _tailscale_cli(self) -> tailscale_provider.TailscaleCli:
         return tailscale_provider.TailscaleCli(self.system_check.tailscale_cmd(), self.manager._run)
 
-    def _tailnet_owner(self, status: ProviderStatus) -> ProviderId:
+    def _tailnet_reading(self) -> _TailnetReading:
+        return _TailnetReading(self._tailscale_cli(), self.manager)
+
+    def _tailnet_owner(self, status: ProviderStatus, reading: _TailnetReading) -> ProviderId:
         """Which product the *active* tailscaled profile belongs to.
 
         Both products use one daemon. The control server the client really
@@ -146,13 +189,13 @@ class PrivateNetworkService:
         corrected when it contradicts the client); the MagicDNS suffix is the
         last resort.
         """
+        selected = next((profile for profile in reading.profiles if profile.selected), None)
         try:
-            selected = self.manager.list_tailscale_profiles().selected
             recorded = self.manager._metadata()["tailscale_profiles"].get(selected.profile_id, {}) if selected else {}
         except Exception:
             selected, recorded = None, {}
         explicit = recorded.get("provider") if isinstance(recorded, dict) else None
-        control = self._tailscale_cli().control_url()
+        control = reading.control_url
         if control:
             owner = ProviderId.TAILSCALE if tailscale_provider.is_tailscale_control(control) else ProviderId.HEADSCALE
             if selected is not None and explicit != owner.value:
@@ -162,6 +205,8 @@ class PrivateNetworkService:
                     self.manager.set_tailscale_metadata(selected.profile_id, provider=owner.value, login_server=control if owner is ProviderId.HEADSCALE else "")
                 except Exception:
                     _log.debug("could not correct the recorded product of the Tailscale profile")
+                else:
+                    reading.forget_profiles()
             return owner
         if explicit in ("tailscale", "headscale"):
             return ProviderId(explicit)
@@ -171,42 +216,45 @@ class PrivateNetworkService:
             return ProviderId.TAILSCALE
         return ProviderId.HEADSCALE if suffix and status.connected else ProviderId.TAILSCALE
 
-    def headscale_server(self) -> str:
-        """The Headscale server this computer uses: saved profile, else the client's control URL."""
-        try:
-            profiles = self.manager.list_tailscale_profiles().profiles
-        except Exception:
-            profiles = ()
-        chosen = next((p for p in profiles if p.provider == "headscale" and p.selected), None) or next((p for p in profiles if p.provider == "headscale"), None)
-        if chosen is not None and chosen.login_server:
-            return chosen.login_server
-        control = self._tailscale_cli().control_url()
-        return control if control and not tailscale_provider.is_tailscale_control(control) else ""
+    def headscale_server(self, reading: _TailnetReading | None = None) -> str:
+        """The Headscale server this computer uses: saved profile, else the client's control URL.
 
-    def status(self, provider: ProviderId) -> ProviderStatus:
+        In the form credentials are saved under, whatever way the address was written.
+        """
+        reading = reading or self._tailnet_reading()
+        headscale = sorted((p for p in reading.profiles if p.provider == "headscale"), key=lambda profile: not profile.selected)
+        server = headscale[0].login_server if headscale else ""
+        if not server:
+            server = reading.control_url
+            if not server or tailscale_provider.is_tailscale_control(server):
+                return ""
+        try:
+            return normalize_base_url(server, allow_http_loopback=True)
+        except ValueError:
+            return server
+
+    def status(self, provider: ProviderId, reading: _TailnetReading | None = None) -> ProviderStatus:
         if provider is ProviderId.ZEROTIER:
             installed = _installed(self.system_check.has_zerotier)
             running = installed and _installed(self.system_check.is_zerotier_running)
             return zerotier_provider.status(self.manager, installed=installed, service_running=running)
         if not _installed(self.system_check.has_tailscale):
             return ProviderStatus(provider, ConnectionState.UNAVAILABLE, installed=False)
-        status = self._tailscale_cli().status(provider)
+        reading = reading or self._tailnet_reading()
+        status = reading.status(provider)
         if status.state in (ConnectionState.UNAVAILABLE, ConnectionState.ERROR):
             return status
-        owner = self._tailnet_owner(status)
+        owner = self._tailnet_owner(status, reading)
         if owner is provider:
             return status
         # The daemon is busy with the other product: this one is simply not in
         # use. With an account of its own saved, Start switches to it.
-        saved = self._saved_profile(provider)
+        saved = self._saved_profile(provider, reading)
         return ProviderStatus(provider, ConnectionState.DISCONNECTED, technical_detail=f"tailscaled is using {owner.display_name}", recovery=Recovery.RECONNECT if saved else None)
 
-    def _saved_profile(self, provider: ProviderId) -> str:
+    def _saved_profile(self, provider: ProviderId, reading: _TailnetReading | None = None) -> str:
         """A saved Tailscale-app account of ``provider`` (``""`` when none)."""
-        try:
-            profiles = self.manager.list_tailscale_profiles().profiles
-        except Exception:
-            return ""
+        profiles = reading.profiles if reading is not None else _tailscale_profiles(self.manager)
         wanted = provider.value
         found = next((p for p in profiles if p.provider == wanted), None)
         if found is None and provider is ProviderId.TAILSCALE:
@@ -214,9 +262,13 @@ class PrivateNetworkService:
             found = next((p for p in profiles if not p.provider and not p.login_server), None)
         return found.profile_id if found is not None else ""
 
-    def overview(self) -> list[ProviderStatus]:
-        with ThreadPoolExecutor(max_workers=3) as pool:
-            return list(pool.map(self.status, (ProviderId.TAILSCALE, ProviderId.ZEROTIER, ProviderId.HEADSCALE)))
+    def overview(self, reading: _TailnetReading | None = None) -> list[ProviderStatus]:
+        reading = reading or self._tailnet_reading()
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            zerotier = pool.submit(self.status, ProviderId.ZEROTIER)
+            tailscale = self.status(ProviderId.TAILSCALE, reading)
+            headscale = self.status(ProviderId.HEADSCALE, reading)
+            return [tailscale, zerotier.result(), headscale]
 
     # ── Share: where can others reach this computer? ───────────────────────
     def share_endpoints(self, statuses: Iterable[ProviderStatus] | None = None) -> list[tuple[ProviderId, PeerDevice]]:
@@ -261,11 +313,11 @@ class PrivateNetworkService:
                 )
         for status in statuses_list:
             if status.provider is ProviderId.ZEROTIER and status.connected:
-                candidates.extend(self._found_candidates(status, seen, port))
+                candidates.extend(self._found_candidates(status, seen))
         candidates.sort(key=lambda candidate: (candidate.online is not True,))
         return candidates
 
-    def _found_candidates(self, status: ProviderStatus, seen: set[str], port: int) -> list[HostCandidate]:
+    def _found_candidates(self, status: ProviderStatus, seen: set[str]) -> list[HostCandidate]:
         """Computers a search found on the ZeroTier networks this computer is in now.
 
         Only networks joined and connected now: an address remembered from a
@@ -284,7 +336,7 @@ class PrivateNetworkService:
                     continue
                 seen.add(computer.address)
                 candidates.append(
-                    HostCandidate(name=computer.name or computer.address, address=computer.address, port=port, provider=ProviderId.ZEROTIER.value, source="found", identity=computer.uniqueid)
+                    HostCandidate(name=computer.name or computer.address, address=computer.address, port=computer.port, provider=ProviderId.ZEROTIER.value, source="found", identity=computer.uniqueid)
                 )
         return candidates
 
@@ -301,8 +353,8 @@ class PrivateNetworkService:
         chosen = next((n for n in networks if n.network_id == network_id), None) if network_id else next((n for n in networks if n.ready), None)
         if chosen is None:
             return SearchResult(None, problem="no_network")
-        known = [computer.address for computer in self.zerotier_found(chosen.network_id)]
-        known += [host.address for host in self.history.recent_hosts(20) if host.provider == ProviderId.ZEROTIER.value]
+        known = {host.address: host.port for host in self.history.recent_hosts(20) if host.provider == ProviderId.ZEROTIER.value}
+        known.update({computer.address: computer.port for computer in self.zerotier_found(chosen.network_id)})
         result = find_computers(chosen, known=known, cancel=cancel, progress=progress)
         if result.area is not None and not result.cancelled:
             try:
@@ -512,7 +564,8 @@ class PrivateNetworkService:
         """One summary per provider, each built from that provider alone."""
         from .headscale_server import SetupStore
 
-        statuses = self.overview()
+        reading = self._tailnet_reading()
+        statuses = self.overview(reading)
         try:
             setup = SetupStore().load()
         except Exception:
@@ -523,29 +576,29 @@ class PrivateNetworkService:
                 listing = self._zerotier_card_listing(status, zerotier_network) if status.connected else None
                 cards.append(summarize(status, listing=listing, network_id=zerotier_network))
             elif status.provider is ProviderId.HEADSCALE:
-                server = self.headscale_server() if status.installed else ""
+                server = self.headscale_server(reading) if status.installed else ""
                 started = setup is not None and setup.started and not setup.complete
-                cards.append(summarize(status, headscale_server=server, saved_profile=bool(self._saved_profile(status.provider)), setup_incomplete=started))
+                cards.append(summarize(status, headscale_server=server, saved_profile=bool(self._saved_profile(status.provider, reading)), setup_incomplete=started))
             else:
-                cards.append(summarize(status, saved_profile=bool(self._saved_profile(status.provider))))
+                cards.append(summarize(status, saved_profile=bool(self._saved_profile(status.provider, reading))))
         return cards
 
     def _zerotier_card_listing(self, status: ProviderStatus, network_id: str) -> DeviceListing:
         """Central's member list, remembered for a minute; never asked without a token."""
         try:
-            has_token = self.has_credential(CredentialKind.ZEROTIER_API_TOKEN)
+            token = self.credentials.info(CredentialKind.ZEROTIER_API_TOKEN)
         except Exception:
-            has_token = False
-        if not has_token:
+            token = None
+        if token is None:
             chosen = device_list.zerotier_listing(status, network_id).network_id
             return device_list.zerotier_listing(status, chosen, found=self.zerotier_found(chosen) if chosen else [])
         chosen = device_list.zerotier_listing(status, network_id).network_id
-        cached = _zerotier_counts.get(chosen)
+        key = (chosen, token.created_at)
+        cached = _zerotier_counts.get(key)
         if cached is not None and self._clock() - cached[0] < ZEROTIER_COUNT_SECONDS:
             return cached[1]
         listing = self._zerotier_listing(status, chosen)
-        if not listing.problem:
-            _zerotier_counts[chosen] = (self._clock(), listing)
+        _zerotier_counts[key] = (self._clock(), listing)
         return listing
 
     def remove_device(self, provider: ProviderId, device_id: str, network_id: str = "") -> ApiResult:

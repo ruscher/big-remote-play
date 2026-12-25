@@ -15,6 +15,8 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 import time
 
+from big_remote_play.integration_contracts import SUNSHINE_DEFAULT_BASE_PORT
+
 from .http import parse_timestamp
 from .models import ConnectionState, PeerDevice, ProviderId, ProviderStatus
 
@@ -37,6 +39,7 @@ class ProviderDevice:
     waiting: bool = False  # joined, not approved yet
     sunshine: bool | None = None  # shared games when last searched (None: never searched)
     found: bool = False  # known from a search of the network, not from the provider
+    port: int = SUNSHINE_DEFAULT_BASE_PORT  # where it answered that search
 
 
 @dataclass(frozen=True)
@@ -137,6 +140,7 @@ def _found_devices(found: Sequence, skip: set[str], clock: float) -> list[Provid
                 last_seen=computer.seen or None,
                 sunshine=computer.sharing,
                 found=True,
+                port=computer.port,
             )
         )
     return devices
@@ -167,12 +171,13 @@ def zerotier_listing(status: ProviderStatus, network_id: str = "", members: Sequ
     if members is None:
         devices = [own, *_found_devices(found, {own.address}, clock)]
         return DeviceListing(ProviderId.ZEROTIER, _ordered(devices), complete=False, manage_url=url, networks=networks, network_id=chosen, problem=api_problem)
-    sharing = {computer.address: computer.sharing for computer in found}
+    by_address = {computer.address: computer for computer in found}
     devices = [own]
     for member in members:
         if member.node_id == own_node or getattr(member, "rejected", False):
             continue
         addresses = tuple(getattr(member, "ip_assignments", ()) or ())
+        computer = next((by_address[a] for a in addresses if a in by_address), None)
         devices.append(
             ProviderDevice(
                 id=member.node_id,
@@ -182,7 +187,8 @@ def zerotier_listing(status: ProviderStatus, network_id: str = "", members: Sequ
                 last_seen=member.last_seen,
                 removable=True,
                 waiting=not member.authorized,
-                sunshine=next((sharing[a] for a in addresses if a in sharing), None),
+                sunshine=computer.sharing if computer is not None else None,
+                port=computer.port if computer is not None else SUNSHINE_DEFAULT_BASE_PORT,
             )
         )
     return DeviceListing(ProviderId.ZEROTIER, _ordered(devices), can_remove=True, manage_url=url, networks=networks, network_id=chosen, problem=api_problem)

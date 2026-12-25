@@ -17,8 +17,9 @@ from types import SimpleNamespace
 import pytest
 
 from big_remote_play.integration_contracts import SUNSHINE_DEFAULT_BASE_PORT, sunshine_stream_ports, sunshine_web_ui_port
-from big_remote_play.private_network import diagnostics, tailscale, zerotier
+from big_remote_play.private_network import diagnostics, service as service_module, tailscale, zerotier
 from big_remote_play.private_network.credentials import CredentialError, CredentialKind, CredentialStore, mask_secret
+from big_remote_play.private_network.discovery import FoundStore
 from big_remote_play.private_network.headscale_api import HeadscaleApi, registration_key
 from big_remote_play.private_network.history import SessionHistory
 from big_remote_play.private_network.http import ApiErrorKind, JsonHttpClient
@@ -785,6 +786,92 @@ def test_capabilities_follow_the_configured_credential(tmp_path):
     assert not service.capabilities(ProviderId.TAILSCALE).can_share_machine
     service.credentials.save(CredentialKind.TAILSCALE_API_TOKEN, FAKE_TS_TOKEN)
     assert service.capabilities(ProviderId.TAILSCALE).can_share_machine
+
+
+def test_oauth_client_manages_devices_but_invites_nobody(tmp_path):
+    service = make_service(tmp_path, {})
+    service.credentials.save(CredentialKind.TAILSCALE_OAUTH_CLIENT, "tskey-client-abc-SECRET", client_id="abc")
+    capabilities = service.capabilities(ProviderId.TAILSCALE)
+    assert capabilities.can_manage_devices and capabilities.can_remove_device
+    assert not capabilities.can_invite_user and not capabilities.can_share_machine
+
+
+@pytest.mark.parametrize("control", ["https://VPN.example.test/", "https://vpn.example.test"])
+def test_headscale_key_is_found_however_the_client_writes_the_server(tmp_path, control):
+    service = make_service(tmp_path, {("tailscale", "debug", "prefs"): CommandResult(0, json.dumps({"ControlURL": control}))})
+    service.credentials.save(CredentialKind.HEADSCALE_API_KEY, "hs-api-key-value", scope="https://vpn.example.test")
+    assert service.headscale_server() == "https://vpn.example.test"
+    assert service.capabilities(ProviderId.HEADSCALE).can_manage_devices
+
+
+def counted_service(tmp_path, control: str, recorded: str):
+    answers = scripted(
+        {
+            ("tailscale", "status"): CommandResult(0, ts_status()),
+            ("tailscale", "switch"): CommandResult(0, json.dumps([{"id": "p1", "selected": True}, {"id": "p2"}])),
+            ("tailscale", "debug", "prefs"): CommandResult(0, json.dumps({"ControlURL": control})),
+            ("zerotier-cli", "-j", "listnetworks"): CommandResult(0, ZT_OK),
+            ("zerotier-cli", "-j", "info"): CommandResult(0, json.dumps({"address": "a1b2c3d4e5", "online": True})),
+        }
+    )
+    ran: list[str] = []
+    service = make_service(tmp_path, {})
+    service.found_store = FoundStore(tmp_path / "found.json")
+    service.manager.set_tailscale_metadata("p1", provider=recorded)
+    service.manager.set_tailscale_metadata("p2", provider="headscale", login_server="https://vpn.example.test")
+    service.manager._runner = lambda argv, timeout=15: ran.append(" ".join(argv)) or answers(argv, timeout)
+    return service, ran
+
+
+ONE_READING = ["tailscale debug prefs", "tailscale status --json", "tailscale switch --list --json", "zerotier-cli -j info", "zerotier-cli -j listnetworks"]
+
+
+@pytest.mark.parametrize("control,recorded", [("https://controlplane.tailscale.com", "tailscale"), ("https://vpn.example.test", "headscale")])
+def test_a_refresh_asks_each_client_once(tmp_path, control, recorded):
+    service, ran = counted_service(tmp_path, control, recorded)
+    statuses = service.overview()
+    assert sorted(ran) == ONE_READING
+    assert [(status.provider.value, status.connected) for status in statuses] == [("tailscale", recorded == "tailscale"), ("zerotier", True), ("headscale", recorded == "headscale")]
+    ran.clear()
+    tailscale, _zerotier, headscale = service.card_summaries()
+    assert sorted(ran) == ONE_READING
+    assert tailscale.provider is ProviderId.TAILSCALE and headscale.network == "vpn.example.test"
+
+
+def test_a_corrected_record_is_read_again(tmp_path):
+    service, ran = counted_service(tmp_path, "https://hs.example.test", "tailscale")
+    tailscale, _zerotier, headscale = service.card_summaries()
+    assert headscale.network == "hs.example.test"
+    assert sorted(ran) == sorted([*ONE_READING, "tailscale switch --list --json"])
+
+
+@pytest.mark.parametrize("answer,problem", [((401, b"{}"), "auth"), ((429, b"{}"), "rate_limited"), (OSError("no route"), "unavailable")])
+def test_a_failed_member_list_is_asked_once_a_minute(tmp_path, monkeypatch, answer, problem):
+    monkeypatch.setattr(service_module, "_zerotier_counts", {})
+    service, _ran = counted_service(tmp_path, "https://controlplane.tailscale.com", "tailscale")
+    asked, now = [], [1000.0]
+
+    def transport(_method, url, headers, _body, _timeout):
+        asked.append(headers.get("Authorization"))
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    service._transport, service._clock = transport, lambda: now[0]
+    service.credentials.save(CredentialKind.ZEROTIER_API_TOKEN, FAKE_ZT_TOKEN)
+    status = service.status(ProviderId.ZEROTIER)
+    assert service._zerotier_card_listing(status, "").problem == problem
+    first = len(asked)
+    now[0] += 30
+    assert service._zerotier_card_listing(status, "").problem == problem
+    assert len(asked) == first
+    now[0] += 31
+    service._zerotier_card_listing(status, "")
+    assert len(asked) == 2 * first
+    monkeypatch.setattr("time.time", lambda: 9e9)
+    service.credentials.save(CredentialKind.ZEROTIER_API_TOKEN, "b" * 32)
+    service._zerotier_card_listing(status, "")
+    assert len(asked) == 3 * first
 
 
 # ── contracts and diagnostics ─────────────────────────────────────────────

@@ -129,6 +129,18 @@ def parse_status(payload: str, *, provider: ProviderId = ProviderId.TAILSCALE) -
     )
 
 
+def interpret_status(result: CommandResult, provider: ProviderId) -> ProviderStatus:
+    """What the client answered to :meth:`TailscaleCli.status_output`."""
+    if result.returncode != 0 and not result.stdout.strip().startswith("{"):
+        text = f"{result.stdout}\n{result.stderr}".lower()
+        if "failed to connect" in text or "connect: no such file" in text or "tailscaled" in text:
+            return ProviderStatus(provider, ConnectionState.UNAVAILABLE, technical_detail="tailscaled is not running", recovery=Recovery.START_SERVICE)
+        if result.returncode == 127:
+            return ProviderStatus(provider, ConnectionState.UNAVAILABLE, installed=False, recovery=Recovery.INSTALL)
+        return ProviderStatus(provider, ConnectionState.ERROR, technical_detail=(result.stderr or result.stdout).strip()[:300])
+    return parse_status(result.stdout, provider=provider)
+
+
 def parse_ping(output: str, returncode: int = 0) -> PathReport:
     """Interpret ``tailscale ping`` output; the last pong describes the path."""
     matches = list(_PONG_RE.finditer(output or ""))
@@ -161,7 +173,8 @@ TAILSCALE_CAPABILITIES_BASE = dict(
 )
 
 
-def capabilities(*, api_configured: bool, provider: ProviderId = ProviderId.TAILSCALE) -> ProviderCapabilities:
+def capabilities(*, api_configured: bool, user_token: bool = False, provider: ProviderId = ProviderId.TAILSCALE) -> ProviderCapabilities:
+    """``user_token``: a person's API access token, the only credential Tailscale invites with."""
     if provider is ProviderId.HEADSCALE:
         return ProviderCapabilities(
             **TAILSCALE_CAPABILITIES_BASE,
@@ -175,8 +188,8 @@ def capabilities(*, api_configured: bool, provider: ProviderId = ProviderId.TAIL
     return ProviderCapabilities(
         **TAILSCALE_CAPABILITIES_BASE,
         can_use_api=api_configured,
-        can_invite_user=api_configured,
-        can_share_machine=api_configured,
+        can_invite_user=user_token,
+        can_share_machine=user_token,
         can_create_auth_key=api_configured,
         can_manage_devices=api_configured,
         can_remove_device=api_configured,
@@ -191,16 +204,11 @@ class TailscaleCli:
         self._command = list(command)
         self._runner = runner
 
+    def status_output(self) -> CommandResult:
+        return self._runner([*self._command, "status", "--json"], timeout=10)
+
     def status(self, provider: ProviderId = ProviderId.TAILSCALE) -> ProviderStatus:
-        result = self._runner([*self._command, "status", "--json"], timeout=10)
-        if result.returncode != 0 and not result.stdout.strip().startswith("{"):
-            text = f"{result.stdout}\n{result.stderr}".lower()
-            if "failed to connect" in text or "connect: no such file" in text or "tailscaled" in text:
-                return ProviderStatus(provider, ConnectionState.UNAVAILABLE, technical_detail="tailscaled is not running", recovery=Recovery.START_SERVICE)
-            if result.returncode == 127:
-                return ProviderStatus(provider, ConnectionState.UNAVAILABLE, installed=False, recovery=Recovery.INSTALL)
-            return ProviderStatus(provider, ConnectionState.ERROR, technical_detail=(result.stderr or result.stdout).strip()[:300])
-        return parse_status(result.stdout, provider=provider)
+        return interpret_status(self.status_output(), provider)
 
     def control_url(self) -> str:
         """The control server this client uses (``""`` when it cannot be read).

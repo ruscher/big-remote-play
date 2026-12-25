@@ -185,7 +185,7 @@ class Service(service_module.OfflinePrivateNetworkService):
     def status(self, provider):
         return self._statuses.get(provider, ProviderStatus(provider, S.DISCONNECTED))
 
-    def overview(self):
+    def overview(self, reading=None):
         return [self.status(provider) for provider in (P.TAILSCALE, P.ZEROTIER, P.HEADSCALE)]
 
     def capabilities(self, provider):
@@ -197,7 +197,7 @@ class Service(service_module.OfflinePrivateNetworkService):
     def zerotier_central(self):
         return self._central
 
-    def headscale_server(self):
+    def headscale_server(self, reading=None):
         return "https://vpn.example.test"
 
     def internet_available(self):

@@ -13,6 +13,7 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw  # noqa: E402
 
 from big_remote_play.private_network import service as service_module  # noqa: E402
+from big_remote_play.private_network.credentials import CredentialInfo  # noqa: E402
 from big_remote_play.private_network.models import ConnectionState as S, PeerDevice, ProviderId as P, ProviderStatus, Recovery as R  # noqa: E402
 from test_connect_your_devices import HS_OFF, TS_CONNECTED, TS_MISSING, TS_OFF, ZT_CONNECTED, FakeCentral, Service, texts, wait  # noqa: E402
 from test_ui_task_flows import ui as _ui_fixture  # noqa: E402
@@ -31,10 +32,7 @@ class CardService(Service):
     def __init__(self, statuses=(), *, after=None, fail=(), token=False, **kwargs):
         super().__init__(statuses, after=after, **kwargs)
         self.fail = set(fail)
-        self.token = token
-
-    def has_credential(self, kind, scope="default"):
-        return self.token
+        self.credentials.info = lambda kind, scope="default": CredentialInfo(kind) if token else None
 
     def _act(self, name, provider):
         self.calls.append((name, provider))
