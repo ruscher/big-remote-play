@@ -50,6 +50,16 @@ def wait_for(condition: Callable[[], object]) -> None:
             time.sleep(0.005)
 
 
+def wait_for_freed(*references: Callable[[], object]) -> None:
+    def freed() -> bool:
+        if GLib.MainContext.default().pending():
+            return False  # collecting is slow: only once everything else is done
+        gc.collect()
+        return not any(reference() for reference in references)
+
+    wait_for(freed)
+
+
 @pytest.mark.parametrize("value, shown", [("nl", "nl"), ("pt_BR", "pt_BR"), (None, "en")])
 def test_a_saved_choice_is_shown_even_when_it_is_not_listed(conf, value, shown):
     if value:
@@ -265,7 +275,7 @@ def test_a_closed_sheet_leaves_no_memory_behind(conf):
         wait_for(dialog.get_mapped)
         dialog.force_close()
         del settings, dialog
-    wait_for(lambda: gc.collect() is not None and not any(reference() for reference in opened))
+    wait_for_freed(*opened)
     window.destroy()
 
 
@@ -276,7 +286,7 @@ def test_a_view_closed_while_changing_page_is_kept_until_it_is_written():
     del split
     gc.collect()
     assert view() is not None
-    wait_for(lambda: gc.collect() is not None and view() is None)
+    wait_for_freed(view)
 
 
 def test_a_refused_certificate_is_not_called_a_wrong_password(page, server, monkeypatch):
