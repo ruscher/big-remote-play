@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import contextlib
 import importlib.util
 import json
 from pathlib import Path
 import shutil
+import stat
 import subprocess
 import zipfile
 
@@ -162,3 +164,58 @@ def test_private_wheel_installer_rejects_unsafe_or_abi_bound_content(tmp_path: P
 
     with pytest.raises(ValueError):
         INSTALLER.install_private_wheel(wheel, tmp_path / "private")
+
+
+def _member(name: str, mode: int) -> zipfile.ZipInfo:
+    info = zipfile.ZipInfo(name)
+    info.create_system = 3
+    info.external_attr = mode << 16
+    return info
+
+
+@pytest.mark.parametrize(
+    "name,mode,reason",
+    [
+        ("big_remote_play/link.py", stat.S_IFLNK | 0o777, "symbolic links"),
+        ("big_remote_play/pipe", stat.S_IFIFO | 0o644, "member type"),
+        ("big_remote_play/app.py", stat.S_IFREG | 0o644, "duplicate"),
+    ],
+)
+def test_wheel_with_odd_member_refused(tmp_path: Path, name: str, mode: int, reason: str) -> None:
+    wheel = tmp_path / "big_remote_play-1.0-py3-none-any.whl"
+    _write_wheel(wheel)
+    with pytest.warns(UserWarning, match="Duplicate") if reason == "duplicate" else contextlib.nullcontext():
+        with zipfile.ZipFile(wheel, "a") as archive:
+            archive.writestr(_member(name, mode), "app.py")
+
+    with pytest.raises(ValueError, match=reason):
+        INSTALLER.install_private_wheel(wheel, tmp_path / "private")
+    assert not (tmp_path / "private").exists()
+
+
+def test_damaged_wheel_refused(tmp_path: Path) -> None:
+    wheel = tmp_path / "big_remote_play-1.0-py3-none-any.whl"
+    _write_wheel(wheel)
+    wheel.write_bytes(wheel.read_bytes().replace(b"return 0", b"return 1", 1))
+
+    with pytest.raises(ValueError, match="CRC"):
+        INSTALLER.install_private_wheel(wheel, tmp_path / "private")
+
+
+def test_wheel_built_for_one_python_refused(tmp_path: Path) -> None:
+    wheel = tmp_path / "big_remote_play-1.0-py3-none-any.whl"
+    _write_wheel(wheel, {"big_remote_play-1.0.dist-info/WHEEL": b"Wheel-Version: 1.0\nRoot-Is-Purelib: false\n"})
+
+    with pytest.raises(ValueError, match="pure Python"):
+        INSTALLER.install_private_wheel(wheel, tmp_path / "private")
+
+
+def test_existing_destination_is_kept(tmp_path: Path) -> None:
+    wheel = tmp_path / "big_remote_play-1.0-py3-none-any.whl"
+    _write_wheel(wheel)
+    destination = tmp_path / "private"
+    destination.mkdir()
+
+    with pytest.raises(FileExistsError):
+        INSTALLER.install_private_wheel(wheel, destination)
+    assert not list(destination.iterdir())
