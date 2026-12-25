@@ -377,11 +377,10 @@ class PerformanceMonitor(Gtk.Box):
     Replaces old text box.
     """
 
-    credentials: SunshineCredentials | None = None
-
-    def __init__(self, sunshine=None):
+    def __init__(self, sunshine=None, credentials: SunshineCredentials | None = None):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self.sunshine = sunshine
+        self.credentials = credentials
         self.hostname_cache = {}
         self.add_css_class("card")
         self.add_css_class("brp-monitor")
@@ -389,48 +388,8 @@ class PerformanceMonitor(Gtk.Box):
         self.set_margin_bottom(12)
         self.set_margin_start(12)
         self.set_margin_end(12)
-        self._header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
-        self._header.set_margin_start(12)
-        self._header.set_margin_end(12)
-        self._header.set_margin_top(8)
-        self._header.set_margin_bottom(4)
-        self._title_label = Gtk.Label(label=_("Real-time Monitoring"))
-        self._title_label.add_css_class("heading")
-        self._title_label.set_halign(Gtk.Align.START)
-        self._title_label.set_wrap(True)
-        self._title_label.set_hexpand(True)
-        self._header.append(self._title_label)
-        self._status_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
-        self._status_icon = create_icon_widget("brp-network-idle-symbolic", size=16)
-        self._status_label = Gtk.Label(label=_("Disconnected"), wrap=True, xalign=0)
-        self._status_label.add_css_class("dim-label")
-        self._status_box.append(self._status_icon)
-        self._status_box.append(self._status_label)
-        self._header.append(self._status_box)
-        self.append(self._header)
-        metrics = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True, column_spacing=8, row_spacing=8)
-        metrics.set_min_children_per_line(1)
-        metrics.set_max_children_per_line(3)
-        self.metric_values = {}
-        for key, title in (("latency", _("Latency")), ("fps", _("FPS (target)")), ("bandwidth", _("BW (target)"))):
-            tile = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-            tile.add_css_class("brp-metric")
-            label = Gtk.Label(label=title, wrap=True, xalign=0)
-            label.add_css_class("caption")
-            label.add_css_class("dim-label")
-            value = Gtk.Label(label="—", xalign=0)
-            value.add_css_class("title-3")
-            tile.append(label)
-            tile.append(value)
-            metrics.append(tile)
-            self.metric_values[key] = value
-        self.append(metrics)
-        explanation = Gtk.Label(label=_("FPS and bandwidth are configured targets, not measurements."), wrap=True, xalign=0)
-        explanation.add_css_class("caption")
-        explanation.add_css_class("dim-label")
-        explanation.set_margin_start(12)
-        explanation.set_margin_end(12)
-        self.append(explanation)
+        self._add_header()
+        self._add_metrics()
         self._details_frame = Gtk.Frame()
         self._details_frame.set_margin_top(8)
         self._details_frame.set_margin_bottom(8)
@@ -471,6 +430,52 @@ class PerformanceMonitor(Gtk.Box):
         self._worker_thread = None
         self._worker_running = False
         self._worker_event = threading.Event()
+
+    def _add_header(self) -> None:
+        self._header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        self._header.set_margin_start(12)
+        self._header.set_margin_end(12)
+        self._header.set_margin_top(8)
+        self._header.set_margin_bottom(4)
+        self._title_label = Gtk.Label(label=_("Real-time Monitoring"))
+        self._title_label.add_css_class("heading")
+        self._title_label.set_halign(Gtk.Align.START)
+        self._title_label.set_wrap(True)
+        self._title_label.set_hexpand(True)
+        self._header.append(self._title_label)
+        self._status_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        self._status_icon = create_icon_widget("brp-network-idle-symbolic", size=16)
+        self._status_label = Gtk.Label(label=_("Disconnected"), wrap=True, xalign=0)
+        self._status_label.add_css_class("dim-label")
+        self._status_box.append(self._status_icon)
+        self._status_box.append(self._status_label)
+        self._header.append(self._status_box)
+        self.append(self._header)
+
+    def _add_metrics(self) -> None:
+        metrics = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True, column_spacing=8, row_spacing=8)
+        metrics.set_min_children_per_line(1)
+        metrics.set_max_children_per_line(3)
+        self.metric_values = {}
+        for key, title in (("latency", _("Latency")), ("fps", _("FPS (target)")), ("bandwidth", _("BW (target)"))):
+            tile = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+            tile.add_css_class("brp-metric")
+            label = Gtk.Label(label=title, wrap=True, xalign=0)
+            label.add_css_class("caption")
+            label.add_css_class("dim-label")
+            value = Gtk.Label(label="—", xalign=0)
+            value.add_css_class("title-3")
+            tile.append(label)
+            tile.append(value)
+            metrics.append(tile)
+            self.metric_values[key] = value
+        self.append(metrics)
+        explanation = Gtk.Label(label=_("FPS and bandwidth are configured targets, not measurements."), wrap=True, xalign=0)
+        explanation.add_css_class("caption")
+        explanation.add_css_class("dim-label")
+        explanation.set_margin_start(12)
+        explanation.set_margin_end(12)
+        self.append(explanation)
 
     def set_target_fps(self, fps):
         """Sets the expected FPS for idle display"""

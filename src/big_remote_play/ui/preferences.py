@@ -141,20 +141,17 @@ class PreferencesWindow(Adw.Window):
         until the task fails and the application stays open.
         """
         application = self.get_application()
-        main_window = self.get_transient_for()
-        hold = getattr(main_window, "hold_settings", None)
-        if hold is not None:
-            hold(True)
+        hold = self.get_transient_for().hold_settings
+        hold(True)
 
         def replace() -> None:
             try:
                 operation()
             except Exception:
-                if hold is not None:
-                    GLib.idle_add(hold, False)
+                GLib.idle_add(hold, False)
                 raise
 
-        self._run_storage_task(replace, progress=progress, error_heading=error_heading, on_success=application.quit if application is not None else self.close)
+        self._run_storage_task(replace, progress=progress, error_heading=error_heading, on_success=application.quit)
 
     def on_create_backup_clicked(self) -> None:
         dialog = Gtk.FileDialog(title=_("Create a backup"), initial_name=f"big-remote-play-{datetime.now():%Y-%m-%d}.tar.gz")

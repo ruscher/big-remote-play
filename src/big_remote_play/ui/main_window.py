@@ -271,13 +271,10 @@ class MainWindow(Adw.ApplicationWindow):
         An edit still waiting to be saved goes to disk first, so that it is
         kept if the replacement fails.
         """
-        host_view = getattr(self, "host_view", None)
-        if held and getattr(host_view, "_save_timer_id", None) is not None:
-            host_view.save_host_settings()
+        if held and self.host_view._save_timer_id is not None:
+            self.host_view.save_host_settings()
         self._settings_held = held
-        for view in (host_view, getattr(self, "guest_view", None)):
-            if view is not None:
-                view.loading_settings = held
+        self.host_view.loading_settings = self.guest_view.loading_settings = held
 
     def _settings_not_saved(self) -> bool:
         self.show_toast(_("Your settings could not be saved. They last until you close Big Remote Play. Check the permissions of {path} and the free disk space.").format(path=self.config.config_file))

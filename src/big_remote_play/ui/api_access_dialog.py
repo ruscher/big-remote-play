@@ -43,6 +43,10 @@ def credential_error_message(error: CredentialError) -> str:
     }.get(error.reason, _("This credential could not be saved."))
 
 
+def _keyring_refused(error: BaseException) -> bool:
+    return isinstance(error, SecretStoreUnavailable) and not isinstance(error, CredentialsUnreadable)
+
+
 class ApiAccessDialog:
     """API access as a sheet, or as a page of ``navigation`` (Connect your devices)."""
 
@@ -249,8 +253,7 @@ class ApiAccessDialog:
         self.worker.submit(load, self._apply, failed=self._keyring_failed)
 
     def _keyring_failed(self, error: BaseException) -> None:
-        locked = isinstance(error, SecretStoreUnavailable) and not isinstance(error, CredentialsUnreadable)
-        message = _("The system keyring is locked or unavailable. Unlock it and try again.") if locked else _("The saved credentials could not be read.")
+        message = _("The system keyring is locked or unavailable. Unlock it and try again.") if _keyring_refused(error) else _("The saved credentials could not be read.")
         for kind in (CredentialKind.ZEROTIER_API_TOKEN, CredentialKind.TAILSCALE_API_TOKEN, CredentialKind.HEADSCALE_API_KEY):
             status, form, (save, test, replace, remove) = self._widgets(kind)
             status.replace([message_row(message, "", "dialog-warning-symbolic")])
@@ -303,7 +306,7 @@ class ApiAccessDialog:
     def _save_failed(self, error: BaseException) -> None:
         if isinstance(error, CredentialError):
             self.show_toast(credential_error_message(error))
-        elif isinstance(error, SecretStoreUnavailable) and not isinstance(error, CredentialsUnreadable):
+        elif _keyring_refused(error):
             self.show_toast(_("The system keyring is locked or unavailable. Nothing was saved."))
         else:
             self.show_toast(_("The credential could not be saved."))

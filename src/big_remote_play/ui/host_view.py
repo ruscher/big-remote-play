@@ -557,8 +557,7 @@ class HostView(Gtk.Box):
 
         from .performance_monitor import PerformanceMonitor
 
-        self.perf_monitor = PerformanceMonitor(sunshine=self.sunshine)
-        self.perf_monitor.credentials = self.credentials
+        self.perf_monitor = PerformanceMonitor(sunshine=self.sunshine, credentials=self.credentials)
         self.perf_monitor.set_visible(True)
         self.perf_monitor.set_connection_status("Localhost", _("Sunshine Offline"), False)
 
