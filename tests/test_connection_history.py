@@ -85,8 +85,24 @@ def test_an_unreadable_history_file_is_left_alone(tmp_path):
     path.write_text("{ not json")
     store = ShareHistory(path, clock=lambda: NOW)
     assert store.start("PC") == ""
+    store.finish("some-id")
     assert path.read_text() == "{ not json"
     assert store.summary().has_history is False
+
+
+def test_a_history_that_is_no_object_is_left_alone(tmp_path):
+    path = tmp_path / "shared.json"
+    path.write_text("[1, 2]")
+    store = ShareHistory(path, clock=lambda: NOW)
+    assert store.start("PC") == ""
+    store.finish("some-id")
+    assert path.read_text() == "[1, 2]"
+
+
+def test_a_credential_in_a_device_name_is_not_kept(tmp_path):
+    store = history(tmp_path)
+    store.start("tskey-auth-SECRETVALUE", started_at=NOW - 300)
+    assert "SECRETVALUE" not in (tmp_path / "shared.json").read_text()
 
 
 def test_the_file_is_private_and_holds_no_address(tmp_path):

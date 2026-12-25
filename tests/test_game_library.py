@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 
 from big_remote_play.host.game_library import FILE, SERVER, GameLibrary
-from big_remote_play.utils.game_detector import GameDetector, app_game_key, in_library, parse_vdf, sunshine_entry
+from big_remote_play.utils.game_detector import Game, GameDetector, app_game_key, in_library, parse_vdf, sunshine_entry
 
 
 def _which(available: set[str]):
@@ -192,6 +192,43 @@ def test_removing_keeps_the_game_installed_and_desktop_in_place(tmp_path, home):
     assert library.remove({"name": "My Emulator", "cmd": "retroarch"}).ok
     assert sunshine.api_deletes == [1]
     assert [app["name"] for app in json.loads(sunshine.file.read_text())["apps"]] == ["Desktop"]
+
+
+@pytest.mark.parametrize("running", [True, False])
+def test_an_app_of_the_same_name_stays(tmp_path, home, running):
+    sunshine = FakeSunshine(tmp_path, running=running)
+    mine, game = {"name": "DOOM Eternal", "cmd": "/opt/mine"}, {"name": "DOOM Eternal", "cmd": "", "detached": ["setsid steam steam://rungameid/782330"]}
+    sunshine.edit_apps_file(lambda apps: apps.extend([mine, game]) or True)
+    assert GameLibrary(sunshine, lambda: None).remove(game).ok
+    assert [app for app in sunshine.read_apps_file() if app["name"] == "DOOM Eternal"] == [mine]
+
+
+@pytest.mark.parametrize("change", [lambda library: library.add([]), lambda library: library.sync_entries([{"name": "x", "brp-entry": "x"}])[0]])
+def test_an_unreadable_library_says_so(tmp_path, change):
+    sunshine = FakeSunshine(tmp_path)
+    sunshine.file.write_text("{broken")
+    assert not change(GameLibrary(sunshine, lambda: None)).ok
+
+
+def test_a_game_id_that_could_change_the_command_is_skipped(tmp_path):
+    home = tmp_path / "home"
+    _steam_app(home / ".local/share/Steam/steamapps", "10 --shutdown", "Steam Trick", "Trick")
+    _steam_app(home / ".local/share/Steam/steamapps", "10", "Steam Game", "Game")
+    database = home / ".local/share/lutris/pga.db"
+    database.parent.mkdir(parents=True)
+    with sqlite3.connect(database) as connection:
+        connection.execute("CREATE TABLE games (id TEXT, name TEXT, slug TEXT, directory TEXT, installed INTEGER)")
+        connection.executemany("INSERT INTO games VALUES (?, ?, '', '', 1)", [("7 -x", "Lutris Trick"), ("7", "Lutris Game")])
+    installed = home / ".config/heroic/legendaryConfig/legendary/installed.json"
+    installed.parent.mkdir(parents=True)
+    installed.write_text(json.dumps({"a&runner=x' y": {"title": "Heroic Trick"}, "abc": {"title": "Heroic Game"}}))
+    assert sorted(game.name for game in _games(home)) == ["Heroic Game", "Lutris Game", "Steam Game"]
+
+
+@pytest.mark.parametrize("word", ["", "two words", 'quote"', "quote'", "back\\slash"])
+def test_a_command_word_the_shell_would_split_is_refused(word):
+    with pytest.raises(ValueError, match="unsafe"):
+        sunshine_entry(Game("steam", "10", "Game", ("steam", word)))
 
 
 def test_games_already_in_moonlight_are_recognised_by_their_command(home):
