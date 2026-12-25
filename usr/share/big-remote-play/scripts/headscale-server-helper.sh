@@ -56,8 +56,11 @@ else
 	}
 fi
 
-CONFIG=/etc/headscale/config.yaml
+# A link is followed, so that the file an administrator keeps elsewhere is the
+# one that changes. New files are made in /etc/headscale, where only root writes.
+CONFIG="$(readlink -f /etc/headscale/config.yaml)" || CONFIG=/etc/headscale/config.yaml
 BACKUP=/etc/headscale/config.yaml.brp-backup
+BEFORE_UNDO=/etc/headscale/config.yaml.brp-before-undo
 SITE=/etc/caddy/conf.d/big-remote-play-headscale.caddy
 MARKER="# Written by Big Remote Play"
 DEFAULT_URL="http://127.0.0.1:8080"
@@ -600,7 +603,7 @@ cmd_unconfigure() {
 	fi
 	if [ -f "$BACKUP" ] && [ "$(<"$BACKUP")" != "$([ -f "$CONFIG" ] && cat "$CONFIG")" ]; then
 		# Changes made after setup are kept beside it, then the original goes back.
-		if [ -f "$CONFIG" ] && ! cp -p "$CONFIG" "$CONFIG.brp-before-undo"; then
+		if [ -f "$CONFIG" ] && ! cp -p "$CONFIG" "$BEFORE_UNDO"; then
 			finish error 1
 		fi
 		tmp="$(mktemp /etc/headscale/.config.XXXXXX)" || finish error 1

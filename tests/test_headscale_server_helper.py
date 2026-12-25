@@ -295,6 +295,22 @@ def test_unfinished_undo_can_be_repeated(computer, step):
     assert computer.unit_states() == set() and config(computer) == PACKAGE_CONFIG
 
 
+def test_linked_configuration_stays_a_link(computer):
+    """An administrator may keep the file elsewhere, for example in a repository."""
+    link, target = computer.etc / "headscale/config.yaml", computer.etc / "mine.yaml"
+    link.rename(target)
+    link.symlink_to("../mine.yaml")
+    target.chmod(0o640)
+    computer.fail(VALIDATE)
+    assert computer.run(HELPER, "configure", HOST).returncode == 1
+    assert link.is_symlink() and target.read_text() == PACKAGE_CONFIG
+    computer.fail()
+    assert computer.run(HELPER, "configure", HOST).returncode == 0
+    assert link.is_symlink() and f"https://{HOST}" in target.read_text() and target.stat().st_mode & 0o777 == 0o640
+    assert computer.run(HELPER, "unconfigure").returncode == 0
+    assert link.is_symlink() and target.read_text() == PACKAGE_CONFIG
+
+
 def test_undo_leaves_other_setups_alone(computer):
     computer.units(headscale="enabled active", caddy="enabled active")
     site(computer).write_text("someone.else.example {\n}\n")
