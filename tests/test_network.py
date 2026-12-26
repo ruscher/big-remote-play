@@ -2,6 +2,7 @@
 
 from pathlib import Path
 import socket
+import subprocess
 import threading
 
 import pytest
@@ -218,3 +219,14 @@ def test_mdns_name_asks_only_for_ip_literals_and_tolerates_failures():
     assert mdns_name("host.example", runner=never) == ""
     assert mdns_name("10.0.0.5", runner=lambda *a, **k: SimpleNamespace(returncode=1, stdout="")) == ""
     assert mdns_name("10.0.0.5", runner=lambda *a, **k: SimpleNamespace(returncode=0, stdout="10.0.0.5\tbad name;x.local\n")) == ""
+
+
+@pytest.mark.parametrize("port", ["0", "65536", "-1", "http"])
+def test_an_impossible_port_is_no_computer(fake_home: Path, port: str) -> None:
+    assert NetworkDiscovery().parse_avahi_output(_IPV4_LINE.replace(";47989;", f";{port};")) == []
+
+
+@pytest.mark.parametrize("answer, name", [("sala.local", "sala"), ("sala\x1b[2J.local", ""), ("<b>sala</b>.local", "")])
+def test_only_a_plain_mdns_name_is_shown(answer: str, name: str) -> None:
+    reply = subprocess.CompletedProcess([], 0, f"192.0.2.7\t{answer}\n", "")
+    assert network.mdns_name("192.0.2.7", runner=lambda *_args, **_kwargs: reply) == name
