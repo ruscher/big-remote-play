@@ -294,21 +294,19 @@ class MoonlightClient:
                 self._stop(pairing)
             except OSError:
                 pass
-        if not self.is_connected():
+        process = self.process  # another thread may clear it when the stream ends
+        if process is None or process.poll() is not None:
             return pairing is not None
         try:
-            if self.process:
-                self._stop(self.process)
-                self.process.wait(timeout=5)
-            self.process = None
-            self.connected_host = None
-            return True
+            self._stop(process)
+            process.wait(timeout=5)
+            stopped = True
         except (OSError, subprocess.SubprocessError):
-            if self.process:
-                self._stop(self.process, kill=True)
-                self.process = None
-                self.connected_host = None
-            return False
+            self._stop(process, kill=True)
+            stopped = False
+        self.process = None
+        self.connected_host = None
+        return stopped
 
     def pair(self, host_ip: str, on_pin_callback: Callable[[str], None] | None = None, *, port: int = 47989, cancel_event: threading.Event | None = None) -> bool:
         """Use the upstream --pin option, without parsing localized output.
