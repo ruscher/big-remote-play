@@ -51,6 +51,9 @@ makedepends=(
 # Controller type (Share preferences) writes Sunshine's "gamepad" option;
 # Xbox 360 is the default because some games read only Guide from the
 # Xbox Series pad.
+# Start with the session enables Sunshine's own systemd user unit (its package
+# ships it) and adds a drop-in in the person's ~/.config/systemd/user, so the
+# session starts it with Share's settings; this package ships no unit.
 # Support → Check this computer marks pending items on the Support tab and
 # next to Share; with no Secret Service provider the passwords and tokens are
 # kept in owner-only files and reported as working, with the keyring as an
@@ -163,7 +166,7 @@ prepare() {
 			   -type f -name '*.pyc' \) -prune -exec rm -rf {} +
 		local commit state=""
 		commit=$(git -C "${_local_root}" rev-parse --short HEAD 2>/dev/null) || commit="unknown"
-		if [ -n "$(git -C "${_local_root}" status --porcelain --untracked-files=no -- \
+		if [ -n "$(git -C "${_local_root}" status --porcelain -- \
 			src usr locale tools pyproject.toml 2>/dev/null)" ]; then
 			state=", with uncommitted changes"
 		fi

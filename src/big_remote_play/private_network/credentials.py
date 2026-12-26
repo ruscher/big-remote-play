@@ -11,25 +11,24 @@ for which server or tailnet, when it was saved and a masked hint such as
 
 Only when no keyring answers at all (Window Maker/wlmaker sessions on
 BigLinux: libsecret loads, every lookup fails), secrets go to an owner-only
-file, ``private_network/secrets.json`` (0600 in a 0700 folder, atomic). Before,
-nothing could be saved there: Headscale's own setup created an API key it
-then lost, and the wizard asked the person for a key they never had
-(reported 2026-11-17). A locked keyring, or one whose prompt was dismissed,
-never sends a secret to the file. A keyring that appears later takes the
-secrets over and the file is emptied: saving to the keyring always drops the
-file's copy, so a value still in the file is newer than the keyring's.
+file, ``private_network/secrets.json`` (0600 in a 0700 folder, atomic): the
+API key that Headscale's setup creates would be lost otherwise. A locked
+keyring, or one whose prompt was dismissed, never sends a secret to the file. A
+keyring that appears later takes the secrets over and the file is emptied:
+saving to the keyring always drops the file's copy, so a value still in the
+file is newer than the keyring's.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from enum import Enum
 import json
 import logging
 import os
-from pathlib import Path
 import threading
 import time
+from dataclasses import dataclass
+from enum import StrEnum
+from pathlib import Path
 from typing import Any
 
 from big_remote_play import paths
@@ -49,7 +48,7 @@ MASK = "••••••••"
 _MAX_SECRET_LENGTH = 4096
 
 
-class CredentialKind(str, Enum):
+class CredentialKind(StrEnum):
     ZEROTIER_API_TOKEN = "zerotier_api_token"
     TAILSCALE_API_TOKEN = "tailscale_api_token"
     TAILSCALE_OAUTH_CLIENT = "tailscale_oauth_client"
@@ -81,7 +80,7 @@ class CredentialError(ValueError):
 
     def __init__(self, reason: str) -> None:
         super().__init__(reason)
-        self.reason = reason  # empty | whitespace | too_long | auth_key | wrong_kind
+        self.reason = reason  # empty | whitespace | not_ascii | too_long | auth_key | wrong_kind
 
 
 class CredentialsUnreadable(SecretStoreUnavailable):
@@ -133,6 +132,8 @@ def validate_secret(kind: CredentialKind, secret: str) -> str:
         raise CredentialError("too_long")
     if any(character.isspace() or ord(character) < 32 for character in value):
         raise CredentialError("whitespace")
+    if not value.isascii():  # a curly quote or a dash from a document: no HTTP header can carry it
+        raise CredentialError("not_ascii")
     classified = classify_secret(value)
     if classified == "auth_key":
         # The most common mix-up: an auth key adds a computer; it cannot
@@ -142,6 +143,13 @@ def validate_secret(kind: CredentialKind, secret: str) -> str:
     if expected and classified != "unknown" and not value.startswith(expected):
         raise CredentialError("wrong_kind")
     return value
+
+
+def validate_client_id(client_id: str) -> str:
+    client = (client_id or "").strip()
+    if not client or any(character.isspace() for character in client):
+        raise CredentialError("empty")
+    return client
 
 
 def _secret_key(kind: CredentialKind, scope: str) -> SecretKey:
@@ -194,7 +202,7 @@ class KeyringOrFile:
     def _write(self, data: dict[str, str]) -> None:
         try:
             if data:
-                secure_write_text(str(self.path), json.dumps(data, sort_keys=True))
+                secure_write_text(str(self.path), json.dumps(data, sort_keys=True), durable=True)
             else:
                 self.path.unlink(missing_ok=True)
         except OSError as error:
@@ -278,15 +286,13 @@ class CredentialStore:
         return _read_credentials_file(self.metadata_file)
 
     def _save(self, payload: dict[str, Any]) -> None:
-        secure_write_text(str(self.metadata_file), json.dumps(payload, indent=2, sort_keys=True) + "\n")
+        secure_write_text(str(self.metadata_file), json.dumps(payload, indent=2, sort_keys=True) + "\n", durable=True)
 
     # ── public API ─────────────────────────────────────────────────────────
     def save(self, kind: CredentialKind, secret: str, *, scope: str = "default", client_id: str = "", tags: tuple[str, ...] = ()) -> CredentialInfo:
         value = validate_secret(kind, secret)
         if kind is CredentialKind.TAILSCALE_OAUTH_CLIENT:
-            client = (client_id or "").strip()
-            if not client or any(character.isspace() for character in client):
-                raise CredentialError("empty")
+            client = validate_client_id(client_id)
             stored = json.dumps({"client_id": client, "client_secret": value})
         else:
             client = ""
@@ -380,7 +386,7 @@ class CredentialStore:
         try:
             self._secrets.store(_LEGACY_KEYS[CredentialKind.ZEROTIER_API_TOKEN], token, _label(CredentialKind.ZEROTIER_API_TOKEN))
         except SecretStoreUnavailable:
-            return ""  # never keep using the plain file without a keyring
+            return ""  # the keyring is locked: the token moves when it opens
         self._remove_legacy_zerotier_file()
         return token
 

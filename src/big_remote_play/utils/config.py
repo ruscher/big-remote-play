@@ -2,11 +2,11 @@
 Application configuration management
 """
 
-from collections.abc import Callable
 import json
 import logging
 import threading
-from typing import Any
+from collections.abc import Callable
+from typing import Any, ClassVar
 
 from big_remote_play import paths
 from big_remote_play.utils.secure_io import read_json_object, secure_write_text
@@ -20,7 +20,7 @@ class Config:
     _write_lock = threading.RLock()
     # Shared by every instance: the settings that did not reach the disk, saved
     # with the next one that does.
-    _unsaved: dict[str, Any] = {}
+    _unsaved: ClassVar[dict[str, Any]] = {}
     # Called when settings stop reaching the disk, once until they do again;
     # may run on a worker thread.
     on_save_failed: Callable[[], object] | None = None
@@ -41,6 +41,16 @@ class Config:
             _log.error(f"Error loading configuration: {e}")
             saved = None
         return self.default_config() if saved is None else saved
+
+    def reload(self) -> None:
+        """Take what another instance saved; a file that cannot be read changes nothing."""
+        with self._write_lock:
+            try:
+                saved = read_json_object(self.config_file)
+            except OSError as e:
+                _log.error(f"Error loading configuration: {e}")
+                return
+            self.config = {**(self.default_config() if saved is None else saved), **self._unsaved}
 
     def save(self):
         """Saves the configuration atomically; False when nothing was written"""
@@ -83,7 +93,6 @@ class Config:
         """Returns default configuration"""
         return {
             "theme": "auto",
-            "network_advanced_mode": False,
             "network": {
                 "upnp": False,
                 "ipv6": False,
@@ -99,6 +108,7 @@ class Config:
             },
             "guest": {
                 "quality": "auto",
+                "auto_quality": True,
                 "audio": True,
                 "hw_decode": True,
                 "fullscreen": False,

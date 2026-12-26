@@ -5,22 +5,25 @@ import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 
-from gi.repository import Gtk, Adw, GLib  # type: ignore
 import logging
+
+from gi.repository import Adw, GLib, Gtk
 
 _log = logging.getLogger("big-remoteplay")
 
-import shutil, threading
+import shutil
+import threading
 from datetime import datetime
 from pathlib import Path
 
-from big_remote_play import __version__
-import big_remote_play.utils.logger as logger
-from big_remote_play.utils.backup_restore import BackupManager, BackupValidationError
+from big_remote_play import __version__, paths
+from big_remote_play.utils import logger
+from big_remote_play.utils.backup_restore import BackupError, BackupManager, BackupValidationError
 from big_remote_play.utils.i18n import _
 from big_remote_play.utils.secret_store import SecretStoreUnavailable, retry_keyring
-from big_remote_play import paths
-from .components import action_row
+
+from .components import action_row, weakly
+from .network_common import confirm
 
 
 class PreferencesWindow(Adw.Window):
@@ -28,7 +31,6 @@ class PreferencesWindow(Adw.Window):
 
     def __init__(self, **kwargs):
         self.config = kwargs.pop("config", None)
-        self.initial_tab = kwargs.pop("initial_tab", None)
         super().__init__(**kwargs)
 
         self.set_title(_("Backup and restore"))
@@ -57,14 +59,14 @@ class PreferencesWindow(Adw.Window):
             title=_("Backup"),
             description=f"{_('Your settings, paired networks and preferences, in a single file.')} {_('Backups can contain private certificates. Keep the file safe.')}",
         )
-        backup_group.add(action_row(_("Create a backup"), _("Save your settings to a file you choose"), "brp-document-properties-symbolic", self.on_create_backup_clicked))
-        backup_group.add(action_row(_("Restore a backup"), _("Replace the current settings with a saved file"), "brp-edit-undo-symbolic", self.on_restore_backup_clicked))
+        backup_group.add(action_row(_("Create a backup"), _("Save your settings to a file you choose"), "brp-document-properties-symbolic", weakly(self.on_create_backup_clicked)))
+        backup_group.add(action_row(_("Restore a backup"), _("Replace the current settings with a saved file"), "brp-edit-undo-symbolic", weakly(self.on_restore_backup_clicked)))
         page.add(backup_group)
 
         reset_group = Adw.PreferencesGroup(title=_("Reset"), description=_("Review carefully: these actions change or remove saved data."))
         restore_row = Adw.ActionRow(title=_("Restore Defaults"), subtitle=_("Reset all settings to default"))
         restore_button = Gtk.Button(label=_("Restore"), valign=Gtk.Align.CENTER)
-        restore_button.connect("clicked", self.on_restore_defaults_clicked)
+        restore_button.connect("clicked", weakly(self.on_restore_defaults_clicked))
         restore_row.add_suffix(restore_button)
         restore_row.set_activatable_widget(restore_button)
         reset_group.add(restore_row)
@@ -72,7 +74,7 @@ class PreferencesWindow(Adw.Window):
         clear_row = Adw.ActionRow(title=_("Clear Everything"), subtitle=_("Remove logs, settings, servers and saved data"))
         clear_button = Gtk.Button(label=_("Clear Everything"), valign=Gtk.Align.CENTER)
         clear_button.add_css_class("destructive-action")
-        clear_button.connect("clicked", self.on_clear_all_clicked)
+        clear_button.connect("clicked", weakly(self.on_clear_all_clicked))
         clear_row.add_suffix(clear_button)
         clear_row.set_activatable_widget(clear_button)
         reset_group.add(clear_row)
@@ -117,6 +119,8 @@ class PreferencesWindow(Adw.Window):
                     body = _("Choose a file created by “Create a backup”.")
                 elif isinstance(error, SecretStoreUnavailable):
                     body = _("The system keyring is locked or unavailable. Unlock it and try again.")
+                elif isinstance(error, BackupError):
+                    body = _("A file or folder on this computer prevented it: {details}").format(details=error)
                 self._show_error(error_heading, body)
             elif on_success is not None:
                 on_success()
@@ -128,7 +132,7 @@ class PreferencesWindow(Adw.Window):
             error = None
             try:
                 operation()
-            except Exception as caught:
+            except Exception as caught:  # noqa: BLE001 - reported by finish on the main loop
                 error = caught
             GLib.idle_add(finish, error)
 
@@ -154,7 +158,7 @@ class PreferencesWindow(Adw.Window):
         self._run_storage_task(replace, progress=progress, error_heading=error_heading, on_success=application.quit)
 
     def on_create_backup_clicked(self) -> None:
-        dialog = Gtk.FileDialog(title=_("Create a backup"), initial_name=f"big-remote-play-{datetime.now():%Y-%m-%d}.tar.gz")
+        dialog = Gtk.FileDialog(title=_("Create a backup"), initial_name=f"big-remote-play-{datetime.now().astimezone():%Y-%m-%d}.tar.gz")
 
         def on_chosen(file_dialog, result):
             try:
@@ -191,19 +195,15 @@ class PreferencesWindow(Adw.Window):
         dialog.open(self, None, on_chosen)
 
     def _confirm_restore(self, archive_path: Path) -> None:
-        confirm = Adw.AlertDialog(
-            heading=_("Replace the current settings?"),
-            body=_(
+        confirm(
+            self,
+            _("Replace the current settings?"),
+            _(
                 "The settings in the file you chose take the place of the current ones. Big Remote Play closes when it finishes; open it again to use them. Restore only a backup you made yourself: one from someone else can run programs on this computer."
             ),
+            _("Restore"),
+            lambda: self._start_restore(archive_path),
         )
-        confirm.add_response("cancel", _("Cancel"))
-        confirm.add_response("restore", _("Restore"))
-        confirm.set_response_appearance("restore", Adw.ResponseAppearance.DESTRUCTIVE)
-        confirm.set_default_response("cancel")
-        confirm.set_close_response("cancel")
-        confirm.connect("response", lambda _dialog, response: self._start_restore(archive_path) if response == "restore" else None)
-        confirm.present(self)
 
     def _keep_legacy_secrets(self) -> None:
         """Move the passwords that older versions left in settings a restore replaces (worker thread)."""
@@ -227,98 +227,52 @@ class PreferencesWindow(Adw.Window):
         dialog.add_response("ok", _("OK"))
         dialog.present(self)
 
-    def on_verbose_toggled(self, row, _param):
-        enabled = row.get_active()
-        self.config.set("verbose_logging", enabled)
-        self.logger = logger.Logger(force_new=True)
-        self.logger.set_verbose(enabled)
-        self.logger.info(f"Verbose logging {'enabled' if enabled else 'disabled'}")
+    def on_restore_defaults_clicked(self):
+        confirm(
+            self,
+            _("Restore Defaults?"),
+            _("All your changes in Big Remote Play will be restored! This includes Sunshine and Moonlight settings."),
+            _("Restore"),
+            self._restore_defaults,
+        )
 
-    def on_clear_logs_clicked(self, button):
-        self.logger.clear_old_logs()
-        diag = Adw.AlertDialog(heading=_("Logs Cleared"), body=_("Old log files have been removed."))
-        diag.add_response("ok", _("OK"))
-        diag.present(self)
+    def _restore_defaults(self) -> None:
+        try:
+            # Replace the file, including removal of obsolete keys.
+            if not self.config.reset_defaults():
+                raise OSError("Could not write the default application settings")
+            (paths.CONFIG_DIR / "vpn_choice.json").unlink(missing_ok=True)
 
-    def copy_config_path(self, btn):
-        self.get_clipboard().set(str(paths.CONFIG_DIR))
-        self.add_toast(Adw.Toast.new(_("Path copied!")))
+            # Sunshine's tuning goes; its identity, pairings, apps and
+            # certificates stay, and the old file is kept beside it.
+            from big_remote_play.ui.sunshine_preferences import reset_sunshine_settings
 
-    def on_restore_defaults_clicked(self, button):
-        # Updated text as requested
-        msg = _("All your changes in Big Remote Play will be restored! This includes Sunshine and Moonlight settings.")
+            if paths.SUNSHINE_CONF.exists() and not reset_sunshine_settings():
+                raise OSError("Could not reset Sunshine's settings")
 
-        dialog = Adw.AlertDialog(heading=_("Restore Defaults?"), body=msg)
-        dialog.add_response("cancel", _("Cancel"))
-        dialog.add_response("restore", _("Restore"))
-        dialog.set_response_appearance("restore", Adw.ResponseAppearance.DESTRUCTIVE)
-        dialog.set_default_response("cancel")
-        dialog.set_close_response("cancel")
+            from big_remote_play.utils.moonlight_config import MoonlightConfigManager
 
-        def on_response(d, r):
-            if r == "restore":
-                try:
-                    # Replace the file, including removal of obsolete keys.
-                    if not self.config.reset_defaults():
-                        raise OSError("Could not write the default application settings")
-                    (paths.CONFIG_DIR / "vpn_choice.json").unlink(missing_ok=True)
+            if not MoonlightConfigManager().reset_streaming_settings():
+                raise OSError("Could not reset Moonlight preferences")
+        except Exception as e:  # noqa: BLE001 - told to the person
+            _log.error(f"Error resetting configs: {e}")
+            self.add_toast(Adw.Toast(use_markup=False, title=_("Error restoring: {error}").format(error=e)))
+            return
+        done = Adw.AlertDialog(heading=_("Restore Defaults"), body=_("Settings restored! Restart the application to apply all changes."))
+        done.add_response("ok", _("OK"))
+        done.present(self.get_transient_for())  # this window closes; a toast cuts the sentence in a narrow one
+        self.close()
 
-                    # Sunshine's tuning goes; its identity, pairings, apps and
-                    # certificates stay, and the old file is kept beside it.
-                    from big_remote_play.ui.sunshine_preferences import reset_sunshine_settings
-
-                    if paths.SUNSHINE_CONF.exists() and not reset_sunshine_settings():
-                        raise OSError("Could not reset Sunshine's settings")
-
-                    # 3. Reset Moonlight Config
-                    from big_remote_play.utils.moonlight_config import MoonlightConfigManager
-
-                    mc = MoonlightConfigManager()
-                    if not mc.reset_streaming_settings():
-                        raise OSError("Could not reset Moonlight preferences")
-
-                    self.add_toast(Adw.Toast.new(_("Settings restored! Restart the application to apply all changes.")))
-                    self.close()
-                except Exception as e:
-                    _log.error(f"Error resetting configs: {e}")
-                    self.add_toast(Adw.Toast.new(_("Error restoring: {error}").format(error=e)))
-
-        dialog.connect("response", on_response)
-        dialog.present(self)
-
-    def on_clear_all_clicked(self, button):
-        # Double check implementation
-        dialog1 = Adw.AlertDialog(
-            heading=_("Clear EVERYTHING?"),
-            body=_(
+    def on_clear_all_clicked(self):
+        confirm(
+            self,
+            _("Clear EVERYTHING?"),
+            _(
                 "WARNING: This will delete ALL data, logs, settings and saved servers, and remove saved passwords (Sunshine, ZeroTier, network auth keys) from the system keyring. The application will close."
             ),
+            _("Delete All"),
+            lambda: confirm(self, _("Are You Absolutely Sure?"), _("This action is IRREVERSIBLE. You will lose all configured data."), _("Yes, Delete All"), self._perform_clear_all),
         )
-        dialog1.add_response("cancel", _("Cancel"))
-        dialog1.add_response("clear", _("Delete All"))
-        dialog1.set_response_appearance("clear", Adw.ResponseAppearance.DESTRUCTIVE)
-        dialog1.set_default_response("cancel")
-        dialog1.set_close_response("cancel")
-
-        def on_response1(d, r):
-            if r == "clear":
-                # Second confirmation (Double Check)
-                dialog2 = Adw.AlertDialog(heading=_("Are You Absolutely Sure?"), body=_("This action is IRREVERSIBLE. You will lose all configured data."))
-                dialog2.add_response("cancel", _("Cancel"))
-                dialog2.add_response("destroy", _("Yes, Delete All"))
-                dialog2.set_response_appearance("destroy", Adw.ResponseAppearance.DESTRUCTIVE)
-                dialog2.set_default_response("cancel")
-                dialog2.set_close_response("cancel")
-
-                def on_response2(_d2, r2):
-                    if r2 == "destroy":
-                        self._perform_clear_all()
-
-                dialog2.connect("response", on_response2)
-                dialog2.present(self)
-
-        dialog1.connect("response", on_response1)
-        dialog1.present(self)
 
     def _wipe_keyring_secrets(self):
         """Clear every secret of this app from the Secret Service (worker thread).
@@ -349,6 +303,10 @@ class PreferencesWindow(Adw.Window):
 
             if not MoonlightConfigManager().reset_streaming_settings():
                 raise OSError("Could not reset Moonlight preferences")
+
+            from big_remote_play.ui.streaming_service_dialog import forget_session_start
+
+            forget_session_start()
 
             # 1. Config Dir (canonical + any leftover legacy dir)
             for config_dir in (paths.CONFIG_DIR, paths.legacy_config_dir()):

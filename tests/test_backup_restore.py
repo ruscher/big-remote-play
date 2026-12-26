@@ -2,14 +2,15 @@
 
 from __future__ import annotations
 
-from contextlib import contextmanager
-import io
 import hashlib
+import io
 import json
-from pathlib import Path
+import shutil
 import stat
 import tarfile
 import tracemalloc
+from contextlib import contextmanager
+from pathlib import Path
 
 import pytest
 
@@ -296,6 +297,122 @@ def test_restore_keeps_files_backups_omit(tmp_path):
     assert {path: path.read_text() for path in secrets} == secrets
 
 
+def test_restore_writes_through_no_link_inside_the_settings(tmp_path):
+    backup = manager(tmp_path)
+    settings(backup, {backup.config_dir / "covers" / "small" / "a.png": "saved"})
+    backup.create(tmp_path / "settings.tar.gz")
+    shutil.rmtree(backup.config_dir / "covers")
+    outside = tmp_path / "outside"
+    (outside / "small").mkdir(parents=True)
+    (backup.config_dir / "covers").symlink_to(outside)
+    with pytest.raises(BackupError):
+        backup.restore(tmp_path / "settings.tar.gz")
+    assert list((outside / "small").iterdir()) == []
+
+
+def test_linked_settings_are_saved_and_restored_through_their_links(tmp_path):
+    """A person who keeps these files with their other dotfiles."""
+    backup = manager(tmp_path)
+    settings(backup, {backup.moonlight_file: "[General]\nfps=60\n"})
+    links = {}
+    for path in (backup.config_dir / "config.json", backup.sunshine_dir / "sunshine.conf", backup.moonlight_file):
+        copy = tmp_path / "dotfiles" / path.name
+        copy.parent.mkdir(exist_ok=True)
+        shutil.move(path, copy)
+        path.symlink_to(copy)
+        links[path] = copy.read_text()
+    assert backup.create(tmp_path / "settings.tar.gz").file_count == 3
+    for path in links:
+        path.write_text("changed")
+    backup.restore(tmp_path / "settings.tar.gz")
+    assert all(path.is_symlink() for path in links) and {path: path.read_text() for path in links} == links
+
+
+def test_an_archive_without_a_linked_file_leaves_it(tmp_path):
+    """Older versions left linked files out of the archive without a word."""
+    backup = manager(tmp_path)
+    settings(backup, {})
+    copy = shutil.move(backup.config_dir / "config.json", tmp_path / "dotfiles.json")
+    archive = write_archive(tmp_path / "old.tar.gz", modern({"application/guest_history.json": b"{}"}))
+    (backup.config_dir / "config.json").symlink_to(copy)
+    backup.restore(archive)
+    assert (backup.config_dir / "config.json").is_symlink() and copy.exists()
+    assert (backup.config_dir / "guest_history.json").exists()
+
+
+@pytest.mark.parametrize("archived", [True, False])
+def test_a_link_to_a_file_beside_it_keeps_the_file(tmp_path, archived):
+    backup = manager(tmp_path)
+    library = backup.sunshine_dir / "apps.json"
+    settings(backup, {library: "saved"} if archived else {})
+    backup.create(tmp_path / "settings.tar.gz")
+    beside = library.with_name("apps.work.json")
+    beside.write_text("later")
+    library.unlink(missing_ok=True)
+    library.symlink_to(beside.name)
+    backup.restore(tmp_path / "settings.tar.gz")
+    assert library.is_symlink() and beside.read_text() == ("saved" if archived else "later")
+
+
+def test_a_link_and_the_file_beside_it_come_back_as_the_link_said(tmp_path):
+    backup = manager(tmp_path)
+    settings(backup, {backup.sunshine_dir / "apps.json": "link", backup.sunshine_dir / "apps.work.json": "other"})
+    backup.create(tmp_path / "settings.tar.gz")
+    (backup.sunshine_dir / "apps.json").unlink()
+    (backup.sunshine_dir / "apps.json").symlink_to("apps.work.json")
+    backup.restore(tmp_path / "settings.tar.gz")
+    assert (backup.sunshine_dir / "apps.work.json").read_text() == "link"
+
+
+def test_settings_too_large_to_undo_stay(tmp_path, monkeypatch):
+    backup = manager(tmp_path)
+    archive = write_archive(tmp_path / "valid.tar.gz", modern(CONFIG))
+    settings(backup, {backup.config_dir / "config.json": "x" * 2000})
+    monkeypatch.setattr(backup_restore, "MAX_FILE_SIZE", 1000)
+    with pytest.raises(BackupError, match="too large to restore"):
+        backup.restore(archive)
+    assert (backup.config_dir / "config.json").stat().st_size == 2000
+
+
+def test_ambiguous_old_folder_names_refused(tmp_path):
+    backup = BackupManager(tmp_path / "a" / "same", tmp_path / "b" / "same", None)
+    with pytest.raises(BackupValidationError, match="ambiguous"):
+        backup.restore(write_archive(tmp_path / "old.tar.gz", {"same/config.json": b"{}"}))
+
+
+@pytest.mark.parametrize("archived", ["apps.json", "sunshine.conf"])
+def test_two_links_to_one_file_take_the_archived_one(tmp_path, archived):
+    backup = manager(tmp_path)
+    backup.sunshine_dir.mkdir(parents=True)
+    (backup.sunshine_dir / "shared").write_text("before")
+    for name in ("apps.json", "sunshine.conf"):
+        (backup.sunshine_dir / name).symlink_to("shared")
+    backup.restore(write_archive(tmp_path / "a.tar.gz", modern({f"sunshine/{archived}": b"link", "sunshine/shared": b"other"})))
+    assert (backup.sunshine_dir / archived).read_text() == "link"
+
+
+def test_restore_accepts_settings_kept_behind_a_link(tmp_path):
+    """A person who keeps ~/.config on another disk restores as anyone else."""
+    (tmp_path / "disk").mkdir()
+    (tmp_path / "config").symlink_to(tmp_path / "disk")
+    backup = manager(tmp_path)
+    settings(backup, {})
+    backup.create(tmp_path / "settings.tar.gz")
+    backup.restore(tmp_path / "settings.tar.gz")
+
+
+@pytest.mark.parametrize("linked", ["moonlight", "config"])
+def test_moonlight_settings_restore_behind_a_linked_folder(tmp_path, linked):
+    """Its folder linked with other dotfiles, or ~/.config on another disk where Moonlight never ran."""
+    (tmp_path / "disk").mkdir()
+    (tmp_path / linked).symlink_to(tmp_path / "disk")
+    config = tmp_path / "config" / "big-remote-play"
+    folder = tmp_path / "moonlight" if linked == "moonlight" else tmp_path / "config" / "Moonlight"
+    backup = BackupManager(config, config / "sunshine", folder / "Moonlight.conf")
+    backup.restore(write_archive(tmp_path / "settings.tar.gz", modern({"moonlight/Moonlight.conf": b"[General]\n"})))
+    assert (folder / "Moonlight.conf").read_text() == "[General]\n" and (tmp_path / linked).is_symlink()
+
+
 def modern(entries: dict[str, bytes], **changes) -> dict[str, bytes]:
     manifest = {
         "format": "big-remote-play-backup",
@@ -338,7 +455,7 @@ HOSTILE = {
     "total size": (lambda: modern({"application/a.json": b"x" * 600, "application/b.json": b"x" * 600}), {"MAX_CONTENT_SIZE": 1000}, "uncompressed backup is too large"),
     "stream size": (lambda: modern(CONFIG), {"MAX_STREAM_SIZE": 1000}, "uncompressed backup is too large"),
     "entry count": (lambda: {f"big-remote-play/{number}": b"" for number in range(70)}, {"MAX_ENTRIES": 1}, "number of entries"),
-    "no entry": (lambda: {}, {}, "number of entries"),
+    "no entry": (dict, {}, "number of entries"),
     "absolute name": (lambda: modern({"/application/config.json": b"{}"}), {}, "invalid path"),
     "backslash name": (lambda: modern({"application\\config.json": b"{}"}), {}, "invalid path"),
     "parent name": (lambda: modern({"application/../config.json": b"{}"}), {}, "invalid path"),
@@ -348,6 +465,11 @@ HOSTILE = {
     "other components": (lambda: modern(CONFIG, components=["moonlight"]), {}, "component list does not match"),
     "inventory length": (lambda: modern(CONFIG, files=[]), {}, "inventory does not match"),
     "inventory names": (lambda: modern(CONFIG, files=[{"path": "application/other.json", "size": 2, "sha256": ""}]), {}, "inventory does not match"),
+    "inventory entry": (lambda: modern(CONFIG, files=["application/config.json"]), {}, "inventory is malformed"),
+    "inventory digest": (lambda: modern(CONFIG, files=[{"path": "application/config.json", "size": 2}]), {}, "inventory is malformed"),
+    "only another computer's files": (lambda: modern({"sunshine/sunshine.log": b""}), {}, "contains no settings"),
+    "conflicting old copies": (lambda: {"big-remote-play/sunshine/sunshine.conf": b"port = 1", "sunshine/sunshine.conf": b"port = 2"}, {}, "conflicting duplicate"),
+    "old backup of logs": (lambda: {"big-remote-play/logs/app.log": b""}, {}, "not a Big Remote Play backup"),
     "unknown component": (lambda: modern({"other/config.json": b"{}"}, components=[]), {}, "unknown component"),
     "sunshine inside application": (lambda: modern({"application/sunshine/sunshine.conf": b""}), {}, "overlapping or transient"),
     "logs inside application": (lambda: modern({"application/logs/app.log": b""}), {}, "overlapping or transient"),
@@ -410,9 +532,8 @@ def test_giant_header_refused_unread(tmp_path, kind):
         output.write(raw_header(b"long", 64 * 1024 * 1024, kind))
         for _ in range(64):
             output.write(bytes(1024 * 1024))
-    with traced_memory(8):
-        with pytest.raises(BackupValidationError, match="header that is too large"):
-            manager(tmp_path).inspect(archive)
+    with traced_memory(8), pytest.raises(BackupValidationError, match="header that is too large"):
+        manager(tmp_path).inspect(archive)
 
 
 def test_global_attributes_refused(tmp_path):
@@ -420,9 +541,8 @@ def test_global_attributes_refused(tmp_path):
     with tarfile.open(archive, "w:gz", format=tarfile.PAX_FORMAT, pax_headers={f"k{number}": "v" for number in range(4000)}) as handle:
         for number in range(4100):
             handle.addfile(tarfile.TarInfo(f"big-remote-play/{number}"))
-    with traced_memory(16):
-        with pytest.raises(BackupValidationError, match="global attributes"):
-            manager(tmp_path).inspect(archive)
+    with traced_memory(16), pytest.raises(BackupValidationError, match="global attributes"):
+        manager(tmp_path).inspect(archive)
 
 
 def test_member_attributes_released(tmp_path):
@@ -451,14 +571,22 @@ def test_restore_refuses_special_targets(tmp_path):
     archive = write_archive(tmp_path / "valid.tar.gz", modern({"application/config.json": b"new", "application/history/devices.json": b"new"}))
 
     (backup.config_dir / "config.json").mkdir(parents=True)
-    with pytest.raises(BackupValidationError, match="target is not a regular file"):
+    with pytest.raises(BackupError, match="target is not a regular file") as refusal:
         backup.restore(archive)
+    assert refusal.type is BackupError  # the archive is good, and its owner is not asked for another
 
     (backup.config_dir / "config.json").rmdir()
     (backup.config_dir / "history").symlink_to(outside, target_is_directory=True)
-    with pytest.raises(BackupValidationError, match="restore parent is unsafe"):
+    with pytest.raises(BackupError, match="restore parent is unsafe"):
         backup.restore(archive)
     assert not list(outside.iterdir()) and not (backup.config_dir / "config.json").exists()
+
+    history = backup.config_dir / "guest_history.json"
+    (outside / "theirs.json").write_text("kept")
+    history.symlink_to(outside / "theirs.json")
+    with pytest.raises(BackupError, match="target is not a regular file"):
+        backup.restore(write_archive(tmp_path / "link.tar.gz", modern({"application/guest_history.json": b"new"})))
+    assert (outside / "theirs.json").read_text() == "kept"
 
 
 def test_backup_refuses_linked_and_oversized_sources(tmp_path, monkeypatch):
@@ -466,6 +594,10 @@ def test_backup_refuses_linked_and_oversized_sources(tmp_path, monkeypatch):
     settings(backup, {})
     monkeypatch.setattr(backup_restore, "MAX_FILE_SIZE", 5)
     with pytest.raises(BackupError, match="too large to back up"):
+        backup.create(tmp_path / "settings.tar.gz")
+    monkeypatch.setattr(backup_restore, "MAX_FILE_SIZE", 100)
+    monkeypatch.setattr(backup_restore, "MAX_CONTENT_SIZE", 10)
+    with pytest.raises(BackupError, match="exceed the supported"):
         backup.create(tmp_path / "settings.tar.gz")
     linked = BackupManager(tmp_path / "link", tmp_path / "none", None)
     linked.config_dir.symlink_to(backup.config_dir, target_is_directory=True)
@@ -481,7 +613,7 @@ def test_failed_backup_closes_only_its_file(tmp_path, monkeypatch):
     opened = []
 
     def refuse(_path):
-        opened.append(open(tmp_path / "of another thread", "wb"))
+        opened.append(open(tmp_path / "of another thread", "wb"))  # noqa: SIM115 - left open on purpose
         raise BackupValidationError("incomplete")
 
     monkeypatch.setattr(backup, "inspect", refuse)

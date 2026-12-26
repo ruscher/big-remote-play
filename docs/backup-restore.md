@@ -31,8 +31,12 @@ person made: one from someone else can run programs on this computer.
 New archives contain `manifest.json`, `application/`, `sunshine/` and, when
 present, `moonlight/Moonlight.conf`. The manifest records the format/version,
 application version, UTC creation time, components, sizes and SHA-256 hashes.
-Files are added once, in stable namespace order. Links, devices, sockets and
-other special files are never followed or archived.
+Files are added once, in stable namespace order. `config.json`,
+`sunshine.conf`, `apps.json` and `Moonlight.conf` may be links, as people who
+keep their settings elsewhere make them: the file each one points to is
+archived, and a restore writes that file and keeps the link. Moonlight's own
+folder may be a link too. Every other link, a linked folder, and devices,
+sockets and other special files are never followed or archived.
 
 Pre-keyring plaintext is handled defensively too: the obsolete ZeroTier token
 file is excluded, legacy auth/API fields are removed from the archived JSON
@@ -62,15 +66,17 @@ total uncompressed size while it reads, and rejects:
 - global pax attributes, which `tarfile` copies into every member;
 - missing/malformed manifests, unsupported versions, unexpected files and hash
   or size mismatches;
-- symbolic-link or non-directory destinations.
+- symbolic-link destinations, except the four settings files above, and
+  non-directory ones.
 
 Every affected current file is read before the first mutation. The restore then
 atomically replaces files and removes obsolete files within each component in
 the archive. If any operation fails, all changes already applied are rolled back
-from the in-memory snapshot. Runtime/log exclusions and components absent from
-the archive remain untouched. The pages save nothing while a restore runs, and a
-successful one closes the application, so no stale in-memory setting can
-overwrite the restored files.
+from the in-memory snapshot. A file that one of the four links points to is
+never removed: archives made by older versions left linked files out.
+Runtime/log exclusions and components absent from the archive remain untouched.
+The pages save nothing while a restore runs, and a successful one closes the
+application, so no stale in-memory setting can overwrite the restored files.
 
 Legacy archives created by earlier Big Remote Play versions remain supported.
 Their old top-level directories are mapped into the new namespaces, duplicate
@@ -92,6 +98,8 @@ histories. A keyring that is locked or refuses stops it before any file is
 removed; only a session without any Secret Service goes on without it. It does
 not delete Moonlight's directory: only managed streaming preferences are reset,
 so an external application's identity and paired hosts are not destroyed.
+It also ends **Start with the session**, whose settings point into the removed
+folder.
 
 ## Portability
 

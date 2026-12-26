@@ -153,10 +153,11 @@ def test_unsaved_settings_last_until_saved(monkeypatch):
         disk.setattr(config_module, "secure_write_text", full)
         assert config.set("theme", "gamer") is False
         assert config.set("last_page", "host") is False
+        config.reload()  # as when Backup and restore closes
         assert (config.get("theme"), config.get("last_page")) == ("gamer", "host")
-    assert other_page.set("network_advanced_mode", True) is True
+    assert other_page.set("home_role", "guest") is True
     saved = Config()
-    assert (saved.get("theme"), saved.get("last_page"), saved.get("network_advanced_mode")) == ("gamer", "host", True)
+    assert (saved.get("theme"), saved.get("last_page"), saved.get("home_role")) == ("gamer", "host", "guest")
 
 
 def test_unreadable_setup_progress_stays(tmp_path):

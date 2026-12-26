@@ -4,13 +4,12 @@ The Sunshine server owns its credential database. Big Remote Play only needs a
 local copy to authenticate API calls; that copy belongs in the user's Secret
 Service wallet, not in ``sunshine.conf``.
 
-Without any Secret Service (a Window Maker/wlmaker session, measured on
-2026-11-17: libsecret loads but every lookup fails), the copy is kept in a
-private file instead: ``~/.config/big-remote-play/sunshine/api-password``,
-mode 0600 in a 0700 directory, written atomically. Without it, every new
-session forgot the password, Big Remote Play could no longer ask Sunshine
-who is waiting to pair, and the "New connection request" PIN window never
-opened. When a keyring appears later, the password moves into it and the
+Without any Secret Service (a Window Maker/wlmaker session: libsecret loads
+but every lookup fails), the copy is kept in a private file instead:
+``~/.config/big-remote-play/sunshine/api-password``, mode 0600 in a 0700
+directory, written atomically. Without the password Big Remote Play cannot ask
+Sunshine who is waiting to pair, and the "New connection request" PIN window
+does not open. When a keyring appears later, the password moves into it and the
 file is removed. Every save to the keyring removes it, but a file left by an
 older version can hold an older password than the keyring: when the two differ,
 the file's is tried first and the one Sunshine accepts replaces the other.
@@ -18,19 +17,19 @@ the file's is tried first and the one Sunshine accepts replaces the other.
 
 from __future__ import annotations
 
+import json
+import logging
+import os
+import threading
 from collections.abc import Callable
 from dataclasses import dataclass
-import logging
 from pathlib import Path
-import threading
-
-import errno
-import json
-import os
 
 from big_remote_play import paths
+from big_remote_play.utils import sunshine_conf
 from big_remote_play.utils.secret_store import SecretKey, SecretServiceMissing, SecretStore, SecretStoreTimeout, SecretStoreUnavailable, retry_keyring
 from big_remote_play.utils.secure_io import secure_write_text
+from big_remote_play.utils.sunshine_conf import LEGACY_SECRET_KEYS
 
 _log = logging.getLogger("big-remoteplay")
 
@@ -38,8 +37,6 @@ SUNSHINE_PASSWORD_KEY = SecretKey("sunshine", "api_password", "default")
 SUNSHINE_PASSWORD_LABEL = "Big Remote Play Sunshine API password"
 # The administrator user Big Remote Play creates on a Sunshine that has none.
 DEFAULT_SUNSHINE_USER = "sunshine"
-LEGACY_SECRET_KEYS = {"sunshine_password", "credentials"}
-API_CONFIG_DEFAULTS: dict[str, str] = {}  # The API is built in; no enabling keys or port reset is needed.
 
 
 def default_sunshine_conf_path() -> Path:
@@ -83,7 +80,7 @@ def read_local_credentials(path: Path) -> tuple[str, str] | None:
 
 def write_local_credentials(path: Path, user: str, password: str) -> None:
     """Owner-only (0600) and atomic: a half-written password never exists."""
-    secure_write_text(str(path), json.dumps({"user": user, "password": password}))
+    secure_write_text(str(path), json.dumps({"user": user, "password": password}), durable=True)
 
 
 def clear_local_credentials(path: Path) -> None:
@@ -93,20 +90,10 @@ def clear_local_credentials(path: Path) -> None:
         pass
 
 
-def _read_lines(conf_path: Path) -> list[str]:
-    if not conf_path.exists():
-        return []
-    # A read failure is not an empty configuration. Propagate it rather than
-    # silently rewriting the user's existing server settings from scratch.
-    try:
-        return conf_path.read_text(encoding="utf-8").splitlines(keepends=True)
-    except UnicodeDecodeError as error:
-        raise OSError(errno.EILSEQ, "not UTF-8 text", str(conf_path)) from error
-
-
-def _parse_config(lines: list[str]) -> dict[str, str]:
+def _parse_config(text: str) -> dict[str, str]:
+    """The options as Big Remote Play wrote them: a ``#`` in a saved password is part of it."""
     config: dict[str, str] = {}
-    for line in lines:
+    for line in text.splitlines():
         if "=" not in line:
             continue
         key, value = line.split("=", 1)
@@ -129,32 +116,9 @@ def _legacy_credentials(config: dict[str, str]) -> tuple[str, str] | None:
     return (legacy_user, legacy_password) if legacy_user and legacy_password else None
 
 
-def _rewrite_config(conf_path: Path, updates: dict[str, str], removed_keys: set[str]) -> None:
-    lines = _read_lines(conf_path)
-    final_lines: list[str] = []
-    written: set[str] = set()
-
-    for line in lines:
-        if "=" not in line:
-            final_lines.append(line)
-            continue
-
-        key = line.split("=", 1)[0].strip()
-        if key in removed_keys:
-            continue
-        if key in updates:
-            final_lines.append(f"{key} = {updates[key]}\n")
-            written.add(key)
-            continue
-        final_lines.append(line)
-
-    if final_lines and not final_lines[-1].endswith("\n"):
-        final_lines[-1] += "\n"
-    for key, value in updates.items():
-        if key not in written:
-            final_lines.append(f"{key} = {value}\n")
-
-    secure_write_text(str(conf_path), "".join(final_lines))
+def _name_user(conf_path: Path, user: str) -> None:
+    """Keep the user in ``sunshine.conf`` and take an older version's password out of it."""
+    sunshine_conf.update(conf_path, {"sunshine_user": user, **dict.fromkeys(LEGACY_SECRET_KEYS)})
 
 
 def save_sunshine_credentials(
@@ -176,12 +140,10 @@ def save_sunshine_credentials(
         raise ValueError("Sunshine username and password cannot be empty")
     path = conf_path or default_sunshine_conf_path()
     local = local_path or default_local_password_path()
-    updates = dict(API_CONFIG_DEFAULTS)
-    updates["sunshine_user"] = user
 
     def finish() -> None:
         try:
-            _rewrite_config(path, updates, LEGACY_SECRET_KEYS)
+            _name_user(path, user)
         except OSError:
             # The private file also names the user, so it stays; not with an older password.
             if read_local_credentials(local) != (user, password):
@@ -210,7 +172,7 @@ def load_sunshine_credentials(
     if local is not None:
         return local
     path = conf_path or default_sunshine_conf_path()
-    config = _parse_config(_read_lines(path))
+    config = _parse_config(sunshine_conf.read(path))
     user = config.get("sunshine_user", "").strip()
     store = secret_store or SecretStore()
 
@@ -221,7 +183,7 @@ def load_sunshine_credentials(
             password = ""
         if password:
             if migrate_legacy and LEGACY_SECRET_KEYS.intersection(config):
-                _rewrite_config(path, {"sunshine_user": user, **API_CONFIG_DEFAULTS}, LEGACY_SECRET_KEYS)
+                _name_user(path, user)
             return (user, password)
 
     legacy = _legacy_credentials(config)
@@ -234,20 +196,6 @@ def load_sunshine_credentials(
         except (OSError, SecretStoreUnavailable):
             pass
     return legacy
-
-
-def ensure_sunshine_api_config(*, conf_path: Path | None = None, secret_store: SecretStore | None = None) -> None:
-    """Move legacy plain-text credentials out of ``sunshine.conf``.
-
-    Sunshine's own file is rewritten only when it still holds such a value;
-    a configuration without one is left byte-for-byte as it is.
-    """
-    path = conf_path or default_sunshine_conf_path()
-    if not path.exists():
-        return
-    if not LEGACY_SECRET_KEYS.intersection(_parse_config(_read_lines(path))):
-        return
-    load_sunshine_credentials(conf_path=path, secret_store=secret_store, migrate_legacy=True)
 
 
 # ── one owner for the credentials the app uses ─────────────────────────────
@@ -287,8 +235,8 @@ class SunshineCredentials:
 
     The keyring is read once per session (again only after :meth:`retry`);
     the password is then served from memory, so a locked keyring is not
-    asked again every few seconds. When the keyring cannot keep a password it
-    is still used for this session and never written anywhere else.
+    asked again every few seconds. A password the keyring cannot keep goes to
+    ``api-password``, which only this user can read.
     """
 
     def __init__(
@@ -347,7 +295,7 @@ class SunshineCredentials:
             store = self._store_factory()
             path = self._conf_path()
             try:
-                config = _parse_config(_read_lines(path))
+                config = _parse_config(sunshine_conf.read(path))
             except OSError as error:
                 # An unreadable sunshine.conf is an error, never an empty file.
                 _log.warning("Cannot read Sunshine's configuration: %s", type(error).__name__)
@@ -430,7 +378,7 @@ class SunshineCredentials:
             _log.warning("Cannot keep the Sunshine password in a private file: %s", type(error).__name__)
             return False
         try:
-            _rewrite_config(self._conf_path(), {"sunshine_user": user}, LEGACY_SECRET_KEYS)
+            _name_user(self._conf_path(), user)
         except OSError as error:
             _log.warning("Sunshine user name not written to its configuration: %s", type(error).__name__)
         return True
@@ -512,13 +460,18 @@ class SunshineCredentials:
                 _log.warning("Sunshine user name not written, or an older password file not removed: %s", type(error).__name__)
             local_path = self._local_path()
             in_file = read_local_credentials(local_path) == credentials
+            # The keyring holds only the password: get() reads the user name here.
+            try:
+                named = _parse_config(sunshine_conf.read(self._conf_path())).get("sunshine_user", "").strip() == credentials[0]
+            except OSError:
+                named = False
             # An older password left in the file would be tried first next time.
             stale_file = not in_file and local_path.exists()
             with self._state_lock:
                 self._keyring = keyring
                 # Saved only if these are still the credentials in use.
                 current = self._credentials == credentials
-                if keyring == KEYRING_AVAILABLE and current and not stale_file:
+                if keyring == KEYRING_AVAILABLE and current and named and not stale_file:
                     self._persisted, self._location = True, LOCATION_KEYRING
                     return SAVED
                 if in_file and current:

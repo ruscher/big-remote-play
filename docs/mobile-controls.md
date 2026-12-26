@@ -17,6 +17,8 @@ In trackpad mode (Android: Moonlight setting **Use the touchscreen as a trackpad
 | Drag two fingers up or down | Scroll |
 | Tap with three fingers | Show or hide the keyboard |
 
+**Big Remote Play Controller** starts with **Send touch to the computer** on: each finger is then a touch on the shared screen and the gestures above are off, the one with three fingers too. Turn that setting off to use them.
+
 In touchscreen mode a tap clicks where you touch and a long press is a right click. On iPhone/iPad two fingers also zoom and move the picture.
 
 ## The mouse pointer

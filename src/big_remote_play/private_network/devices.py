@@ -7,11 +7,11 @@ a display name and a favourite flag. Nothing here is secret or sent anywhere.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import json
 import logging
-from pathlib import Path
 import threading
+from dataclasses import dataclass
+from pathlib import Path
 
 from big_remote_play import paths
 from big_remote_play.utils.secure_io import read_json_object, secure_write_text
@@ -62,7 +62,7 @@ class DevicePreferences:
 
     def _write(self, devices: dict[str, DevicePreference]) -> None:
         kept = {key: pref for key, pref in devices.items() if pref.name or pref.favorite}
-        payload = {"version": 1, "devices": {key: {"name": pref.name, "favorite": pref.favorite} for key, pref in list(kept.items())[:MAX_DEVICES]}}
+        payload = {"version": 1, "devices": {key: {"name": pref.name, "favorite": pref.favorite} for key, pref in list(kept.items())[-MAX_DEVICES:]}}  # the oldest go first
         secure_write_text(str(self.path), json.dumps(payload, indent=1, ensure_ascii=False))
 
     def all(self) -> dict[str, DevicePreference]:
