@@ -145,7 +145,7 @@ def update(path: Path, changes: Mapping[str, str | None]) -> None:
         if text != previous and previous:
             secure_write_text(f"{path}.previous", edit(previous, _NO_SECRETS))
         if text != previous or not path.exists():
-            secure_write_text(str(path), text)
+            secure_write_text(str(path), text, durable=True)
         remove_copied_secrets(path)
 
 

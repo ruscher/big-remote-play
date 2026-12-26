@@ -202,7 +202,7 @@ class KeyringOrFile:
     def _write(self, data: dict[str, str]) -> None:
         try:
             if data:
-                secure_write_text(str(self.path), json.dumps(data, sort_keys=True))
+                secure_write_text(str(self.path), json.dumps(data, sort_keys=True), durable=True)
             else:
                 self.path.unlink(missing_ok=True)
         except OSError as error:

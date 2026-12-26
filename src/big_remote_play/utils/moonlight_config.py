@@ -196,7 +196,7 @@ class MoonlightConfigManager:
             try:
                 stream = io.StringIO()
                 self.cp.write(stream, space_around_delimiters=False)
-                secure_write_text(str(self.config_file), stream.getvalue())
+                secure_write_text(str(self.config_file), stream.getvalue(), durable=True)
                 return True
             except OSError as exc:
                 _log.error("Cannot save Moonlight settings: %s", exc)

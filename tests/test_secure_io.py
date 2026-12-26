@@ -1,11 +1,15 @@
 """secure_write_text: secrets land 0o600 in a 0o700 directory, atomically."""
 
+import os
 import stat
 from pathlib import Path
 
 import pytest
 
 from big_remote_play import paths
+from big_remote_play.host.sunshine_manager import SunshineHost
+from big_remote_play.utils import sunshine_conf
+from big_remote_play.utils.config import Config
 from big_remote_play.utils.secure_io import read_json_object, secure_write_text
 
 
@@ -89,3 +93,19 @@ def test_damaged_file_that_cannot_be_kept_aside_is_an_error(tmp_path: Path, monk
     with pytest.raises(OSError, match="could not be kept aside"):
         read_json_object(path)
     assert path.read_text() == "{ damaged"
+
+
+@pytest.mark.parametrize(
+    "save,syncs",
+    [
+        (lambda folder: Config().set("theme", "dark"), 0),
+        (lambda folder: sunshine_conf.update(folder / "sunshine.conf", {"fps": "60"}), 1),
+        (lambda folder: SunshineHost(cdir=folder).ensure_desktop_app(), 1),
+    ],
+    ids=["settings", "Sunshine's settings", "game library"],
+)
+def test_only_what_cannot_be_made_again_waits_for_the_disk(tmp_path, monkeypatch, save, syncs) -> None:
+    synced, fsync = [], os.fsync
+    monkeypatch.setattr(os, "fsync", lambda fd: synced.append(fd) or fsync(fd))
+    save(tmp_path)
+    assert len(synced) == syncs

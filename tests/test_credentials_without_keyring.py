@@ -194,7 +194,7 @@ def test_save_fails_while_older_copy_stays(tmp_path, monkeypatch):
     _in_file(tmp_path)
     _store(tmp_path, NoKeyring()).save(CredentialKind.ZEROTIER_API_TOKEN, "FAKE-token-value")
 
-    def full(*_args):
+    def full(*_args, **_kwargs):
         raise OSError("disk full")
 
     monkeypatch.setattr("big_remote_play.private_network.credentials.secure_write_text", full)

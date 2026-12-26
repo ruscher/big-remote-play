@@ -321,7 +321,7 @@ class SunshineHost:
                 if not isinstance(data, dict) or not isinstance(data.get("apps"), list):
                     return False
                 if change(data["apps"]):
-                    secure_write_text(str(app_file), json.dumps(data, indent=2))
+                    secure_write_text(str(app_file), json.dumps(data, indent=2), durable=True)
                 return True
             except (OSError, ValueError):
                 return False

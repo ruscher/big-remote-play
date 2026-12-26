@@ -80,7 +80,7 @@ def read_local_credentials(path: Path) -> tuple[str, str] | None:
 
 def write_local_credentials(path: Path, user: str, password: str) -> None:
     """Owner-only (0600) and atomic: a half-written password never exists."""
-    secure_write_text(str(path), json.dumps({"user": user, "password": password}))
+    secure_write_text(str(path), json.dumps({"user": user, "password": password}), durable=True)
 
 
 def clear_local_credentials(path: Path) -> None:
