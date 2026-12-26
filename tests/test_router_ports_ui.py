@@ -61,18 +61,21 @@ class Router:
     def __init__(self, monkeypatch, *, keeps=(), during=lambda: None):
         self.open: set[tuple[int, str]] = set()
         self.keeps, self.during = set(keeps), during
+        self.address = "192.168.0.235"
         self.firewall: list[int] = []
         monkeypatch.setattr(router_ports, "open_ports", self.open_ports)
         monkeypatch.setattr(router_ports, "close_ports", self.close_ports)
         monkeypatch.setattr("big_remote_play.host.firewall_check.check_firewall", lambda base: self.firewall.append(base) or 1 / 0)
         monkeypatch.setattr("big_remote_play.private_network.public_address.cached_public_addresses", lambda: 1 / 0)
 
-    def open_ports(self, ports):
+    def open_ports(self, ports, *, earlier=()):
+        self.earlier = earlier
         self.during()
         self.open |= set(ports)
-        return Outcome(RouterState(found=True), tuple(ports), (), tuple(ports))
+        return Outcome(RouterState(found=True), tuple(ports), (), tuple(ports), address=self.address)
 
-    def close_ports(self, ports):
+    def close_ports(self, ports, *, earlier=()):
+        self.earlier = earlier
         left = tuple(port for port in ports if port in self.keeps)
         self.open -= set(ports) - self.keeps
         return Outcome(RouterState(found=True), (), left)
@@ -110,11 +113,25 @@ def test_ports_the_router_kept_are_told_and_tried_again(host, monkeypatch):
     assert not router.open
 
 
+def test_the_addresses_it_had_go_with_every_request(host, monkeypatch):
+    router = Router(monkeypatch)
+    host._open_router_ports()
+    router.address = "192.168.0.77"
+    host._open_router_ports()
+    assert router.earlier == {"192.168.0.235"}
+    host._router_wanted = False
+    host._close_router_ports()
+    assert router.earlier == {"192.168.0.235", "192.168.0.77"}
+    host._router_wanted = True
+    host._open_router_ports()
+    assert not router.earlier  # everything was closed
+
+
 def test_ports_outlive_a_renewal_without_answer(host, monkeypatch):
     router = Router(monkeypatch)
     host._open_router_ports()
     with monkeypatch.context() as away:
-        away.setattr(router_ports, "open_ports", lambda _ports: Outcome(RouterState(problem="no_router")))
+        away.setattr(router_ports, "open_ports", lambda _ports, **_earlier: Outcome(RouterState(problem="no_router")))
         host._open_router_ports()
     host._router_wanted = False
     host._close_router_ports()
@@ -186,7 +203,7 @@ def test_the_window_closed_right_after_a_stop_leaves_no_port_open(host, stopping
     """The router is slow: Python waits for the thread that asks it before it exits."""
     closing = []
     close = router_ports.close_ports
-    monkeypatch.setattr(router_ports, "close_ports", lambda ports: closing.append(threading.current_thread()) or close(ports))
+    monkeypatch.setattr(router_ports, "close_ports", lambda ports, **earlier: closing.append(threading.current_thread()) or close(ports, **earlier))
     stopping.stopped.set()
     assert wait(lambda: closing and not host.is_hosting)
     assert not closing[0].daemon
@@ -195,7 +212,7 @@ def test_the_window_closed_right_after_a_stop_leaves_no_port_open(host, stopping
 def test_the_option_turned_off_closes_the_ports_even_without_the_window(host, monkeypatch):
     router = Router(monkeypatch)
     closing = []
-    monkeypatch.setattr(router_ports, "close_ports", lambda ports: closing.append(threading.current_thread()) or router.close_ports(ports))
+    monkeypatch.setattr(router_ports, "close_ports", lambda ports, **earlier: closing.append(threading.current_thread()) or router.close_ports(ports, **earlier))
     host._open_router_ports()
     host.upnp_row.set_active(False)
     host._sync_router_ports()

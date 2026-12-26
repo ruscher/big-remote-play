@@ -10,15 +10,15 @@ from __future__ import annotations
 
 import http.client
 import http.server
+import importlib.util
 import json
 import subprocess
+import sys
 import threading
 
 import pytest
 
 from big_remote_play.host import router_ports as rp
-
-fetch_page = rp._fetch  # the suite replaces it so that no test asks a real router
 
 DESC = "<root><device><deviceType>urn:schemas-upnp-org:device:InternetGatewayDevice:1</deviceType><manufacturer>ZTE</manufacturer><modelName>F6645P</modelName><serviceType>urn:schemas-upnp-org:service:WANIPConnection:1</serviceType></device></root>"
 
@@ -125,6 +125,24 @@ def test_only_our_own_forwards_are_removed():
     outcome = rp.close_ports(rp.wanted_ports(), **router.kwargs())
     assert [call[3:] for call in router.calls if "-d" in call] == [["-d", "47984", "TCP"]]
     assert outcome.opened == ((47984, "TCP"),) and not outcome.failed
+
+
+EARLIER = "192.168.0.77"
+
+
+def test_forwards_to_an_earlier_address_are_replaced():
+    """From Wi-Fi to cable while sharing: the same computer, another address."""
+    router = Router(others=[(47984, "TCP", EARLIER, rp.DESCRIPTION), (47989, "TCP", EARLIER, "Another program")])
+    outcome = rp.open_ports(rp.wanted_ports(), earlier={EARLIER}, **router.kwargs())
+    assert outcome.address == "192.168.0.235"
+    assert (47984, "TCP") in outcome.opened and outcome.failed == ((47989, "TCP"),)
+    assert router.mappings[(47989, "TCP")] == (EARLIER, "Another program")
+
+
+def test_forwards_to_an_earlier_address_are_closed():
+    router = Router(others=[(47984, "TCP", EARLIER, rp.DESCRIPTION), (47989, "TCP", "192.168.0.9", rp.DESCRIPTION)])
+    assert rp.close_ports(rp.wanted_ports(), earlier={EARLIER}, **router.kwargs()).opened == ((47984, "TCP"),)
+    assert set(router.mappings) == {(47989, "TCP")}
 
 
 def test_ports_the_router_no_longer_lists_are_reported_as_open():
@@ -302,6 +320,12 @@ def test_the_router_is_asked_without_a_proxy_or_a_redirect(monkeypatch):
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     monkeypatch.setenv("http_proxy", "http://127.0.0.1:1")
+    # A copy of the module that starts with the proxy already in the environment.
+    module = importlib.util.spec_from_file_location("router_ports_behind_a_proxy", rp.__file__)
+    behind_a_proxy = importlib.util.module_from_spec(module)
+    monkeypatch.setitem(sys.modules, module.name, behind_a_proxy)
+    module.loader.exec_module(behind_a_proxy)
+    fetch_page = behind_a_proxy._fetch
     try:
         base = f"http://127.0.0.1:{server.server_port}"
         assert fetch_page(f"{base}/desc.xml") == "description"

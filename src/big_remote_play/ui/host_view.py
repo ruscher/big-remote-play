@@ -1326,6 +1326,7 @@ class HostView(Gtk.Box):
         self._router_lock = threading.Lock()
         self._router_wanted = False
         self._router_ports_open: dict[tuple[int, str], float] = {}  # what the router accepted, and until when
+        self._router_addresses: set[str] = set()  # of this computer when it opened them; a network can change it
         self._router_renew = 0
 
         # Register PIN for updates.
@@ -4287,9 +4288,11 @@ class HostView(Gtk.Box):
             earlier = [port for port in self._router_ports_open if port not in wanted]
             if earlier:  # Sunshine moved to another port
                 self._close_forwards(earlier)
-            outcome = router_ports.open_ports(wanted)
+            outcome = router_ports.open_ports(wanted, earlier=frozenset(self._router_addresses))
             until = time.time() + router_ports.LEASE_SECONDS
             self._router_ports_open.update(dict.fromkeys((*outcome.asked, *outcome.opened), until))
+            if outcome.address:
+                self._router_addresses.add(outcome.address)
         public = ""
         try:
             public = cached_public_addresses().ipv4
@@ -4337,9 +4340,11 @@ class HostView(Gtk.Box):
         """Worker, holding the router lock: close these, and forget those closed or past their time."""
         from big_remote_play.host import router_ports
 
-        left = router_ports.close_ports(ports).failed
+        left = router_ports.close_ports(ports, earlier=frozenset(self._router_addresses)).failed
         now = time.time()
         self._router_ports_open = {port: until for port, until in self._router_ports_open.items() if until > now and (port in left or port not in ports)}
+        if not self._router_ports_open:
+            self._router_addresses.clear()
 
     def _tell_ports_left_open(self, ports: tuple[tuple[int, str], ...]) -> bool:
         if ports and not self._closed:
