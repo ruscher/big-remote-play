@@ -4228,6 +4228,7 @@ class HostView(Gtk.Box):
                 _("Paired devices appear here."),
             )
             self._sync_start_availability()
+        self._sync_quality_controls()  # a Sunshine started elsewhere shares the desktop, whatever source is chosen
         self._sync_game_window_timer()
         self._sync_pair_status()
         self._show_transition()

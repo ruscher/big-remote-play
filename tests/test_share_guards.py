@@ -257,6 +257,18 @@ def test_a_sunshine_started_elsewhere_is_not_called_a_game_window(ui, open_games
     host.is_hosting, host._game_window_session = False, None
 
 
+def test_the_screen_is_not_offered_to_a_game_window_after_another_sunshine_stops(ui, monkeypatch):
+    host = ui.host_view
+    monkeypatch.setattr(host.perf_monitor, "start_monitoring", lambda: None)
+    host._select_source("game_window")
+    host.is_hosting = True
+    host.sync_ui_state()
+    assert host.hdr_sdr_row.get_sensitive()  # it shares the desktop
+    host.is_hosting = False
+    host.sync_ui_state()
+    assert not host.hdr_sdr_row.get_sensitive() and not host.monitor_row.get_sensitive()
+
+
 def test_an_answer_about_an_ended_game_window_is_not_told(ui, monkeypatch):
     host = ui.host_view
     told = Mock()
