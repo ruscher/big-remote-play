@@ -257,10 +257,8 @@ def _headscale_active() -> bool:
 def serves_here(server_url: str, *, config: Path = LOCAL_CONFIG, active: Callable[[], bool] = _headscale_active) -> str:
     """This computer's loopback API address when ``server_url`` is the Headscale running here, else ``""``.
 
-    Read without root: Headscale's configuration is world-readable. Reported
-    on 2026-11-17: the server set up here was later checked as "Another
-    server", and "Add this computer" asked for an API key the person did not
-    have, although Big Remote Play can create one here itself.
+    Read without root: Headscale's configuration is world-readable. For a
+    server that runs here Big Remote Play can create the API key itself.
     """
     if not server_url:
         return ""
@@ -357,9 +355,7 @@ def approve_here(server_url: str, user: str, code: str, *, local: LocalServer | 
     """Approve a waiting device on the Headscale running on this computer, through the PolicyKit helper.
 
     ``None`` when the server is not here or the helper is not installed: the
-    caller then shows the command for the server's owner. Reported
-    2026-11-17: without an API key the only way was a terminal, and the
-    command Headscale suggests says ``--user USERNAME``, a user that does not exist.
+    caller then shows the command for the server's owner.
     """
     local = local or LocalServer()
     here = here or serves_here

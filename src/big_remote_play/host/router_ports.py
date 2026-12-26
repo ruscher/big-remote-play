@@ -1,18 +1,13 @@
 """Open Sunshine's game ports on the home router (UPnP IGD), checked, and close them again.
 
 Playing over the internet without a VPN needs the router to forward the game
-ports to this computer. UPnP lets a program ask for that. Measured on the
-maintainer's network (2026-11-17, ZTE F6645P fibre router):
+ports to this computer. UPnP lets a program ask for that.
 
-- the router supports UPnP IGD (``WANIPConnection``), and ZeroTier already had a
-  mapping there;
-- yet ``upnpc`` and Sunshine's own UPnP found "no IGD": the router's SSDP
-  answers were dropped by this computer's firewall (ufw, ``[UFW BLOCK]
-  SRC=192.168.0.1 … PROTO=UDP``). Asking the router directly at its
-  description address works without opening anything in the firewall.
-
-So discovery tries SSDP first, then the description addresses common routers
-use, on the default gateway only. Every mapping is then read back from the
+A router that supports UPnP can still look absent: the firewall of this
+computer (ufw) drops its SSDP answers, and ``upnpc`` and Sunshine then find "no
+IGD". Asking the router directly at its description address works without
+opening anything in the firewall, so discovery tries SSDP first, then the
+description addresses common routers use, on the default gateway only. Every mapping is then read back from the
 router: "open" is said only when the router lists it pointing at this
 computer. Mappings have a lease and carry the description
 :data:`DESCRIPTION`; only those are ever removed. Sunshine's web UI port is

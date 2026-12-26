@@ -11,10 +11,8 @@ for which server or tailnet, when it was saved and a masked hint such as
 
 Only when no keyring answers at all (Window Maker/wlmaker sessions on
 BigLinux: libsecret loads, every lookup fails), secrets go to an owner-only
-file, ``private_network/secrets.json`` (0600 in a 0700 folder, atomic). Before,
-nothing could be saved there: Headscale's own setup created an API key it
-then lost, and the wizard asked the person for a key they never had
-(reported 2026-11-17). A locked keyring, or one whose prompt was dismissed,
+file, ``private_network/secrets.json`` (0600 in a 0700 folder, atomic): the
+API key that Headscale's setup creates would be lost otherwise. A locked keyring, or one whose prompt was dismissed,
 never sends a secret to the file. A keyring that appears later takes the
 secrets over and the file is emptied: saving to the keyring always drops the
 file's copy, so a value still in the file is newer than the keyring's.
@@ -387,7 +385,7 @@ class CredentialStore:
         try:
             self._secrets.store(_LEGACY_KEYS[CredentialKind.ZEROTIER_API_TOKEN], token, _label(CredentialKind.ZEROTIER_API_TOKEN))
         except SecretStoreUnavailable:
-            return ""  # never keep using the plain file without a keyring
+            return ""  # the keyring is locked: the token moves when it opens
         self._remove_legacy_zerotier_file()
         return token
 

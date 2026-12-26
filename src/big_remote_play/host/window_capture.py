@@ -338,11 +338,9 @@ def isolated_render_node(*, load: Callable[[], object | None] | None = None, pre
 
     The screen is pinned to it (``compositor_env``) and Sunshine encodes on it
     (``adapter_name``): a DMA-BUF from one GPU cannot be imported by the
-    other's encoder (seen for real: an AMD iGPU + dGPU machine got a black
-    stream). KWin 6.7 drew on libdrm's first device; KWin 6.8 picks the boot
-    GPU, and on that machine (Renoir iGPU + RX 9060 XT) a private screen
-    pinned to the iGPU reached Sunshine empty (black with VA-API, green with
-    Vulkan) while the boot dGPU streamed the game.
+    other's encoder, and the stream is black. KWin 6.8 picks the boot GPU; a
+    private screen pinned to the other one (Renoir iGPU beside an RX 9060 XT)
+    reaches Sunshine empty.
     """
     lib = load() if load is not None else _load_libdrm()
     if lib is None:

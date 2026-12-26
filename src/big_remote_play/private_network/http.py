@@ -1,6 +1,6 @@
 """Minimal JSON-over-HTTPS client shared by the provider REST APIs.
 
-Security properties, all covered by tests:
+Security properties:
 
 * credentials travel only in request headers, never in the URL or argv;
 * redirects are refused, so an ``Authorization`` header can never be replayed

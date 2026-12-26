@@ -68,9 +68,8 @@ def sunshine_settings(mode: str) -> dict[str, str]:
 # Sunshine's ``gamepad`` option: the controller the other device's own
 # controls (a phone's on-screen controller, a controller held there) become
 # here. Sunshine's own default, auto, makes an Xbox Series controller over
-# Bluetooth HID, which some games run through Proton cannot read (seen on
-# 2026-11-19: Double Dragon Gaiden took only the Guide button, which Steam
-# handles itself); the Xbox 360 controller is the one nearly every game reads.
+# Bluetooth HID, which some games run through Proton cannot read (they get only
+# the Guide button, which Steam handles itself); the Xbox 360 controller is the one nearly every game reads.
 GAMEPAD_TYPES = ("x360", "xone", "xseries", "switch", "auto")
 DEFAULT_GAMEPAD = "x360"
 
@@ -103,9 +102,8 @@ def read_input_devices(path: Path = Path("/proc/bus/input/devices")) -> str:
 
 
 # Desktops whose compositor drops touch devices. wlmaker 0.8 ignores
-# WLR_INPUT_DEVICE_TOUCH (src/input/manager.c); measured on 2026-11-17: a
-# phone sending native touch moved nothing at all there, while Sunshine's
-# relative and absolute mice reached it.
+# WLR_INPUT_DEVICE_TOUCH (src/input/manager.c): a phone sending native touch
+# moves nothing there, while Sunshine's relative and absolute mice reach it.
 TOUCHLESS_DESKTOPS = frozenset({"wlmaker"})
 
 
@@ -144,8 +142,7 @@ def remote_touch_mode(mode: str, *, ignores_touch: bool = False) -> str:
     mode = normalize_mode(mode)
     if mode == HYBRID and ignores_touch:
         # "mouse": exclusive that keeps reading the phone with the keyboard and
-        # the controller hidden, every finger then being the pointer. Reported
-        # 2026-11-17: hiding both on wlmaker stopped the phone's mouse.
+        # the controller hidden, every finger then being the pointer.
         return "mouse"
     return {GAMEPAD: "exclusive", HYBRID: "shared", TOUCH: "off", MOUSE: "off"}.get(mode, "exclusive")
 
