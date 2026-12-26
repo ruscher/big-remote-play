@@ -409,7 +409,7 @@ class InstallDialog(Adw.Dialog):
     def __init__(self, component_ids: Sequence[str], *, title: str, description: str, on_ready: Callable[[], object] | None = None) -> None:
         super().__init__(title=title)
         self.add_css_class("brp-dialog")
-        self.set_follows_content_size(True)
+        self.set_content_width(560)  # alone: the height still follows what it says
         self._continue = on_ready
         toolbar = Adw.ToolbarView()
         self._header = Adw.HeaderBar()
@@ -424,8 +424,7 @@ class InstallDialog(Adw.Dialog):
         # A package transaction cannot be abandoned half-way from here.
         self.checklist = ComponentChecklist(component_ids, on_ready=weakly(self._ready), on_busy=weakly(self._follow_busy))
         box.append(self.checklist)
-        # The dialog follows the height of what it says, never its width.
-        toolbar.set_content(Adw.Clamp(child=box, maximum_size=560, tightening_threshold=560))
+        toolbar.set_content(box)
         self.set_child(toolbar)
         self.connect("closed", lambda *_args: self.checklist.close())
 
