@@ -459,7 +459,7 @@ def test_the_page_points_the_sound_at_the_reopened_game(sharing_game):
     requests = []
     audio = type("Audio", (), {"game": GameScope(4242, ())})()
     audio.follow_game = lambda pid: pid != audio.game.pid and setattr(audio, "game", GameScope(pid, ())) is None
-    watcher = type("Watcher", (), {"request": lambda self: requests.append(True)})()
+    watcher = type("Watcher", (), {"request_check": lambda self: requests.append(True)})()
     host.audio_session, host.audio_watcher = audio, watcher
     try:
         state["state"] = "waiting"
