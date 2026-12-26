@@ -403,6 +403,7 @@ class SunshineSettings:
             label = Gtk.Label(label=message, wrap=True, max_width_chars=36, xalign=0)  # a plain title is cut to one line
             label.add_css_class("heading")
             overlay.add_toast(Adw.Toast(custom_title=label, timeout=10))
+            overlay.announce(message, Gtk.AccessibleAnnouncementPriority.MEDIUM)  # libadwaita reads only plain titles aloud
 
     def on_apply_live_clicked(self, btn: Gtk.Button) -> None:
         def ready() -> str | None:

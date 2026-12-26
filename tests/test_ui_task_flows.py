@@ -632,18 +632,16 @@ def test_restored_defaults_survive_closing_preferences(ui, monkeypatch):
     ui.host_view.audio_microphone_row.set_active(True)
     ui.host_view.save_host_settings()
     ui.guest_view.config.set("guest", {**ui.guest_view.config.get("guest"), "scale_native": False})
-    dialogs = []
-    monkeypatch.setattr(Adw.AlertDialog, "present", lambda dialog, _parent: dialogs.append(dialog))
+    dialogs, parents = [], []
+    monkeypatch.setattr(Adw.AlertDialog, "present", lambda dialog, parent: dialogs.append(dialog) or parents.append(parent))
     app = BigRemotePlayApp()
     app.window = ui
     app.show_preferences()
     window = next(top for top in Gtk.Window.list_toplevels() if top.get_transient_for() is ui)
     window.on_restore_defaults_clicked()
-    said = []
-    monkeypatch.setattr(ui, "show_toast", said.append)
     dialogs[-1].emit("response", "confirm")
     drain()
-    assert len(said) == 1 and said[0].startswith("Settings restored!")  # where it can be read: this window closes
+    assert parents == [window, ui]  # the answer stays where it can be read: this window closes
     saved = json.loads(Path(ui.config.config_file).read_text())
     assert not saved["host"].get("custom_name") and not saved["host"].get("audio_send_microphone")
     assert "scale_native" not in saved["guest"]

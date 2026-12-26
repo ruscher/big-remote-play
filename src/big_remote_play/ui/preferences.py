@@ -258,7 +258,9 @@ class PreferencesWindow(Adw.Window):
             _log.error(f"Error resetting configs: {e}")
             self.add_toast(Adw.Toast(use_markup=False, title=_("Error restoring: {error}").format(error=e)))
             return
-        self.get_transient_for().show_toast(_("Settings restored! Restart the application to apply all changes."))
+        done = Adw.AlertDialog(heading=_("Restore Defaults"), body=_("Settings restored! Restart the application to apply all changes."))
+        done.add_response("ok", _("OK"))
+        done.present(self.get_transient_for())  # this window closes; a toast cuts the sentence in a narrow one
         self.close()
 
     def on_clear_all_clicked(self):
