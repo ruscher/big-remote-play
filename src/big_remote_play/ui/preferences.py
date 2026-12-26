@@ -30,7 +30,6 @@ class PreferencesWindow(Adw.Window):
 
     def __init__(self, **kwargs):
         self.config = kwargs.pop("config", None)
-        self.initial_tab = kwargs.pop("initial_tab", None)
         super().__init__(**kwargs)
 
         self.set_title(_("Backup and restore"))

@@ -105,7 +105,6 @@ class TailscaleAccountsGroup(Adw.PreferencesGroup):
         row.set_subtitle(subtitle)
         row.set_subtitle_lines(0)
         row.add_prefix(create_icon_widget("brp-headscale-symbolic" if profile.provider == "headscale" else "brp-tailscale-symbolic", size=18))
-        row._brp_profile_id = profile.profile_id
         if profile.selected:
             badge = Gtk.Label(label=_("Active"), valign=Gtk.Align.CENTER)
             badge.add_css_class("accent")

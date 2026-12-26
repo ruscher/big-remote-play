@@ -236,8 +236,8 @@ class SunshineCredentials:
 
     The keyring is read once per session (again only after :meth:`retry`);
     the password is then served from memory, so a locked keyring is not
-    asked again every few seconds. When the keyring cannot keep a password it
-    is still used for this session and never written anywhere else.
+    asked again every few seconds. A password the keyring cannot keep goes to
+    ``api-password``, which only this user can read.
     """
 
     def __init__(

@@ -32,6 +32,15 @@ def serve(body: str):
     return server
 
 
+def test_the_computer_is_named_as_it_calls_itself():
+    server = serve(XML.format(codecs="").replace("console", "Tom &amp; J\n\x1b[2J\u202e" + "x" * 100))
+    try:
+        name = probe_sunshine("127.0.0.1", server.server_address[1]).hostname
+    finally:
+        server.shutdown()
+    assert name.startswith("Tom & J[2Jx") and len(name) == 64
+
+
 @pytest.mark.parametrize(
     "codecs, expected",
     [
