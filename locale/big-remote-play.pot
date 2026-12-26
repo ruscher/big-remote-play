@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Big Remote Play\n"
 "Report-Msgid-Bugs-To: https://github.com/biglinux/big-remote-play/issues\n"
-"POT-Creation-Date: 2026-12-26 05:17+0000\n"
+"POT-Creation-Date: 2026-12-26 06:22+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -217,6 +217,11 @@ msgstr ""
 msgid ""
 "A domain is a name like example.com. Your server gets a name inside it, like "
 "headscale.example.com."
+msgstr ""
+
+#: src/big_remote_play/ui/preferences.py
+#, python-brace-format
+msgid "A file or folder on this computer prevented it: {details}"
 msgstr ""
 
 #: src/big_remote_play/ui/headscale_wizard.py

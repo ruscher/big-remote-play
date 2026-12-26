@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: big-remote-play\n"
 "Report-Msgid-Bugs-To: https://github.com/biglinux/big-remote-play/issues\n"
-"POT-Creation-Date: 2026-12-26 05:17+0000\n"
+"POT-Creation-Date: 2026-12-26 06:22+0000\n"
 "PO-Revision-Date: 2026-09-16 00:00-0300\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Chinese (Traditional, Taiwan)\n"
@@ -218,6 +218,11 @@ msgid ""
 msgstr ""
 "網域是像 example.com 這樣的名稱。你的伺服器會在其中取得一個名稱，例如 "
 "headscale.example.com。"
+
+#: src/big_remote_play/ui/preferences.py
+#, python-brace-format
+msgid "A file or folder on this computer prevented it: {details}"
+msgstr "這台電腦上的某個檔案或資料夾導致無法完成：{details}"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "A key for the other computer"
