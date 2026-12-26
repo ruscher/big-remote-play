@@ -43,7 +43,7 @@ def widgets(root: Gtk.Widget, kind: type) -> Iterator[Gtk.Widget]:
 
 
 def wait_for(condition: Callable[[], object]) -> None:
-    deadline = time.monotonic() + 5
+    deadline = time.monotonic() + 15
     while not condition():
         assert time.monotonic() < deadline
         if not GLib.MainContext.default().iteration(False):

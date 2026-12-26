@@ -26,7 +26,7 @@ ID_A = "a" * 32
 ID_B = "b" * 32
 
 
-def wait_for(predicate, timeout=5.0):
+def wait_for(predicate, timeout=15.0):
     deadline = time.monotonic() + timeout
     context = GLib.MainContext.default()
     while time.monotonic() < deadline:

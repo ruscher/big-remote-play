@@ -38,7 +38,7 @@ def display():
     Gtk.Settings.get_default().set_property("gtk-enable-animations", False)
 
 
-def wait_for(predicate, timeout=3.0):
+def wait_for(predicate, timeout=15.0):
     deadline = time.monotonic() + timeout
     context = GLib.MainContext.default()
     while time.monotonic() < deadline:

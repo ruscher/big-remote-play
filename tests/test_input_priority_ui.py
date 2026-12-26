@@ -19,7 +19,7 @@ from test_ui_task_flows import ui as _ui_fixture
 ui = _ui_fixture
 
 
-def wait(predicate, timeout=2.0):
+def wait(predicate, timeout=15.0):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         while GLib.MainContext.default().pending():

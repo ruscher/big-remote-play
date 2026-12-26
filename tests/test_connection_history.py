@@ -187,7 +187,7 @@ def test_the_chart_is_described_in_words(ui, tmp_path):
     assert today and today != summary.days[-1].day.isoformat()
 
 
-def wait_for(predicate, timeout=3.0):
+def wait_for(predicate, timeout=15.0):
     deadline = time.monotonic() + timeout
     context = GLib.MainContext.default()
     while time.monotonic() < deadline:

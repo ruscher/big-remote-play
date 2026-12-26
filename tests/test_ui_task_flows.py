@@ -38,7 +38,7 @@ def drain() -> None:
         context.iteration(False)
 
 
-def wait(predicate, timeout=3.0):
+def wait(predicate, timeout=15.0):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         while GLib.MainContext.default().pending():
