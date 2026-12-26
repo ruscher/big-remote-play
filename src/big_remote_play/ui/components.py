@@ -136,7 +136,7 @@ def action_row(
     reserved for a small number of high-level choices (for example selecting a
     VPN provider), so blue is meaningful instead of accidental decoration.
     """
-    row = Adw.ActionRow(title=title, activatable=True, use_markup=False)
+    row = Adw.ActionRow(use_markup=False, title=title, activatable=True)
     row.set_subtitle(subtitle)
     row.set_title_lines(0)
     row.set_subtitle_lines(0)
@@ -309,7 +309,7 @@ class WrapRow(Adw.PreferencesRow):
     __gtype_name__ = "BrpWrapRow"
 
     def __init__(self, title: str, subtitle: str, prefix: Gtk.Widget, controls: list[Gtk.Widget], *, opens: bool = False) -> None:
-        super().__init__(title=title, use_markup=False, activatable=opens)
+        super().__init__(use_markup=False, title=title, activatable=opens)
         header = Gtk.Box()
         header.add_css_class("header")
         prefix.set_valign(Gtk.Align.CENTER)

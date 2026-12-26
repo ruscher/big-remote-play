@@ -42,12 +42,9 @@ def installation_running() -> bool:
 class _InstallSession:
     """The running (or last) installation, seen by every checklist (GTK thread).
 
-    Reported (2026-11-17): Headscale's install page was rebuilt while Pamac
-    waited for the password; the new page only said "Another installation is
-    running", with no technical details and a button that stayed disabled
-    after the other installation ended. Every checklist now follows the
-    same session: its log, its packages, and its end, which makes each one
-    look at the computer again.
+    A page can be rebuilt while Pamac waits for the password. Every checklist
+    follows the same session: its log, its packages, and its end, which makes
+    each one look at the computer again.
     """
 
     def __init__(self) -> None:
@@ -118,6 +115,7 @@ class ComponentChecklist(Gtk.Box):
         # caller continue with steps that change something (a sign-in).
         self.installed_here = False
         self._ready_reported = False
+        self._cannot_install = False  # no package manager this app can use
         self._worker = Worker()
         self._install_label = install_label or _("Install what's needed")
 
@@ -133,7 +131,7 @@ class ComponentChecklist(Gtk.Box):
         self._row_widgets: dict[str, tuple[Adw.ActionRow, Gtk.Image, Gtk.Label]] = {}
         for component_id in self.component_ids:
             component = dependencies.COMPONENTS[component_id]
-            row = Adw.ActionRow(title=component.name, subtitle=dependencies.purpose(component_id), use_markup=False)
+            row = Adw.ActionRow(use_markup=False, title=component.name, subtitle=dependencies.purpose(component_id))
             row.set_subtitle_lines(0)
             icon = create_icon_widget("brp-media-record-symbolic", size=16, css_class="brp-check-icon")
             icon.set_valign(Gtk.Align.CENTER)
@@ -163,7 +161,7 @@ class ComponentChecklist(Gtk.Box):
         inner.append(self.spinner)
         inner.append(self.button_label)
         self.button.set_child(inner)
-        self.button.connect("clicked", weakly(self.install))
+        self.button.connect("clicked", weakly(self._on_button))
         self.append(self.button)
 
         # Package names, the method and the package manager's own words: for
@@ -238,6 +236,14 @@ class ComponentChecklist(Gtk.Box):
         self.button_label.set_label(self._install_label)
         if installation_running():
             self._say_other_installation()
+
+    def _on_button(self) -> None:
+        if self._cannot_install:  # installed by hand meanwhile: look again
+            self._cannot_install = False
+            self._say("")
+            self.refresh()
+        else:
+            self.install()
 
     # ── installing ─────────────────────────────────────────────────────────
     def install(self) -> None:
@@ -342,7 +348,9 @@ class ComponentChecklist(Gtk.Box):
         if outcome is None:
             packages = ", ".join(dependencies.COMPONENTS[component_id].package for component_id in targets)
             self._say(_("Big Remote Play cannot install programs on this system. Install these packages with your software center: {packages}").format(packages=packages))
-            self.button.set_visible(False)
+            self.button.set_sensitive(True)
+            self.button_label.set_label(_("Check again"))
+            self._cannot_install = True
             return
         self._show_states(list(outcome.states))
         if outcome.ok:
@@ -401,11 +409,11 @@ class InstallDialog(Adw.Dialog):
     def __init__(self, component_ids: Sequence[str], *, title: str, description: str, on_ready: Callable[[], object] | None = None) -> None:
         super().__init__(title=title)
         self.add_css_class("brp-dialog")
-        self.set_content_width(560)
         self.set_follows_content_size(True)
         self._continue = on_ready
         toolbar = Adw.ToolbarView()
-        toolbar.add_top_bar(Adw.HeaderBar())
+        self._header = Adw.HeaderBar()
+        toolbar.add_top_bar(self._header)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16)
         for edge in ("top", "bottom", "start", "end"):
             getattr(box, f"set_margin_{edge}")(20)
@@ -416,12 +424,15 @@ class InstallDialog(Adw.Dialog):
         # A package transaction cannot be abandoned half-way from here.
         self.checklist = ComponentChecklist(component_ids, on_ready=weakly(self._ready), on_busy=weakly(self._follow_busy))
         box.append(self.checklist)
-        toolbar.set_content(box)
+        # The dialog follows the height of what it says, never its width.
+        toolbar.set_content(Adw.Clamp(child=box, maximum_size=560, tightening_threshold=560))
         self.set_child(toolbar)
         self.connect("closed", lambda *_args: self.checklist.close())
 
     def _follow_busy(self) -> None:
         self.set_can_close(not self.checklist.busy)
+        self._header.set_show_end_title_buttons(not self.checklist.busy)
+        self._header.set_show_start_title_buttons(not self.checklist.busy)
 
     def _ready(self) -> None:
         callback, self._continue = self._continue, None

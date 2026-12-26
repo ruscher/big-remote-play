@@ -197,6 +197,12 @@ def test_api_access_saves_to_keyring_clears_the_field_and_never_shows_the_secret
     assert wait_for(lambda: dialog.ts_token.get_text() == "")
     assert wait_for(lambda: "tskey-api-••••••••3FxQ" in texts(dialog_root(dialog.dialog)))
     assert FAKE_TOKEN not in texts(dialog_root(dialog.dialog))
+    replace = dialog.ts_buttons[2]
+    assert wait_for(replace.get_sensitive)
+    replace.emit("clicked")
+    assert dialog.ts_form.get_visible() and replace.get_label() == "Cancel"
+    replace.emit("clicked")
+    assert not dialog.ts_form.get_visible() and replace.get_label() == "Replace credential"
     window.close()
 
 
@@ -790,15 +796,14 @@ def test_a_retention_that_cannot_be_saved_goes_back(tmp_path, monkeypatch):
         raise OSError("disk full")
 
     monkeypatch.setattr(history_module, "secure_write_text", full)
-    said = []
     window = Adw.ApplicationWindow()
-    dialog = HistoryDialog(window, SessionHistory(tmp_path / "sessions.json"), show_toast=said.append)
+    dialog = HistoryDialog(window, SessionHistory(tmp_path / "sessions.json"))
     dialog.present()
     assert wait_for(lambda: "No connections yet" in texts(dialog.sessions))
     before = dialog.retention.get_selected()
     dialog.retention.set_selected(2)
-    assert wait_for(lambda: said)
-    assert said == ["This choice could not be saved."] and dialog.retention.get_selected() == before
+    assert wait_for(lambda: "This choice could not be saved." in texts(dialog.toasts))  # in the dialog, not behind it
+    assert dialog.retention.get_selected() == before
     window.destroy()
 
 

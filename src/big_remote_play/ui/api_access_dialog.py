@@ -151,7 +151,7 @@ class ApiAccessDialog:
         help_row.add_suffix(help_button)
         self.zt_form.add(help_row)
         self.zt_buttons = self._buttons(group, CredentialKind.ZEROTIER_API_TOKEN, lambda: self._save(CredentialKind.ZEROTIER_API_TOKEN, self.zt_token))
-        self.zt_buttons[2].connect("clicked", lambda _button: self._show_form(CredentialKind.ZEROTIER_API_TOKEN, True))
+        self.zt_buttons[2].connect("clicked", lambda _button: self._toggle_form(CredentialKind.ZEROTIER_API_TOKEN))
         self._assemble(group, self.zt_status, self.zt_form)
         return group
 
@@ -176,7 +176,7 @@ class ApiAccessDialog:
         self.ts_kind.connect("notify::selected", lambda *_args: self._sync_tailscale_kind())
         self._sync_tailscale_kind()
         self.ts_buttons = self._buttons(group, CredentialKind.TAILSCALE_API_TOKEN, self._save_tailscale)
-        self.ts_buttons[2].connect("clicked", lambda _button: self._show_form(CredentialKind.TAILSCALE_API_TOKEN, True))
+        self.ts_buttons[2].connect("clicked", lambda _button: self._toggle_form(CredentialKind.TAILSCALE_API_TOKEN))
         self._assemble(group, self.ts_status, self.ts_form)
         return group
 
@@ -211,7 +211,7 @@ class ApiAccessDialog:
         help_row.add_suffix(help_button)
         self.hs_form.add(help_row)
         self.hs_buttons = self._buttons(group, CredentialKind.HEADSCALE_API_KEY, self._save_headscale)
-        self.hs_buttons[2].connect("clicked", lambda _button: self._show_form(CredentialKind.HEADSCALE_API_KEY, True))
+        self.hs_buttons[2].connect("clicked", lambda _button: self._toggle_form(CredentialKind.HEADSCALE_API_KEY))
         self._assemble(group, self.hs_status, self.hs_form)
         return group
 
@@ -232,10 +232,14 @@ class ApiAccessDialog:
         return self.ts_status, self.ts_form, self.ts_buttons
 
     def _show_form(self, kind: CredentialKind, visible: bool) -> None:
-        _status, form, (save, _test, replace, _remove) = self._widgets(kind)
+        _status, form, (save, _test, replace, remove) = self._widgets(kind)
         form.set_visible(visible)
         save.set_visible(visible)
-        replace.set_visible(not visible)
+        replace.set_visible(remove.get_visible())  # there is a credential to keep or to replace
+        replace.set_label(_("Cancel") if visible else _("Replace credential"))
+
+    def _toggle_form(self, kind: CredentialKind) -> None:
+        self._show_form(kind, not self._widgets(kind)[1].get_visible())
 
     def _submit(self, kind: CredentialKind, waiting: str, work: Callable[[], object], done: Callable[..., object], failed: Callable[[BaseException], object]) -> None:
         """One request at a time in each section, whose buttons are off until :meth:`_end`."""

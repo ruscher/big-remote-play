@@ -168,7 +168,7 @@ def _page(sections: tuple[Section, ...], heading: str, description: str, icon: s
         if section.description:
             group.set_description(section.description)
         for control in section.controls:
-            row = Adw.ActionRow(title=control.how, subtitle=control.what, use_markup=False)
+            row = Adw.ActionRow(use_markup=False, title=control.how, subtitle=control.what)
             row.set_title_lines(0)
             row.set_subtitle_lines(0)
             group.add(row)

@@ -290,6 +290,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gtk
 
+from test_sunshine_settings_page import widgets
 from test_ui_task_flows import drain
 from test_ui_task_flows import ui as _ui_fixture
 
@@ -689,6 +690,21 @@ def test_a_tool_page_stops_its_work_when_navigation_jumps_past_it(ui):
     assert closed == []
     ui.network_navigation.pop_to_tag("providers")
     assert closed == [True]
+
+
+def test_a_wrong_network_id_keeps_the_edit_window_open(ui, quiet_tools):
+    owner = open_page(ui, Service([ZT_CONNECTED]), "zerotier")
+    owner.show_setup()
+    connect = ui.network_navigation.find_page("setup").get_child()
+    connect._edit_history_entry({"id": 1, "vpn": "zerotier", "network_id": "8056c2e21c000001"})
+    assert wait(lambda: isinstance(ui.get_visible_dialog(), Adw.AlertDialog))
+    dialog = ui.get_visible_dialog()
+    field = next(widgets(dialog.get_extra_child(), Adw.EntryRow))
+    field.set_text("8056")
+    assert not dialog.get_response_enabled("save") and "16-character" in dialog.get_body()
+    field.set_text("8056c2e21c000002")
+    assert dialog.get_response_enabled("save") and not dialog.get_body()
+    dialog.force_close()
 
 
 def test_previous_networks_are_a_page_and_return_to_the_form(ui, quiet_tools):

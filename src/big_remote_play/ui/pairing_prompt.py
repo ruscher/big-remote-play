@@ -149,7 +149,7 @@ class PairingRequestsGroup(Adw.PreferencesGroup):
         for pairing_id, request in sorted(wanted.items(), key=lambda item: item[1].first_seen):
             if pairing_id in self._rows:
                 continue
-            row = Adw.ActionRow(title=_("{name} wants to connect").format(name=request.name), use_markup=False)
+            row = Adw.ActionRow(use_markup=False, title=_("{name} wants to connect").format(name=request.name))
             row.set_title_lines(0)
             row.set_subtitle_lines(0)
             set_row_icon(row, "brp-computer-symbolic")

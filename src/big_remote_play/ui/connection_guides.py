@@ -6,6 +6,8 @@ Opening a guide never opens ports, queries an external IP or changes a service.
 
 from __future__ import annotations
 
+import logging
+
 import gi
 
 gi.require_version("Gtk", "4.0")
@@ -17,6 +19,8 @@ from big_remote_play.utils.uri import open_uri
 
 from .components import action_row, preferences_dialog, preferences_page
 
+_log = logging.getLogger("big-remoteplay")
+
 SUNSHINE_NETWORK_DOCS = "https://docs.lizardbyte.dev/projects/sunshine/latest/md_docs_2configuration.html#upnp"
 MOONLIGHT_SETUP_DOCS = "https://github.com/moonlight-stream/moonlight-docs/wiki/Setup-Guide"
 CLOUDFLARE_DNS_DOCS = "https://developers.cloudflare.com/dns/proxy-status/"
@@ -25,7 +29,7 @@ DIGITALPLAT_WEBSITE = "https://domain.digitalplat.org/"
 
 def _section(title: str, text: str) -> Adw.PreferencesGroup:
     group = Adw.PreferencesGroup(title=title)
-    row = Adw.ActionRow(title=text, use_markup=False)
+    row = Adw.ActionRow(use_markup=False, title=text)
     row.set_title_lines(0)
     group.add(row)
     return group
@@ -168,15 +172,20 @@ def build_internet_check_dialog(facts_loader=None, firewall_loader=None, *, as_p
             (_("Firewall service"), active or _("None detected (firewalld and ufw checked)")),
         ]
         for title, subtitle in rows:
-            row = Adw.ActionRow(title=title, subtitle=subtitle, use_markup=False)
+            row = Adw.ActionRow(use_markup=False, title=title, subtitle=subtitle)
             row.set_subtitle_lines(0)
             row.set_subtitle_selectable(True)
             this_pc.add(row)
         return False
 
     def load() -> None:
-        facts = facts_loader()
-        active = firewall_loader()
+        try:
+            facts = facts_loader()
+            active = firewall_loader()
+        except Exception as error:  # noqa: BLE001 - the page says it could not be read
+            _log.warning("The network of this computer could not be read: %s", error)
+            GLib.idle_add(loading.set_title, _("The network interfaces could not be read."))
+            return
         GLib.idle_add(apply, facts, active)
 
     threading.Thread(target=load, daemon=True).start()

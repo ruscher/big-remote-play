@@ -139,7 +139,7 @@ def accounts(ui, tmp_path):
 def history(ui, tmp_path):
     kept = SessionHistory(tmp_path / "sessions.json")
     kept.finish(kept.start(host_name="PC", host_address="192.0.2.1", port=47989, provider="tailscale", resolution="1920x1080", fps=60))
-    return HistoryDialog(ui, kept, on_reconnect=print, show_toast=print)
+    return HistoryDialog(ui, kept, on_reconnect=print)
 
 
 def games(_ui, tmp_path):

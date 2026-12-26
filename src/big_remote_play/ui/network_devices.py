@@ -104,7 +104,7 @@ class _Flow:
 def _steps(title: str, steps: list[tuple[str, str]]) -> Adw.PreferencesGroup:
     group = Adw.PreferencesGroup(title=title)
     for index, (heading, detail) in enumerate(steps, start=1):
-        row = Adw.ActionRow(title=f"{index}. {heading}", subtitle=detail, use_markup=False)
+        row = Adw.ActionRow(use_markup=False, title=f"{index}. {heading}", subtitle=detail)
         row.set_title_lines(0)
         row.set_subtitle_lines(0)
         group.add(row)
@@ -286,7 +286,7 @@ class ManageNetworkFlow(_Flow):
     def _peer_row(self, peer: PeerDevice) -> Adw.ActionRow:
         details = (device_status_text(peer), peer.best_address, peer.os)
         detail = " · ".join(value for value in details if value)
-        row = Adw.ActionRow(title=peer.name or peer.best_address, use_markup=False)
+        row = Adw.ActionRow(use_markup=False, title=peer.name or peer.best_address)
         row.set_subtitle(detail)
         row.set_subtitle_lines(0)
         icon = create_icon_widget("brp-computer-symbolic", size=18, css_class="brp-row-icon")
@@ -359,7 +359,7 @@ class ManageNetworkFlow(_Flow):
                 if member.node_id == own:
                     title = _("{name} (this computer)").format(name=title)
                 subtitle = " · ".join(value for value in (member_status_text(member), ", ".join(member.ip_assignments), member.node_id) if value)
-                row = Adw.ActionRow(title=title, use_markup=False)
+                row = Adw.ActionRow(use_markup=False, title=title)
                 row.set_subtitle(subtitle)
                 row.set_subtitle_lines(0)
                 if not member.authorized:
@@ -442,9 +442,6 @@ class ApprovalGroup(RowGroup):
       also creates the user when it is missing;
     - otherwise the exact command for the server's owner, with the real user
       name and code, never Headscale's ``--user USERNAME`` placeholder.
-
-    Reported 2026-11-17: ``headscale auth register … --user USERNAME`` failed
-    with "permission denied" and, with sudo, "user not found".
     """
 
     __gtype_name__ = "BrpApprovalGroup"
@@ -582,7 +579,7 @@ class _EmailForm(Adw.PreferencesGroup):
         self.required = required
         self.on_submit = on_submit
         self.show_toast = show_toast
-        self.entry = Adw.EntryRow(title=_("Email") if required else _("Email (optional)"), use_markup=False)
+        self.entry = Adw.EntryRow(use_markup=False, title=_("Email") if required else _("Email (optional)"))
         self.entry.set_input_purpose(Gtk.InputPurpose.EMAIL)
         self.entry.connect("entry-activated", weakly(self.submit))
         self.add(self.entry)
@@ -758,7 +755,7 @@ class AddDeviceFlow(_Flow):
         self._approve_buttons = {}
         rows: list[Gtk.Widget] = []
         for member in self._pending:
-            row = Adw.ActionRow(title=member.name or member.node_id, use_markup=False)
+            row = Adw.ActionRow(use_markup=False, title=member.name or member.node_id)
             row.set_subtitle(f"{_('Node ID')} {member.node_id}")
             approve = Gtk.Button(label=_("Approve"), valign=Gtk.Align.CENTER, sensitive=member.node_id not in self._approving)
             approve.add_css_class("suggested-action")

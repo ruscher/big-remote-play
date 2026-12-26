@@ -29,6 +29,7 @@ from big_remote_play.private_network.models import PeerDevice, ProviderStatus
 from big_remote_play.private_network.models import ProviderId as P
 from big_remote_play.utils.vpn_accounts import TailscaleConnection
 from test_connect_your_devices import Service, buttons, texts, wait
+from test_sunshine_settings_page import widgets
 from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
@@ -176,6 +177,10 @@ def rows(widget):
     return [current for current in walk(widget) if isinstance(current, Adw.ActionRow)]
 
 
+def main_buttons(page):
+    return [button.get_label() for button in widgets(page, Gtk.Button) if button.has_css_class("suggested-action") and button.get_mapped() and button.is_sensitive()]
+
+
 def press(ui, label):
     found = [button for button in buttons(visible(ui), label) if button.is_sensitive()]
     assert found, f"no button {label!r} on {visible(ui).get_tag()}"
@@ -257,6 +262,7 @@ def test_an_existing_domain_on_cloudflare_goes_straight_to_the_record(ui, tmp_pa
     assert wiz.progress.domain == DOMAIN and wiz.progress.is_done("domain")
     press(ui, "I added the record")
     assert wait(lambda: "Domain is ready" in texts(visible(ui)))
+    assert main_buttons(visible(ui)) == ["Next"]
     assert wiz.progress.is_done("dns")
     assert wiz.progress.server_url == f"https://{DOMAIN}"  # nothing to type again
 
@@ -1219,6 +1225,7 @@ def test_busy_ports_can_be_named(ui, tmp_path):
     wiz = install_page(ui, tmp_path, local=local, web_ports=lambda: (80,))
     assert wait(lambda: "Another program already uses the web ports (80 and 443)" in texts(visible(ui)))
     assert wait(wiz.setup_button.is_sensitive)
+    assert main_buttons(visible(ui)) == ["Use another server"]
     press(ui, "Set up the server")
     assert wait(lambda: "In use by: nginx" in texts(visible(ui)))
     assert local.calls == [("configure", DOMAIN)]

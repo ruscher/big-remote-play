@@ -506,6 +506,12 @@ def test_router_ports_are_opt_in_and_checked_by_the_app_not_sunshine(ui):
     assert h._build_sunshine_config()["origin_web_ui_allowed"] == "lan"
 
 
+def test_a_network_that_cannot_be_read_is_said(ui):
+    guide = connection_guides.build_internet_check_dialog(facts_loader=lambda: 1 / 0)
+    guide.present(ui)
+    assert wait_for(lambda: "The network interfaces could not be read." in text(guide))
+
+
 def test_the_direct_guide_opens_nothing_by_itself(ui, monkeypatch):
     open_link = Mock()
     monkeypatch.setattr(connection_guides, "open_uri", open_link)

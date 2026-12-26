@@ -244,7 +244,7 @@ class GuidedSetup:
         status = plan.status
         network = (status.network_name or next((item.name for item in status.networks if item.state is ConnectionState.CONNECTED), "")) if status is not None else ""
         name = network or plan.provider.display_name
-        row = Adw.ActionRow(title=plan.provider.display_name, subtitle=name if name != plan.provider.display_name else "", use_markup=False)
+        row = Adw.ActionRow(use_markup=False, title=plan.provider.display_name, subtitle=name if name != plan.provider.display_name else "")
         row.add_prefix(icon_tile(PROVIDER_ICONS[plan.provider]))
         buttons = Adw.WrapBox(child_spacing=12, line_spacing=8)
         other = Gtk.Button(label=_("Choose another option"))

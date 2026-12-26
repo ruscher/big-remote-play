@@ -120,7 +120,7 @@ def internet_access_rows(endpoints, *, toast=None) -> list[Gtk.Widget]:
         # TRANSLATORS: state of this computer over the secure connection: other devices can connect now.
         (_("Status"), _("Ready"), "brp-emblem-ok-symbolic"),
     ):
-        row = Adw.ActionRow(title=title, subtitle=value, use_markup=False)
+        row = Adw.ActionRow(use_markup=False, title=title, subtitle=value)
         row.set_subtitle_lines(0)
         set_row_icon(row, icon)
         rows.append(row)
@@ -911,7 +911,7 @@ class HostView(Gtk.Box):
             ("calls", _("Calls kept out of the stream")),
             ("bridges", _("Routing added by Big Remote Play")),
         ):
-            row = Adw.ActionRow(title=title, subtitle="…", use_markup=False)
+            row = Adw.ActionRow(use_markup=False, title=title, subtitle="…")
             row.set_subtitle_lines(0)
             row.set_subtitle_selectable(True)
             self.audio_details_row.add_row(row)
@@ -982,7 +982,7 @@ class HostView(Gtk.Box):
             # the group.  This lets libadwaita own the grouped-list shape, hover,
             # focus and keyboard activation, and gives assistive technologies one
             # coherent row rather than a button containing duplicate text labels.
-            row = Adw.ActionRow(title=title, subtitle=subtitle, use_markup=False)
+            row = Adw.ActionRow(use_markup=False, title=title, subtitle=subtitle)
             set_row_icon(row, icon_name)
             row.set_activatable(True)
             row.connect("activated", callback)
@@ -1727,13 +1727,13 @@ class HostView(Gtk.Box):
         rows: list[Gtk.Widget] = []
         if problem is not None or not windows:
             title, subtitle = problem or (_("No game windows found"), _("Open the game you want to share, then select Refresh."))
-            row = Adw.ActionRow(title=title, subtitle=subtitle, use_markup=False)
+            row = Adw.ActionRow(use_markup=False, title=title, subtitle=subtitle)
             row.set_title_lines(0)
             row.set_subtitle_lines(0)
             rows.append(row)
         group_leader = None
         for item in windows:
-            row = Adw.ActionRow(title=item.name, subtitle=self._game_window_subtitle(item), use_markup=False)
+            row = Adw.ActionRow(use_markup=False, title=item.name, subtitle=self._game_window_subtitle(item))
             row.set_title_lines(2)
             row.set_subtitle_lines(0)
             row.set_tooltip_text(item.details())
@@ -2014,7 +2014,7 @@ class HostView(Gtk.Box):
         clear_row.set_activatable_widget(clear_button)
         group.add(clear_row)
 
-        path_row = Adw.ActionRow(title=_("Configuration Directory"), subtitle=str(paths.CONFIG_DIR), use_markup=False)
+        path_row = Adw.ActionRow(use_markup=False, title=_("Configuration Directory"), subtitle=str(paths.CONFIG_DIR))
         path_row.set_subtitle_lines(2)
         copy_button = Gtk.Button(valign=Gtk.Align.CENTER)
         copy_button.set_child(create_icon_widget("brp-edit-copy-symbolic", size=16))
@@ -3603,7 +3603,7 @@ class HostView(Gtk.Box):
             self._send_pin_async(pin, credentials, request)
 
         for item in pending:
-            row = Adw.ActionRow(title=item.name or _("Unnamed device"), subtitle=item.address, use_markup=False, activatable=True)
+            row = Adw.ActionRow(use_markup=False, title=item.name or _("Unnamed device"), subtitle=item.address, activatable=True)
             button = Gtk.Button(label=_("Pair"), valign=Gtk.Align.CENTER)
             button.add_css_class("suggested-action")
             button.connect("clicked", lambda _button, entry=item: approve(entry))
@@ -3815,7 +3815,7 @@ class HostView(Gtk.Box):
 
     def _set_paired_devices_overview_message(self, title: str, subtitle: str) -> bool:
         self._clear_paired_devices_overview()
-        row = Adw.ActionRow(title=title, subtitle=subtitle, use_markup=False)
+        row = Adw.ActionRow(use_markup=False, title=title, subtitle=subtitle)
         set_row_icon(row, "brp-client-symbolic")
         self._add_paired_devices_overview_row(row)
         return False
@@ -3868,7 +3868,7 @@ class HostView(Gtk.Box):
         for client in clients[:3]:
             name = str(client.get("name") or _("Unknown device"))
             enabled = bool(client.get("enabled", True))
-            row = Adw.ActionRow(title=name, subtitle=_("Can connect without a new PIN") if enabled else _("Blocked until enabled again"), use_markup=False)
+            row = Adw.ActionRow(use_markup=False, title=name, subtitle=_("Can connect without a new PIN") if enabled else _("Blocked until enabled again"))
             set_row_icon(row, "brp-computer-symbolic")
 
             status = Gtk.Label(label=_("Allowed") if enabled else _("Blocked"))
@@ -5431,7 +5431,7 @@ class HostView(Gtk.Box):
             uuid = str(client.get("uuid", ""))
             name = str(client.get("name") or _("Unknown device"))
             enabled = bool(client.get("enabled", True))
-            row = Adw.ActionRow(title=name, subtitle=uuid, use_markup=False)
+            row = Adw.ActionRow(use_markup=False, title=name, subtitle=uuid)
             row.set_title_lines(0)
 
             switch = Gtk.Switch()

@@ -413,7 +413,7 @@ class ZeroTierJoinPanel(Gtk.Box):
         self.device_group.set_visible(show)
         if not show:
             return
-        name = Adw.ActionRow(title=_("This computer"), subtitle=socket.gethostname(), use_markup=False)
+        name = Adw.ActionRow(use_markup=False, title=_("This computer"), subtitle=socket.gethostname())
         name.add_css_class("property")
         rows: list[Gtk.Widget] = [name, copy_row(_("Node ID"), snapshot.node_id, icon="brp-dialog-password-symbolic", toast=self.main_window.show_toast)]
         for row in rows:

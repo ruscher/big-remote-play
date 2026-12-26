@@ -178,7 +178,7 @@ class TouchControls:
             ),
             (_("One controller at a time"), _("With both, the game sees two controllers. Close the one you are not using.")),
         ):
-            row = Adw.ActionRow(title=title, subtitle=subtitle, use_markup=False)
+            row = Adw.ActionRow(use_markup=False, title=title, subtitle=subtitle)
             row.set_subtitle_lines(0)
             set_row_icon(row, "brp-input-gaming-symbolic")
             self.phone_group.add(row)
@@ -263,7 +263,7 @@ class TouchControls:
         self._check_rows = []
         for check in checks:
             title, subtitle = check_text(check)
-            row = Adw.ActionRow(title=title, subtitle=subtitle, use_markup=False)
+            row = Adw.ActionRow(use_markup=False, title=title, subtitle=subtitle)
             row.set_subtitle_lines(0)
             set_row_icon(row, _ICONS.get(check.outcome, "brp-dialog-information-symbolic"))
             self.checks_group.add(row)

@@ -400,7 +400,7 @@ class ProviderPage(Adw.NavigationPage):
         self.quality = Adw.PreferencesGroup(title=_("Connection quality"), description=_("Traffic is what this computer sends and receives through the secure connection now, not its maximum speed."))
         self.quality_rows: dict[str, Adw.ActionRow] = {}
         for key, title in (("traffic", _("In use now")), ("stability", pgettext("connection quality", "Network")), ("path", _("Path"))):
-            row = Adw.ActionRow(title=title, subtitle=_("Measuring…"), use_markup=False)
+            row = Adw.ActionRow(use_markup=False, title=title, subtitle=_("Measuring…"))
             row.set_subtitle_lines(0)
             row.add_css_class("property")
             self.quality.add(row)
@@ -792,7 +792,7 @@ class ProviderPage(Adw.NavigationPage):
                 device = replace(device, name=self.preferences.display_name(device.address, device.name))
             except (OSError, ValueError):
                 pass
-        row = Adw.ActionRow(title=device.name, use_markup=False)
+        row = Adw.ActionRow(use_markup=False, title=device.name)
         row.set_subtitle("\n".join(device_lines(device)))
         row.set_subtitle_lines(0)
         row.set_title_lines(0)
@@ -1201,7 +1201,7 @@ class ProviderPage(Adw.NavigationPage):
 
     @staticmethod
     def _fact_row(title: str, value: str) -> Adw.ActionRow:
-        row = Adw.ActionRow(title=title, use_markup=False)
+        row = Adw.ActionRow(use_markup=False, title=title)
         row.set_subtitle(value)
         row.set_subtitle_selectable(True)
         row.set_subtitle_lines(0)
@@ -1229,7 +1229,7 @@ class ProviderPage(Adw.NavigationPage):
                 title, subtitle = server_problem_words(check)
                 icon = "dialog-warning-symbolic"
             expander = Adw.ExpanderRow(title=_("Technical details"), use_markup=False)
-            detail = Adw.ActionRow(title="\n".join(check.details) or _("No details reported."), use_markup=False)
+            detail = Adw.ActionRow(use_markup=False, title="\n".join(check.details) or _("No details reported."))
             detail.set_title_lines(0)
             detail.set_title_selectable(True)
             expander.add_row(detail)
