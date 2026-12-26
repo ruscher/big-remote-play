@@ -27,7 +27,7 @@ from big_remote_play.utils.i18n import _, ngettext
 from big_remote_play.utils.icons import create_icon_widget, set_icon
 
 from .components import on_removed, weakly
-from .network_common import Worker
+from .network_common import Worker, take_lost_focus, turn_on_again
 
 # One package transaction at a time, whichever page started it.
 _INSTALLING = threading.Lock()
@@ -246,12 +246,13 @@ class ComponentChecklist(Gtk.Box):
     def _offer(self, action: str) -> None:
         self.button_label.set_label(action)
         self.button.set_visible(True)
-        self.button.set_sensitive(True)
+        turn_on_again(self.button)
 
     def _on_button(self) -> None:
         if self._look_again:
             self._look_again = False
             self._say("")
+            self.button.set_sensitive(False)  # a second press would install, with nothing known yet
             self.refresh()
         else:
             self.install()
@@ -272,6 +273,7 @@ class ComponentChecklist(Gtk.Box):
         self._owns_session = True
         _SESSION.begin()
         self.details.set_visible(True)
+        take_lost_focus(self.details)
         generation = self._worker.generation
 
         def add_line(text: str) -> bool:

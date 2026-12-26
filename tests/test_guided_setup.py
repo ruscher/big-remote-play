@@ -286,10 +286,27 @@ def test_a_failed_installation_stays_on_the_page_with_a_retry(ui, monkeypatch):
     choose(ui, "On the same network")
     checklist = ui.guided_setup.checklist
     assert wait_for(lambda: checklist.button.get_visible())
+    assert checklist.button.grab_focus()
     checklist.button.emit("clicked")
+    assert ui.get_focus() is checklist.details  # the button is off
     assert wait_for(lambda: checklist.button.get_sensitive() and not checklist.busy)
     assert checklist.button_label.get_label() == "Try again"
     assert visible_tag(ui) == "guided-ready" and ui.current_page == "welcome"
+
+
+def test_a_second_check_waits_for_the_first(ui, monkeypatch):
+    from big_remote_play.utils import dependencies
+
+    monkeypatch.setattr(dependencies, "_AUDIT", lambda ids: [])  # nothing could be looked at
+    start(ui)
+    choose(ui, "Share my game")
+    choose(ui, "On the same network")
+    checklist = ui.guided_setup.checklist
+    assert wait_for(lambda: checklist.button_label.get_label() == "Check again")
+    assert checklist.button.grab_focus()
+    checklist.button.emit("clicked")
+    assert not checklist.button.get_sensitive() and not checklist.status.get_visible()
+    assert wait_for(lambda: ui.get_focus() is checklist.button)
 
 
 def test_an_installation_goes_on_while_the_window_changes_shape(ui, monkeypatch):
