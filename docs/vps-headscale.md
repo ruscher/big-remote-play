@@ -32,10 +32,10 @@ Example with ufw: `sudo ufw allow 443/tcp`, `sudo ufw allow 3478/udp`. Keep 8080
 
 ## 3. Install Headscale
 
-The Debian/Ubuntu package is the recommended method; it installs a systemd service, `/etc/headscale/config.yaml` and `/var/lib/headscale`. Download the package for your architecture from the [releases page](https://github.com/juanfont/headscale/releases) and install it:
+The Debian/Ubuntu package is the recommended method; it installs a systemd service, `/etc/headscale/config.yaml` and `/var/lib/headscale`. Download the package of the latest stable release (not a beta), for your architecture, from the [releases page](https://github.com/juanfont/headscale/releases) and install it:
 
 ```bash
-sudo apt install ./headscale_0.29.4_linux_amd64.deb
+sudo apt install ./headscale_*_linux_amd64.deb
 ```
 
 Edit `/etc/headscale/config.yaml`:
@@ -47,7 +47,8 @@ Edit `/etc/headscale/config.yaml`:
 Then:
 
 ```bash
-sudo systemctl enable --now headscale
+sudo systemctl enable headscale
+sudo systemctl restart headscale              # it may already run with the old settings
 sudo systemctl status headscale
 curl -fsS https://vpn.example.com/health     # {"status":"pass"}
 curl -fsS https://vpn.example.com/version
@@ -65,9 +66,9 @@ In Big Remote Play open **Connect your devices → Headscale → Advanced → AP
 
 ## 5. Add computers
 
-On each computer, in Big Remote Play choose **Headscale → Set up** and enter the server address. Without a key, a sign-in link appears on that computer; approve it:
+On each computer, in Big Remote Play choose **Headscale → Set up → Another server**, enter the server address, choose **Check server** and then **Next**. With a key, use it there. Without one, choose **Ask to join**: the code of that computer appears; approve it:
 
-- in Big Remote Play on a computer that has the API key: **Connect your devices → Headscale → Add device → Approve a waiting computer**, paste the link; or
+- in Big Remote Play on a computer that has the API key: **Connect your devices → Headscale → Add device**, under **Approve a waiting computer**; or
 - on the server: `sudo headscale auth register --auth-id hskey-authreq-… --user gaming`.
 
 Alternatively create a one-time pre-auth key (**Add device → Without a browser**, or `sudo headscale preauthkeys create --user <ID> --expiration 1h`). It is shown once; save it in a file, run `sudo tailscale up --login-server=https://vpn.example.com --auth-key=file:<file>`, then delete the file. Avoid reusable keys.

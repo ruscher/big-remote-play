@@ -118,7 +118,7 @@ The app coordinates separately installed Sunshine, Moonlight, VPN clients, Polic
 ## Audio ownership
 
 `utils/audio.py` owns every sound-server call. Sunshine records the monitor of an
-output, never a microphone; **Preferences → Audio → Microphone** (off by
+output, never a microphone; **Preferences → Sound → Microphone** (off by
 default) links the default microphone into the app's own output instead, and
 **Voice calls** (off by default) stops keeping call programs out. Automatic mode leaves `audio_sink` unset and writes
 nothing to the sound server; application streams are never moved. The app adds

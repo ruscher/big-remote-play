@@ -177,7 +177,7 @@ On the connecting computer, a host that Moonlight only contacted — listed, dis
 
 Set resolution and frame rate on the **connecting** PC under Image. Share's bitrate limit is a ceiling, not the requested video resolution. Its automatic mode leaves the request to the client. Check the selected display on the game PC.
 
-For sound, look at **Sound** under *Sharing now* on the game PC (Share → Overview), then open **Share → Preferences → Audio**:
+For sound, look at **Sound** under *Sharing now* on the game PC (Share → Overview), then open **Share → Preferences → Sound**:
 
 1. **Sound** says *Sending the sound this computer plays* while a device is connected: the game PC side works; look at the connecting computer. *Not sent: Sunshine's recording is muted…* means its recording was muted in a mixer three times during this session; press **Test** to turn it back on. *Not sent: Sunshine could not open this computer's sound* means Sunshine's log reports that the sound could not be opened; stop sharing and start again. Big Remote Play turns a recording that was saved as muted or turned down back up by itself and says so.
 2. Press **Test audio**. "The tone reached the shared sound" means the game PC side works; check the connecting computer's volume and its **Audio** settings. "System audio unavailable" means no output device was found: connect or enable one.
@@ -227,7 +227,7 @@ If neither appears, check on the connecting computer that Moonlight sees the con
 
 ## Unable to save credentials
 
-Unlock or start the desktop's Secret Service keyring (KWallet on KDE, GNOME Keyring on GNOME). Every keyring call runs off the window and gives up after 10 seconds, so a locked or missing keyring never freezes Big Remote Play; after a call that did not answer, the keyring is not asked again for a minute unless you choose **Try the keyring again** or **Save in keyring**. A Sunshine password that works but cannot be saved is used until you close the app — **Preferences → Security and access** says *Kept only until you close Big Remote Play* and offers **Save in keyring**. The app never falls back to writing passwords into ordinary settings. Do not post passwords, tokens or the unredacted keyring error context publicly.
+Unlock or start the desktop's Secret Service keyring (KWallet on KDE, GNOME Keyring on GNOME). Every keyring call runs off the window and gives up after 10 seconds, so a locked or missing keyring never freezes Big Remote Play; after a call that did not answer, the keyring is not asked again for a minute unless you choose **Try the keyring again** or **Save in keyring**. A Sunshine password that works but cannot be saved is used until you close the app: **Preferences → Security and access** says *Kept only until you close Big Remote Play* and offers **Save in keyring**. On a system without any keyring it is kept in a file only your user can read ([pairing requests](pairing-requests.md#without-any-system-keyring)). The app never falls back to writing passwords into ordinary settings. Do not post passwords, tokens or the unredacted keyring error context publicly.
 
 ## Share says “Not responding” while sharing
 

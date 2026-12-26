@@ -71,7 +71,7 @@ hardware encoder → Moonlight
   imported by another GPU's encoder.
 - **The title bar** is removed with crop metadata that the private screen
   applies (no copy). Fullscreen and borderless games have none.
-- **Sound:** only the game's sound is sent (Preferences → Audio → **Send only
+- **Sound:** only the game's sound is sent (Preferences → Sound → **Send only
   the game's sound**, on by default). Big Remote Play links the game's own
   playback into its private output and Sunshine records that output; other
   programs, notifications and calls are not sent, and this computer still

@@ -89,9 +89,10 @@ checked on **Another server**.
 
 ## Public IP detection
 
-`private_network/public_address.py`, used only when the person chooses
-**This computer**, on a worker, and cached for 5 minutes (**Check again**
-forces a new lookup):
+`private_network/public_address.py`, on a worker, and cached for 5 minutes
+(**Check again** forces a new lookup). It runs when the person chooses **This
+computer**, after a failed check of **Another server**, and while sharing with
+the game ports opened on the router ([router guide](router.md)):
 
 1. **STUN** (RFC 5389 binding request, 20 bytes, no attributes) to
    `stun.cloudflare.com:3478`, then `stun.l.google.com:19302`, for IPv4 and

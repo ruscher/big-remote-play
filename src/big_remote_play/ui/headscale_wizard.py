@@ -1358,7 +1358,7 @@ class HeadscaleWizard:
             (
                 _("Start both and open the ports"),
                 _("Allow ports 80 and {port} (TCP) in the server's firewall and in your VPS provider's panel.").format(port=self.progress.port),
-                [("sudo systemctl enable --now headscale caddy && sudo systemctl restart caddy", _("Command"))],
+                [("sudo systemctl enable headscale caddy && sudo systemctl restart headscale caddy", _("Command"))],
             ),
             (
                 _("Create your network and an API key"),
