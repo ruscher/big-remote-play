@@ -3189,17 +3189,15 @@ class HostView(Gtk.Box):
         GLib.idle_add(lambda: (pass_row if (saved or create) else user_row).grab_focus() and False)
 
     def _confirm_end_for_everyone(self, body: str | None = None) -> None:
-        dialog = Adw.AlertDialog(
-            heading=_("End the stream for everyone?"),
-            body=body or _("Every device playing now is disconnected. Then start pairing again on the new device and enter its code here. Devices already paired can reconnect right after."),
+        from .network_common import confirm
+
+        confirm(
+            self,
+            _("End the stream for everyone?"),
+            body or _("Every device playing now is disconnected. Then start pairing again on the new device and enter its code here. Devices already paired can reconnect right after."),
+            _("End for everyone"),
+            self._end_for_everyone,
         )
-        dialog.add_response("cancel", _("Not now"))
-        dialog.add_response("end", _("End for everyone"))
-        dialog.set_response_appearance("end", Adw.ResponseAppearance.DESTRUCTIVE)
-        dialog.set_default_response("cancel")
-        dialog.set_close_response("cancel")
-        dialog.connect("response", lambda _d, response: self._end_for_everyone() if response == "end" else None)
-        dialog.present(self)
 
     def _end_for_everyone(self) -> None:
         """Close Sunshine's open app (POST /api/apps/close) so Moonlight can pair."""

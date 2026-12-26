@@ -32,6 +32,7 @@ from big_remote_play.ui.history_dialog import HistoryDialog
 from big_remote_play.ui.network_devices import AddDeviceFlow, ManageNetworkFlow
 from big_remote_play.ui.pairing_prompt import PairingRequestDialog
 from big_remote_play.ui.preferences import PreferencesWindow
+from big_remote_play.ui.streaming_service_dialog import ServiceState, StreamingServiceDialog
 from big_remote_play.ui.vpn_accounts_dialog import VPNAccountsDialog
 from big_remote_play.utils.game_detector import GameDetector
 from test_connect_cards import HS_CONNECTED
@@ -71,6 +72,30 @@ def test_a_handler_works_while_its_page_exists_and_does_not_keep_it():
     wait_for_freed(reference)
     button.emit("clicked")
     assert len(said) == 1
+
+
+def test_what_a_page_started_ends_when_it_leaves_the_window_and_not_when_it_moves():
+    ended = []
+    places = Gtk.Box(), Gtk.Box()
+    content = Gtk.Box()
+    for place in places:
+        content.append(place)
+    window = Gtk.Window(child=content)
+    window.present()
+    page = Gtk.Label(label="Installing…")
+    components.on_removed(page, lambda: ended.append(True))
+    for place in places:
+        if page.get_parent() is not None:
+            page.get_parent().remove(page)
+        place.append(page)
+        wait(lambda: False, 0.05)
+        assert page.get_realized() and not ended
+    places[1].remove(page)
+    assert wait(lambda: ended)
+    places[0].append(page)
+    ended.clear()
+    window.destroy()
+    assert wait(lambda: ended)
 
 
 @pytest.mark.parametrize("provider, status", [("tailscale", TS_CONNECTED), ("zerotier", ZT_CONNECTED), ("headscale", None)])
@@ -154,7 +179,11 @@ def pairing(_ui, _tmp_path):
     return PairingRequestDialog(PairRequest("aaaa1111", "TV", "192.0.2.1", 1e9), on_approve=print, on_reject=print)
 
 
-@pytest.mark.parametrize("build", [accounts, history, games, install, pairing])
+def program(ui, _tmp_path):
+    return StreamingServiceDialog(ui, "sunshine", "Sunshine", "Shares the screen", "brp-host-symbolic", ServiceState(True, "sunshine.service"))
+
+
+@pytest.mark.parametrize("build", [accounts, history, games, install, pairing, program])
 def test_a_sheet(ui, tmp_path, build):
     owner = build(ui, tmp_path)
     sheet = getattr(owner, "dialog", owner)

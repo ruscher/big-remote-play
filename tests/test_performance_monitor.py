@@ -227,6 +227,7 @@ def test_the_dialog_offers_each_pairing(monitor, monkeypatch) -> None:
     dialog = monitor.get_root().get_visible_dialog()
     choice = dialog.get_extra_child().get_first_child()
     assert wait(lambda: choice.get_model().get_n_items() == 3)
+    assert wait(lambda: dialog.get_focus() is dialog.get_default_widget())  # Cancel, also where the window is narrow
     choice.set_selected(2)
     dialog.emit("response", "end")
     assert ended == ["BBB"]

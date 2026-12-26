@@ -551,7 +551,7 @@ def test_tailscale_accounts_say_which_is_active_and_switch_to_another(ui, monkey
     active, other, empty = _group_rows(group)
     assert any(isinstance(w, Gtk.Label) and w.get_label() == "Active" for w in _walk_widgets(active))
     assert empty.get_title() == "Not signed in"
-    switch = other.get_activatable_widget()
+    switch = next(widget for widget in _walk_widgets(other) if isinstance(widget, Gtk.Button))
     assert switch.get_label() == "Switch"
     switch.emit("clicked")
     drain()
@@ -566,7 +566,7 @@ def test_tailscale_accounts_ask_for_permission_instead_of_cli_advice(ui, monkeyp
     group, _changed, toasts = _accounts_group(monkeypatch, fake)
     [row] = _group_rows(group)
     assert "sudo" not in (row.get_title() + row.get_subtitle())
-    row.get_activatable_widget().emit("clicked")
+    next(widget for widget in _walk_widgets(row) if isinstance(widget, Gtk.Button)).emit("clicked")
     drain()
     assert fake.calls == [("grant",)]
     assert toasts == ["Tailscale works without your password now"]
@@ -638,8 +638,11 @@ def test_restored_defaults_survive_closing_preferences(ui, monkeypatch):
     app.show_preferences()
     window = next(top for top in Gtk.Window.list_toplevels() if top.get_transient_for() is ui)
     window.on_restore_defaults_clicked()
-    dialogs[-1].emit("response", "restore")
+    said = []
+    monkeypatch.setattr(ui, "show_toast", said.append)
+    dialogs[-1].emit("response", "confirm")
     drain()
+    assert len(said) == 1 and said[0].startswith("Settings restored!")  # where it can be read: this window closes
     saved = json.loads(Path(ui.config.config_file).read_text())
     assert not saved["host"].get("custom_name") and not saved["host"].get("audio_send_microphone")
     assert "scale_native" not in saved["guest"]

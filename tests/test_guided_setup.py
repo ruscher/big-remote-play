@@ -18,8 +18,10 @@ from gi.repository import GLib, Gtk
 
 from big_remote_play.private_network import service as service_module
 from big_remote_play.private_network.models import ConnectionState, ProviderId, ProviderStatus, Recovery
+from big_remote_play.ui.zerotier_join import ZeroTierJoinPanel
 from big_remote_play.utils.connection_health import ConnectionInfo, Health, Quality, Transport
 from test_private_network_ui import ZT_CONNECTED, HubService, texts
+from test_sunshine_settings_page import widgets
 from test_ui_task_flows import drain
 from test_ui_task_flows import ui as _ui_fixture
 
@@ -190,11 +192,15 @@ def test_zerotier_in_the_guide_asks_only_for_the_code(ui, monkeypatch):
     assert "Network code" in content and "Join network" in content
     for technical in ("Node ID", "API", "CIDR", "Network ID"):
         assert technical not in content
-    panel = ui.guided_setup._zerotier_panel
-    assert panel is not None and panel.is_ancestor(page)
+    assert zerotier_panel(ui) is not None
 
 
-def test_leaving_the_guide_ends_the_join(ui, monkeypatch):
+def zerotier_panel(ui):
+    return next((widget for widget in widgets(ui.home_navigation.get_visible_page(), Gtk.Box) if isinstance(widget, ZeroTierJoinPanel)), None)
+
+
+@pytest.mark.parametrize("leave", ["one page back", "the whole guide"])
+def test_leaving_the_code_ends_the_join(ui, monkeypatch, leave):
     monkeypatch.setattr(ui.system_check, "has_zerotier", lambda: True)
     start(ui, HubService())
     choose(ui, "Connect to another computer")
@@ -210,10 +216,10 @@ def test_leaving_the_guide_ends_the_join(ui, monkeypatch):
                 time.sleep(0.01)
             stopped.append(cancelled())
 
-    panel = ui.guided_setup._zerotier_panel
+    panel = zerotier_panel(ui)
     panel._joiner_factory = Joiner
     panel.join("8056c2e21c000001")
-    ui.home_navigation.pop_to_tag("choices")
+    ui.home_navigation.pop() if leave == "one page back" else ui.home_navigation.pop_to_tag("choices")
     assert wait_for(lambda: stopped, timeout=6)
     assert stopped == [True]
 
@@ -284,6 +290,33 @@ def test_a_failed_installation_stays_on_the_page_with_a_retry(ui, monkeypatch):
     assert wait_for(lambda: checklist.button.get_sensitive() and not checklist.busy)
     assert checklist.button_label.get_label() == "Try again"
     assert visible_tag(ui) == "guided-ready" and ui.current_page == "welcome"
+
+
+def test_an_installation_goes_on_while_the_window_changes_shape(ui, monkeypatch):
+    from big_remote_play.utils import dependencies
+
+    done = threading.Event()
+    monkeypatch.setattr(dependencies, "_AUDIT", lambda ids: [dependencies.ComponentState(i, done.is_set()) for i in ids])
+    plan = dependencies.InstallPlan("pamac", ("pamac", "install", "--no-confirm", "sunshine-bin"), ("sunshine",), ("sunshine-bin",), ())
+    monkeypatch.setattr(dependencies, "_PLAN", lambda ids: plan)
+    monkeypatch.setattr(dependencies, "_RUN", lambda plan, **kwargs: done.wait(20) and dependencies.InstallOutcome(tuple(kwargs["probe"](plan.components)), 0))
+    start(ui)
+    choose(ui, "Share my game")
+    choose(ui, "On the same network")
+    checklist = ui.guided_setup.checklist
+    assert wait_for(lambda: checklist.button.get_visible())
+    unrealized = []
+    checklist.connect("unrealize", lambda _checklist: unrealized.append(True))
+    checklist.button.emit("clicked")
+    ui.set_default_size(420, 700)
+    try:
+        assert wait_for(lambda: ui.split_view.get_collapsed())
+        assert wait_for(lambda: unrealized)
+        wait_for(lambda: False, timeout=0.2)
+    finally:
+        done.set()
+    assert wait_for(lambda: checklist.ready)
+    assert wait_for(lambda: ui.current_page == "host", timeout=5)
 
 
 class SlowHub(HubService):

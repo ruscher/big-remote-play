@@ -248,12 +248,17 @@ def unreadable_rows(title: str, detail: str, retry: Callable[[], object]) -> lis
     return [row, details]
 
 
-def turn_on_again(button: Gtk.Button) -> None:
-    """The request ``button`` was turned off for has ended; the keyboard focus it lost meanwhile returns."""
-    button.set_sensitive(True)
-    root = button.get_root()
-    if isinstance(root, Gtk.Window) and root.get_focus() is None:
-        button.grab_focus()
+def take_lost_focus(widget: Gtk.Widget) -> None:
+    """Give ``widget``, or the first control in it, the keyboard focus that a control turned off or removed has lost."""
+    root = widget.get_root()
+    if isinstance(root, Gtk.Window) and root.get_focus() is None and not widget.grab_focus():
+        widget.child_focus(Gtk.DirectionType.TAB_FORWARD)
+
+
+def turn_on_again(control: Gtk.Widget) -> None:
+    """The request ``control`` was turned off for has ended; the keyboard focus it lost meanwhile returns."""
+    control.set_sensitive(True)
+    take_lost_focus(control)
 
 
 class RowGroup(Adw.PreferencesGroup):
@@ -298,6 +303,11 @@ def push_page(navigation: Adw.NavigationView, page: Adw.NavigationPage, *, on_cl
     return page
 
 
+def focus_default_answer(dialog: Adw.AlertDialog) -> None:
+    """In a window up to about 450 px wide libadwaita gives the focus to the last answer, which Enter then chooses."""
+    dialog.set_focus(dialog.get_default_widget())
+
+
 def confirm(
     parent: Gtk.Widget, heading: str, body: str, action_label: str, on_confirm: Callable[[], object], *, destructive: bool = True, on_cancel: Callable[[], object] = lambda: None
 ) -> Adw.AlertDialog:
@@ -309,12 +319,23 @@ def confirm(
     dialog.set_default_response("cancel")
     dialog.set_close_response("cancel")
     dialog.connect("response", lambda _dialog, response: on_confirm() if response == "confirm" else on_cancel())
+    focus_default_answer(dialog)
     dialog.present(parent)
     return dialog
 
 
 def ask_name(parent: Gtk.Widget, heading: str, body: str, current: str, save: Callable[[str], object]) -> Adw.AlertDialog:
-    """Ask for a new name; Enter saves it."""
+    """Ask for a new name; Enter saves it. A ``save`` that raises ``OSError`` or ``ValueError`` asks again with what was typed."""
+
+    def answered(_dialog, response: str) -> None:
+        if response != "save":
+            return
+        name = entry.get_text()
+        try:
+            save(name)
+        except (OSError, ValueError):
+            ask_name(parent, heading, _("Could not save the change."), name, save)
+
     dialog = Adw.AlertDialog(heading=heading, body=body)
     dialog.set_body_use_markup(False)
     entry = Gtk.Entry(text=current, activates_default=True)
@@ -325,7 +346,8 @@ def ask_name(parent: Gtk.Widget, heading: str, body: str, current: str, save: Ca
     dialog.set_response_appearance("save", Adw.ResponseAppearance.SUGGESTED)
     dialog.set_default_response("save")
     dialog.set_close_response("cancel")
-    dialog.connect("response", lambda _dialog, response: save(entry.get_text()) if response == "save" else None)
+    dialog.connect("response", answered)
+    dialog.set_focus(entry)  # which selects the current name
     dialog.present(parent)
     return dialog
 

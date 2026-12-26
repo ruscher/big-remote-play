@@ -27,7 +27,7 @@ from big_remote_play.utils.icons import create_icon_widget
 from big_remote_play.utils.moonlight_config import MoonlightConfigManager
 
 from .components import action_row, content_dialog, icon_tile, name_icon_button, note, physical_size, preferences_dialog, set_row_icon
-from .network_common import RowGroup, Worker, path_summary
+from .network_common import RowGroup, Worker, confirm, path_summary
 
 PRIVATE_PROVIDER_NAMES = {"tailscale": "Tailscale", "headscale": "Headscale", "zerotier": "ZeroTier"}
 # Private peers are re-read at most this often while Connect is visible.
@@ -2517,17 +2517,7 @@ class GuestView(Gtk.Box):
             self._sync_audio_summary()
 
     def on_reset_clicked(self, _widget):
-        dialog = Adw.AlertDialog(
-            heading=_("Reset settings?"),
-            body=_("Image, audio, input, and connection settings will return to their recommended defaults."),
-        )
-        dialog.add_response("cancel", _("Cancel"))
-        dialog.add_response("reset", _("Reset"))
-        dialog.set_response_appearance("reset", Adw.ResponseAppearance.DESTRUCTIVE)
-        dialog.set_default_response("cancel")
-        dialog.set_close_response("cancel")
-        dialog.connect("response", lambda _dialog, response: self.reset_to_defaults() if response == "reset" else None)
-        dialog.present(self)
+        confirm(self, _("Reset settings?"), _("Image, audio, input, and connection settings will return to their recommended defaults."), _("Reset"), self.reset_to_defaults)
 
     def reset_to_defaults(self):
         defaults: dict[str, object] = {

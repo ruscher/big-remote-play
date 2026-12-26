@@ -23,6 +23,7 @@ from big_remote_play.utils.i18n import _
 from big_remote_play.utils.secret_store import SecretStoreUnavailable, retry_keyring
 
 from .components import action_row, weakly
+from .network_common import confirm
 
 
 class PreferencesWindow(Adw.Window):
@@ -192,19 +193,15 @@ class PreferencesWindow(Adw.Window):
         dialog.open(self, None, on_chosen)
 
     def _confirm_restore(self, archive_path: Path) -> None:
-        confirm = Adw.AlertDialog(
-            heading=_("Replace the current settings?"),
-            body=_(
+        confirm(
+            self,
+            _("Replace the current settings?"),
+            _(
                 "The settings in the file you chose take the place of the current ones. Big Remote Play closes when it finishes; open it again to use them. Restore only a backup you made yourself: one from someone else can run programs on this computer."
             ),
+            _("Restore"),
+            lambda: self._start_restore(archive_path),
         )
-        confirm.add_response("cancel", _("Cancel"))
-        confirm.add_response("restore", _("Restore"))
-        confirm.set_response_appearance("restore", Adw.ResponseAppearance.DESTRUCTIVE)
-        confirm.set_default_response("cancel")
-        confirm.set_close_response("cancel")
-        confirm.connect("response", lambda _dialog, response: self._start_restore(archive_path) if response == "restore" else None)
-        confirm.present(self)
 
     def _keep_legacy_secrets(self) -> None:
         """Move the passwords that older versions left in settings a restore replaces (worker thread)."""
@@ -229,80 +226,49 @@ class PreferencesWindow(Adw.Window):
         dialog.present(self)
 
     def on_restore_defaults_clicked(self):
-        # Updated text as requested
-        msg = _("All your changes in Big Remote Play will be restored! This includes Sunshine and Moonlight settings.")
+        confirm(
+            self,
+            _("Restore Defaults?"),
+            _("All your changes in Big Remote Play will be restored! This includes Sunshine and Moonlight settings."),
+            _("Restore"),
+            self._restore_defaults,
+        )
 
-        dialog = Adw.AlertDialog(heading=_("Restore Defaults?"), body=msg)
-        dialog.add_response("cancel", _("Cancel"))
-        dialog.add_response("restore", _("Restore"))
-        dialog.set_response_appearance("restore", Adw.ResponseAppearance.DESTRUCTIVE)
-        dialog.set_default_response("cancel")
-        dialog.set_close_response("cancel")
+    def _restore_defaults(self) -> None:
+        try:
+            # Replace the file, including removal of obsolete keys.
+            if not self.config.reset_defaults():
+                raise OSError("Could not write the default application settings")
+            (paths.CONFIG_DIR / "vpn_choice.json").unlink(missing_ok=True)
 
-        def on_response(d, r):
-            if r == "restore":
-                try:
-                    # Replace the file, including removal of obsolete keys.
-                    if not self.config.reset_defaults():
-                        raise OSError("Could not write the default application settings")
-                    (paths.CONFIG_DIR / "vpn_choice.json").unlink(missing_ok=True)
+            # Sunshine's tuning goes; its identity, pairings, apps and
+            # certificates stay, and the old file is kept beside it.
+            from big_remote_play.ui.sunshine_preferences import reset_sunshine_settings
 
-                    # Sunshine's tuning goes; its identity, pairings, apps and
-                    # certificates stay, and the old file is kept beside it.
-                    from big_remote_play.ui.sunshine_preferences import reset_sunshine_settings
+            if paths.SUNSHINE_CONF.exists() and not reset_sunshine_settings():
+                raise OSError("Could not reset Sunshine's settings")
 
-                    if paths.SUNSHINE_CONF.exists() and not reset_sunshine_settings():
-                        raise OSError("Could not reset Sunshine's settings")
+            from big_remote_play.utils.moonlight_config import MoonlightConfigManager
 
-                    # 3. Reset Moonlight Config
-                    from big_remote_play.utils.moonlight_config import MoonlightConfigManager
-
-                    mc = MoonlightConfigManager()
-                    if not mc.reset_streaming_settings():
-                        raise OSError("Could not reset Moonlight preferences")
-
-                    self.add_toast(Adw.Toast.new(_("Settings restored! Restart the application to apply all changes.")))
-                    self.close()
-                except Exception as e:  # noqa: BLE001 - told to the person
-                    _log.error(f"Error resetting configs: {e}")
-                    self.add_toast(Adw.Toast(use_markup=False, title=_("Error restoring: {error}").format(error=e)))
-
-        dialog.connect("response", on_response)
-        dialog.present(self)
+            if not MoonlightConfigManager().reset_streaming_settings():
+                raise OSError("Could not reset Moonlight preferences")
+        except Exception as e:  # noqa: BLE001 - told to the person
+            _log.error(f"Error resetting configs: {e}")
+            self.add_toast(Adw.Toast(use_markup=False, title=_("Error restoring: {error}").format(error=e)))
+            return
+        self.get_transient_for().show_toast(_("Settings restored! Restart the application to apply all changes."))
+        self.close()
 
     def on_clear_all_clicked(self):
-        # Double check implementation
-        dialog1 = Adw.AlertDialog(
-            heading=_("Clear EVERYTHING?"),
-            body=_(
+        confirm(
+            self,
+            _("Clear EVERYTHING?"),
+            _(
                 "WARNING: This will delete ALL data, logs, settings and saved servers, and remove saved passwords (Sunshine, ZeroTier, network auth keys) from the system keyring. The application will close."
             ),
+            _("Delete All"),
+            lambda: confirm(self, _("Are You Absolutely Sure?"), _("This action is IRREVERSIBLE. You will lose all configured data."), _("Yes, Delete All"), self._perform_clear_all),
         )
-        dialog1.add_response("cancel", _("Cancel"))
-        dialog1.add_response("clear", _("Delete All"))
-        dialog1.set_response_appearance("clear", Adw.ResponseAppearance.DESTRUCTIVE)
-        dialog1.set_default_response("cancel")
-        dialog1.set_close_response("cancel")
-
-        def on_response1(d, r):
-            if r == "clear":
-                # Second confirmation (Double Check)
-                dialog2 = Adw.AlertDialog(heading=_("Are You Absolutely Sure?"), body=_("This action is IRREVERSIBLE. You will lose all configured data."))
-                dialog2.add_response("cancel", _("Cancel"))
-                dialog2.add_response("destroy", _("Yes, Delete All"))
-                dialog2.set_response_appearance("destroy", Adw.ResponseAppearance.DESTRUCTIVE)
-                dialog2.set_default_response("cancel")
-                dialog2.set_close_response("cancel")
-
-                def on_response2(_d2, r2):
-                    if r2 == "destroy":
-                        self._perform_clear_all()
-
-                dialog2.connect("response", on_response2)
-                dialog2.present(self)
-
-        dialog1.connect("response", on_response1)
-        dialog1.present(self)
 
     def _wipe_keyring_secrets(self):
         """Clear every secret of this app from the Secret Service (worker thread).
