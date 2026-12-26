@@ -144,8 +144,9 @@ Removing asks first: **Remove notebook?** — *It will need to be added again
 before it can connect.* — **Cancel** / **Remove**. Then a toast reports
 *notebook was removed*, or the API's error in plain words.
 
-Credentials live in the Secret Service keyring and are entered on the **API
-access** page, never shown again, never logged
+Credentials live in the Secret Service keyring, or in a file only the user can
+read when there is none. They are entered on the **API access** page, never
+shown again, never logged
 ([private-network security](private-network-security.md)).
 
 ## Cards and switches

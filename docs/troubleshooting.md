@@ -95,7 +95,7 @@ The network is private: its owner must authorize this computer. Send them the **
 
 ## ZeroTier says “Network code not found” or “The network has not answered yet”
 
-**Not found** comes from the network's controller: the network does not exist (a typo in a real owner's code, or a deleted network). **Has not answered yet** after a minute usually means the code points to no controller at all, so nobody can say “not found”; check the code, or choose **Cancel the request** so the computer stops trying.
+**Network code not found** comes from the network's controller: the network does not exist (a typo in a real owner's code, or a deleted network). **The network has not answered yet** after a minute usually means the code points to no controller at all, so nobody can say “not found”; check the code, or choose **Cancel the request** so the computer stops trying.
 
 ## Tailscale never shows “Select a tailnet”
 
