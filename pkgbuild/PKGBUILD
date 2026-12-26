@@ -163,7 +163,7 @@ prepare() {
 			   -type f -name '*.pyc' \) -prune -exec rm -rf {} +
 		local commit state=""
 		commit=$(git -C "${_local_root}" rev-parse --short HEAD 2>/dev/null) || commit="unknown"
-		if [ -n "$(git -C "${_local_root}" status --porcelain --untracked-files=no -- \
+		if [ -n "$(git -C "${_local_root}" status --porcelain -- \
 			src usr locale tools pyproject.toml 2>/dev/null)" ]; then
 			state=", with uncommitted changes"
 		fi
