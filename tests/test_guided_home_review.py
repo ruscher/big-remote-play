@@ -283,7 +283,7 @@ def test_a_password_the_old_server_still_ignores_is_not_called_changed(ui, monke
 def test_first_passive_discovery_displays_an_empty_state(ui):
     guest = ui.guest_view
     guest._empty_container.set_visible(False)
-    guest.update_hosts_list([], keep_selection=True)
+    guest.update_hosts_list([])
     assert guest._empty_container.get_visible()
     assert not guest._host_scroll.get_visible()
     assert not guest._discover_action.get_visible()

@@ -367,8 +367,7 @@ def test_sidebar_internet_item_always_opens_the_internet_page(ui):
     ui._apply_vpn_selection("zerotier", destination="create_private")
     ui.navigate_to("welcome")
     row = next(row for row, page in ui._nav_page_by_row.items() if page == "vpn_selector")
-    ui.nav_list.select_row(None)
-    ui.nav_list.select_row(row)
+    row.activate()
     drain()
     assert ui.current_page == "vpn_selector"
 
@@ -378,7 +377,7 @@ def test_sidebar_internet_item_always_opens_the_internet_page(ui):
 
 def test_connect_shows_one_compact_card_while_playing(ui):
     guest = ui.guest_view
-    guest.current_host_ctx = {"type": "auto", "host": {"name": "PC Gamer", "ip": "192.168.56.50"}}
+    guest.current_host = {"name": "PC Gamer", "ip": "192.168.56.50"}
     guest.moonlight.connected_host = "192.168.56.50"
     guest._show_session_card()
     assert guest.session_box.get_visible()
@@ -421,10 +420,10 @@ def test_share_lists_devices_connected_now_apart_from_paired_ones(ui):
 # ── ZeroTier: being on one network never hides joining another ───────────
 
 
-def test_zerotier_join_form_stays_when_already_on_a_network(ui, monkeypatch):
+def test_zerotier_join_form_stays_when_already_on_a_network(ui, navigator, monkeypatch):
     import big_remote_play.ui.private_network_view as pnv
 
-    page = pnv.ConnectPage("zerotier", ui)
+    page = pnv.ConnectPage("zerotier", ui, navigator=navigator)
     page._apply_connected(True)
     assert page._connect_form.get_visible()
     assert page._zt_panel.entry.get_visible()

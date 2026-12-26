@@ -153,10 +153,6 @@ class ZeroTierNetwork:
     def ready(self) -> bool:
         return self.status.upper() == "OK"
 
-    @property
-    def awaiting_authorization(self) -> bool:
-        return self.status.upper() in {"ACCESS_DENIED", "REQUESTING_CONFIGURATION", "NOT_FOUND"}
-
 
 @dataclass(frozen=True)
 class ZeroTierNetworks:
@@ -176,10 +172,6 @@ class ZeroTierNode:
 
 def valid_zerotier_network_id(value: str) -> bool:
     return _ZEROTIER_NETWORK_ID_RE.fullmatch((value or "").strip()) is not None
-
-
-def valid_zerotier_node_id(value: str) -> bool:
-    return _ZEROTIER_NODE_ID_RE.fullmatch((value or "").strip().lower()) is not None
 
 
 def _write_private_file(path: Path, text: str) -> None:
@@ -587,10 +579,6 @@ class VPNAccountManager:
         state = self.tailscale_backend_state()
         return TailscaleConnection(state == "Running", backend_state=state, detail=(result.stderr or result.stdout).strip()[-500:])
 
-    def logout_tailscale(self) -> CommandResult:
-        """Expire the current node key; a later connection requires login."""
-        return self._run([*self.system_check.tailscale_cmd(), "logout"], timeout=45)
-
     def tailscale_backend_state(self) -> str:
         """The daemon's own verdict: ``Running`` only when actually connected."""
         result = self._run([*self.system_check.tailscale_cmd(), "status", "--json"], timeout=15)
@@ -934,9 +922,3 @@ class VPNAccountManager:
         if result.returncode == 0:
             self._forget_name("zerotier_networks", value)
         return result
-
-
-def metadata_snapshot(path: Path = _METADATA_FILE) -> dict[str, Any]:
-    """Read-only helper used by release diagnostics and tests."""
-    payload = _load_metadata(path)
-    return json.loads(json.dumps(payload))

@@ -14,10 +14,6 @@ class SystemCheck:
     def __init__(self):
         pass
 
-    def has_pacman(self) -> bool:
-        """True on Arch-family distros where we install VPN packages via pacman."""
-        return shutil.which("pacman") is not None
-
     def flatpak_app_id(self, keyword: str) -> str | None:
         """First installed Flatpak app id whose id contains `keyword`, or None.
 
@@ -63,10 +59,6 @@ class SystemCheck:
         from big_remote_play.utils.dependencies import COMPONENTS, find_executable
 
         return find_executable(COMPONENTS["moonlight"].executables) is not None or moonlight_command() is not None
-
-    def has_avahi(self) -> bool:
-        """Checks if Avahi is installed"""
-        return shutil.which("avahi-browse") is not None
 
     def zerotier_cmd(self) -> list[str]:
         """Argv prefix to invoke the ZeroTier CLI (native or Flatpak)."""
@@ -136,19 +128,6 @@ class SystemCheck:
             return False
         except Exception:
             return False
-
-    def get_sunshine_version(self) -> str:
-        """Gets Sunshine version"""
-        try:
-            result = subprocess.run(["sunshine", "--version"], capture_output=True, text=True, timeout=2)
-
-            if result.returncode == 0:
-                return result.stdout.strip()
-            else:
-                return _("Unknown")
-
-        except Exception:
-            return _("Unknown")
 
     def check_sunshine_runtime(self) -> tuple[bool, str]:
         """Verify that the installed Sunshine binary can start far enough to print its version."""

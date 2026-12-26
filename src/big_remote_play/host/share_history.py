@@ -118,11 +118,9 @@ class ShareHistory:
         return sessions[:MAX_SESSIONS]
 
     def sessions(self) -> list[SharedSession]:
+        """The kept sessions, latest first; ``OSError`` or ``ValueError`` when they cannot be read."""
         with _LOCK:
-            try:
-                return self._sessions(self._read())
-            except (OSError, ValueError):
-                return []
+            return self._sessions(self._read())
 
     def start(self, device: str, *, started_at: float | None = None) -> str:
         """A device started playing; returns the id to finish it with."""

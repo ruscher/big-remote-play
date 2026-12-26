@@ -21,7 +21,8 @@ from gi.repository import Adw, Gdk, GLib, Gtk, Pango  # type: ignore
 from big_remote_play.host.share_history import HistorySummary, ShareHistory
 from big_remote_play.utils.i18n import _, ngettext
 
-from .history_dialog import format_duration
+from .components import weakly
+from .history_dialog import CLEAR_TO_START_AGAIN, HISTORY_NOT_CLEARED, HISTORY_UNREADABLE, format_duration
 from .network_common import Worker, confirm
 
 _log = logging.getLogger("big-remoteplay")
@@ -152,15 +153,12 @@ class ShareHistoryCard(Adw.PreferencesGroup):
         loading.append(Gtk.Label(label=_("Loading history…")))
         self.stack.add_named(loading, "loading")
 
-        empty = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-        empty.add_css_class("brp-empty")
-        title = Gtk.Label(label=_("No connection history yet."), wrap=True)
-        title.add_css_class("heading")
-        empty.append(title)
-        body = Gtk.Label(label=_("Your recent sessions will appear here."), wrap=True)
-        body.add_css_class("dim-label")
-        empty.append(body)
-        self.stack.add_named(empty, "empty")
+        self.stack.add_named(self._sentence(_("No connection history yet."), _("Your recent sessions will appear here.")), "empty")
+        unreadable = self._sentence(HISTORY_UNREADABLE, CLEAR_TO_START_AGAIN)
+        start_again = Gtk.Button(label=_("Clear history"), halign=Gtk.Align.CENTER)
+        start_again.connect("clicked", weakly(self._confirm_clear))
+        unreadable.append(start_again)
+        self.stack.add_named(unreadable, "unreadable")
 
         content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         content.add_css_class("card")
@@ -202,15 +200,29 @@ class ShareHistoryCard(Adw.PreferencesGroup):
         self.connect("map", lambda *_args: self.refresh())
         self.connect("unrealize", lambda *_args: self._worker.cancel())
 
+    @staticmethod
+    def _sentence(title: str, body: str) -> Gtk.Box:
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        box.add_css_class("brp-empty")
+        for text, css_class in ((title, "heading"), (body, "dim-label")):
+            label = Gtk.Label(label=text, wrap=True, justify=Gtk.Justification.CENTER)
+            label.add_css_class(css_class)
+            box.append(label)
+        return box
+
     def refresh(self) -> None:
         if self.summary is None:
             self.stack.set_visible_child_name("loading")
         clock = self._clock
-        self._worker.submit(lambda: self.history.summary(now=clock() if clock else None), self._show, failed=lambda _error: self._show(None))
+        self._worker.submit(lambda: self.history.summary(now=clock() if clock else None), self._show, failed=self._show_unreadable)
 
-    def _show(self, summary: HistorySummary | None) -> None:
+    def _show_unreadable(self, error: BaseException) -> None:
+        _log.warning("Cannot read the connection history: %s", error)
+        self.stack.set_visible_child_name("unreadable")
+
+    def _show(self, summary: HistorySummary) -> None:
         self.summary = summary
-        if summary is None or not summary.has_history:
+        if not summary.has_history:
             self.stack.set_visible_child_name("empty")
             self.clear_row.set_visible(False)
             return
@@ -228,8 +240,13 @@ class ShareHistoryCard(Adw.PreferencesGroup):
             _("Clear the connection history?"),
             _("Every saved connection is removed from this computer. Paired devices and network settings are not affected."),
             _("Clear history"),
-            lambda: self._worker.submit(self.history.clear, lambda _value: self.refresh(), keep_previous=True),
+            lambda: self._worker.submit(self.history.clear, lambda _value: self.refresh(), failed=self._not_cleared, keep_previous=True),
         )
+
+    def _not_cleared(self, _error: BaseException) -> None:
+        show_toast = getattr(self.get_root(), "show_toast", None)
+        if show_toast is not None:
+            show_toast(HISTORY_NOT_CLEARED)
 
 
 __all__ = ["DayBars", "ShareHistoryCard", "last_connection_text", "weekday_label"]

@@ -12,7 +12,6 @@ from dataclasses import dataclass
 import threading
 import time
 from typing import Any, Protocol, TypeVar
-import uuid
 
 _T = TypeVar("_T")
 
@@ -78,11 +77,6 @@ class _Breaker:
 
 
 _BREAKER = _Breaker()
-
-
-def keyring_recently_unresponsive() -> bool:
-    """True while calls are being refused because the keyring did not answer."""
-    return _BREAKER.is_open()
 
 
 def retry_keyring() -> None:
@@ -325,8 +319,3 @@ class SecretStore:
         """
         _bounded(self._backend.unlock_all, self._timeout)
         return _bounded(self._backend.clear_all, self._timeout)
-
-
-def new_secret_id() -> str:
-    """Return an opaque, non-secret identifier safe to store in JSON history."""
-    return uuid.uuid4().hex

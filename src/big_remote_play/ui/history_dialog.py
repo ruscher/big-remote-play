@@ -17,6 +17,10 @@ from big_remote_play.utils.i18n import _
 from .components import content_dialog, note, weakly
 from .network_common import RowGroup, Worker, confirm, loading_row, message_row
 
+HISTORY_UNREADABLE = _("The connection history could not be read")
+CLEAR_TO_START_AGAIN = _("It was left as it is, and new connections are not added to it. Clear the history to start again.")
+HISTORY_NOT_CLEARED = _("The connection history could not be cleared.")
+
 PROVIDER_NAMES = {"tailscale": "Tailscale", "headscale": "Headscale", "zerotier": "ZeroTier"}
 
 
@@ -72,6 +76,7 @@ class HistoryDialog:
         settings = Adw.PreferencesGroup()
         self.retention = Adw.ComboRow(title=_("Keep history"), use_markup=False)
         self.retention.set_model(Gtk.StringList.new([_("30 days"), _("90 days"), _("Always")]))
+        self._saved_retention: int | None = None
         self._syncing = True
         self.retention.connect("notify::selected", weakly(self._on_retention))
         settings.add(self.retention)
@@ -92,7 +97,7 @@ class HistoryDialog:
 
     def refresh(self) -> None:
         self._set_sessions([self._group(None, [loading_row(_("Loading history…"))])])
-        self.worker.submit(lambda: (self.history.sessions(), self.history.retention_days), self._apply)
+        self.worker.submit(lambda: (self.history.sessions(), self.history.retention_days), self._apply, failed=lambda _error: self._show_unreadable())
 
     def _group(self, title: str | None, rows: list[Gtk.Widget]) -> Adw.PreferencesGroup:
         group = RowGroup(title=GLib.markup_escape_text(title) if title else "")
@@ -105,11 +110,19 @@ class HistoryDialog:
         for group in groups:
             self.sessions.append(group)
 
-    def _apply(self, loaded) -> None:
-        records, retention = loaded
+    def _show_unreadable(self) -> None:
+        self.retention.set_sensitive(False)
+        self._set_sessions([self._group(None, [message_row(HISTORY_UNREADABLE, CLEAR_TO_START_AGAIN, "dialog-warning-symbolic")])])
+
+    def _show_retention(self) -> None:
         self._syncing = True
-        self.retention.set_selected(RETENTION_CHOICES.index(retention) if retention in RETENTION_CHOICES else 1)
+        self.retention.set_selected(RETENTION_CHOICES.index(self._saved_retention) if self._saved_retention in RETENTION_CHOICES else 1)
         self._syncing = False
+
+    def _apply(self, loaded) -> None:
+        records, self._saved_retention = loaded
+        self.retention.set_sensitive(True)
+        self._show_retention()
         if not records:
             self._set_sessions([self._group(None, [message_row(_("No connections yet"), _("Connections appear here after a stream starts."), "brp-document-open-recent-symbolic")])])
             return
@@ -138,7 +151,11 @@ class HistoryDialog:
         if self._syncing:
             return
         days = RETENTION_CHOICES[self.retention.get_selected()]
-        self.worker.submit(lambda: self.history.set_retention(days), lambda _value: self.refresh(), keep_previous=True)
+        self.worker.submit(lambda: self.history.set_retention(days), lambda _value: self.refresh(), failed=self._retention_not_saved, keep_previous=True)
+
+    def _retention_not_saved(self, _error: BaseException) -> None:
+        self._show_retention()
+        self.show_toast(_("This choice could not be saved."))
 
     def _cleared(self, _value: object) -> None:
         self.show_toast(_("History cleared"))
@@ -150,5 +167,5 @@ class HistoryDialog:
             _("Clear the connection history?"),
             _("Every saved connection is removed from this computer. Paired devices and network settings are not affected."),
             _("Clear history"),
-            lambda: self.worker.submit(self.history.clear, self._cleared, keep_previous=True),
+            lambda: self.worker.submit(self.history.clear, self._cleared, failed=lambda _error: self.show_toast(HISTORY_NOT_CLEARED), keep_previous=True),
         )

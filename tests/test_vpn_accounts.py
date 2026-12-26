@@ -119,11 +119,9 @@ def test_switching_without_permission_asks_once_and_hands_the_new_account_to_thi
 
 
 def test_tailscale_pause_is_not_logout(tmp_path):
-    mgr, runner = manager(tmp_path, [(0, "", ""), (0, "", "")])
+    mgr, runner = manager(tmp_path, [(0, "", "")])
     assert mgr.pause_tailscale().returncode == 0
-    assert mgr.logout_tailscale().returncode == 0
-    assert runner.calls[0][0] == ["tailscale", "down"]
-    assert runner.calls[1][0] == ["tailscale", "logout"]
+    assert [call[0] for call in runner.calls] == [["tailscale", "down"]]
 
 
 def test_zerotier_lists_multiple_networks_and_preserves_friendly_names(tmp_path):
@@ -150,7 +148,6 @@ def test_zerotier_lists_multiple_networks_and_preserves_friendly_names(tmp_path)
     assert result.needs_privilege is False
     assert [network.display_name for network in result.networks] == ["Work games", "friends"]
     assert result.networks[0].ready is True
-    assert result.networks[1].awaiting_authorization is True
     assert result.networks[0].assigned_addresses == ("10.10.1.2/24",)
     assert runner.calls[-1][0] == ["zerotier-cli", "-j", "listnetworks"]
 

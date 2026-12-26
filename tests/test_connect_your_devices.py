@@ -347,7 +347,7 @@ def test_the_list_shows_three_independent_methods_and_opens_pages_not_dialogs(ui
     assert "Recommended" in texts(hub.cards[P.TAILSCALE]) and "Advanced" in texts(hub.cards[P.HEADSCALE])
     assert "8056c2e21c000001" not in texts(hub)  # no network ids, tokens or addresses here
 
-    hub.cards[P.ZEROTIER].open_button.emit("clicked")
+    hub.cards[P.ZEROTIER].body.emit("clicked")
     page = ui.network_navigation.get_visible_page()
     assert page.provider is P.ZEROTIER and ui.current_page == "vpn_selector"
     assert ui.get_visible_dialog() is None

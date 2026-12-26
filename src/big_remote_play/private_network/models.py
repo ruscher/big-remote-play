@@ -41,7 +41,6 @@ class Recovery(str, Enum):
     START_SERVICE = "start_service"
     SIGN_IN = "sign_in"
     AUTHORIZE_DEVICE = "authorize_device"
-    UPDATE_CREDENTIAL = "update_credential"
     RECONNECT = "reconnect"
     JOIN_NETWORK = "join_network"
     GRANT_ACCESS = "grant_access"  # let this desktop user control the local client
@@ -117,7 +116,6 @@ class ProviderStatus:
     self_device: PeerDevice | None = None
     peers: tuple[PeerDevice, ...] = ()
     technical_detail: str = ""
-    auth_url: str = ""
     recovery: Recovery | None = None
     networks: tuple["OverlayNetwork", ...] = ()
 
@@ -128,11 +126,6 @@ class ProviderStatus:
     @property
     def online_peers(self) -> tuple[PeerDevice, ...]:
         return tuple(peer for peer in self.peers if peer.online)
-
-    @property
-    def device_count(self) -> int:
-        """Devices this PC can see, itself included."""
-        return len(self.peers) + (1 if self.self_device is not None else 0)
 
     @property
     def reachable_address(self) -> str:

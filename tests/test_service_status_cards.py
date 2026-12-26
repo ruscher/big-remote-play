@@ -201,7 +201,7 @@ def test_connect_your_devices_shows_the_same_cards_as_share_and_connect(role, st
 def test_vpn_card_opens_the_methods_own_dialog_over_the_task(page):
     """Like Sunshine's and Moonlight's cards: a dialog, and the task stays on screen."""
     calls = []
-    window = SimpleNamespace(current_page=page, open_provider=lambda provider, **kwargs: calls.append((provider, kwargs)))
+    window = SimpleNamespace(current_page=page, _NETWORK_SERVICES=MainWindow._NETWORK_SERVICES, open_provider=lambda provider, **kwargs: calls.append((provider, kwargs)))
     MainWindow.on_service_clicked(window, "headscale")
     assert calls == [("headscale", {})]
 
@@ -483,16 +483,6 @@ def test_task_state_is_announced_in_words(live, probes):
     # The label is reinforcement; the row's description carries the state for screen readers.
     assert label.get_accessible_role() == Gtk.AccessibleRole.PRESENTATION
     assert label.get_label() == activity_text(Activity.RUNNING)
-
-
-def test_task_states_survive_the_sidebar_being_rebuilt(live, probes):
-    probes["sunshine"] = True
-    probe_now(live)
-    old = live._nav_state_labels["host"]
-    live._refresh_nav_list(select="host")
-    new = live._nav_state_labels["host"]
-    assert new is not old
-    assert new.get_label() == activity_text(Activity.RUNNING)
 
 
 def test_background_window_probes_nothing_again(live, probes, monkeypatch):

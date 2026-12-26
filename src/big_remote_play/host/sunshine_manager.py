@@ -488,38 +488,6 @@ class SunshineHost:
         pid_file.unlink(missing_ok=True)
         return _own_sunshine_pids()
 
-    def get_status(self) -> dict:
-        """Gets server status"""
-        return {
-            "running": self.is_running(),
-            "pid": self.pid,
-            "config_dir": str(self.config_dir),
-        }
-
-    def update_apps(self, apps_list: list) -> bool:
-        """
-        Updates application list (apps.json)
-
-        Args:
-            apps_list: List of dictionaries describing apps
-                       Ex: [{'name': 'Steam', 'cmd': 'steam', ...}]
-        """
-        try:
-            import json
-
-            apps_file = self.config_dir / "apps.json"
-
-            # Sunshine apps.json format
-            data = {"env": {"PATH": "$(PATH):$(HOME)/.local/bin"}, "apps": apps_list}
-
-            with open(apps_file, "w") as f:
-                json.dump(data, f, indent=4)
-
-            return True
-        except Exception as e:
-            _log.error(f"Error saving apps.json: {e}")
-            return False
-
     def configure(self, settings: dict) -> bool:
         """Set these options in ``sunshine.conf`` (``None`` removes one); every other line stays.
 
@@ -909,17 +877,6 @@ class SunshineHost:
         match = _CURRENT_GAME_RE.search(body)
         return int(match.group(1)) if response.status == 200 and match else None
 
-    def get_apps(self, auth: tuple[str, str] | None = None) -> list:
-        """Lists configured Sunshine apps (GET /api/apps)."""
-        status, data = self._api_request("GET", "/api/apps", auth=auth)
-        if status != 200 or not data:
-            return []
-        try:
-            obj = json.loads(data)
-        except Exception:
-            return []
-        return obj.get("apps", []) if isinstance(obj, dict) else []
-
     def apps_with_status(self, auth: tuple[str, str] | None = None) -> tuple[int, list[dict] | None]:
         """GET /api/apps with its HTTP status (0: no answer); ``None`` if unusable."""
         status, data = self._api_request("GET", "/api/apps", auth=auth)
@@ -950,27 +907,6 @@ class SunshineHost:
             return False
         status, _data = self._api_request("DELETE", f"/api/apps/{index}", auth=auth)
         return status == 200
-
-    def upload_cover(self, key: str, url: str | None = None, data_b64: str | None = None, auth: tuple[str, str] | None = None) -> str:
-        """Uploads box art for an app (POST /api/covers/upload).
-
-        Provide either a url (images.igdb.com only) or base64 image data.
-        Returns the saved cover path, or "" on failure.
-        """
-        if not key or (not url and not data_b64):
-            return ""
-        payload = {"key": key}
-        if url:
-            payload["url"] = url
-        if data_b64:
-            payload["data"] = data_b64
-        status, data = self._api_request("POST", "/api/covers/upload", payload, auth)
-        if status != 200 or not data:
-            return ""
-        try:
-            return json.loads(data).get("path", "")
-        except Exception:
-            return ""
 
     def get_config(self, auth: tuple[str, str] | None = None) -> dict:
         """Fetches the canonical Sunshine config incl. defaults (GET /api/config).

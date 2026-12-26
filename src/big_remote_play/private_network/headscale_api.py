@@ -164,8 +164,5 @@ class HeadscaleApi:
     def delete_node(self, node_id: str) -> ApiResult:
         return self._client.delete(f"/api/v1/node/{path_segment(node_id)}")
 
-    def expire_node(self, node_id: str) -> ApiResult:
-        return self._client.post(f"/api/v1/node/{path_segment(node_id)}/expire")
-
     def approve_routes(self, node_id: str, routes: list[str]) -> ApiResult:
         return self._client.post(f"/api/v1/node/{path_segment(node_id)}/approve_routes", json_body={"routes": list(routes)})

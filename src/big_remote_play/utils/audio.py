@@ -227,9 +227,6 @@ class AudioGraph:
                 return source.name
         return None
 
-    def microphones(self) -> list[AudioSource]:
-        return [s for s in self.sources if not s.is_monitor]
-
     def recorded_output(self, stream: AudioStream) -> str:
         """The output whose monitor ``stream`` records, ``""`` for a microphone."""
         source = self.source(stream.device)
@@ -871,10 +868,6 @@ class AudioManager:
     def get_passive_sinks(self) -> list[dict[str, str]]:
         """Outputs that may be chosen explicitly, as ``{"id", "name", "description"}``."""
         return [{"id": o.index, "name": o.name, "description": o.description} for o in manual_outputs(self.snapshot(streams=False))]
-
-    def get_default_sink(self) -> str | None:
-        result = self._pactl("get-default-sink")
-        return result.stdout.strip() if result is not None and result.returncode == 0 else None
 
     def set_default_sink(self, sink_name: str) -> bool:
         result = self._pactl("set-default-sink", sink_name)

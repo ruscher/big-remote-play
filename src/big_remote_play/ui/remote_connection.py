@@ -390,11 +390,6 @@ class ProviderCard(Gtk.Box):
             label.add_css_class(css)
         return label
 
-    # Older tests and callers look for these names.
-    @property
-    def open_button(self) -> Gtk.Button:
-        return self.body
-
     # ── the switch ─────────────────────────────────────────────────────────
     def _on_state_set(self, _switch, wanted: bool) -> bool:
         if self._syncing:

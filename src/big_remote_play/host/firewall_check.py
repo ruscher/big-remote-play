@@ -34,7 +34,6 @@ UFW_CONF = Path("/etc/ufw/ufw.conf")
 UFW_DEFAULTS = Path("/etc/default/ufw")
 UFW_RULES = Path("/etc/ufw/user.rules")
 
-_ALL = ipaddress.ip_network("0.0.0.0/0")
 _DIRECTION = re.compile(r"^in(?:_(\S+))?$")
 
 

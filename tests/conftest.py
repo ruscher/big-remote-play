@@ -197,3 +197,12 @@ def fake_home(tmp_path, monkeypatch):
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.delenv("XDG_CONFIG_HOME", raising=False)
     return tmp_path
+
+
+@pytest.fixture
+def navigator():
+    """The method page around a Set up view, for a test that shows the view alone."""
+    from types import SimpleNamespace
+
+    nothing = lambda: None  # noqa: E731
+    return SimpleNamespace(navigation=None, finish=nothing, finish_label=str, show_details=nothing, changed=nothing)

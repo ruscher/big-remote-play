@@ -22,7 +22,7 @@ msgstr ""
 msgid "${program} did not start."
 msgstr ""
 
-#: src/big_remote_play/ui/remote_connection.py:475
+#: src/big_remote_play/ui/remote_connection.py:470
 #, python-brace-format
 msgid "+ {count} more network"
 msgid_plural "+ {count} more networks"
@@ -67,7 +67,7 @@ msgstr "1. Instalează Big Remote Play"
 msgid "1. Install the Tailscale app"
 msgstr "1. Instalați aplicația Tailscale"
 
-#: src/big_remote_play/ui/guest_view.py:760
+#: src/big_remote_play/ui/guest_view.py:764
 msgid "1080p · 60 FPS · 20 Mbps"
 msgstr "1080p · 60 FPS · 20 Mbps"
 
@@ -75,7 +75,7 @@ msgstr "1080p · 60 FPS · 20 Mbps"
 msgid "1280 × 720 — slow connections"
 msgstr "1280 × 720 — conexiuni lente"
 
-#: src/big_remote_play/ui/guest_view.py:762
+#: src/big_remote_play/ui/guest_view.py:766
 msgid "1440p · 60 FPS · 40 Mbps"
 msgstr "1440p · 60 FPS · 40 Mbps"
 
@@ -127,7 +127,7 @@ msgstr "3. Direcționează numele către computerul de jocuri"
 msgid "3. Sign in"
 msgstr "3. Autentificați-vă"
 
-#: src/big_remote_play/ui/history_dialog.py:74
+#: src/big_remote_play/ui/history_dialog.py:78
 msgid "30 days"
 msgstr "30 de zile"
 
@@ -147,11 +147,11 @@ msgstr "4. În Moonlight, adăugați acest computer"
 msgid "4. Use this server"
 msgstr "4. Folosește acest server"
 
-#: src/big_remote_play/ui/guest_view.py:275
+#: src/big_remote_play/ui/guest_view.py:277
 msgid "4K"
 msgstr "4K"
 
-#: src/big_remote_play/ui/guest_view.py:763
+#: src/big_remote_play/ui/guest_view.py:767
 msgid "4K · 60 FPS · 60 Mbps"
 msgstr "4K · 60 FPS · 60 Mbps"
 
@@ -159,11 +159,11 @@ msgstr "4K · 60 FPS · 60 Mbps"
 msgid "5. Pair and test from another network"
 msgstr "5. Asociază dispozitivele și testează din altă rețea"
 
-#: src/big_remote_play/ui/guest_view.py:761
+#: src/big_remote_play/ui/guest_view.py:765
 msgid "720p · 60 FPS · 8 Mbps"
 msgstr "720p · 60 FPS · 8 Mbps"
 
-#: src/big_remote_play/ui/history_dialog.py:74
+#: src/big_remote_play/ui/history_dialog.py:78
 msgid "90 days"
 msgstr "90 de zile"
 
@@ -360,8 +360,8 @@ msgstr "Token de acces API"
 msgid "API endpoint"
 msgstr "Punct final API"
 
-#: src/big_remote_play/host/sunshine_manager.py:777
-#: src/big_remote_play/host/sunshine_manager.py:808
+#: src/big_remote_play/host/sunshine_manager.py:745
+#: src/big_remote_play/host/sunshine_manager.py:776
 #, python-brace-format
 msgid "API error: {status}"
 msgstr "Eroare API: {status}"
@@ -376,7 +376,7 @@ msgid "API token"
 msgstr "Token API"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/main_window.py, line: 273
-#: src/big_remote_play/ui/main_window.py:827
+#: src/big_remote_play/ui/main_window.py:794
 msgid "About"
 msgstr "Despre"
 
@@ -417,12 +417,6 @@ msgstr ""
 "Conturile sunt păstrate de clienții VPN. Big Remote Play stochează doar "
 "numele opționale afișate aici."
 
-#: src/big_remote_play/ui/main_window.py:1533
-#: src/big_remote_play/ui/main_window.py:1668
-#, python-brace-format
-msgid "Action {action} sent to {service}"
-msgstr "Acțiune {action} trimisă către {service}"
-
 #: src/big_remote_play/ui/provider_page.py:815
 #, python-brace-format
 msgid "Actions for {name}"
@@ -450,18 +444,13 @@ msgstr "Activ – se așteaptă conexiuni"
 msgid "Active Connection"
 msgstr "Conexiune activă"
 
-# File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 149
-#: src/big_remote_play/ui/guest_view.py:840
-msgid "Active Session"
-msgstr "Sesiune activă"
-
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 560
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 598
-#: src/big_remote_play/ui/guest_view.py:1738
+#: src/big_remote_play/ui/guest_view.py:847
 msgid "Active Stream"
 msgstr "Flux activ"
 
-#: src/big_remote_play/ui/game_library_dialog.py:395
+#: src/big_remote_play/ui/game_library_dialog.py:403
 msgid "Add"
 msgstr "Adaugă"
 
@@ -469,12 +458,12 @@ msgstr "Adaugă"
 msgid "Add Headscale account"
 msgstr "Adaugă un cont Headscale"
 
-#: src/big_remote_play/ui/game_library_dialog.py:90
+#: src/big_remote_play/ui/game_library_dialog.py:93
 msgid "Add Manually…"
 msgstr "Adaugă manual…"
 
-#: src/big_remote_play/ui/game_library_dialog.py:92
-#: src/big_remote_play/ui/game_library_dialog.py:352
+#: src/big_remote_play/ui/game_library_dialog.py:95
+#: src/big_remote_play/ui/game_library_dialog.py:360
 msgid "Add Selected"
 msgstr "Adaugă selecția"
 
@@ -482,7 +471,7 @@ msgstr "Adaugă selecția"
 msgid "Add Tailscale account"
 msgstr "Adaugă un cont Tailscale"
 
-#: src/big_remote_play/ui/game_library_dialog.py:381
+#: src/big_remote_play/ui/game_library_dialog.py:389
 msgid "Add a Game Manually"
 msgstr "Adaugă manual un joc"
 
@@ -575,7 +564,7 @@ msgstr ""
 msgid "Add your domain to Cloudflare."
 msgstr "Adaugă domeniul tău în Cloudflare."
 
-#: src/big_remote_play/ui/game_library_dialog.py:352
+#: src/big_remote_play/ui/game_library_dialog.py:360
 #, python-brace-format
 msgid "Add {count} Game"
 msgid_plural "Add {count} Games"
@@ -592,7 +581,7 @@ msgstr "Se adaugă acest computer…"
 msgid "Address for Moonlight"
 msgstr "Adresa pentru Moonlight"
 
-#: src/big_remote_play/ui/history_dialog.py:24
+#: src/big_remote_play/ui/history_dialog.py:28
 msgid "Address typed by hand"
 msgstr "Adresă introdusă manual"
 
@@ -619,7 +608,7 @@ msgstr ""
 "Adaugă date pentru corectarea erorilor (FEC). Folosește mai multă lățime de "
 "bandă și nu remediază o conexiune lentă."
 
-#: src/big_remote_play/ui/guest_view.py:574
+#: src/big_remote_play/ui/guest_view.py:578
 msgid ""
 "Adjust how the mouse, keyboard, touchscreen, and controllers behave while "
 "connected."
@@ -666,7 +655,7 @@ msgstr ""
 
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 79
-#: src/big_remote_play/ui/guest_view.py:665
+#: src/big_remote_play/ui/guest_view.py:669
 #: src/big_remote_play/ui/guided_setup.py:290
 #: src/big_remote_play/ui/sunshine_preferences.py:176
 msgid "Advanced options"
@@ -708,7 +697,7 @@ msgstr ""
 "acolo și tastați noul PIN."
 
 #. TRANSLATORS: filter of the game list; the others are launcher names.
-#: src/big_remote_play/ui/game_library_dialog.py:126
+#: src/big_remote_play/ui/game_library_dialog.py:129
 msgid "All"
 msgstr "Toate"
 
@@ -721,7 +710,7 @@ msgid "All sound this computer plays (Full Desktop, or the option is off)"
 msgstr ""
 "Tot sunetul redat de acest computer („Tot desktopul” sau opțiune dezactivată)"
 
-#: src/big_remote_play/ui/preferences.py:249
+#: src/big_remote_play/ui/preferences.py:232
 msgid ""
 "All your changes in Big Remote Play will be restored! This includes Sunshine "
 "and Moonlight settings."
@@ -732,8 +721,6 @@ msgstr ""
 #: src/big_remote_play/host/health_checks.py:534
 #: src/big_remote_play/host/health_checks.py:561
 #: src/big_remote_play/ui/host_view.py:3982
-#: src/big_remote_play/ui/network_common.py:181
-#: src/big_remote_play/ui/network_common.py:205
 #: src/big_remote_play/ui/provider_page.py:195
 #: src/big_remote_play/ui/remote_connection.py:63
 #: src/big_remote_play/ui/tailscale_accounts.py:81
@@ -847,11 +834,11 @@ msgstr "Permite invitaților să controleze sistemul gazdă cu tastatura."
 msgid "Allows guests to control the host system with the mouse"
 msgstr "Permite invitaților să controleze sistemul gazdă cu mouse-ul."
 
-#: src/big_remote_play/ui/guest_view.py:492
+#: src/big_remote_play/ui/guest_view.py:496
 msgid "Allows more than one controller to be sent to the game PC."
 msgstr "Permite trimiterea mai multor controlere către computerul de jocuri."
 
-#: src/big_remote_play/ui/guest_view.py:380
+#: src/big_remote_play/ui/guest_view.py:384
 msgid "Allows unusually high values. Use only on a fast, stable network."
 msgstr ""
 "Permite valori neobișnuit de mari. Folosește numai într-o rețea rapidă și "
@@ -871,7 +858,7 @@ msgstr ""
 msgid "Almost there"
 msgstr "Aproape gata"
 
-#: src/big_remote_play/ui/private_network_view.py:536
+#: src/big_remote_play/ui/private_network_view.py:535
 msgid "Already connected"
 msgstr "Deja conectat"
 
@@ -879,7 +866,7 @@ msgstr "Deja conectat"
 msgid "Also Apple TV, whose remote moves the pointer and clicks."
 msgstr "Și Apple TV, a cărui telecomandă mișcă indicatorul și face clic."
 
-#: src/big_remote_play/ui/guest_view.py:426
+#: src/big_remote_play/ui/guest_view.py:430
 msgid "Also play sound on the game PC"
 msgstr "Redă sunetul și pe computerul de jocuri"
 
@@ -891,8 +878,8 @@ msgstr "Redă sunetul și pe acest computer"
 msgid "Also use IPv6"
 msgstr "Folosește și IPv6"
 
-#: src/big_remote_play/ui/guest_view.py:450
-#: src/big_remote_play/ui/history_dialog.py:74
+#: src/big_remote_play/ui/guest_view.py:454
+#: src/big_remote_play/ui/history_dialog.py:78
 msgid "Always"
 msgstr "Întotdeauna"
 
@@ -922,7 +909,7 @@ msgstr ""
 msgid "Animation"
 msgstr "Animație"
 
-#: src/big_remote_play/ui/network_common.py:435
+#: src/big_remote_play/ui/network_common.py:346
 msgid "Another change to the server is still running."
 msgstr ""
 
@@ -980,11 +967,11 @@ msgid "Another server"
 msgstr "Alt server"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/main_window.py, line: 83
-#: src/big_remote_play/ui/main_window.py:97
+#: src/big_remote_play/ui/main_window.py:83
 msgid "Another way to connect distant PCs."
 msgstr "O altă modalitate de a conecta PC-uri aflate la distanță."
 
-#: src/big_remote_play/ui/main_window.py:1092
+#: src/big_remote_play/ui/main_window.py:1059
 msgid ""
 "Answer two questions. Big Remote Play prepares this computer and opens the "
 "right page."
@@ -1000,7 +987,7 @@ msgstr "Răspunde, dar nu partajează jocuri"
 msgid "Any Moonlight"
 msgstr "Orice versiune de Moonlight"
 
-#: src/big_remote_play/ui/main_window.py:825
+#: src/big_remote_play/ui/main_window.py:792
 msgid "Appearance"
 msgstr "Aspect"
 
@@ -1023,20 +1010,20 @@ msgid "Application diagnostics"
 msgstr "Diagnostic aplicație"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 155
-#: src/big_remote_play/ui/main_window.py:813
-#: src/big_remote_play/ui/main_window.py:814
+#: src/big_remote_play/ui/main_window.py:780
+#: src/big_remote_play/ui/main_window.py:781
 msgid "Application menu"
 msgstr "Meniul aplicației"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 785
-#: src/big_remote_play/ui/guest_view.py:2259
+#: src/big_remote_play/ui/guest_view.py:2209
 #: src/big_remote_play/ui/host_view.py:689
 #: src/big_remote_play/ui/sunshine_preferences.py:351
 msgid "Apply"
 msgstr "Aplică"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 109
-#: src/big_remote_play/ui/guest_view.py:172
+#: src/big_remote_play/ui/guest_view.py:174
 msgid "Apply and Reconnect"
 msgstr "Aplică și reconectează"
 
@@ -1048,7 +1035,7 @@ msgstr "Aplică sau reîncarcă"
 msgid "Apply to Running Server"
 msgstr "Aplică pe serverul care rulează"
 
-#: src/big_remote_play/ui/guest_view.py:1043
+#: src/big_remote_play/ui/guest_view.py:1031
 msgid "Applying settings…"
 msgstr "Aplicarea setărilor…"
 
@@ -1093,7 +1080,7 @@ msgstr "Aprobați-l pe server"
 msgid "Approve on the ZeroTier website"
 msgstr "Aprobă pe site-ul ZeroTier"
 
-#: src/big_remote_play/ui/guest_view.py:1886
+#: src/big_remote_play/ui/guest_view.py:1837
 msgid "Approve on the game PC"
 msgstr "Aprobați pe calculatorul cu jocul"
 
@@ -1139,11 +1126,11 @@ msgstr "Se aprobă…"
 msgid "Apps File"
 msgstr "Fișier aplicații"
 
-#: src/big_remote_play/ui/preferences.py:306
+#: src/big_remote_play/ui/preferences.py:289
 msgid "Are You Absolutely Sure?"
 msgstr "Sunteți absolut sigur?"
 
-#: src/big_remote_play/ui/guest_view.py:518
+#: src/big_remote_play/ui/guest_view.py:522
 msgid "Ask the game PC to optimize the game for streaming"
 msgstr "Cere computerului de jocuri să optimizeze jocul pentru streaming"
 
@@ -1198,9 +1185,9 @@ msgstr ""
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 224
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 352
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 128
-#: src/big_remote_play/ui/guest_view.py:435
-#: src/big_remote_play/ui/guest_view.py:565
-#: src/big_remote_play/ui/guest_view.py:592
+#: src/big_remote_play/ui/guest_view.py:439
+#: src/big_remote_play/ui/guest_view.py:569
+#: src/big_remote_play/ui/guest_view.py:596
 #: src/big_remote_play/ui/host_view.py:832
 msgid "Audio"
 msgstr "Audio"
@@ -1214,7 +1201,7 @@ msgstr ""
 "Modificările audio se aplică la următoarea pornire a partajării. Ieșirea "
 "curentă rămâne neschimbată."
 
-#: src/big_remote_play/ui/guest_view.py:421
+#: src/big_remote_play/ui/guest_view.py:425
 msgid "Audio layout"
 msgstr "Configurație audio"
 
@@ -1226,13 +1213,13 @@ msgstr "Audio și video"
 
 # File: big-remote-play/usr/share/big-remote-play/host/sunshine_manager.py,
 # line: 312
-#: src/big_remote_play/host/sunshine_manager.py:800
+#: src/big_remote_play/host/sunshine_manager.py:768
 msgid "Authentication Failed. Check the current password."
 msgstr "Autentificare eșuată. Verificați parola actuală."
 
 # File: big-remote-play/usr/share/big-remote-play/host/sunshine_manager.py,
 # line: 312
-#: src/big_remote_play/host/sunshine_manager.py:775
+#: src/big_remote_play/host/sunshine_manager.py:743
 msgid "Authentication Failed. Configure a user in Sunshine."
 msgstr "Autentificare eșuată. Configurați un utilizator în Sunshine."
 
@@ -1242,8 +1229,8 @@ msgstr "Autentificare eșuată. Configurați un utilizator în Sunshine."
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 48
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 214
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 772
-#: src/big_remote_play/ui/guest_view.py:271
-#: src/big_remote_play/ui/guest_view.py:2396
+#: src/big_remote_play/ui/guest_view.py:273
+#: src/big_remote_play/ui/guest_view.py:2337
 #: src/big_remote_play/ui/host_view.py:492
 #: src/big_remote_play/ui/host_view.py:594
 #: src/big_remote_play/ui/host_view.py:765
@@ -1251,7 +1238,7 @@ msgstr "Autentificare eșuată. Configurați un utilizator în Sunshine."
 #: src/big_remote_play/ui/host_view.py:2119
 #: src/big_remote_play/ui/host_view.py:2468
 #: src/big_remote_play/ui/host_view.py:3291
-#: src/big_remote_play/ui/main_window.py:821
+#: src/big_remote_play/ui/main_window.py:788
 #: src/big_remote_play/ui/sunshine_preferences.py:590
 #: src/big_remote_play/ui/sunshine_preferences.py:648
 #: src/big_remote_play/ui/touch_controls.py:30
@@ -1261,7 +1248,7 @@ msgstr "Automat"
 # File: big-remote-play/usr/share/big-remote-play/ui/moonlight_preferences.py,
 # line: 180
 # line: 191
-#: src/big_remote_play/ui/guest_view.py:361
+#: src/big_remote_play/ui/guest_view.py:365
 msgid "Automatic (Recommended)"
 msgstr "Automat (recomandat)"
 
@@ -1270,7 +1257,7 @@ msgstr "Automat (recomandat)"
 msgid "Automatic capture and encoding"
 msgstr "Captură și codare automată"
 
-#: src/big_remote_play/ui/guest_view.py:363
+#: src/big_remote_play/ui/guest_view.py:367
 msgid "Automatic mode chooses the best format supported by both computers."
 msgstr "Modul automat alege cel mai bun format acceptat de ambele computere."
 
@@ -1315,7 +1302,7 @@ msgstr ""
 "Modul automat funcționează în medii desktop diferite. Alegeți o metodă anume "
 "doar pentru depanare."
 
-#: src/big_remote_play/ui/guest_view.py:200
+#: src/big_remote_play/ui/guest_view.py:202
 #, python-brace-format
 msgid "Automatic · {resolution} · {frame_rate} · {bitrate}"
 msgstr "Automat · {resolution} · {frame_rate} · {bitrate}"
@@ -1324,8 +1311,8 @@ msgstr "Automat · {resolution} · {frame_rate} · {bitrate}"
 msgid "Automatic — use the current output"
 msgstr "Automat — folosește ieșirea curentă"
 
-#: src/big_remote_play/ui/guest_view.py:1485
-#: src/big_remote_play/ui/guest_view.py:1486
+#: src/big_remote_play/ui/guest_view.py:1442
+#: src/big_remote_play/ui/guest_view.py:1443
 #, python-brace-format
 msgid "Available at {address}"
 msgstr "Disponibil la {address}"
@@ -1339,7 +1326,7 @@ msgstr "Disponibil prin internet"
 msgid "Available: {encoders}"
 msgstr "Disponibile: {encoders}"
 
-#: src/big_remote_play/ui/connection_history.py:178
+#: src/big_remote_play/ui/connection_history.py:176
 msgid "Average session length"
 msgstr "Durată medie"
 
@@ -1348,8 +1335,8 @@ msgid "BW (target)"
 msgstr "Lățime de bandă (țintă)"
 
 #: src/big_remote_play/ui/headscale_wizard.py:1963
-#: src/big_remote_play/ui/main_window.py:739
-#: src/big_remote_play/ui/main_window.py:745
+#: src/big_remote_play/ui/main_window.py:706
+#: src/big_remote_play/ui/main_window.py:712
 msgid "Back"
 msgstr "Înapoi"
 
@@ -1367,7 +1354,7 @@ msgstr "Butonul Înapoi"
 msgid "Back to Connect"
 msgstr "Înapoi la Conectare"
 
-#: src/big_remote_play/ui/main_window.py:1026
+#: src/big_remote_play/ui/main_window.py:993
 msgid "Back to Home"
 msgstr "Înapoi la pagina principală"
 
@@ -1375,11 +1362,11 @@ msgstr "Înapoi la pagina principală"
 msgid "Back to Share"
 msgstr "Înapoi la Partajare"
 
-#: src/big_remote_play/ui/main_window.py:745
+#: src/big_remote_play/ui/main_window.py:712
 msgid "Back to the previous page"
 msgstr "Înapoi la pagina anterioară"
 
-#: src/big_remote_play/ui/main_window.py:739
+#: src/big_remote_play/ui/main_window.py:706
 msgid "Back to the previous question"
 msgstr "Înapoi la întrebarea anterioară"
 
@@ -1388,7 +1375,7 @@ msgstr "Înapoi la întrebarea anterioară"
 msgid "Backup"
 msgstr "Copie de rezervă"
 
-#: src/big_remote_play/ui/main_window.py:826
+#: src/big_remote_play/ui/main_window.py:793
 #: src/big_remote_play/ui/preferences.py:34
 msgid "Backup and restore"
 msgstr "Copie de rezervă și restaurare"
@@ -1405,7 +1392,7 @@ msgstr ""
 
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 383
-#: src/big_remote_play/ui/guest_view.py:272
+#: src/big_remote_play/ui/guest_view.py:274
 msgid "Balanced"
 msgstr "Echilibrat"
 
@@ -1429,7 +1416,7 @@ msgstr ""
 msgid "Belongs to your user"
 msgstr "Aparține utilizatorului dvs."
 
-#: src/big_remote_play/ui/network_common.py:238
+#: src/big_remote_play/ui/network_common.py:149
 msgid "Best performance."
 msgstr "Cea mai bună performanță."
 
@@ -1590,7 +1577,7 @@ msgstr ""
 "revocate la furnizor; revocați-le acolo dacă este posibil să fi fost "
 "divulgate."
 
-#: src/big_remote_play/utils/audio.py:1243
+#: src/big_remote_play/utils/audio.py:1236
 msgid "Big Remote Play: sound sent to the other computer"
 msgstr "Big Remote Play: sunet trimis către celălalt computer"
 
@@ -1636,7 +1623,7 @@ msgstr "Tastatură Bluetooth sau USB"
 # File: big-remote-play/usr/share/big-remote-play/ui/moonlight_preferences.py,
 # line: 116
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 125
-#: src/big_remote_play/ui/guest_view.py:327
+#: src/big_remote_play/ui/guest_view.py:329
 msgid "Borderless Window"
 msgstr "Fereastră fără margini"
 
@@ -1736,26 +1723,26 @@ msgstr "Se poate conecta fără un cod PIN nou"
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 1443
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 672
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 784
-#: src/big_remote_play/ui/game_library_dialog.py:394
-#: src/big_remote_play/ui/guest_view.py:1892
-#: src/big_remote_play/ui/guest_view.py:2258
-#: src/big_remote_play/ui/guest_view.py:2546
+#: src/big_remote_play/ui/game_library_dialog.py:402
+#: src/big_remote_play/ui/guest_view.py:1843
+#: src/big_remote_play/ui/guest_view.py:2208
+#: src/big_remote_play/ui/guest_view.py:2493
 #: src/big_remote_play/ui/headscale_wizard.py:1516
 #: src/big_remote_play/ui/headscale_wizard.py:1705
 #: src/big_remote_play/ui/host_view.py:2531
 #: src/big_remote_play/ui/host_view.py:3072
 #: src/big_remote_play/ui/host_view.py:3589
 #: src/big_remote_play/ui/host_view.py:5721
-#: src/big_remote_play/ui/network_common.py:395
-#: src/big_remote_play/ui/network_common.py:412
+#: src/big_remote_play/ui/network_common.py:306
+#: src/big_remote_play/ui/network_common.py:323
 #: src/big_remote_play/ui/performance_monitor.py:408
 #: src/big_remote_play/ui/preferences.py:200
-#: src/big_remote_play/ui/preferences.py:252
-#: src/big_remote_play/ui/preferences.py:297
-#: src/big_remote_play/ui/preferences.py:307
-#: src/big_remote_play/ui/private_network_view.py:611
-#: src/big_remote_play/ui/private_network_view.py:939
-#: src/big_remote_play/ui/private_network_view.py:969
+#: src/big_remote_play/ui/preferences.py:235
+#: src/big_remote_play/ui/preferences.py:280
+#: src/big_remote_play/ui/preferences.py:290
+#: src/big_remote_play/ui/private_network_view.py:610
+#: src/big_remote_play/ui/private_network_view.py:938
+#: src/big_remote_play/ui/private_network_view.py:968
 #: src/big_remote_play/ui/provider_page.py:723
 #: src/big_remote_play/ui/provider_page.py:922
 #: src/big_remote_play/ui/provider_page.py:1312
@@ -1793,11 +1780,11 @@ msgstr "Certificat"
 msgid "Change Sunshine password"
 msgstr "Schimbă parola Sunshine"
 
-#: src/big_remote_play/ui/game_library_dialog.py:159
+#: src/big_remote_play/ui/game_library_dialog.py:162
 msgid "Changes appear in Moonlight right away."
 msgstr "Modificările apar imediat în Moonlight."
 
-#: src/big_remote_play/ui/guest_view.py:339
+#: src/big_remote_play/ui/guest_view.py:343
 msgid ""
 "Changes here only affect your next connection. They do not change the game "
 "PC's display."
@@ -1840,7 +1827,7 @@ msgstr "Verifică conexiunea"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/moonlight_preferences.py,
 # line: 203
-#: src/big_remote_play/ui/guest_view.py:541
+#: src/big_remote_play/ui/guest_view.py:545
 msgid "Check for blocked connections automatically"
 msgstr "Verifică automat conexiunile blocate."
 
@@ -1863,7 +1850,7 @@ msgid "Check that Headscale runs behind this address."
 msgstr "Verifică dacă Headscale rulează la această adresă."
 
 #: src/big_remote_play/ui/guest_view.py:49
-#: src/big_remote_play/ui/guest_view.py:1807
+#: src/big_remote_play/ui/guest_view.py:1749
 msgid ""
 "Check that sharing is running on the game PC and that both computers can "
 "reach each other."
@@ -1969,7 +1956,7 @@ msgstr "Se verifică PIN-ul cu {name}…"
 msgid "Checking the keyring…"
 msgstr "Se verifică inelul de chei…"
 
-#: src/big_remote_play/ui/guest_view.py:2099
+#: src/big_remote_play/ui/guest_view.py:2048
 msgid "Checking the network, the computer and Sunshine…"
 msgstr "Se verifică rețeaua, computerul și Sunshine…"
 
@@ -2021,7 +2008,7 @@ msgstr "Se verifică conexiunea la internet…"
 #. TRANSLATORS: {platform} is Steam or Lutris.
 #: src/big_remote_play/ui/dependency_installer.py:141
 #: src/big_remote_play/ui/dependency_installer.py:200
-#: src/big_remote_play/ui/guest_view.py:587
+#: src/big_remote_play/ui/guest_view.py:591
 #: src/big_remote_play/ui/host_view.py:683
 #: src/big_remote_play/ui/host_view.py:1336
 #: src/big_remote_play/ui/host_view.py:1341
@@ -2029,10 +2016,10 @@ msgstr "Se verifică conexiunea la internet…"
 #: src/big_remote_play/ui/host_view.py:4587
 #: src/big_remote_play/ui/host_view.py:4589
 #: src/big_remote_play/ui/host_view.py:5860
-#: src/big_remote_play/ui/main_window.py:907
-#: src/big_remote_play/ui/main_window.py:1206
+#: src/big_remote_play/ui/main_window.py:874
+#: src/big_remote_play/ui/main_window.py:1173
 #: src/big_remote_play/ui/provider_page.py:571
-#: src/big_remote_play/ui/remote_connection.py:445
+#: src/big_remote_play/ui/remote_connection.py:440
 #: src/big_remote_play/ui/service_status_card.py:51
 #: src/big_remote_play/ui/sunshine_preferences.py:341
 #: src/big_remote_play/ui/task_activity.py:81
@@ -2057,7 +2044,7 @@ msgstr ""
 msgid "Choose Set up the server to try again."
 msgstr ""
 
-#: src/big_remote_play/ui/guest_view.py:1111
+#: src/big_remote_play/ui/guest_view.py:1079
 msgid "Choose a computer"
 msgstr "Alegeți un calculator"
 
@@ -2097,7 +2084,7 @@ msgstr "Alege un joc din listă"
 msgid "Choose hardware for video encoding"
 msgstr "Alege hardware pentru codificarea video"
 
-#: src/big_remote_play/ui/game_library_dialog.py:164
+#: src/big_remote_play/ui/game_library_dialog.py:167
 msgid "Choose installed games below."
 msgstr "Alegeți mai jos jocurile instalate."
 
@@ -2118,11 +2105,11 @@ msgstr ""
 msgid "Choose password"
 msgstr "Alege parola"
 
-#: src/big_remote_play/ui/guest_view.py:764
+#: src/big_remote_play/ui/guest_view.py:768
 msgid "Choose resolution, frame rate and video data rate below."
 msgstr "Alege mai jos rezoluția, frecvența cadrelor și rata de date video."
 
-#: src/big_remote_play/ui/guest_view.py:424
+#: src/big_remote_play/ui/guest_view.py:428
 msgid ""
 "Choose surround sound only when the speakers on this computer support it."
 msgstr ""
@@ -2141,7 +2128,7 @@ msgstr "Alege jocul de partajat"
 msgid "Choose the game window to share."
 msgstr "Alege fereastra jocului de partajat."
 
-#: src/big_remote_play/ui/guest_view.py:567
+#: src/big_remote_play/ui/guest_view.py:571
 msgid ""
 "Choose the sound format used on this computer and whether sound should also "
 "play on the game PC."
@@ -2160,13 +2147,13 @@ msgstr ""
 msgid "Clear"
 msgstr "Șterge"
 
-#: src/big_remote_play/ui/preferences.py:292
+#: src/big_remote_play/ui/preferences.py:275
 msgid "Clear EVERYTHING?"
 msgstr "Ștergeți TOT?"
 
 #: src/big_remote_play/ui/preferences.py:72
 #: src/big_remote_play/ui/preferences.py:73
-#: src/big_remote_play/ui/preferences.py:338
+#: src/big_remote_play/ui/preferences.py:321
 msgid "Clear Everything"
 msgstr "Șterge tot"
 
@@ -2175,15 +2162,16 @@ msgstr "Șterge tot"
 msgid "Clear Logs"
 msgstr "Șterge jurnalele"
 
-#: src/big_remote_play/ui/connection_history.py:195
-#: src/big_remote_play/ui/connection_history.py:230
-#: src/big_remote_play/ui/history_dialog.py:78
-#: src/big_remote_play/ui/history_dialog.py:152
+#: src/big_remote_play/ui/connection_history.py:158
+#: src/big_remote_play/ui/connection_history.py:193
+#: src/big_remote_play/ui/connection_history.py:242
+#: src/big_remote_play/ui/history_dialog.py:83
+#: src/big_remote_play/ui/history_dialog.py:169
 msgid "Clear history"
 msgstr "Șterge istoricul"
 
-#: src/big_remote_play/ui/connection_history.py:228
-#: src/big_remote_play/ui/history_dialog.py:150
+#: src/big_remote_play/ui/connection_history.py:240
+#: src/big_remote_play/ui/history_dialog.py:167
 msgid "Clear the connection history?"
 msgstr "Ștergeți istoricul conexiunilor?"
 
@@ -2202,19 +2190,19 @@ msgstr ""
 # line: 85
 # line: 126
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 1232
-#: src/big_remote_play/ui/guest_view.py:891
-#: src/big_remote_play/ui/guest_view.py:2082
-#: src/big_remote_play/ui/guest_view.py:2146
-#: src/big_remote_play/ui/guest_view.py:2161
+#: src/big_remote_play/ui/guest_view.py:899
+#: src/big_remote_play/ui/guest_view.py:2031
+#: src/big_remote_play/ui/guest_view.py:2095
+#: src/big_remote_play/ui/guest_view.py:2110
 #: src/big_remote_play/ui/guided_setup.py:351
 #: src/big_remote_play/ui/host_view.py:3379
 #: src/big_remote_play/ui/host_view.py:5322
-#: src/big_remote_play/ui/network_common.py:425
+#: src/big_remote_play/ui/network_common.py:336
 #: src/big_remote_play/ui/touch_controls.py:146 usr/bin/big-remote-play:66
 msgid "Close"
 msgstr "Închide"
 
-#: src/big_remote_play/ui/guest_view.py:524
+#: src/big_remote_play/ui/guest_view.py:528
 msgid "Close the game on the game PC when streaming ends"
 msgstr "Închide jocul pe computerul de jocuri când se termină streamingul"
 
@@ -2268,7 +2256,7 @@ msgstr "Proxy-ul Cloudflare este activ pentru această înregistrare."
 msgid "Code shown on the other device"
 msgstr "Codul afișat pe celălalt dispozitiv"
 
-#: src/big_remote_play/ui/guest_view.py:407
+#: src/big_remote_play/ui/guest_view.py:411
 msgid "Codec, HDR, data limit and connection warnings"
 msgstr "Codec, HDR, limită de date și avertismente de conexiune"
 
@@ -2291,7 +2279,7 @@ msgstr ""
 "localhost integrate în Sunshine."
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 159
-#: src/big_remote_play/ui/game_library_dialog.py:386
+#: src/big_remote_play/ui/game_library_dialog.py:394
 #: src/big_remote_play/ui/headscale_wizard.py:1343
 #: src/big_remote_play/ui/headscale_wizard.py:1350
 #: src/big_remote_play/ui/headscale_wizard.py:1352
@@ -2316,7 +2304,7 @@ msgstr "Probleme frecvente"
 msgid "Compatibility"
 msgstr "Compatibilitate"
 
-#: src/big_remote_play/ui/private_network_view.py:755
+#: src/big_remote_play/ui/private_network_view.py:754
 msgid "Complete the sign-in in your browser."
 msgstr "Finalizați autentificarea în browser."
 
@@ -2344,19 +2332,19 @@ msgstr "Computer"
 msgid "Computer name on the network"
 msgstr "Numele computerului în rețea"
 
-#: src/big_remote_play/ui/guest_view.py:2112
+#: src/big_remote_play/ui/guest_view.py:2061
 msgid "Computer online"
 msgstr "Computerul este online"
 
-#: src/big_remote_play/ui/guest_view.py:664
+#: src/big_remote_play/ui/guest_view.py:668
 msgid "Computers"
 msgstr "Computere"
 
-#: src/big_remote_play/ui/guest_view.py:1144
+#: src/big_remote_play/ui/guest_view.py:1112
 msgid "Computers sharing a game"
 msgstr "Computere care partajează un joc"
 
-#: src/big_remote_play/ui/guest_view.py:626
+#: src/big_remote_play/ui/guest_view.py:630
 msgid "Computers this PC streamed from, kept only on this computer"
 msgstr ""
 "Computerele de la care acest PC a primit streaming, păstrate doar pe acest "
@@ -2452,24 +2440,24 @@ msgstr "Confirmă cu parola ta în fereastra care se deschide."
 # line: 962
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 224
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 417
-#: src/big_remote_play/ui/guest_view.py:1008
-#: src/big_remote_play/ui/guest_view.py:1036
-#: src/big_remote_play/ui/guest_view.py:1171
-#: src/big_remote_play/ui/guest_view.py:1569
-#: src/big_remote_play/ui/guest_view.py:2059
+#: src/big_remote_play/ui/guest_view.py:999
+#: src/big_remote_play/ui/guest_view.py:1022
+#: src/big_remote_play/ui/guest_view.py:1139
+#: src/big_remote_play/ui/guest_view.py:1516
+#: src/big_remote_play/ui/guest_view.py:2008
 msgid "Connect"
 msgstr "Conectare"
 
-#: src/big_remote_play/ui/main_window.py:118
-#: src/big_remote_play/ui/main_window.py:797
-#: src/big_remote_play/ui/main_window.py:1027
-#: src/big_remote_play/ui/main_window.py:1118
+#: src/big_remote_play/ui/main_window.py:100
+#: src/big_remote_play/ui/main_window.py:764
+#: src/big_remote_play/ui/main_window.py:994
+#: src/big_remote_play/ui/main_window.py:1085
 msgctxt "navigation"
 msgid "Connect"
 msgstr "Conectare"
 
-#: src/big_remote_play/ui/guest_view.py:639
-#: src/big_remote_play/ui/history_dialog.py:126
+#: src/big_remote_play/ui/guest_view.py:643
+#: src/big_remote_play/ui/history_dialog.py:139
 msgid "Connect again"
 msgstr "Conectează-te din nou"
 
@@ -2477,13 +2465,13 @@ msgstr "Conectează-te din nou"
 msgid "Connect another PC, laptop or device to this network."
 msgstr "Conectează alt PC, laptop sau dispozitiv la această rețea."
 
-#: src/big_remote_play/ui/guest_view.py:1217
-#: src/big_remote_play/ui/guest_view.py:1221
+#: src/big_remote_play/ui/guest_view.py:1185
+#: src/big_remote_play/ui/guest_view.py:1189
 msgid "Connect by IP address"
 msgstr "Conectare prin adresă IP"
 
-#: src/big_remote_play/ui/guest_view.py:611
-#: src/big_remote_play/ui/guest_view.py:1502
+#: src/big_remote_play/ui/guest_view.py:615
+#: src/big_remote_play/ui/guest_view.py:1458
 msgid "Connect by address"
 msgstr "Conectare prin adresă"
 
@@ -2500,7 +2488,7 @@ msgstr "Conectează dispozitive printr-o rețea ZeroTier."
 msgid "Connect from another computer with Moonlight and pair it with a PIN"
 msgstr "Conectați-vă de pe alt computer cu Moonlight și asociați-l cu un PIN"
 
-#: src/big_remote_play/ui/main_window.py:797
+#: src/big_remote_play/ui/main_window.py:764
 msgid "Connect sections"
 msgstr "Secțiuni de conectare"
 
@@ -2522,9 +2510,8 @@ msgstr ""
 "Conectați controlerul la celălalt dispozitiv înainte de a începe și păstrați "
 "fereastra Moonlight în prim-plan."
 
-#: src/big_remote_play/ui/network_common.py:204
-#: src/big_remote_play/ui/private_network_view.py:536
-#: src/big_remote_play/ui/private_network_view.py:544
+#: src/big_remote_play/ui/private_network_view.py:535
+#: src/big_remote_play/ui/private_network_view.py:543
 msgid "Connect this computer"
 msgstr "Conectează acest computer"
 
@@ -2545,13 +2532,13 @@ msgstr "Conectează-te la alt computer"
 msgid "Connect to this server"
 msgstr "Conectează-te la acest server"
 
-#: src/big_remote_play/ui/guest_view.py:1493
+#: src/big_remote_play/ui/guest_view.py:1450
 #, python-brace-format
 msgid "Connect to {name}"
 msgstr "Conectează-te la {name}"
 
-#: src/big_remote_play/ui/guest_view.py:2060
-#: src/big_remote_play/ui/history_dialog.py:127
+#: src/big_remote_play/ui/guest_view.py:2009
+#: src/big_remote_play/ui/history_dialog.py:140
 #, python-brace-format
 msgid "Connect to {name} again"
 msgstr "Conectează-te din nou la {name}"
@@ -2568,14 +2555,14 @@ msgstr ""
 "Conectează-ți calculatoarele ca Big Remote Play să funcționeze chiar și când "
 "sunt în locuri diferite."
 
-#: src/big_remote_play/ui/main_window.py:119
-#: src/big_remote_play/ui/main_window.py:888
-#: src/big_remote_play/ui/main_window.py:918
+#: src/big_remote_play/ui/main_window.py:101
+#: src/big_remote_play/ui/main_window.py:855
+#: src/big_remote_play/ui/main_window.py:885
 #: src/big_remote_play/ui/remote_connection.py:121
 msgid "Connect your devices"
 msgstr "Conectează-ți dispozitivele"
 
-#: src/big_remote_play/ui/network_common.py:131
+#: src/big_remote_play/ui/network_common.py:91
 #: src/big_remote_play/ui/provider_page.py:85
 #: src/big_remote_play/ui/vpn_accounts_dialog.py:234
 #: src/big_remote_play/ui/zerotier_join.py:75
@@ -2597,9 +2584,9 @@ msgstr "Conectate acum"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1907
-#: src/big_remote_play/ui/private_network_view.py:714
-#: src/big_remote_play/ui/private_network_view.py:771
-#: src/big_remote_play/ui/private_network_view.py:778
+#: src/big_remote_play/ui/private_network_view.py:713
+#: src/big_remote_play/ui/private_network_view.py:770
+#: src/big_remote_play/ui/private_network_view.py:777
 msgid "Connected successfully!"
 msgstr "Conectare reușită!"
 
@@ -2612,13 +2599,13 @@ msgstr "Conectat la {name}"
 msgid "Connecting to the network…"
 msgstr "Se conectează la rețea…"
 
-#: src/big_remote_play/ui/guest_view.py:1022
+#: src/big_remote_play/ui/guest_view.py:1006
 #, python-brace-format
 msgid "Connecting to {name}…"
 msgstr "Se conectează la {name}…"
 
-#: src/big_remote_play/ui/guest_view.py:1022
-#: src/big_remote_play/ui/private_network_view.py:699
+#: src/big_remote_play/ui/guest_view.py:1006
+#: src/big_remote_play/ui/private_network_view.py:698
 #: src/big_remote_play/ui/provider_page.py:84
 #: src/big_remote_play/ui/task_activity.py:84
 msgid "Connecting…"
@@ -2630,22 +2617,22 @@ msgstr "Conexiune"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1498
-#: src/big_remote_play/ui/private_network_view.py:595
-#: src/big_remote_play/ui/private_network_view.py:988
+#: src/big_remote_play/ui/private_network_view.py:594
+#: src/big_remote_play/ui/private_network_view.py:987
 msgid "Connection Log"
 msgstr "Jurnal de conexiune"
 
-#: src/big_remote_play/ui/guest_view.py:545
+#: src/big_remote_play/ui/guest_view.py:549
 msgid "Connection checks"
 msgstr "Verificări ale conexiunii"
 
 #: src/big_remote_play/ui/host_view.py:136
-#: src/big_remote_play/ui/private_network_view.py:917
+#: src/big_remote_play/ui/private_network_view.py:916
 msgid "Connection details"
 msgstr "Detalii despre conexiune"
 
-#: src/big_remote_play/host/sunshine_manager.py:773
-#: src/big_remote_play/host/sunshine_manager.py:798
+#: src/big_remote_play/host/sunshine_manager.py:741
+#: src/big_remote_play/host/sunshine_manager.py:766
 msgid ""
 "Connection error: Sunshine is unreachable or its certificate does not match"
 msgstr ""
@@ -2653,13 +2640,13 @@ msgstr ""
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1913
-#: src/big_remote_play/ui/private_network_view.py:805
-#: src/big_remote_play/ui/private_network_view.py:819
+#: src/big_remote_play/ui/private_network_view.py:804
+#: src/big_remote_play/ui/private_network_view.py:818
 msgid "Connection failed"
 msgstr "Conectarea a eșuat"
 
-#: src/big_remote_play/ui/connection_history.py:140
-#: src/big_remote_play/ui/guest_view.py:625
+#: src/big_remote_play/ui/connection_history.py:141
+#: src/big_remote_play/ui/guest_view.py:629
 msgid "Connection history"
 msgstr "Istoricul conexiunii"
 
@@ -2679,7 +2666,7 @@ msgstr ""
 "Monitorizarea conexiunii de mai jos arată timpul de răspuns măsurat al "
 "fiecărui dispozitiv."
 
-#: src/big_remote_play/ui/private_network_view.py:345
+#: src/big_remote_play/ui/private_network_view.py:344
 msgid "Connection progress"
 msgstr "Progresul conectării"
 
@@ -2701,13 +2688,13 @@ msgstr "Conexiune refuzată pe portul {port}."
 msgid "Connection request"
 msgstr "Cerere de conectare"
 
-#: src/big_remote_play/ui/guest_view.py:2601
+#: src/big_remote_play/ui/guest_view.py:2547
 msgid "Connection settings restored"
 msgstr "Setările conexiunii au fost restaurate"
 
 #: src/big_remote_play/ui/api_access_dialog.py:416
 #: src/big_remote_play/ui/api_access_dialog.py:417
-#: src/big_remote_play/ui/network_common.py:241
+#: src/big_remote_play/ui/network_common.py:152
 msgid "Connection works"
 msgstr "Conexiunea funcționează"
 
@@ -2717,19 +2704,19 @@ msgstr "Conexiunea funcționează"
 msgid "Connection: {method}"
 msgstr "Conexiune: {method}"
 
-#: src/big_remote_play/ui/history_dialog.py:114
+#: src/big_remote_play/ui/history_dialog.py:127
 msgid "Connections appear here after a stream starts."
 msgstr "Conexiunile apar aici după ce începe un stream."
 
-#: src/big_remote_play/ui/history_dialog.py:86
+#: src/big_remote_play/ui/history_dialog.py:91
 msgid "Connections from this computer that really started streaming."
 msgstr "Conexiunile de pe acest computer la care streamingul chiar a început."
 
-#: src/big_remote_play/ui/connection_history.py:68
+#: src/big_remote_play/ui/connection_history.py:69
 msgid "Connections in the last 7 days"
 msgstr "Conexiuni în ultimele 7 zile"
 
-#: src/big_remote_play/ui/main_window.py:88
+#: src/big_remote_play/ui/main_window.py:78
 msgid "Connects distant PCs as if they were in the same house."
 msgstr "Conectează PC-uri aflate la distanță ca și cum ar fi în aceeași casă."
 
@@ -2750,11 +2737,11 @@ msgstr "Continuă oricum"
 
 #: src/big_remote_play/ui/headscale_wizard.py:330
 #: src/big_remote_play/ui/provider_page.py:1172
-#: src/big_remote_play/ui/remote_connection.py:537
+#: src/big_remote_play/ui/remote_connection.py:532
 msgid "Continue setup"
 msgstr "Continuă configurarea"
 
-#: src/big_remote_play/ui/guest_view.py:504
+#: src/big_remote_play/ui/guest_view.py:508
 msgid ""
 "Continues processing the controller when Moonlight is not the focused window."
 msgstr ""
@@ -2777,7 +2764,7 @@ msgid "Controller type"
 msgstr "Tipul controlerului"
 
 #: src/big_remote_play/ui/controls_help.py:212
-#: src/big_remote_play/ui/guest_view.py:507
+#: src/big_remote_play/ui/guest_view.py:511
 msgid "Controllers"
 msgstr "Controlere"
 
@@ -2793,7 +2780,7 @@ msgstr "Controlerele sunt dezactivate"
 msgid "Controllers of the other computer cannot work"
 msgstr "Controlerele celuilalt computer nu pot funcționa"
 
-#: src/big_remote_play/ui/guest_view.py:298
+#: src/big_remote_play/ui/guest_view.py:300
 msgid ""
 "Controls how much video data is sent each second. Higher values can look "
 "sharper but need a faster connection."
@@ -2801,14 +2788,14 @@ msgstr ""
 "Controlează câte date video sunt trimise în fiecare secundă. Valorile mai "
 "mari pot oferi o imagine mai clară, dar necesită o conexiune mai rapidă."
 
-#: src/big_remote_play/ui/guest_view.py:452
+#: src/big_remote_play/ui/guest_view.py:456
 msgid "Controls shortcuts such as Alt+Tab and the Super key."
 msgstr "Controlează combinații precum Alt+Tab și tasta Super."
 
 #: src/big_remote_play/ui/host_view.py:4077
 #: src/big_remote_play/ui/host_view.py:5557
-#: src/big_remote_play/ui/network_common.py:253
-#: src/big_remote_play/ui/network_common.py:264
+#: src/big_remote_play/ui/network_common.py:164
+#: src/big_remote_play/ui/network_common.py:175
 msgid "Copied"
 msgstr "Copiat"
 
@@ -2824,8 +2811,8 @@ msgstr ""
 # line: 720
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 365
 #: src/big_remote_play/ui/host_view.py:5504
-#: src/big_remote_play/ui/network_common.py:269
-#: src/big_remote_play/ui/network_common.py:287
+#: src/big_remote_play/ui/network_common.py:180
+#: src/big_remote_play/ui/network_common.py:198
 msgid "Copy"
 msgstr "Copiază"
 
@@ -2904,7 +2891,7 @@ msgstr "Copiază codul de descoperire al acestui PC"
 msgid "Copy {field}"
 msgstr "Copiază {field}"
 
-#: src/big_remote_play/ui/network_common.py:287
+#: src/big_remote_play/ui/network_common.py:198
 #, python-brace-format
 msgid "Copy {name} to the clipboard"
 msgstr "Copiază {name} în clipboard"
@@ -2918,9 +2905,9 @@ msgstr "Corectează culorile ecranelor HDR"
 msgid "Could not check: {error}"
 msgstr "Verificarea nu a reușit: {error}"
 
-#: src/big_remote_play/ui/guest_view.py:1730
-#: src/big_remote_play/ui/guest_view.py:2080
-#: src/big_remote_play/ui/remote_connection.py:486
+#: src/big_remote_play/ui/guest_view.py:1674
+#: src/big_remote_play/ui/guest_view.py:2029
+#: src/big_remote_play/ui/remote_connection.py:481
 msgid "Could not connect"
 msgstr "Conectarea nu a reușit"
 
@@ -2928,11 +2915,11 @@ msgstr "Conectarea nu a reușit"
 msgid "Could not create the backup"
 msgstr "Nu s-a putut crea copia de rezervă"
 
-#: src/big_remote_play/ui/remote_connection.py:486
+#: src/big_remote_play/ui/remote_connection.py:481
 msgid "Could not disconnect"
 msgstr "Nu s-a putut deconecta"
 
-#: src/big_remote_play/ui/remote_connection.py:526
+#: src/big_remote_play/ui/remote_connection.py:521
 msgid "Could not load devices"
 msgstr "Dispozitivele nu au putut fi încărcate"
 
@@ -2952,18 +2939,13 @@ msgstr ""
 "{game} nu a putut fi deschis. Deschide-l pe acest calculator pentru a-l "
 "partaja din nou."
 
-#: src/big_remote_play/ui/guest_view.py:2142
+#: src/big_remote_play/ui/guest_view.py:2091
 msgid ""
 "Could not pair with the game PC. Check that the code was entered on the game "
-"PC, under Share → 3. Connect the other PC. If Moonlight said that a pairing "
+"PC, in Share, under Pair a new device. If Moonlight said that a pairing "
 "session already exists, wait a few seconds and try again: the game PC clears "
 "the earlier attempt by itself."
 msgstr ""
-"Asocierea cu PC-ul de joc nu a reușit. Verificați că ați introdus codul pe "
-"PC-ul de joc, la Partajare → 3. Conectați celălalt calculator. Dacă "
-"Moonlight a spus că există deja o sesiune de asociere, așteptați câteva "
-"secunde și încercați din nou: PC-ul de joc șterge singur încercarea "
-"anterioară."
 
 #: src/big_remote_play/ui/sunshine_preferences.py:447
 msgid "Could not read server configuration."
@@ -2973,7 +2955,7 @@ msgstr "Configurația serverului nu a putut fi citită."
 msgid "Could not read the open windows"
 msgstr "Ferestrele deschise nu au putut fi citite"
 
-#: src/big_remote_play/ui/guest_view.py:2589
+#: src/big_remote_play/ui/guest_view.py:2536
 msgid "Could not reset the connection settings. Check file permissions."
 msgstr ""
 "Nu s-au putut reseta setările conexiunii. Verifică permisiunile fișierului."
@@ -2983,14 +2965,14 @@ msgid "Could not restore the backup"
 msgstr "Nu s-a putut restaura copia de rezervă"
 
 #: src/big_remote_play/ui/host_view.py:6211
-#: src/big_remote_play/ui/private_network_view.py:959
-#: src/big_remote_play/ui/private_network_view.py:980
+#: src/big_remote_play/ui/private_network_view.py:958
+#: src/big_remote_play/ui/private_network_view.py:979
 #: src/big_remote_play/ui/provider_page.py:847
 #: src/big_remote_play/ui/vpn_accounts_dialog.py:327
 msgid "Could not save the change."
 msgstr "Modificarea nu a putut fi salvată."
 
-#: src/big_remote_play/ui/guest_view.py:2366
+#: src/big_remote_play/ui/guest_view.py:2312
 msgid "Could not save the connection settings. Check file permissions."
 msgstr ""
 "Nu s-au putut salva setările conexiunii. Verifică permisiunile fișierului."
@@ -3115,7 +3097,7 @@ msgstr ""
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 705
 # File: big-remote-play/usr/share/big-remote-play/host/sunshine_manager.py,
 # line: 307
-#: src/big_remote_play/host/sunshine_manager.py:836
+#: src/big_remote_play/host/sunshine_manager.py:804
 msgid "Credentials reset successfully"
 msgstr "Datele de autentificare au fost resetate"
 
@@ -3126,7 +3108,7 @@ msgstr ""
 
 # File: big-remote-play/usr/share/big-remote-play/host/sunshine_manager.py,
 # line: 344
-#: src/big_remote_play/host/sunshine_manager.py:807
+#: src/big_remote_play/host/sunshine_manager.py:775
 msgid "Credentials updated successfully"
 msgstr "Datele de autentificare au fost actualizate cu succes"
 
@@ -3152,9 +3134,9 @@ msgstr "Starea actuală"
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 98
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 754
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 765
-#: src/big_remote_play/ui/guest_view.py:276
-#: src/big_remote_play/ui/guest_view.py:285
-#: src/big_remote_play/ui/guest_view.py:310
+#: src/big_remote_play/ui/guest_view.py:278
+#: src/big_remote_play/ui/guest_view.py:287
+#: src/big_remote_play/ui/guest_view.py:312
 #: src/big_remote_play/ui/host_view.py:705
 msgid "Custom"
 msgstr "Personalizat"
@@ -3168,16 +3150,16 @@ msgstr "Aplicație personalizată"
 # File: big-remote-play/usr/share/big-remote-play/ui/moonlight_preferences.py,
 # line: 90
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 96
-#: src/big_remote_play/ui/guest_view.py:2227
+#: src/big_remote_play/ui/guest_view.py:2177
 msgid "Custom Frame Rate"
 msgstr "Rată de cadre personalizată"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 759
-#: src/big_remote_play/ui/guest_view.py:2200
+#: src/big_remote_play/ui/guest_view.py:2149
 msgid "Custom Resolution"
 msgstr "Rezoluție personalizată"
 
-#: src/big_remote_play/ui/guest_view.py:338
+#: src/big_remote_play/ui/guest_view.py:342
 msgid "Custom image settings"
 msgstr "Setări de imagine personalizate"
 
@@ -3194,7 +3176,7 @@ msgstr "În DNS se află înregistrările domeniului tău."
 msgid "DNS only — the cloud must be gray."
 msgstr "DNS only — norul trebuie să fie gri."
 
-#: src/big_remote_play/ui/main_window.py:821
+#: src/big_remote_play/ui/main_window.py:788
 msgid "Dark"
 msgstr "Întunecată"
 
@@ -3214,24 +3196,24 @@ msgstr "Microfon implicit"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1263
-#: src/big_remote_play/ui/private_network_view.py:876
-#: src/big_remote_play/ui/private_network_view.py:970
+#: src/big_remote_play/ui/private_network_view.py:875
+#: src/big_remote_play/ui/private_network_view.py:969
 msgid "Delete"
 msgstr "Șterge"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1263
-#: src/big_remote_play/ui/preferences.py:298
+#: src/big_remote_play/ui/preferences.py:281
 msgid "Delete All"
 msgstr "Șterge tot"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1895
-#: src/big_remote_play/ui/private_network_view.py:968
+#: src/big_remote_play/ui/private_network_view.py:967
 msgid "Delete entry?"
 msgstr "Ștergeți înregistrarea?"
 
-#: src/big_remote_play/ui/private_network_view.py:876
+#: src/big_remote_play/ui/private_network_view.py:875
 msgid "Delete this saved network"
 msgstr "Șterge această rețea salvată"
 
@@ -3239,7 +3221,7 @@ msgstr "Șterge această rețea salvată"
 msgid "Desktop"
 msgstr "Desktop"
 
-#: src/big_remote_play/ui/game_library_dialog.py:218
+#: src/big_remote_play/ui/game_library_dialog.py:221
 msgid ""
 "Desktop Low and one entry per screen need a Sunshine that reads a screen and "
 "a bitrate for each entry, such as the Big Remote Play build. With another "
@@ -3250,7 +3232,7 @@ msgstr ""
 "versiunea Big Remote Play. Cu alt Sunshine, alegeți ecranul în Imagine și "
 "captură."
 
-#: src/big_remote_play/ui/game_library_dialog.py:202
+#: src/big_remote_play/ui/game_library_dialog.py:205
 msgid "Desktop Low limit"
 msgstr "Limita pentru Desktop Low"
 
@@ -3340,7 +3322,7 @@ msgstr ""
 msgid "Devices playing on this computer at this moment."
 msgstr "Dispozitive care joacă pe acest computer în acest moment."
 
-#: src/big_remote_play/ui/connection_history.py:140
+#: src/big_remote_play/ui/connection_history.py:141
 msgid "Devices that played on this computer, kept only here."
 msgstr "Dispozitive care au jucat pe acest computer, păstrate doar aici."
 
@@ -3349,15 +3331,15 @@ msgstr "Dispozitive care au jucat pe acest computer, păstrate doar aici."
 msgid "Devices updated"
 msgstr "Dispozitivele au fost actualizate"
 
-#: src/big_remote_play/ui/private_network_view.py:564
+#: src/big_remote_play/ui/private_network_view.py:563
 msgid "Devices, private address and how to add another computer."
 msgstr "Dispozitive, adresa privată și cum adăugați un alt computer."
 
-#: src/big_remote_play/ui/guest_view.py:2083
+#: src/big_remote_play/ui/guest_view.py:2032
 msgid "Diagnose"
 msgstr "Diagnostichează"
 
-#: src/big_remote_play/ui/guest_view.py:2100
+#: src/big_remote_play/ui/guest_view.py:2049
 msgid "Diagnosis"
 msgstr "Diagnostic"
 
@@ -3387,7 +3369,7 @@ msgstr ""
 msgid "DigitalPlat — optional free domain"
 msgstr "DigitalPlat — domeniu gratuit opțional"
 
-#: src/big_remote_play/ui/network_common.py:238
+#: src/big_remote_play/ui/network_common.py:149
 #: src/big_remote_play/ui/provider_page.py:481
 msgid "Direct connection"
 msgstr "Conexiune directă"
@@ -3407,11 +3389,6 @@ msgstr ""
 #: src/big_remote_play/ui/touch_controls.py:32
 msgid "Direct touch"
 msgstr "Atingere directă"
-
-# File: big-remote-play/usr/share/big-remote-play/ui/main_window.py, line: 576
-#: src/big_remote_play/ui/main_window.py:1687
-msgid "Disable"
-msgstr "Dezactivează"
 
 #: src/big_remote_play/ui/host_view.py:3820
 msgid "Disable or remove devices that should no longer connect."
@@ -3444,20 +3421,20 @@ msgstr ""
 # File: big-remote-play/usr/share/big-remote-play/ui/performance_monitor.py,
 # line: 325
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 159
-#: src/big_remote_play/ui/guest_view.py:849
+#: src/big_remote_play/ui/guest_view.py:860
 #: src/big_remote_play/ui/performance_monitor.py:281
 msgid "Disconnected"
 msgstr "Deconectat"
 
-#: src/big_remote_play/ui/guest_view.py:535
+#: src/big_remote_play/ui/guest_view.py:539
 msgid "Discover game PCs automatically"
 msgstr "Descoperă automat computerele de jocuri"
 
-#: src/big_remote_play/ui/guest_view.py:326
+#: src/big_remote_play/ui/guest_view.py:328
 msgid "Display mode"
 msgstr "Mod de afișare"
 
-#: src/big_remote_play/ui/guest_view.py:387
+#: src/big_remote_play/ui/guest_view.py:391
 msgid "Displays latency, frame rate, and decoding information over the stream."
 msgstr ""
 "Afișează peste flux informații despre latență, frecvența cadrelor și "
@@ -3473,8 +3450,8 @@ msgstr "Ai deja un domeniu?"
 #: src/big_remote_play/ui/headscale_wizard.py:528
 #: src/big_remote_play/ui/headscale_wizard.py:553
 #: src/big_remote_play/ui/headscale_wizard.py:749
-#: src/big_remote_play/ui/private_network_view.py:883
-#: src/big_remote_play/ui/private_network_view.py:922
+#: src/big_remote_play/ui/private_network_view.py:882
+#: src/big_remote_play/ui/private_network_view.py:921
 msgid "Domain"
 msgstr "Domeniu"
 
@@ -3529,7 +3506,7 @@ msgstr ""
 "Desenează pe ecranul partajat un controler care primește degetele "
 "telefonului."
 
-#: src/big_remote_play/ui/history_dialog.py:29
+#: src/big_remote_play/ui/history_dialog.py:33
 msgid "Duration unknown"
 msgstr "Durată necunoscută"
 
@@ -3554,15 +3531,15 @@ msgstr "Mod simplu de a-ți conecta dispozitivele de oriunde."
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1704
-#: src/big_remote_play/ui/private_network_view.py:868
+#: src/big_remote_play/ui/private_network_view.py:867
 msgid "Edit"
 msgstr "Editați"
 
-#: src/big_remote_play/ui/guest_view.py:322
+#: src/big_remote_play/ui/guest_view.py:324
 msgid "Edit custom frame rate"
 msgstr "Editează frecvența de cadre personalizată"
 
-#: src/big_remote_play/ui/guest_view.py:317
+#: src/big_remote_play/ui/guest_view.py:319
 msgid "Edit custom resolution"
 msgstr "Editează rezoluția personalizată"
 
@@ -3570,11 +3547,11 @@ msgstr "Editează rezoluția personalizată"
 msgid "Edit layout"
 msgstr "Editează aranjamentul"
 
-#: src/big_remote_play/ui/private_network_view.py:868
+#: src/big_remote_play/ui/private_network_view.py:867
 msgid "Edit this saved network"
 msgstr "Editează această rețea salvată"
 
-#: src/big_remote_play/ui/private_network_view.py:937
+#: src/big_remote_play/ui/private_network_view.py:936
 #, python-brace-format
 msgid "Edit – {name}"
 msgstr "Editează – {name}"
@@ -3603,18 +3580,13 @@ msgstr "Emulează controalele de mișcare ca DS4"
 msgid "Emulate touchpad as DS4"
 msgstr "Emulează touchpad ca DS4"
 
-# File: big-remote-play/usr/share/big-remote-play/ui/main_window.py, line: 576
-#: src/big_remote_play/ui/main_window.py:1687
-msgid "Enable"
-msgstr "Activare"
-
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 297
 #: src/big_remote_play/ui/sunshine_preferences.py:525
 msgid "Enable Gamepad Input"
 msgstr "Activează intrarea de gamepad"
 
-#: src/big_remote_play/ui/guest_view.py:367
+#: src/big_remote_play/ui/guest_view.py:371
 msgid "Enable HDR"
 msgstr "Activează HDR"
 
@@ -3636,7 +3608,7 @@ msgstr "Activează intrarea mouse-ului"
 msgid "Enable System Tray"
 msgstr "Activează Bara de Sistem"
 
-#: src/big_remote_play/ui/guest_view.py:373
+#: src/big_remote_play/ui/guest_view.py:377
 msgid "Enable YUV 4:4:4"
 msgstr "Activează YUV 4:4:4"
 
@@ -3694,15 +3666,15 @@ msgstr "Se oprește streamul și se restabilesc setările acestui computer…"
 msgid "Enter Sunshine password"
 msgstr "Introduceți parola Sunshine"
 
-#: src/big_remote_play/ui/guest_view.py:2201
+#: src/big_remote_play/ui/guest_view.py:2150
 msgid "Enter WIDTHxHEIGHT (e.g. 1920x1080):"
 msgstr "Introduceți LĂȚIMExÎNĂLȚIME (de exemplu 1920x1080):"
 
-#: src/big_remote_play/ui/private_network_view.py:952
+#: src/big_remote_play/ui/private_network_view.py:951
 msgid "Enter a 16-character hexadecimal Network ID."
 msgstr "Introduceți un ID de rețea hexazecimal de 16 caractere."
 
-#: src/big_remote_play/ui/guest_view.py:1934
+#: src/big_remote_play/ui/guest_view.py:1885
 msgid "Enter a hostname or IP address, without a URL or spaces."
 msgstr "Introduceți un nume de gazdă sau o adresă IP, fără URL ori spații."
 
@@ -3710,21 +3682,22 @@ msgstr "Introduceți un nume de gazdă sau o adresă IP, fără URL ori spații.
 msgid "Enter a valid email address."
 msgstr "Introduceți o adresă de e-mail validă."
 
-#: src/big_remote_play/ui/guest_view.py:2218
-msgid "Enter a whole number of frames per second (1–480)."
-msgstr "Introduceți un număr întreg de cadre pe secundă (1–480)."
+#: src/big_remote_play/ui/guest_view.py:2168
+#, python-brace-format
+msgid "Enter a whole number of frames per second ({low}–{high})."
+msgstr ""
 
 #: src/big_remote_play/ui/vpn_accounts_dialog.py:66
 msgid "Enter another 16-character Network ID"
 msgstr "Introdu alt ID de rețea din 16 caractere"
 
-#: src/big_remote_play/ui/guest_view.py:1593
-#: src/big_remote_play/ui/guest_view.py:1952
+#: src/big_remote_play/ui/guest_view.py:1540
+#: src/big_remote_play/ui/guest_view.py:1901
 msgid "Enter exactly four digits."
 msgstr "Introdu exact patru cifre."
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 182
-#: src/big_remote_play/ui/guest_view.py:2228
+#: src/big_remote_play/ui/guest_view.py:2178
 msgid "Enter frames per second (e.g. 75):"
 msgstr "Introduceți cadrele pe secundă (de exemplu 75):"
 
@@ -3774,7 +3747,7 @@ msgstr "Mod de codare a entropiei"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1878
-#: src/big_remote_play/ui/private_network_view.py:962
+#: src/big_remote_play/ui/private_network_view.py:961
 msgid "Entry updated"
 msgstr "Intrarea a fost actualizată"
 
@@ -3793,7 +3766,7 @@ msgid "Error"
 msgstr "Eroare"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 668
-#: src/big_remote_play/ui/preferences.py:338
+#: src/big_remote_play/ui/preferences.py:321
 msgid "Error Clearing"
 msgstr "Eroare la ștergere"
 
@@ -3801,11 +3774,6 @@ msgstr "Eroare la ștergere"
 #, python-brace-format
 msgid "Error correction: {value}%"
 msgstr "Corectarea erorilor: {value}%"
-
-#: src/big_remote_play/ui/main_window.py:1672
-#, python-brace-format
-msgid "Error executing command: {error}"
-msgstr "Eroare la executarea comenzii: {error}"
 
 #: src/big_remote_play/ui/host_view.py:4019
 #, python-brace-format
@@ -3818,7 +3786,7 @@ msgstr "Eroare la executarea scriptului: {error}"
 msgid "Error launching game: {error}"
 msgstr "Eroare la lansarea jocului: {error}"
 
-#: src/big_remote_play/ui/preferences.py:284
+#: src/big_remote_play/ui/preferences.py:267
 #, python-brace-format
 msgid "Error restoring: {error}"
 msgstr "Eroare la restaurare: {error}"
@@ -3872,8 +3840,8 @@ msgstr ""
 msgid "Every member is listed on the ZeroTier website"
 msgstr "Toți membrii sunt listați pe site-ul ZeroTier"
 
-#: src/big_remote_play/ui/connection_history.py:229
-#: src/big_remote_play/ui/history_dialog.py:151
+#: src/big_remote_play/ui/connection_history.py:241
+#: src/big_remote_play/ui/history_dialog.py:168
 msgid ""
 "Every saved connection is removed from this computer. Paired devices and "
 "network settings are not affected."
@@ -3904,7 +3872,7 @@ msgid "Example: mydomain.dpdns.org"
 msgstr "Exemplu: mydomain.dpdns.org"
 
 #: src/big_remote_play/ui/connection_cards.py:47
-#: src/big_remote_play/ui/network_common.py:235
+#: src/big_remote_play/ui/network_common.py:146
 msgid "Excellent"
 msgstr "Excelentă"
 
@@ -3953,7 +3921,7 @@ msgid "Failed to apply settings (check credentials)."
 msgstr "Setările nu au putut fi aplicate (verificați datele de autentificare)."
 
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 562
-#: src/big_remote_play/ui/guest_view.py:1794
+#: src/big_remote_play/ui/guest_view.py:1736
 msgid "Failed to connect. Verify if Moonlight is paired."
 msgstr "Conexiune eșuată. Verifică dacă Moonlight este asociat."
 
@@ -3974,10 +3942,10 @@ msgstr "Film"
 msgid "Film grain"
 msgstr "Granulație de film"
 
-#: src/big_remote_play/ui/guest_view.py:617
-#: src/big_remote_play/ui/guest_view.py:1039
-#: src/big_remote_play/ui/guest_view.py:1507
-#: src/big_remote_play/ui/guest_view.py:1615
+#: src/big_remote_play/ui/guest_view.py:621
+#: src/big_remote_play/ui/guest_view.py:1025
+#: src/big_remote_play/ui/guest_view.py:1463
+#: src/big_remote_play/ui/guest_view.py:1562
 msgid "Find by code"
 msgstr "Căutare prin cod"
 
@@ -4048,7 +4016,7 @@ msgstr "Corectează-l sau șterge-l: {found}"
 msgid "Fix pointer"
 msgstr "Repară indicatorul"
 
-#: src/big_remote_play/ui/main_window.py:119
+#: src/big_remote_play/ui/main_window.py:101
 msgid "For PCs in different houses"
 msgstr "Pentru PC-uri din case diferite"
 
@@ -4069,7 +4037,7 @@ msgstr ""
 msgid "For direct internet access only"
 msgstr "Numai pentru acces direct prin internet"
 
-#: src/big_remote_play/ui/guest_view.py:1535
+#: src/big_remote_play/ui/guest_view.py:1491
 msgid "For example: 192.168.1.20 or gaming-pc.local"
 msgstr "De exemplu: 192.168.1.20 sau pc-jocuri.local"
 
@@ -4089,7 +4057,7 @@ msgstr ""
 "Pentru controlerul de pe ecran, Big Remote Play instalează încă un program "
 "după ce vă cere o dată parola."
 
-#: src/big_remote_play/ui/private_network_view.py:909
+#: src/big_remote_play/ui/private_network_view.py:908
 #, python-brace-format
 msgid "Form filled for {name}"
 msgstr "Formular completat pentru {name}"
@@ -4102,11 +4070,11 @@ msgstr "Formular completat pentru {name}"
 msgid "Frame Rate (FPS)"
 msgstr "Rata de cadre (FPS)"
 
-#: src/big_remote_play/ui/guest_view.py:354
+#: src/big_remote_play/ui/guest_view.py:358
 msgid "Frame pacing"
 msgstr "Sincronizarea cadrelor"
 
-#: src/big_remote_play/ui/guest_view.py:309
+#: src/big_remote_play/ui/guest_view.py:311
 msgid "Frame rate"
 msgstr "Frecvența cadrelor"
 
@@ -4135,7 +4103,7 @@ msgstr "Tot desktopul"
 # File: big-remote-play/usr/share/big-remote-play/ui/moonlight_preferences.py,
 # line: 116
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 125
-#: src/big_remote_play/ui/guest_view.py:327
+#: src/big_remote_play/ui/guest_view.py:329
 msgid "Fullscreen"
 msgstr "Ecran complet"
 
@@ -4144,21 +4112,21 @@ msgstr "Ecran complet"
 msgid "Game Library"
 msgstr "Bibliotecă de jocuri"
 
-#: src/big_remote_play/ui/guest_view.py:185
+#: src/big_remote_play/ui/guest_view.py:187
 msgid "Game PC + this computer"
 msgstr "Computerul de jocuri + acest computer"
 
-#: src/big_remote_play/ui/guest_view.py:578
-#: src/big_remote_play/ui/guest_view.py:604
+#: src/big_remote_play/ui/guest_view.py:582
+#: src/big_remote_play/ui/guest_view.py:608
 msgid "Game PC and connection"
 msgstr "Computerul de jocuri și conexiunea"
 
-#: src/big_remote_play/ui/guest_view.py:1987
+#: src/big_remote_play/ui/guest_view.py:1937
 #, python-brace-format
 msgid "Game PC found: {name}"
 msgstr "Computer de jocuri găsit: {name}"
 
-#: src/big_remote_play/ui/guest_view.py:1995
+#: src/big_remote_play/ui/guest_view.py:1945
 msgid "Game PC not found"
 msgstr "Computerul de jocuri nu a fost găsit"
 
@@ -4220,7 +4188,7 @@ msgid "Gamepads on any device."
 msgstr "Controlere pe orice dispozitiv."
 
 #. TRANSLATORS: Gamer is the proper name of the violet/cyan appearance preset.
-#: src/big_remote_play/ui/main_window.py:820
+#: src/big_remote_play/ui/main_window.py:787
 msgid "Gamer"
 msgstr "Gamer"
 
@@ -4269,7 +4237,7 @@ msgid "Go to Share"
 msgstr "Mergi la Partajare"
 
 #: src/big_remote_play/ui/connection_cards.py:48
-#: src/big_remote_play/ui/network_common.py:235
+#: src/big_remote_play/ui/network_common.py:146
 msgid "Good"
 msgstr "Bună"
 
@@ -4485,7 +4453,7 @@ msgstr "Ascunsă. Folosiți Copiază."
 msgid "Hide {field}"
 msgstr "Ascunde {field}"
 
-#: src/big_remote_play/ui/network_common.py:235
+#: src/big_remote_play/ui/network_common.py:146
 msgid "High"
 msgstr "Ridicată"
 
@@ -4500,7 +4468,7 @@ msgstr "Calitate Înaltă (Cea Mai Bună Imagine)"
 msgid "High Resolution Scrolling"
 msgstr "Derulare de Înaltă Rezoluție"
 
-#: src/big_remote_play/ui/guest_view.py:560
+#: src/big_remote_play/ui/guest_view.py:564
 msgid ""
 "Higher image quality requires more processing power, memory, and connection "
 "speed. If either computer or the network cannot keep up, the stream may "
@@ -4510,15 +4478,15 @@ msgstr ""
 "memorie și viteză a conexiunii. Dacă unul dintre computere sau rețeaua nu "
 "ține pasul, fluxul poate sacada sau întârzia."
 
-#: src/big_remote_play/ui/game_library_dialog.py:202
+#: src/big_remote_play/ui/game_library_dialog.py:205
 msgid "Highest video bitrate of Desktop Low."
 msgstr "Rata maximă de biți video pentru Desktop Low."
 
-#: src/big_remote_play/ui/history_dialog.py:86
+#: src/big_remote_play/ui/history_dialog.py:91
 msgid "History"
 msgstr "Istoric"
 
-#: src/big_remote_play/ui/history_dialog.py:144
+#: src/big_remote_play/ui/history_dialog.py:161
 msgid "History cleared"
 msgstr "Istoric șters"
 
@@ -4544,16 +4512,16 @@ msgid "Hold one finger, then tap with a second"
 msgstr "Țineți un deget, apoi atingeți cu al doilea"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/main_window.py, line: 54
-#: src/big_remote_play/ui/main_window.py:124
-#: src/big_remote_play/ui/main_window.py:809
-#: src/big_remote_play/ui/main_window.py:1135
-#: src/big_remote_play/ui/main_window.py:1159
-#: src/big_remote_play/ui/main_window.py:1161
+#: src/big_remote_play/ui/main_window.py:95
+#: src/big_remote_play/ui/main_window.py:776
+#: src/big_remote_play/ui/main_window.py:1102
+#: src/big_remote_play/ui/main_window.py:1126
+#: src/big_remote_play/ui/main_window.py:1128
 msgid "Home"
 msgstr "Acasă"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/main_window.py, line: 56
-#: src/big_remote_play/ui/main_window.py:124
+#: src/big_remote_play/ui/main_window.py:95
 msgid "Home Page"
 msgstr "Pagina principală"
 
@@ -4625,11 +4593,7 @@ msgstr "Cum ar trebui accesat serverul tău Headscale?"
 msgid "How this computer shares"
 msgstr "Cum partajează acest computer"
 
-#: src/big_remote_play/ui/network_common.py:201
-msgid "How to approve"
-msgstr "Cum se aprobă"
-
-#: src/big_remote_play/ui/private_network_view.py:630
+#: src/big_remote_play/ui/private_network_view.py:629
 msgid "How to create a free network, step by step."
 msgstr "Cum creați o rețea gratuită, pas cu pas."
 
@@ -4650,7 +4614,7 @@ msgid "I cannot connect"
 msgstr "Nu mă pot conecta"
 
 #: src/big_remote_play/ui/guided_setup.py:324
-#: src/big_remote_play/ui/private_network_view.py:629
+#: src/big_remote_play/ui/private_network_view.py:628
 msgid "I don't have a code"
 msgstr "Nu am un cod"
 
@@ -4658,11 +4622,11 @@ msgstr "Nu am un cod"
 msgid "I forgot the current password"
 msgstr "Am uitat parola actuală"
 
-#: src/big_remote_play/ui/guest_view.py:616
+#: src/big_remote_play/ui/guest_view.py:620
 msgid "I have a search code"
 msgstr "Am un cod de căutare"
 
-#: src/big_remote_play/ui/guest_view.py:610
+#: src/big_remote_play/ui/guest_view.py:614
 msgid "I know the IP address"
 msgstr "Cunosc adresa IP"
 
@@ -4670,7 +4634,7 @@ msgstr "Cunosc adresa IP"
 msgid "I will play using another computer."
 msgstr "Voi juca de pe alt computer."
 
-#: src/big_remote_play/ui/guest_view.py:1534
+#: src/big_remote_play/ui/guest_view.py:1490
 msgid "IP address or computer name"
 msgstr "Adresă IP sau nume de computer"
 
@@ -4819,8 +4783,8 @@ msgstr ""
 msgid "If you just set up the domain, wait a little and check again."
 msgstr "Dacă abia ai configurat domeniul, așteaptă puțin și verifică din nou."
 
-#: src/big_remote_play/ui/guest_view.py:551
-#: src/big_remote_play/ui/guest_view.py:586
+#: src/big_remote_play/ui/guest_view.py:555
+#: src/big_remote_play/ui/guest_view.py:590
 msgid "Image"
 msgstr "Imagine"
 
@@ -4832,16 +4796,16 @@ msgstr "Imagine"
 msgid "Image and capture"
 msgstr "Imagine și captură"
 
-#: src/big_remote_play/ui/guest_view.py:267
+#: src/big_remote_play/ui/guest_view.py:269
 msgid "Image preset"
 msgstr "Presetare de imagine"
 
-#: src/big_remote_play/ui/guest_view.py:297
-#: src/big_remote_play/ui/guest_view.py:303
+#: src/big_remote_play/ui/guest_view.py:299
+#: src/big_remote_play/ui/guest_view.py:305
 msgid "Image quality / video bitrate (Mbps)"
 msgstr "Calitate imagine / rată de biți video (Mbps)"
 
-#: src/big_remote_play/ui/guest_view.py:2544
+#: src/big_remote_play/ui/guest_view.py:2491
 msgid ""
 "Image, audio, input, and connection settings will return to their "
 "recommended defaults."
@@ -4849,7 +4813,7 @@ msgstr ""
 "Setările de imagine, audio, intrare și conexiune vor reveni la valorile "
 "implicite recomandate."
 
-#: src/big_remote_play/ui/guest_view.py:374
+#: src/big_remote_play/ui/guest_view.py:378
 msgid ""
 "Improves text and fine details, but uses more bandwidth and decoding power."
 msgstr ""
@@ -4883,7 +4847,7 @@ msgstr ""
 msgid "In Cloudflare: DNS → Records → Add record."
 msgstr "În Cloudflare: DNS → Records → Add record."
 
-#: src/big_remote_play/ui/game_library_dialog.py:105
+#: src/big_remote_play/ui/game_library_dialog.py:108
 msgid "In Moonlight"
 msgstr "În Moonlight"
 
@@ -4995,8 +4959,8 @@ msgstr "Informații"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 75
-#: src/big_remote_play/ui/guest_view.py:572
-#: src/big_remote_play/ui/guest_view.py:598
+#: src/big_remote_play/ui/guest_view.py:576
+#: src/big_remote_play/ui/guest_view.py:602
 #: src/big_remote_play/ui/sunshine_preferences.py:173
 msgid "Input"
 msgstr "Intrare"
@@ -5009,9 +4973,8 @@ msgstr "Intrare, Rețea și Acces"
 # File: big-remote-play/usr/share/big-remote-play/ui/main_window.py, line: 464
 #: src/big_remote_play/host/health_checks.py:350
 #: src/big_remote_play/host/health_checks.py:405
-#: src/big_remote_play/ui/network_common.py:198
 #: src/big_remote_play/ui/remote_connection.py:67
-#: src/big_remote_play/ui/remote_connection.py:540
+#: src/big_remote_play/ui/remote_connection.py:535
 #: src/big_remote_play/ui/touch_controls.py:154
 msgid "Install"
 msgstr "Instalare"
@@ -5041,7 +5004,7 @@ msgid "Install ZeroTier"
 msgstr "Instalează ZeroTier"
 
 #: src/big_remote_play/ui/headscale_wizard.py:868
-#: src/big_remote_play/ui/private_network_view.py:501
+#: src/big_remote_play/ui/private_network_view.py:500
 #: src/big_remote_play/ui/provider_page.py:618
 msgid "Install and continue"
 msgstr "Instalează și continuă"
@@ -5068,25 +5031,21 @@ msgstr ""
 msgid "Install what's needed"
 msgstr "Instalează ce este necesar"
 
-#: src/big_remote_play/ui/main_window.py:1250
+#: src/big_remote_play/ui/main_window.py:1217
 #, python-brace-format
 msgid "Install {name}"
 msgstr "Instalează {name}"
 
 #: src/big_remote_play/ui/dependency_installer.py:177
-#: src/big_remote_play/ui/private_network_view.py:357
+#: src/big_remote_play/ui/private_network_view.py:356
 msgid "Installation log"
 msgstr "Jurnal de instalare"
-
-#: src/big_remote_play/ui/network_common.py:185
-msgid "Installation needed"
-msgstr "Este necesară instalarea"
 
 #: src/big_remote_play/ui/dependency_installer.py:217
 msgid "Installed"
 msgstr "Instalat"
 
-#: src/big_remote_play/ui/game_library_dialog.py:111
+#: src/big_remote_play/ui/game_library_dialog.py:114
 msgid "Installed Games"
 msgstr "Jocuri instalate"
 
@@ -5146,21 +5105,21 @@ msgstr "Protocoale de internet"
 msgid "Internet, router and firewall"
 msgstr "Internet, router și firewall"
 
-#: src/big_remote_play/ui/guest_view.py:2218
+#: src/big_remote_play/ui/guest_view.py:2168
 msgid "Invalid Frame Rate"
 msgstr "Rată de cadre nevalidă"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 352
-#: src/big_remote_play/ui/guest_view.py:2191
+#: src/big_remote_play/ui/guest_view.py:2140
 msgid "Invalid Resolution"
 msgstr "Rezoluție nevalidă"
 
-#: src/big_remote_play/ui/guest_view.py:1934
+#: src/big_remote_play/ui/guest_view.py:1885
 msgid "Invalid address"
 msgstr "Adresă nevalidă"
 
-#: src/big_remote_play/ui/guest_view.py:1952
+#: src/big_remote_play/ui/guest_view.py:1901
 msgid "Invalid code"
 msgstr "Cod nevalid"
 
@@ -5169,7 +5128,7 @@ msgstr "Cod nevalid"
 msgid "Invalid launch command"
 msgstr "Comandă de pornire nevalidă"
 
-#: src/big_remote_play/ui/guest_view.py:1942
+#: src/big_remote_play/ui/guest_view.py:1893
 msgid "Invalid port"
 msgstr "Port nevalid"
 
@@ -5210,7 +5169,7 @@ msgstr ""
 "Permite și porturile 80 și 443 în firewallul acestui computer, dacă este "
 "activ un firewall."
 
-#: src/big_remote_play/ui/guest_view.py:2118
+#: src/big_remote_play/ui/guest_view.py:2067
 msgid ""
 "It answers on the network, but not on Sunshine's port. On the game PC, open "
 "Share and choose Allow in firewall."
@@ -5323,6 +5282,12 @@ msgstr "Durează cam un minut."
 msgid "It takes about a minute. Then add your other devices."
 msgstr "Durează cam un minut. Apoi adaugă-ți celelalte dispozitive."
 
+#: src/big_remote_play/ui/history_dialog.py:21
+msgid ""
+"It was left as it is, and new connections are not added to it. Clear the "
+"history to start again."
+msgstr ""
+
 #: src/big_remote_play/ui/provider_page.py:920
 msgid "It will need to be added again before it can connect."
 msgstr "Va trebui adăugat din nou înainte de a se putea conecta."
@@ -5372,7 +5337,7 @@ msgstr "Intră din nou pentru a trimite o cerere nouă."
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 855
 # File: big-remote-play/usr/share/big-remote-play/ui/main_window.py, line: 78
-#: src/big_remote_play/ui/main_window.py:61
+#: src/big_remote_play/ui/main_window.py:60
 msgid "Join an existing network with its Network ID."
 msgstr "Alătură-te unei rețele existente folosind ID-ul acesteia."
 
@@ -5419,11 +5384,11 @@ msgstr "KMS (direct)"
 msgid "Keep Proxy status = DNS only"
 msgstr "Păstrează Proxy status = DNS only"
 
-#: src/big_remote_play/ui/guest_view.py:503
+#: src/big_remote_play/ui/guest_view.py:507
 msgid "Keep controller input active in the background"
 msgstr "Menține activă intrarea controlerului în fundal"
 
-#: src/big_remote_play/ui/history_dialog.py:73
+#: src/big_remote_play/ui/history_dialog.py:77
 msgid "Keep history"
 msgstr "Păstrează istoricul"
 
@@ -5453,7 +5418,7 @@ msgstr ""
 msgid "Keep the pointer inside the game window"
 msgstr "Păstrează indicatorul în fereastra jocului"
 
-#: src/big_remote_play/ui/guest_view.py:398
+#: src/big_remote_play/ui/guest_view.py:402
 msgid "Keep this screen active during streaming"
 msgstr "Menține acest ecran activ în timpul streamingului"
 
@@ -5516,11 +5481,11 @@ msgstr "L1 + Start"
 msgid "LAN Encryption"
 msgstr "Criptare LAN"
 
-#: src/big_remote_play/ui/connection_history.py:168
+#: src/big_remote_play/ui/connection_history.py:166
 msgid "Last 7 days"
 msgstr "Ultimele 7 zile"
 
-#: src/big_remote_play/ui/connection_history.py:179
+#: src/big_remote_play/ui/connection_history.py:177
 msgid "Last connection"
 msgstr "Ultima conexiune"
 
@@ -5563,7 +5528,7 @@ msgstr "Latență"
 msgid "Latency in the last 3 minutes"
 msgstr "Latența în ultimele 3 minute"
 
-#: src/big_remote_play/ui/game_library_dialog.py:127
+#: src/big_remote_play/ui/game_library_dialog.py:130
 msgid "Launcher"
 msgstr "Lansator"
 
@@ -5628,7 +5593,7 @@ msgstr ""
 "Legacy Central: my.zerotier.com → Account → API Access Tokens. New Central: "
 "Service accounts → API tokens (planuri plătite)."
 
-#: src/big_remote_play/ui/history_dialog.py:32
+#: src/big_remote_play/ui/history_dialog.py:36
 msgid "Less than a minute"
 msgstr "Mai puțin de un minut"
 
@@ -5642,7 +5607,7 @@ msgstr "Hai să creăm o conexiune securizată"
 
 #: src/big_remote_play/ui/guided_setup.py:184
 #: src/big_remote_play/ui/host_view.py:2685
-#: src/big_remote_play/ui/main_window.py:1292
+#: src/big_remote_play/ui/main_window.py:1260
 #: src/big_remote_play/ui/touch_controls.py:285
 msgid "Let's get this computer ready"
 msgstr "Hai să pregătim acest computer"
@@ -5666,7 +5631,7 @@ msgstr ""
 "Îi permite lui Big Remote Play să citească utilizatorii și dispozitivele și "
 "să creeze chei de preautentificare de unică folosință pe serverul dvs."
 
-#: src/big_remote_play/ui/main_window.py:821
+#: src/big_remote_play/ui/main_window.py:788
 msgid "Light"
 msgstr "Luminoasă"
 
@@ -5695,8 +5660,8 @@ msgstr "Se încarcă conturile…"
 msgid "Loading devices…"
 msgstr "Se încarcă dispozitivele…"
 
-#: src/big_remote_play/ui/connection_history.py:152
-#: src/big_remote_play/ui/history_dialog.py:94
+#: src/big_remote_play/ui/connection_history.py:153
+#: src/big_remote_play/ui/history_dialog.py:99
 msgid "Loading history…"
 msgstr "Se încarcă istoricul…"
 
@@ -5710,14 +5675,14 @@ msgstr "Se încarcă dispozitivele asociate…"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 712
-#: src/big_remote_play/ui/game_library_dialog.py:106
+#: src/big_remote_play/ui/game_library_dialog.py:109
 #: src/big_remote_play/ui/host_view.py:5369
 #: src/big_remote_play/ui/host_view.py:5531
 msgid "Loading…"
 msgstr "Se încarcă…"
 
 #: src/big_remote_play/ui/connection_cards.py:57
-#: src/big_remote_play/ui/history_dialog.py:24
+#: src/big_remote_play/ui/history_dialog.py:28
 msgid "Local network"
 msgstr "Rețea locală"
 
@@ -5740,10 +5705,6 @@ msgstr ""
 #: src/big_remote_play/ui/sunshine_preferences.py:309
 msgid "Logfile Path"
 msgstr "Calea fișierului jurnal"
-
-#: src/big_remote_play/ui/preferences.py:239
-msgid "Logs Cleared"
-msgstr "Jurnalele au fost șterse"
 
 #: src/big_remote_play/ui/host_view.py:1547
 msgid "Look again for open games"
@@ -5805,7 +5766,7 @@ msgstr "Latență scăzută"
 msgid "Low latency, high quality"
 msgstr "Latență scăzută, calitate înaltă"
 
-#: src/big_remote_play/ui/guest_view.py:894
+#: src/big_remote_play/ui/guest_view.py:902
 msgid "Lower quality and connect again"
 msgstr "Reduceți calitatea și conectați-vă din nou"
 
@@ -5815,11 +5776,11 @@ msgstr "Reduceți calitatea și conectați-vă din nou"
 msgid "Make Sunshine think the Right Alt key is the Windows key"
 msgstr "Fă ca Sunshine să creadă că tasta Alt dreapta este tasta Windows."
 
-#: src/big_remote_play/ui/guest_view.py:355
+#: src/big_remote_play/ui/guest_view.py:359
 msgid "Makes motion more even when frame delivery varies."
 msgstr "Face mișcarea mai uniformă când livrarea cadrelor variază."
 
-#: src/big_remote_play/ui/guest_view.py:444
+#: src/big_remote_play/ui/guest_view.py:448
 msgid "Makes pointer movement more suitable for desktop use than for games."
 msgstr ""
 "Face mișcarea indicatorului mai potrivită pentru utilizarea desktopului "
@@ -5858,7 +5819,7 @@ msgstr "Captură și codare manuală"
 msgid "Map Right Alt to Windows"
 msgstr "Mapează Alt dreapta ca Windows"
 
-#: src/big_remote_play/ui/guest_view.py:293
+#: src/big_remote_play/ui/guest_view.py:295
 msgid ""
 "Matches the stream to the physical resolution of the screen used for "
 "playback."
@@ -5947,21 +5908,21 @@ msgstr "Monitor / Ecran"
 msgid "Monitor, GPU, and Capture Method"
 msgstr "Monitor, GPU și Metodă de Captură"
 
-#: src/big_remote_play/ui/game_library_dialog.py:191
+#: src/big_remote_play/ui/game_library_dialog.py:194
 msgid "Moonlight Entries"
 msgstr "Intrări Moonlight"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/main_window.py, line: 28
-#: src/big_remote_play/ui/main_window.py:79
+#: src/big_remote_play/ui/main_window.py:72
 msgid "Moonlight Game Stream Client"
 msgstr "Moonlight, client pentru streamingul jocurilor"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 163
-#: src/big_remote_play/ui/guest_view.py:854
+#: src/big_remote_play/ui/guest_view.py:832
 msgid "Moonlight closed"
 msgstr "Moonlight s-a închis"
 
-#: src/big_remote_play/ui/guest_view.py:927
+#: src/big_remote_play/ui/guest_view.py:935
 msgid ""
 "Moonlight could not open this computer's sound device. Check the sound "
 "output, then connect again."
@@ -5969,11 +5930,11 @@ msgstr ""
 "Moonlight nu a putut deschide dispozitivul de sunet al acestui computer. "
 "Verifică ieșirea de sunet, apoi conectează-te din nou."
 
-#: src/big_remote_play/ui/game_library_dialog.py:292
+#: src/big_remote_play/ui/game_library_dialog.py:295
 msgid "Moonlight entries updated."
 msgstr "Intrările Moonlight au fost actualizate."
 
-#: src/big_remote_play/ui/game_library_dialog.py:292
+#: src/big_remote_play/ui/game_library_dialog.py:295
 msgid ""
 "Moonlight entries updated. They appear in Moonlight the next time you share."
 msgstr ""
@@ -6003,7 +5964,7 @@ msgstr ""
 msgid "Moonlight is not installed"
 msgstr "Moonlight nu este instalat"
 
-#: src/big_remote_play/ui/guest_view.py:929
+#: src/big_remote_play/ui/guest_view.py:937
 msgid "Moonlight is not playing sound on this computer."
 msgstr "Moonlight nu redă sunet pe acest computer."
 
@@ -6016,7 +5977,7 @@ msgstr ""
 "pentru a partaja acest computer."
 
 # File: big-remote-play/usr/share/big-remote-play/ui/main_window.py, line: 541
-#: src/big_remote_play/ui/main_window.py:1649
+#: src/big_remote_play/ui/streaming_service_dialog.py:79
 msgid "Moonlight not found"
 msgstr "Moonlight nu a fost găsit"
 
@@ -6052,6 +6013,18 @@ msgstr ""
 "Moonlight primește jocurile altui computer. Aici este opțional: acest "
 "computer partajează cu Sunshine."
 
+#: src/big_remote_play/ui/streaming_service_dialog.py:91
+msgid "Moonlight restarted."
+msgstr ""
+
+#: src/big_remote_play/ui/streaming_service_dialog.py:91
+msgid "Moonlight started."
+msgstr ""
+
+#: src/big_remote_play/ui/streaming_service_dialog.py:83
+msgid "Moonlight stopped."
+msgstr ""
+
 #: src/big_remote_play/ui/touch_controls.py:170
 msgid "Moonlight's on-screen controls"
 msgstr "Comenzile de pe ecran din Moonlight"
@@ -6064,7 +6037,7 @@ msgstr ""
 "Opțiunea „Afișează comenzile pe ecran” din Moonlight desenează un controler "
 "pe ecranul tactil"
 
-#: src/big_remote_play/ui/guest_view.py:926
+#: src/big_remote_play/ui/guest_view.py:934
 msgid ""
 "Moonlight's sound was muted on this computer, so Big Remote Play turned it "
 "back on."
@@ -6081,7 +6054,7 @@ msgstr "Mai multe acțiuni"
 msgid "More exposed than a private VPN"
 msgstr "Mai expus decât un VPN privat"
 
-#: src/big_remote_play/ui/private_network_view.py:585
+#: src/big_remote_play/ui/private_network_view.py:584
 msgid "More options"
 msgstr "Mai multe opțiuni"
 
@@ -6119,11 +6092,11 @@ msgstr ""
 msgid "Mouse, keyboard and controllers"
 msgstr "Mouse, tastatură și controlere"
 
-#: src/big_remote_play/ui/guest_view.py:473
+#: src/big_remote_play/ui/guest_view.py:477
 msgid "Mouse, keyboard, and touchscreen"
 msgstr "Mouse, tastatură și ecran tactil"
 
-#: src/big_remote_play/ui/guest_view.py:599
+#: src/big_remote_play/ui/guest_view.py:603
 msgid "Mouse, keyboard, touchscreen, and controllers"
 msgstr "Mouse, tastatură, ecran tactil și controlere"
 
@@ -6131,7 +6104,7 @@ msgstr "Mouse, tastatură, ecran tactil și controlere"
 msgid "Move the pointer"
 msgstr "Mută indicatorul"
 
-#: src/big_remote_play/ui/guest_view.py:431
+#: src/big_remote_play/ui/guest_view.py:435
 msgid "Mute when Moonlight is not the active window"
 msgstr "Dezactivează sunetul când Moonlight nu este fereastra activă"
 
@@ -6143,7 +6116,7 @@ msgstr "Pus pe mut"
 msgid "My controller does not work"
 msgstr "Controlerul meu nu funcționează"
 
-#: src/big_remote_play/ui/private_network_view.py:564
+#: src/big_remote_play/ui/private_network_view.py:563
 msgid "My network"
 msgstr "Rețeaua mea"
 
@@ -6159,10 +6132,10 @@ msgstr "Codor NVIDIA"
 msgid "NVIDIA NVENC"
 msgstr "NVIDIA NVENC"
 
-#: src/big_remote_play/ui/game_library_dialog.py:385
+#: src/big_remote_play/ui/game_library_dialog.py:393
 #: src/big_remote_play/ui/headscale_wizard.py:755
 #: src/big_remote_play/ui/headscale_wizard.py:782
-#: src/big_remote_play/ui/network_common.py:410
+#: src/big_remote_play/ui/network_common.py:321
 msgid "Name"
 msgstr "Nume"
 
@@ -6178,8 +6151,8 @@ msgstr "Numele în rețea"
 msgid "Nameserver"
 msgstr "Server de nume"
 
-#: src/big_remote_play/ui/main_window.py:412
-#: src/big_remote_play/ui/main_window.py:778
+#: src/big_remote_play/ui/main_window.py:403
+#: src/big_remote_play/ui/main_window.py:745
 msgid "Navigation"
 msgstr "Navigare"
 
@@ -6201,14 +6174,13 @@ msgstr ""
 "Android încă nu o face. Instalați Big Remote Play Controller, versiunea Big "
 "Remote Play, și activați opțiunea Trimite atingerea către computer."
 
-#: src/big_remote_play/ui/main_window.py:1249
+#: src/big_remote_play/ui/main_window.py:1216
 msgid "Needs a quick installation"
 msgstr "Are nevoie de o instalare rapidă"
 
 #: src/big_remote_play/ui/api_access_dialog.py:421
 #: src/big_remote_play/ui/host_view.py:1088
-#: src/big_remote_play/ui/network_common.py:137
-#: src/big_remote_play/ui/network_common.py:192
+#: src/big_remote_play/ui/network_common.py:97
 #: src/big_remote_play/ui/provider_page.py:86
 msgid "Needs attention"
 msgstr "Necesită atenție"
@@ -6231,8 +6203,8 @@ msgstr "Rețea"
 # line: 1721
 # line: 1842
 #: src/big_remote_play/ui/network_devices.py:266
-#: src/big_remote_play/ui/private_network_view.py:884
-#: src/big_remote_play/ui/private_network_view.py:927
+#: src/big_remote_play/ui/private_network_view.py:883
+#: src/big_remote_play/ui/private_network_view.py:926
 #: src/big_remote_play/ui/provider_page.py:1070
 msgid "Network ID"
 msgstr "ID rețea"
@@ -6275,17 +6247,17 @@ msgstr "Numele rețelei"
 msgid "Network not found"
 msgstr "Rețeaua nu a fost găsită"
 
-#: src/big_remote_play/ui/remote_connection.py:504
+#: src/big_remote_play/ui/remote_connection.py:499
 #, python-brace-format
 msgid "Network: {name}"
 msgstr "Rețea: {name}"
 
-#: src/big_remote_play/ui/private_network_view.py:660
+#: src/big_remote_play/ui/private_network_view.py:659
 msgid "Networks this PC joined before."
 msgstr "Rețele la care acest PC s-a conectat anterior."
 
-#: src/big_remote_play/ui/connection_history.py:42
-#: src/big_remote_play/ui/guest_view.py:450
+#: src/big_remote_play/ui/connection_history.py:43
+#: src/big_remote_play/ui/guest_view.py:454
 msgid "Never"
 msgstr "Niciodată"
 
@@ -6390,7 +6362,7 @@ msgstr "Nicio aplicație de apeluri nu redă în sunetul partajat"
 msgid "No client is receiving sound right now"
 msgstr "Niciun client nu primește sunet acum"
 
-#: src/big_remote_play/ui/guest_view.py:1996
+#: src/big_remote_play/ui/guest_view.py:1946
 msgid ""
 "No computer answered this search code. Check the code or connect using its "
 "address."
@@ -6398,11 +6370,11 @@ msgstr ""
 "Niciun calculator nu a răspuns la acest cod de căutare. Verificați codul sau "
 "conectați-vă folosind adresa."
 
-#: src/big_remote_play/ui/remote_connection.py:531
+#: src/big_remote_play/ui/remote_connection.py:526
 msgid "No computer found yet"
 msgstr "Încă nu a fost găsit niciun computer"
 
-#: src/big_remote_play/host/sunshine_manager.py:742
+#: src/big_remote_play/host/sunshine_manager.py:710
 msgid ""
 "No computer is waiting to pair. Choose this computer under Connect on the "
 "other PC, then enter the code it shows."
@@ -6423,11 +6395,11 @@ msgstr ""
 msgid "No connected monitor could be identified."
 msgstr "Nu a putut fi identificat niciun monitor conectat."
 
-#: src/big_remote_play/ui/connection_history.py:157
+#: src/big_remote_play/ui/connection_history.py:156
 msgid "No connection history yet."
 msgstr "Încă nu există istoric al conexiunilor."
 
-#: src/big_remote_play/ui/history_dialog.py:114
+#: src/big_remote_play/ui/history_dialog.py:127
 msgid "No connections yet"
 msgstr "Încă nu există conexiuni"
 
@@ -6435,9 +6407,9 @@ msgstr "Încă nu există conexiuni"
 msgid "No controller has arrived from the other computer"
 msgstr "Niciun controler nu a sosit de la celălalt computer"
 
-#: src/big_remote_play/ui/guest_view.py:2127
+#: src/big_remote_play/ui/guest_view.py:2076
 #: src/big_remote_play/ui/headscale_wizard.py:487
-#: src/big_remote_play/ui/network_common.py:334
+#: src/big_remote_play/ui/network_common.py:245
 #: src/big_remote_play/ui/provider_page.py:1078
 #: src/big_remote_play/ui/provider_page.py:1228
 msgid "No details reported."
@@ -6480,11 +6452,11 @@ msgid "No free local port was found for Headscale. Nothing was changed."
 msgstr ""
 "Nu s-a găsit un port local liber pentru Headscale. Nu s-a modificat nimic."
 
-#: src/big_remote_play/ui/guest_view.py:1087
+#: src/big_remote_play/ui/guest_view.py:1056
 msgid "No game PC found yet"
 msgstr "Nu s-a găsit încă niciun computer de jocuri"
 
-#: src/big_remote_play/ui/game_library_dialog.py:324
+#: src/big_remote_play/ui/game_library_dialog.py:326
 msgid "No game matches the search"
 msgstr "Niciun joc nu corespunde căutării"
 
@@ -6498,7 +6470,7 @@ msgstr "Nu s-au găsit ferestre de joc"
 msgid "No games found in {platform}"
 msgstr "Nu s-au găsit jocuri în {platform}"
 
-#: src/big_remote_play/ui/game_library_dialog.py:164
+#: src/big_remote_play/ui/game_library_dialog.py:167
 msgid "No games yet"
 msgstr "Încă niciun joc"
 
@@ -6510,7 +6482,7 @@ msgstr ""
 "Nu a fost găsit niciun encoder al plăcii video pentru acest computer. "
 "Sunshine îl caută oricum când începe partajarea."
 
-#: src/big_remote_play/ui/game_library_dialog.py:309
+#: src/big_remote_play/ui/game_library_dialog.py:312
 msgid ""
 "No installed games were found in Steam (every library), Lutris or Heroic. "
 "Games added by hand can be added with Add Manually."
@@ -6575,7 +6547,7 @@ msgstr "Niciun indicator, dar atingerile tot fac clic"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1660
-#: src/big_remote_play/ui/private_network_view.py:834
+#: src/big_remote_play/ui/private_network_view.py:833
 msgid "No previous networks"
 msgstr "Nicio rețea anterioară"
 
@@ -6593,7 +6565,7 @@ msgstr ""
 msgid "No session since Sunshine started"
 msgstr "Nicio sesiune de la pornirea Sunshine"
 
-#: src/big_remote_play/ui/guest_view.py:928
+#: src/big_remote_play/ui/guest_view.py:936
 msgid "No sound is arriving from the game PC."
 msgstr "Nu sosește niciun sunet de la computerul de jocuri."
 
@@ -6655,7 +6627,7 @@ msgstr "Nimeni nu joacă acum. Linia începe când un dispozitiv joacă."
 #: src/big_remote_play/ui/network_devices.py:264
 #: src/big_remote_play/ui/network_devices.py:760
 #: src/big_remote_play/ui/provider_page.py:1061
-#: src/big_remote_play/ui/zerotier_join.py:421
+#: src/big_remote_play/ui/zerotier_join.py:418
 msgid "Node ID"
 msgstr "ID nod"
 
@@ -6683,12 +6655,12 @@ msgid "Not approved"
 msgstr "Neaprobat"
 
 #: src/big_remote_play/ui/host_view.py:1787
-#: src/big_remote_play/ui/network_common.py:136
+#: src/big_remote_play/ui/network_common.py:96
 #: src/big_remote_play/ui/provider_page.py:471
 msgid "Not available"
 msgstr "Indisponibil"
 
-#: src/big_remote_play/ui/guest_view.py:2105
+#: src/big_remote_play/ui/guest_view.py:2054
 #: src/big_remote_play/ui/headscale_wizard.py:1237
 msgid "Not checked"
 msgstr "Neverificat"
@@ -6701,8 +6673,7 @@ msgstr "Neverificat de la ultima căutare"
 msgid "Not configured"
 msgstr "Neconfigurat"
 
-#: src/big_remote_play/ui/network_common.py:132
-#: src/big_remote_play/ui/network_common.py:188
+#: src/big_remote_play/ui/network_common.py:92
 msgid "Not connected"
 msgstr "Neconectat"
 
@@ -6733,7 +6704,7 @@ msgstr ""
 
 #: src/big_remote_play/ui/host_view.py:3175
 #: src/big_remote_play/ui/pairing_prompt.py:61
-#: src/big_remote_play/ui/private_network_view.py:424
+#: src/big_remote_play/ui/private_network_view.py:423
 msgid "Not now"
 msgstr "Nu acum"
 
@@ -6890,7 +6861,7 @@ msgstr ""
 msgid "Nothing was changed. See Advanced on the Headscale page."
 msgstr "Nu s-a modificat nimic. Vezi Avansat pe pagina Headscale."
 
-#: src/big_remote_play/ui/network_common.py:435
+#: src/big_remote_play/ui/network_common.py:346
 msgid "Nothing was changed. Wait a minute and try again."
 msgstr ""
 
@@ -6923,10 +6894,9 @@ msgstr "ID client OAuth"
 msgid "OAuth client secret"
 msgstr "Secret client OAuth"
 
-#: src/big_remote_play/ui/guest_view.py:2171
+#: src/big_remote_play/ui/guest_view.py:2120
 #: src/big_remote_play/ui/host_view.py:5343
 #: src/big_remote_play/ui/preferences.py:227
-#: src/big_remote_play/ui/preferences.py:240
 msgid "OK"
 msgstr "OK"
 
@@ -6951,14 +6921,13 @@ msgstr "Dezactivat: degetele funcționează ca mouse"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1560
-#: src/big_remote_play/ui/guest_view.py:1454
+#: src/big_remote_play/ui/guest_view.py:1411
 #: src/big_remote_play/ui/network_devices.py:155
 #: src/big_remote_play/ui/provider_page.py:108
 msgid "Offline"
 msgstr "Offline"
 
 #: src/big_remote_play/ui/host_view.py:2004
-#: src/big_remote_play/ui/preferences.py:239
 msgid "Old log files have been removed."
 msgstr "Fișierele vechi de jurnal au fost eliminate."
 
@@ -6974,7 +6943,7 @@ msgstr ""
 "Pe KDE Plasma, partajați doar fereastra jocului și păstrați restul "
 "desktopului privat"
 
-#: src/big_remote_play/ui/guest_view.py:255
+#: src/big_remote_play/ui/guest_view.py:257
 msgid "On a computer, a phone or a controller"
 msgstr "Pe un computer, un telefon sau un controler"
 
@@ -7000,21 +6969,15 @@ msgstr ""
 msgid "On the Phone"
 msgstr "Pe telefon"
 
-#: src/big_remote_play/ui/guest_view.py:1885
+#: src/big_remote_play/ui/guest_view.py:1836
 msgid ""
 "On the game PC:\n"
-"1. Open Share my game.\n"
-"2. Enter this code under Connect the other PC.\n"
-"3. Choose Pair.\n"
+"1. Open Share.\n"
+"2. Enter this code under Pair a new device.\n"
+"3. Choose Approve.\n"
 "\n"
 "Keep this window open. Connection continues after approval."
 msgstr ""
-"Pe calculatorul cu jocul:\n"
-"1. Deschideți Partajează jocul meu.\n"
-"2. Introduceți acest cod la Conectați celălalt calculator.\n"
-"3. Alegeți Asociază.\n"
-"\n"
-"Lăsați fereastra deschisă. Conectarea continuă după aprobare."
 
 #: src/big_remote_play/ui/headscale_wizard.py:1794
 #: src/big_remote_play/ui/network_devices.py:686
@@ -7066,7 +7029,7 @@ msgstr ""
 "Pe server, rulează această comandă și lipește cheia pe care o afișează. Big "
 "Remote Play se ocupă apoi de rest și reține cheia."
 
-#: src/big_remote_play/ui/guest_view.py:632
+#: src/big_remote_play/ui/guest_view.py:636
 msgid "On this computer"
 msgstr "Pe acest computer"
 
@@ -7074,7 +7037,7 @@ msgstr "Pe acest computer"
 msgid "On this computer now"
 msgstr "Pe acest computer acum"
 
-#: src/big_remote_play/ui/guest_view.py:2413
+#: src/big_remote_play/ui/guest_view.py:2331
 msgid "On this desktop (Wayland) Moonlight opens on the screen you are using."
 msgstr ""
 "Pe acest desktop (Wayland), Moonlight se deschide pe ecranul pe care îl "
@@ -7086,11 +7049,11 @@ msgstr ""
 msgid "On this desktop, which does not accept touch: {mode}."
 msgstr "Pe acest desktop, care nu acceptă atingerea: {mode}."
 
-#: src/big_remote_play/ui/guest_view.py:1462
+#: src/big_remote_play/ui/guest_view.py:1419
 msgid "On this network"
 msgstr "În această rețea"
 
-#: src/big_remote_play/ui/guest_view.py:1488
+#: src/big_remote_play/ui/guest_view.py:1445
 #, python-brace-format
 msgid "On your {provider} private network at {address}"
 msgstr "În rețeaua dvs. privată {provider}, la {address}"
@@ -7142,7 +7105,7 @@ msgstr "Este nevoie de o componentă"
 msgid "One controller at a time"
 msgstr "Un singur controler odată"
 
-#: src/big_remote_play/ui/game_library_dialog.py:210
+#: src/big_remote_play/ui/game_library_dialog.py:213
 msgid "One entry per screen"
 msgstr "O intrare pentru fiecare ecran"
 
@@ -7180,7 +7143,7 @@ msgstr ""
 "către adresa locală fixă a acestui computer (o rezervare DHCP). Nu "
 "redirecționați niciodată {web}: este panoul de administrare."
 
-#: src/big_remote_play/ui/guest_view.py:450
+#: src/big_remote_play/ui/guest_view.py:454
 msgid "Only in fullscreen"
 msgstr "Numai pe ecran complet"
 
@@ -7188,7 +7151,7 @@ msgstr "Numai pe ecran complet"
 msgid "Only needed when reporting a problem."
 msgstr "Necesar doar când raportezi o problemă."
 
-#: src/big_remote_play/ui/history_dialog.py:70
+#: src/big_remote_play/ui/history_dialog.py:74
 msgid ""
 "Only on this computer. Nothing is sent anywhere, and no password, key or "
 "code is stored."
@@ -7234,11 +7197,11 @@ msgid "Only one of these accounts can be active at a time on this computer."
 msgstr ""
 "Numai unul dintre aceste conturi poate fi activ simultan pe acest computer."
 
-#: src/big_remote_play/ui/game_library_dialog.py:258
+#: src/big_remote_play/ui/game_library_dialog.py:261
 msgid "Only one screen is connected: Desktop already shows it."
 msgstr "Este conectat un singur ecran: Desktop îl afișează deja."
 
-#: src/big_remote_play/ui/network_common.py:221
+#: src/big_remote_play/ui/network_common.py:132
 msgid "Only secure https addresses are accepted."
 msgstr "Sunt acceptate doar adrese https securizate."
 
@@ -7271,7 +7234,7 @@ msgstr "Doar acest computer folosește noul nume."
 # line: 362
 # line: 1318
 #: src/big_remote_play/ui/host_view.py:740
-#: src/big_remote_play/ui/remote_connection.py:453
+#: src/big_remote_play/ui/remote_connection.py:448
 #: src/big_remote_play/ui/sunshine_preferences.py:332
 #: src/big_remote_play/ui/touch_controls.py:146
 msgid "Open"
@@ -7322,7 +7285,7 @@ msgstr "Deschide consola de administrare Tailscale"
 msgid "Open ZeroTier Central"
 msgstr "Deschide ZeroTier Central"
 
-#: src/big_remote_play/ui/remote_connection.py:485
+#: src/big_remote_play/ui/remote_connection.py:480
 msgid "Open ZeroTier to search this network for computers that share games."
 msgstr ""
 "Deschideți ZeroTier pentru a căuta în această rețea computere care "
@@ -7341,7 +7304,7 @@ msgstr "Deschide ghidul"
 msgid "Open management to view all paired devices."
 msgstr "Deschideți gestionarea pentru a vedea toate dispozitivele asociate."
 
-#: src/big_remote_play/ui/guest_view.py:330
+#: src/big_remote_play/ui/guest_view.py:332
 msgid "Open on"
 msgstr "Deschide pe"
 
@@ -7399,7 +7362,7 @@ msgstr "Deschide când un dispozitiv începe să joace"
 msgid "Open your router's settings page"
 msgstr "Deschide pagina de setări a routerului"
 
-#: src/big_remote_play/ui/remote_connection.py:495
+#: src/big_remote_play/ui/remote_connection.py:490
 #, python-brace-format
 msgid "Open {name}"
 msgstr "Deschide {name}"
@@ -7408,7 +7371,7 @@ msgstr "Deschide {name}"
 msgid "Opening Steam Big Picture…"
 msgstr "Deschidere Steam Big Picture…"
 
-#: src/big_remote_play/ui/game_library_dialog.py:249
+#: src/big_remote_play/ui/game_library_dialog.py:252
 msgid ""
 "Opens Steam on the TV screen when the stream starts and closes it when it "
 "ends."
@@ -7425,7 +7388,7 @@ msgstr "Deschide site-ul oficial"
 msgid "Operation failed: {error}"
 msgstr "Operația a eșuat: {error}"
 
-#: src/big_remote_play/ui/guest_view.py:443
+#: src/big_remote_play/ui/guest_view.py:447
 msgid "Optimize the mouse for remote desktop"
 msgstr "Optimizează mouse-ul pentru desktop la distanță"
 
@@ -7447,7 +7410,7 @@ msgstr ""
 msgid "Or by name"
 msgstr "Sau după nume"
 
-#: src/big_remote_play/ui/main_window.py:1101
+#: src/big_remote_play/ui/main_window.py:1068
 msgid "Or choose what you want to do"
 msgstr "Sau alege ce vrei să faci"
 
@@ -7471,7 +7434,7 @@ msgstr "Altul"
 msgid "Other address"
 msgstr "Altă adresă"
 
-#: src/big_remote_play/ui/guest_view.py:951
+#: src/big_remote_play/ui/guest_view.py:959
 #: src/big_remote_play/ui/host_view.py:3530
 #: src/big_remote_play/ui/host_view.py:3612
 msgid "Other computer"
@@ -7496,7 +7459,7 @@ msgstr ""
 "refuză, așa că celălalt dispozitiv s-ar putea să nu găsească acest computer "
 "sau să nu se poată conecta."
 
-#: src/big_remote_play/ui/guest_view.py:621
+#: src/big_remote_play/ui/guest_view.py:625
 msgid "Other ways to connect"
 msgstr "Alte moduri de conectare"
 
@@ -7532,7 +7495,7 @@ msgstr "PIN"
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 705
 # File: big-remote-play/usr/share/big-remote-play/host/sunshine_manager.py,
 # line: 307
-#: src/big_remote_play/host/sunshine_manager.py:766
+#: src/big_remote_play/host/sunshine_manager.py:734
 msgid "PIN sent successfully"
 msgstr "PIN trimis cu succes"
 
@@ -7554,7 +7517,7 @@ msgstr "Asociază"
 msgid "Pair a new device"
 msgstr "Asociază un dispozitiv nou"
 
-#: src/big_remote_play/ui/guest_view.py:2162
+#: src/big_remote_play/ui/guest_view.py:2111
 msgid "Pair again"
 msgstr "Asociază din nou"
 
@@ -7587,7 +7550,7 @@ msgid "Paired devices appear here."
 msgstr "Dispozitivele asociate apar aici."
 
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 651
-#: src/big_remote_play/ui/guest_view.py:1839
+#: src/big_remote_play/ui/guest_view.py:1781
 msgid "Paired successfully!"
 msgstr "Asociere reușită!"
 
@@ -7596,7 +7559,7 @@ msgid "Paired. The other device can play now."
 msgstr "Asociat. Celălalt dispozitiv poate juca acum."
 
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 653
-#: src/big_remote_play/ui/guest_view.py:2140
+#: src/big_remote_play/ui/guest_view.py:2089
 msgid "Pairing Error"
 msgstr "Eroare de asociere"
 
@@ -7604,7 +7567,7 @@ msgstr "Eroare de asociere"
 msgid "Pairing PIN"
 msgstr "PIN de asociere"
 
-#: src/big_remote_play/ui/guest_view.py:1890
+#: src/big_remote_play/ui/guest_view.py:1841
 #, python-brace-format
 msgid "Pairing code: {code}"
 msgstr "Cod de asociere: {code}"
@@ -7694,7 +7657,6 @@ msgstr "Rută"
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 750
 # File: big-remote-play/usr/share/big-remote-play/ui/preferences.py, line: 190
 #: src/big_remote_play/ui/host_view.py:2015
-#: src/big_remote_play/ui/preferences.py:245
 msgid "Path copied!"
 msgstr "Calea a fost copiată!"
 
@@ -7734,10 +7696,6 @@ msgstr "Atingerea telefonului pe acest computer"
 msgid "Phones and tablets."
 msgstr "Telefoane și tablete."
 
-#: src/big_remote_play/ui/guest_view.py:1016
-msgid "Pick the PC that is sharing the game."
-msgstr "Alege PC-ul care partajează jocul."
-
 #: src/big_remote_play/ui/host_view.py:676
 msgid "Picture"
 msgstr "Imagine"
@@ -7752,8 +7710,8 @@ msgstr "Imagine și performanță"
 msgid "Ping Timeout (ms)"
 msgstr "Timp de așteptare Ping (ms)"
 
-#: src/big_remote_play/ui/main_window.py:118
-#: src/big_remote_play/ui/main_window.py:797
+#: src/big_remote_play/ui/main_window.py:100
+#: src/big_remote_play/ui/main_window.py:764
 msgid "Play from another PC"
 msgstr "Joacă de pe alt PC"
 
@@ -7761,7 +7719,7 @@ msgstr "Joacă de pe alt PC"
 msgid "Play games together over a local or private network"
 msgstr "Jucați împreună într-o rețea locală sau privată"
 
-#: src/big_remote_play/ui/main_window.py:1072
+#: src/big_remote_play/ui/main_window.py:1039
 msgid ""
 "Play on another screen using this computer, or invite a friend to play with "
 "you."
@@ -7773,7 +7731,7 @@ msgstr ""
 msgid "Play on this computer"
 msgstr "Joacă pe acest calculator"
 
-#: src/big_remote_play/ui/main_window.py:1119
+#: src/big_remote_play/ui/main_window.py:1086
 msgid "Play on this device. Connect to the computer running the game."
 msgstr ""
 "Joacă pe acest dispozitiv. Conectează-te la computerul pe care rulează jocul."
@@ -7786,7 +7744,7 @@ msgstr "Jucați prin internet cu Tailscale, ZeroTier sau Headscale"
 msgid "Play together, from anywhere"
 msgstr "Jucați împreună, de oriunde"
 
-#: src/big_remote_play/ui/guest_view.py:402
+#: src/big_remote_play/ui/guest_view.py:406
 msgid "Playback on this computer"
 msgstr "Redare pe acest computer"
 
@@ -7794,11 +7752,11 @@ msgstr "Redare pe acest computer"
 msgid "Playing a short tone…"
 msgstr "Se redă un ton scurt…"
 
-#: src/big_remote_play/ui/guest_view.py:232
+#: src/big_remote_play/ui/guest_view.py:234
 msgid "Playing now"
 msgstr "Se joacă acum"
 
-#: src/big_remote_play/ui/guest_view.py:1020
+#: src/big_remote_play/ui/guest_view.py:1004
 #, python-brace-format
 msgid "Playing on {name}"
 msgstr "Joci pe {name}"
@@ -7832,13 +7790,9 @@ msgid "Poor"
 msgstr "Slabă"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 389
-#: src/big_remote_play/ui/guest_view.py:1538
+#: src/big_remote_play/ui/guest_view.py:1494
 msgid "Port"
 msgstr "Port"
-
-#: src/big_remote_play/ui/guest_view.py:1551
-msgid "Port and IPv6"
-msgstr "Port și IPv6"
 
 #: src/big_remote_play/ui/connection_guides.py:136
 msgid "Port forwarding (advanced)"
@@ -7881,7 +7835,7 @@ msgid "Prefer CAVLC over CABAC in H.264"
 msgstr "Preferă CAVLC în loc de CABAC în H.264"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/main_window.py, line: 273
-#: src/big_remote_play/ui/components.py:348
+#: src/big_remote_play/ui/components.py:278
 #: src/big_remote_play/ui/host_view.py:1474
 msgid "Preferences"
 msgstr "Preferințe"
@@ -7959,18 +7913,18 @@ msgstr "Apasă Începe partajarea."
 msgid "Press Try again."
 msgstr "Apasă Încearcă din nou."
 
-#: src/big_remote_play/ui/guest_view.py:349
+#: src/big_remote_play/ui/guest_view.py:353
 msgid "Prevents image tearing. Disabling it can reduce latency."
 msgstr "Previne ruperea imaginii. Dezactivarea poate reduce latența."
 
-#: src/big_remote_play/ui/guest_view.py:399
+#: src/big_remote_play/ui/guest_view.py:403
 msgid "Prevents this computer's screen from turning off during a session."
 msgstr "Împiedică oprirea ecranului acestui computer în timpul unei sesiuni."
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1031
-#: src/big_remote_play/ui/private_network_view.py:588
-#: src/big_remote_play/ui/private_network_view.py:660
+#: src/big_remote_play/ui/private_network_view.py:587
+#: src/big_remote_play/ui/private_network_view.py:659
 msgid "Previous Networks"
 msgstr "Rețele anterioare"
 
@@ -7995,7 +7949,7 @@ msgstr "Adresă privată"
 msgid "Private addresses, for someone helping you"
 msgstr "Adrese private, pentru cineva care te ajută"
 
-#: src/big_remote_play/ui/guest_view.py:2111
+#: src/big_remote_play/ui/guest_view.py:2060
 msgid "Private network connected"
 msgstr "Rețea privată conectată"
 
@@ -8030,12 +7984,12 @@ msgid "Push these settings to Sunshine and restart it (no manual stop)."
 msgstr ""
 "Trimite aceste setări către Sunshine și îl repornește (fără oprire manuală)."
 
-#: src/big_remote_play/ui/network_common.py:474
-#: src/big_remote_play/ui/network_common.py:502
+#: src/big_remote_play/ui/network_common.py:385
+#: src/big_remote_play/ui/network_common.py:413
 msgid "QR code"
 msgstr "Cod QR"
 
-#: src/big_remote_play/ui/network_common.py:482
+#: src/big_remote_play/ui/network_common.py:393
 #, python-brace-format
 msgid "QR code for {name}"
 msgstr "Cod QR pentru {name}"
@@ -8054,7 +8008,7 @@ msgstr "Cod QR care deschide ghidul comenzilor Moonlight"
 msgid "Quantization Parameter"
 msgstr "Parametru de cuantizare"
 
-#: src/big_remote_play/ui/guest_view.py:2100
+#: src/big_remote_play/ui/guest_view.py:2049
 msgid "Quick read-only checks. Nothing is changed."
 msgstr "Verificări rapide, doar în citire. Nu se modifică nimic."
 
@@ -8139,8 +8093,7 @@ msgstr "Se citește…"
 msgid "Ready"
 msgstr "Pregătit"
 
-#: src/big_remote_play/ui/guest_view.py:2125
-#: src/big_remote_play/ui/network_common.py:187
+#: src/big_remote_play/ui/guest_view.py:2074
 msgid "Ready to connect"
 msgstr "Gata de conectare"
 
@@ -8158,11 +8111,11 @@ msgstr "Gata de joc pe alte computere"
 msgid "Ready to play over the internet"
 msgstr "Gata de joc prin internet"
 
-#: src/big_remote_play/ui/private_network_view.py:561
+#: src/big_remote_play/ui/private_network_view.py:560
 msgid "Ready to play?"
 msgstr "Sunteți gata de joc?"
 
-#: src/big_remote_play/ui/game_library_dialog.py:173
+#: src/big_remote_play/ui/game_library_dialog.py:176
 msgid "Ready-made entry, chosen above"
 msgstr "Intrare gata făcută, aleasă mai sus"
 
@@ -8187,7 +8140,7 @@ msgid "Reapply automatic settings"
 msgstr "Reaplică setările automate"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/main_window.py, line: 29
-#: src/big_remote_play/ui/main_window.py:80
+#: src/big_remote_play/ui/main_window.py:73
 msgid "Receives the game from the other PC."
 msgstr "Primește jocul de la celălalt PC."
 
@@ -8203,7 +8156,7 @@ msgstr "Primește jocul de la celălalt computer."
 msgid "Recommended"
 msgstr "Recomandat"
 
-#: src/big_remote_play/ui/guest_view.py:289
+#: src/big_remote_play/ui/guest_view.py:291
 msgid ""
 "Recommended for most computers. It reduces processor use and usually makes "
 "video smoother."
@@ -8211,7 +8164,7 @@ msgstr ""
 "Recomandat pentru majoritatea computerelor. Reduce utilizarea procesorului "
 "și, de obicei, face imaginea mai fluidă."
 
-#: src/big_remote_play/ui/main_window.py:55
+#: src/big_remote_play/ui/main_window.py:54
 msgid "Recommended for most people. Sign in with your browser."
 msgstr ""
 "Recomandat pentru majoritatea utilizatorilor. Autentifică-te în browser."
@@ -8243,8 +8196,7 @@ msgstr ""
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1111
-#: src/big_remote_play/ui/network_common.py:203
-#: src/big_remote_play/ui/private_network_view.py:860
+#: src/big_remote_play/ui/private_network_view.py:859
 msgid "Reconnect"
 msgstr "Reconectare"
 
@@ -8252,7 +8204,7 @@ msgstr "Reconectare"
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 855
 # File: big-remote-play/usr/share/big-remote-play/ui/main_window.py, line: 78
-#: src/big_remote_play/ui/private_network_view.py:860
+#: src/big_remote_play/ui/private_network_view.py:859
 msgid "Reconnect using this saved network"
 msgstr "Reconectează folosind această rețea salvată"
 
@@ -8290,7 +8242,7 @@ msgstr "Respinge"
 msgid "Rejected"
 msgstr "Respins"
 
-#: src/big_remote_play/ui/network_common.py:240
+#: src/big_remote_play/ui/network_common.py:151
 msgid "Relayed connection"
 msgstr "Conexiune prin releu"
 
@@ -8354,7 +8306,7 @@ msgstr "Elimină datele de acces"
 msgid "Remove device"
 msgstr "Elimină dispozitivul"
 
-#: src/big_remote_play/ui/game_library_dialog.py:175
+#: src/big_remote_play/ui/game_library_dialog.py:178
 msgid "Remove from Moonlight"
 msgstr "Elimină din Moonlight"
 
@@ -8399,11 +8351,11 @@ msgstr ""
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1896
-#: src/big_remote_play/ui/private_network_view.py:968
+#: src/big_remote_play/ui/private_network_view.py:967
 msgid "Remove this network from history?"
 msgstr "Elimină această rețea din istoric?"
 
-#: src/big_remote_play/ui/game_library_dialog.py:180
+#: src/big_remote_play/ui/game_library_dialog.py:183
 #, python-brace-format
 msgid "Remove {name} from Moonlight"
 msgstr "Elimină {name} din Moonlight"
@@ -8463,7 +8415,7 @@ msgstr "Înlocuiește setările actuale cu un fișier salvat"
 msgid "Replace the current settings?"
 msgstr "Înlocuiești setările actuale?"
 
-#: src/big_remote_play/ui/zerotier_join.py:308
+#: src/big_remote_play/ui/zerotier_join.py:305
 msgid "Request cancelled"
 msgstr "Cerere anulată"
 
@@ -8472,7 +8424,7 @@ msgstr "Cerere anulată"
 msgid "Request rejected. {name} was not allowed to connect."
 msgstr "Cerere respinsă. {name} nu a primit permisiunea să se conecteze."
 
-#: src/big_remote_play/ui/history_dialog.py:58
+#: src/big_remote_play/ui/history_dialog.py:62
 #, python-brace-format
 msgid "Requested: {settings}"
 msgstr "Solicitat: {settings}"
@@ -8496,11 +8448,11 @@ msgstr ""
 "atenție). Puteți introduce în continuare PIN-ul afișat pe celălalt "
 "dispozitiv."
 
-#: src/big_remote_play/ui/guest_view.py:528
+#: src/big_remote_play/ui/guest_view.py:532
 msgid "Requests to the game PC"
 msgstr "Solicitări către computerul de jocuri"
 
-#: src/big_remote_play/ui/guest_view.py:605
+#: src/big_remote_play/ui/guest_view.py:609
 msgid "Requests to the game PC and connection checks"
 msgstr "Solicitări către computerul de jocuri și verificări ale conexiunii"
 
@@ -8512,7 +8464,7 @@ msgstr ""
 "Necesar pentru a partaja acest computer sau a invita persoane. Expiră după "
 "perioada aleasă (între 1 și 90 de zile)."
 
-#: src/big_remote_play/ui/guest_view.py:2547
+#: src/big_remote_play/ui/guest_view.py:2494
 #: src/big_remote_play/ui/preferences.py:64
 msgid "Reset"
 msgstr "Resetare"
@@ -8524,7 +8476,7 @@ msgstr "Resetare"
 msgid "Reset all settings to default"
 msgstr "Resetați toate setările la valorile implicite"
 
-#: src/big_remote_play/ui/guest_view.py:248
+#: src/big_remote_play/ui/guest_view.py:250
 msgid "Reset connection settings"
 msgstr "Resetează setările conexiunii"
 
@@ -8532,23 +8484,23 @@ msgstr "Resetează setările conexiunii"
 msgid "Reset directly; the server will restart"
 msgstr "Resetați direct; serverul va reporni"
 
-#: src/big_remote_play/host/sunshine_manager.py:834
+#: src/big_remote_play/host/sunshine_manager.py:802
 #, python-brace-format
 msgid "Reset error: {error}"
 msgstr "Eroare la resetare: {error}"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 813
-#: src/big_remote_play/host/sunshine_manager.py:838
+#: src/big_remote_play/host/sunshine_manager.py:806
 msgid "Reset failed"
 msgstr "Resetarea a eșuat"
 
-#: src/big_remote_play/host/sunshine_manager.py:832
-#: src/big_remote_play/host/sunshine_manager.py:838
+#: src/big_remote_play/host/sunshine_manager.py:800
+#: src/big_remote_play/host/sunshine_manager.py:806
 #, python-brace-format
 msgid "Reset failed: {error}"
 msgstr "Resetarea a eșuat: {error}"
 
-#: src/big_remote_play/ui/guest_view.py:2543
+#: src/big_remote_play/ui/guest_view.py:2490
 msgid "Reset settings?"
 msgstr "Resetezi setările?"
 
@@ -8563,12 +8515,12 @@ msgstr "Restabiliți valorile implicite"
 # File: big-remote-play/usr/share/big-remote-play/ui/moonlight_preferences.py,
 # line: 78
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 85
-#: src/big_remote_play/ui/guest_view.py:284
+#: src/big_remote_play/ui/guest_view.py:286
 msgid "Resolution"
 msgstr "Rezoluție"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/main_window.py, line: 570
-#: src/big_remote_play/ui/main_window.py:1682
+#: src/big_remote_play/ui/streaming_service_dialog.py:126
 #: src/big_remote_play/ui/sunshine_preferences.py:419
 msgid "Restart"
 msgstr "Repornește"
@@ -8594,7 +8546,7 @@ msgstr ""
 #: src/big_remote_play/ui/host_view.py:6197
 #: src/big_remote_play/ui/preferences.py:66
 #: src/big_remote_play/ui/preferences.py:201
-#: src/big_remote_play/ui/preferences.py:253
+#: src/big_remote_play/ui/preferences.py:236
 msgid "Restore"
 msgstr "Restaurare"
 
@@ -8605,7 +8557,7 @@ msgid "Restore Defaults"
 msgstr "Restabiliți valorile implicite"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 1442
-#: src/big_remote_play/ui/preferences.py:251
+#: src/big_remote_play/ui/preferences.py:234
 msgid "Restore Defaults?"
 msgstr "Restabiliți valorile implicite?"
 
@@ -8623,7 +8575,7 @@ msgstr ""
 "Restabilește setările originale ale Headscale și îl oprește. Dispozitivele "
 "tale rămân listate pe server."
 
-#: src/big_remote_play/ui/private_network_view.py:588
+#: src/big_remote_play/ui/private_network_view.py:587
 msgid "Reuse connection details saved by Big Remote Play"
 msgstr "Reutilizează detaliile conexiunii salvate de Big Remote Play"
 
@@ -8633,7 +8585,7 @@ msgstr "Reutilizează detaliile conexiunii salvate de Big Remote Play"
 msgid "Reveal {field}"
 msgstr "Arată {field}"
 
-#: src/big_remote_play/ui/guest_view.py:469
+#: src/big_remote_play/ui/guest_view.py:473
 msgid "Reverse the scroll-wheel direction"
 msgstr "Inversează direcția rotiței de derulare"
 
@@ -8655,7 +8607,7 @@ msgstr "Revocați accesul?"
 msgid "Right click"
 msgstr "Clic dreapta"
 
-#: src/big_remote_play/ui/network_common.py:233
+#: src/big_remote_play/ui/network_common.py:144
 msgid "Route not measured"
 msgstr "Rută nemăsurată"
 
@@ -8671,8 +8623,8 @@ msgstr "Rute aprobate"
 msgid "Routing added by Big Remote Play"
 msgstr "Rutare adăugată de Big Remote Play"
 
-#: src/big_remote_play/ui/main_window.py:117
-#: src/big_remote_play/ui/main_window.py:796
+#: src/big_remote_play/ui/main_window.py:99
+#: src/big_remote_play/ui/main_window.py:763
 msgid "Run the game on this PC"
 msgstr "Rulează jocul pe acest PC"
 
@@ -8687,8 +8639,8 @@ msgstr ""
 
 # File: big-remote-play/usr/share/big-remote-play/ui/main_window.py, line: 513
 #. TRANSLATORS: short state next to Share, Connect or Connect your devices in the sidebar: active now.
-#: src/big_remote_play/ui/main_window.py:1614
 #: src/big_remote_play/ui/service_status_card.py:66
+#: src/big_remote_play/ui/streaming_service_dialog.py:119
 #: src/big_remote_play/ui/task_activity.py:86
 msgid "Running"
 msgstr "Rulează"
@@ -8710,12 +8662,12 @@ msgstr "La fel ca primul dispozitiv care se conectează"
 #: src/big_remote_play/ui/api_access_dialog.py:124
 #: src/big_remote_play/ui/host_view.py:3074
 #: src/big_remote_play/ui/host_view.py:5723
-#: src/big_remote_play/ui/network_common.py:413
-#: src/big_remote_play/ui/private_network_view.py:940
+#: src/big_remote_play/ui/network_common.py:324
+#: src/big_remote_play/ui/private_network_view.py:939
 msgid "Save"
 msgstr "Salvează"
 
-#: src/big_remote_play/ui/guest_view.py:273
+#: src/big_remote_play/ui/guest_view.py:275
 msgid "Save bandwidth"
 msgstr "Economisește lățimea de bandă"
 
@@ -8750,7 +8702,7 @@ msgstr ""
 msgid "Saving…"
 msgstr ""
 
-#: src/big_remote_play/ui/network_common.py:487
+#: src/big_remote_play/ui/network_common.py:398
 msgid "Scan it with the camera of the other device."
 msgstr "Scanați-l cu camera celuilalt dispozitiv."
 
@@ -8796,37 +8748,37 @@ msgstr "Derulare"
 msgid "Search"
 msgstr "Caută"
 
-#: src/big_remote_play/ui/game_library_dialog.py:113
 #: src/big_remote_play/ui/game_library_dialog.py:116
-#: src/big_remote_play/ui/guest_view.py:1093
-#: src/big_remote_play/ui/guest_view.py:1129
+#: src/big_remote_play/ui/game_library_dialog.py:119
+#: src/big_remote_play/ui/guest_view.py:1062
+#: src/big_remote_play/ui/guest_view.py:1097
 msgid "Search again"
 msgstr "Caută din nou"
 
-#: src/big_remote_play/ui/guest_view.py:1589
+#: src/big_remote_play/ui/guest_view.py:1536
 #: src/big_remote_play/ui/host_view.py:1287
 msgid "Search code"
 msgstr "Cod de căutare"
 
-#: src/big_remote_play/ui/guest_view.py:1130
+#: src/big_remote_play/ui/guest_view.py:1098
 msgid "Search for game PCs again"
 msgstr "Caută din nou computere de jocuri"
 
-#: src/big_remote_play/ui/game_library_dialog.py:122
-#: src/big_remote_play/ui/game_library_dialog.py:123
+#: src/big_remote_play/ui/game_library_dialog.py:125
+#: src/big_remote_play/ui/game_library_dialog.py:126
 msgid "Search games"
 msgstr "Caută jocuri"
 
-#: src/big_remote_play/ui/guest_view.py:536
+#: src/big_remote_play/ui/guest_view.py:540
 msgid "Searches the local network for computers that are sharing a game."
 msgstr "Caută în rețeaua locală computere care partajează un joc."
 
-#: src/big_remote_play/ui/game_library_dialog.py:112
-#: src/big_remote_play/ui/game_library_dialog.py:299
+#: src/big_remote_play/ui/game_library_dialog.py:115
+#: src/big_remote_play/ui/game_library_dialog.py:302
 msgid "Searching Steam, Lutris and Heroic…"
 msgstr "Se caută în Steam, Lutris și Heroic…"
 
-#: src/big_remote_play/ui/guest_view.py:1190
+#: src/big_remote_play/ui/guest_view.py:1158
 msgid "Searching for game PCs…"
 msgstr "Se caută computere de jocuri…"
 
@@ -8844,7 +8796,7 @@ msgstr[2] "Se caută… {asked} din {total} de adrese verificate"
 
 #. TRANSLATORS: sidebar heading above the Tailscale, ZeroTier and Headscale cards.
 #: src/big_remote_play/ui/host_view.py:112
-#: src/big_remote_play/ui/main_window.py:424
+#: src/big_remote_play/ui/main_window.py:415
 msgid "Secure connection"
 msgstr "Conexiune securizată"
 
@@ -8869,8 +8821,8 @@ msgstr "Vezi jurnalul său în Avansat, pe pagina Headscale."
 msgid "See the technical details."
 msgstr "Vezi detaliile tehnice."
 
-#: src/big_remote_play/ui/remote_connection.py:489
-#: src/big_remote_play/ui/remote_connection.py:544
+#: src/big_remote_play/ui/remote_connection.py:484
+#: src/big_remote_play/ui/remote_connection.py:539
 msgid "See what happened"
 msgstr "Vezi ce s-a întâmplat"
 
@@ -8918,7 +8870,7 @@ msgstr "Trimite invitația"
 msgid "Send only the game's sound"
 msgstr "Trimite doar sunetul jocului"
 
-#: src/big_remote_play/ui/guest_view.py:449
+#: src/big_remote_play/ui/guest_view.py:453
 msgid "Send system shortcuts to the remote computer"
 msgstr "Trimite comenzile rapide de sistem către computerul la distanță"
 
@@ -8964,7 +8916,7 @@ msgid "Sending the sound this computer plays."
 msgstr "Se trimite sunetul redat de acest computer."
 
 # File: big-remote-play/usr/share/big-remote-play/ui/main_window.py, line: 21
-#: src/big_remote_play/ui/main_window.py:71
+#: src/big_remote_play/ui/main_window.py:68
 msgid "Sends your game to the other PC."
 msgstr "Trimite jocul tău către celălalt PC."
 
@@ -9053,7 +9005,7 @@ msgstr "Serverul a pornit"
 msgid "Server tools"
 msgstr "Instrumente pentru server"
 
-#: src/big_remote_play/ui/remote_connection.py:503
+#: src/big_remote_play/ui/remote_connection.py:498
 #, python-brace-format
 msgid "Server: {name}"
 msgstr "Server: {name}"
@@ -9063,12 +9015,12 @@ msgid "Service details"
 msgstr "Detalii serviciu"
 
 #. TRANSLATORS: accessible name of the list of streaming and private-network cards.
-#: src/big_remote_play/ui/main_window.py:547
-#: src/big_remote_play/ui/main_window.py:577
+#: src/big_remote_play/ui/main_window.py:515
+#: src/big_remote_play/ui/main_window.py:545
 msgid "Services"
 msgstr "Servicii"
 
-#: src/big_remote_play/ui/connection_history.py:176
+#: src/big_remote_play/ui/connection_history.py:174
 msgid "Sessions"
 msgstr "Sesiuni"
 
@@ -9088,7 +9040,7 @@ msgstr ""
 
 #: src/big_remote_play/ui/provider_page.py:193
 #: src/big_remote_play/ui/remote_connection.py:70
-#: src/big_remote_play/ui/remote_connection.py:547
+#: src/big_remote_play/ui/remote_connection.py:542
 msgid "Set up"
 msgstr "Configurează"
 
@@ -9129,8 +9081,7 @@ msgstr "Configurează serverul"
 msgid "Set up {name}"
 msgstr "Configurează {name}"
 
-#: src/big_remote_play/ui/network_common.py:133
-#: src/big_remote_play/ui/network_common.py:189
+#: src/big_remote_play/ui/network_common.py:93
 msgid "Setting up"
 msgstr "Se configurează"
 
@@ -9143,17 +9094,17 @@ msgstr "Setările au fost restabilite"
 msgid "Settings applied; server restarting."
 msgstr "Setările au fost aplicate; serverul repornește."
 
-#: src/big_remote_play/ui/preferences.py:280
+#: src/big_remote_play/ui/preferences.py:263
 msgid "Settings restored! Restart the application to apply all changes."
 msgstr ""
 "Setările au fost restabilite! Reporniți aplicația pentru a aplica toate "
 "modificările."
 
-#: src/big_remote_play/ui/remote_connection.py:461
+#: src/big_remote_play/ui/remote_connection.py:456
 msgid "Setup incomplete"
 msgstr "Configurare incompletă"
 
-#: src/big_remote_play/host/sunshine_manager.py:744
+#: src/big_remote_play/host/sunshine_manager.py:712
 msgid "Several computers are waiting to pair."
 msgstr "Mai multe computere așteaptă asocierea."
 
@@ -9168,10 +9119,10 @@ msgstr ""
 #. TRANSLATORS: with context "navigation", Share and Connect name the two
 #. main pages: the computer that shares a game and the one that connects to
 #. it. Buttons that perform the action use the same words without context.
-#: src/big_remote_play/ui/main_window.py:117
-#: src/big_remote_play/ui/main_window.py:796
-#: src/big_remote_play/ui/main_window.py:1027
-#: src/big_remote_play/ui/main_window.py:1110
+#: src/big_remote_play/ui/main_window.py:99
+#: src/big_remote_play/ui/main_window.py:763
+#: src/big_remote_play/ui/main_window.py:994
+#: src/big_remote_play/ui/main_window.py:1077
 msgctxt "navigation"
 msgid "Share"
 msgstr "Partajare"
@@ -9211,7 +9162,7 @@ msgstr "Se partajează"
 msgid "Sharing ended"
 msgstr ""
 
-#: src/big_remote_play/ui/guest_view.py:1452
+#: src/big_remote_play/ui/guest_view.py:1409
 msgid "Sharing found"
 msgstr "Partajare găsită"
 
@@ -9236,7 +9187,7 @@ msgstr ""
 msgid "Sharing is off"
 msgstr "Partajarea este oprită"
 
-#: src/big_remote_play/ui/game_library_dialog.py:161
+#: src/big_remote_play/ui/game_library_dialog.py:164
 msgid "Sharing is off. Changes appear in Moonlight the next time you share."
 msgstr ""
 "Partajarea este oprită. Modificările vor apărea în Moonlight data viitoare "
@@ -9253,7 +9204,7 @@ msgstr ""
 "Partajarea trebuie să fie pornită aici: butonul din Prezentare generală "
 "arată Oprește partajarea."
 
-#: src/big_remote_play/ui/guest_view.py:1453
+#: src/big_remote_play/ui/guest_view.py:1410
 msgid "Sharing not found"
 msgstr "Partajare negăsită"
 
@@ -9277,7 +9228,7 @@ msgstr ""
 "Preferințe → Mouse, tastatură și controlere."
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 164
-#: src/big_remote_play/ui/main_window.py:796
+#: src/big_remote_play/ui/main_window.py:763
 msgid "Sharing sections"
 msgstr "Secțiuni de partajare"
 
@@ -9312,7 +9263,7 @@ msgstr ""
 msgid "Sharing. Other devices can connect now."
 msgstr "Se partajează. Alte dispozitive se pot conecta acum."
 
-#: src/big_remote_play/ui/guest_view.py:274
+#: src/big_remote_play/ui/guest_view.py:276
 msgid "Sharper picture"
 msgstr "Imagine mai clară"
 
@@ -9320,7 +9271,7 @@ msgstr "Imagine mai clară"
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 947
 #: src/big_remote_play/ui/controls_help.py:197
 #: src/big_remote_play/ui/controls_help.py:225
-#: src/big_remote_play/ui/guest_view.py:251
+#: src/big_remote_play/ui/guest_view.py:253
 msgid "Shortcuts & Instructions"
 msgstr "Comenzi rapide și Instrucțiuni"
 
@@ -9360,7 +9311,7 @@ msgstr "Afișează sau ascunde tastatura"
 msgid "Show or hide the {field} value"
 msgstr "Arată sau ascunde valoarea {field}"
 
-#: src/big_remote_play/ui/guest_view.py:386
+#: src/big_remote_play/ui/guest_view.py:390
 msgid "Show performance statistics during streaming"
 msgstr "Afișează statisticile de performanță în timpul streamingului"
 
@@ -9372,7 +9323,7 @@ msgstr "Afișează indicatorul mouse-ului"
 msgid "Show this computer's mouse pointer"
 msgstr "Afișează indicatorul mouse-ului acestui computer"
 
-#: src/big_remote_play/ui/network_common.py:504
+#: src/big_remote_play/ui/network_common.py:415
 #, python-brace-format
 msgid "Show {name} as a QR code"
 msgstr "Afișează {name} ca cod QR"
@@ -9381,7 +9332,7 @@ msgstr "Afișează {name} ca cod QR"
 msgid "Showing what this computer knows. Check API access in Advanced."
 msgstr "Se arată ce știe acest calculator. Verifică accesul API în Avansat."
 
-#: src/big_remote_play/ui/guest_view.py:393
+#: src/big_remote_play/ui/guest_view.py:397
 msgid "Shows a warning when the network becomes unstable or too slow."
 msgstr "Afișează un avertisment când rețeaua devine instabilă sau prea lentă."
 
@@ -9389,8 +9340,6 @@ msgstr "Afișează un avertisment când rețeaua devine instabilă sau prea lent
 msgid "Shows the ports first; your password is requested"
 msgstr "Afișează mai întâi porturile; vi se cere parola"
 
-#: src/big_remote_play/ui/network_common.py:190
-#: src/big_remote_play/ui/network_common.py:200
 #: src/big_remote_play/ui/provider_page.py:194
 #: src/big_remote_play/ui/remote_connection.py:65
 msgid "Sign in"
@@ -9417,17 +9366,12 @@ msgstr "Autentifică-te ca să conectezi acest computer"
 msgid "Sign in to finish"
 msgstr "Autentifică-te ca să termini"
 
-#: src/big_remote_play/ui/network_common.py:172
-#, python-brace-format
-msgid "Sign in to {name} to continue."
-msgstr "Autentificați-vă în {name} pentru a continua."
-
 #: src/big_remote_play/ui/vpn_accounts_dialog.py:64
 msgid "Sign in with another Tailscale account"
 msgstr "Autentifică-te cu alt cont Tailscale"
 
-#: src/big_remote_play/ui/private_network_view.py:601
-#: src/big_remote_play/ui/private_network_view.py:699
+#: src/big_remote_play/ui/private_network_view.py:600
+#: src/big_remote_play/ui/private_network_view.py:698
 msgid "Sign in with browser"
 msgstr "Autentificare cu browserul"
 
@@ -9439,15 +9383,15 @@ msgstr "Autentificați-vă cu același cont"
 msgid "Sign in with your account and connect your devices."
 msgstr "Autentifică-te cu contul tău și conectează-ți dispozitivele."
 
-#: src/big_remote_play/ui/private_network_view.py:542
+#: src/big_remote_play/ui/private_network_view.py:541
 msgid "Sign in with your browser. Use the same account on all your devices."
 msgstr ""
 "Autentifică-te în browser. Folosește același cont pe toate dispozitivele "
 "tale."
 
 #: src/big_remote_play/ui/headscale_wizard.py:1526
-#: src/big_remote_play/ui/private_network_view.py:749
-#: src/big_remote_play/ui/private_network_view.py:782
+#: src/big_remote_play/ui/private_network_view.py:748
+#: src/big_remote_play/ui/private_network_view.py:781
 msgid "Sign-in cancelled."
 msgstr ""
 
@@ -9463,11 +9407,11 @@ msgstr "Link de autentificare"
 msgid "Sign-in link shown on that computer"
 msgstr "Linkul de autentificare afișat pe acel computer"
 
-#: src/big_remote_play/ui/network_common.py:134
+#: src/big_remote_play/ui/network_common.py:94
 msgid "Sign-in needed"
 msgstr "Necesită autentificare"
 
-#: src/big_remote_play/ui/private_network_view.py:809
+#: src/big_remote_play/ui/private_network_view.py:808
 msgid "Sign-in was not completed in the browser."
 msgstr "Autentificarea în browser nu a fost finalizată."
 
@@ -9571,7 +9515,7 @@ msgstr "Sunet"
 msgid "Sound for the other computer"
 msgstr "Sunet pentru celălalt computer"
 
-#: src/big_remote_play/ui/guest_view.py:830
+#: src/big_remote_play/ui/guest_view.py:836
 msgid ""
 "Sound from the game PC is being lost on the way. A wired or less busy "
 "connection helps."
@@ -9594,8 +9538,8 @@ msgid "Stable"
 msgstr "Stabilă"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/main_window.py, line: 564
-#: src/big_remote_play/ui/main_window.py:1674
 #: src/big_remote_play/ui/provider_page.py:191
+#: src/big_remote_play/ui/streaming_service_dialog.py:128
 msgid "Start"
 msgstr "Pornește"
 
@@ -9625,11 +9569,6 @@ msgstr "Ia-o de la capăt"
 msgid "Start over?"
 msgstr "O iei de la capăt?"
 
-#: src/big_remote_play/ui/network_common.py:183
-#: src/big_remote_play/ui/network_common.py:199
-msgid "Start service"
-msgstr "Pornește serviciul"
-
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 634
 #: src/big_remote_play/host/health_checks.py:377
 #: src/big_remote_play/ui/host_view.py:1010
@@ -9652,11 +9591,11 @@ msgstr ""
 "Porniți mai întâi partajarea. Apoi alegeți acest computer în Moonlight pe "
 "celălalt dispozitiv."
 
-#: src/big_remote_play/ui/guest_view.py:1090
+#: src/big_remote_play/ui/guest_view.py:1059
 msgid "Start sharing on the game PC, then search again."
 msgstr "Porniți partajarea pe PC-ul cu jocul și căutați din nou."
 
-#: src/big_remote_play/ui/guest_view.py:1114
+#: src/big_remote_play/ui/guest_view.py:1082
 msgid "Start sharing on the game PC. It will appear here."
 msgstr "Începeți partajarea pe calculatorul cu jocul. Va apărea aici."
 
@@ -9683,14 +9622,18 @@ msgstr "Începe partajarea, apoi apasă Verifică din nou."
 msgid "Start the shared game on this computer now"
 msgstr "Pornește acum pe acest calculator jocul partajat"
 
-#: src/big_remote_play/ui/remote_connection.py:547
+#: src/big_remote_play/ui/remote_connection.py:542
 msgid "Start to connect"
 msgstr "Pornește și conectează"
 
-#: src/big_remote_play/ui/main_window.py:1085
-#: src/big_remote_play/ui/main_window.py:1092
+#: src/big_remote_play/ui/main_window.py:1052
+#: src/big_remote_play/ui/main_window.py:1059
 msgid "Start with the guided setup"
 msgstr "Începe cu configurarea ghidată"
+
+#: src/big_remote_play/ui/streaming_service_dialog.py:130
+msgid "Start with the session"
+msgstr ""
 
 #: src/big_remote_play/ui/host_view.py:333
 msgid "Starting Sunshine and preparing the picture and sound…"
@@ -9716,8 +9659,9 @@ msgstr ""
 #: src/big_remote_play/ui/host_view.py:332
 #: src/big_remote_play/ui/host_view.py:334
 #: src/big_remote_play/ui/input_priority.py:277
-#: src/big_remote_play/ui/private_network_view.py:694
+#: src/big_remote_play/ui/private_network_view.py:693
 #: src/big_remote_play/ui/remote_connection.py:270
+#: src/big_remote_play/ui/streaming_service_dialog.py:148
 #: src/big_remote_play/ui/task_activity.py:83
 msgid "Starting…"
 msgstr "Se pornește…"
@@ -9730,7 +9674,7 @@ msgstr "Fișier de stare"
 
 #: src/big_remote_play/ui/dependency_installer.py:213
 #: src/big_remote_play/ui/dependency_installer.py:215
-#: src/big_remote_play/ui/remote_connection.py:445
+#: src/big_remote_play/ui/remote_connection.py:440
 #: src/big_remote_play/ui/service_status_card.py:56
 msgid "State unknown"
 msgstr "Stare necunoscută"
@@ -9754,7 +9698,7 @@ msgstr "Stare: {status}"
 msgid "Steam Remote Play"
 msgstr "Steam Remote Play"
 
-#: src/big_remote_play/ui/game_library_dialog.py:249
+#: src/big_remote_play/ui/game_library_dialog.py:252
 msgid "Steam is not installed on this computer."
 msgstr "Steam nu este instalat pe acest computer."
 
@@ -9789,12 +9733,12 @@ msgstr "Ghid pas cu pas"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/moonlight_preferences.py,
 # line: 145
-#: src/big_remote_play/ui/guest_view.py:184
-#: src/big_remote_play/ui/guest_view.py:422
+#: src/big_remote_play/ui/guest_view.py:186
+#: src/big_remote_play/ui/guest_view.py:426
 msgid "Stereo"
 msgstr "Stereo"
 
-#: src/big_remote_play/ui/guest_view.py:593
+#: src/big_remote_play/ui/guest_view.py:597
 msgid "Stereo · This computer only"
 msgstr "Stereo · Numai acest computer"
 
@@ -9816,11 +9760,10 @@ msgstr "Imagine statică"
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 868
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 198
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 206
-#: src/big_remote_play/ui/guest_view.py:993
-#: src/big_remote_play/ui/guest_view.py:1016
-#: src/big_remote_play/ui/main_window.py:1674
+#: src/big_remote_play/ui/guest_view.py:990
 #: src/big_remote_play/ui/provider_page.py:192
 #: src/big_remote_play/ui/provider_page.py:915
+#: src/big_remote_play/ui/streaming_service_dialog.py:125
 msgid "Stop"
 msgstr "Oprește"
 
@@ -9839,6 +9782,10 @@ msgstr "Oprește partajarea jocului de pe acest PC"
 msgid "Stop sharing the game window first."
 msgstr ""
 
+#: src/big_remote_play/ui/streaming_service_dialog.py:130
+msgid "Stop starting with the session"
+msgstr ""
+
 #: src/big_remote_play/ui/provider_page.py:913
 #, python-brace-format
 msgid "Stop {name}?"
@@ -9848,9 +9795,9 @@ msgstr "Oprești {name}?"
 #. TRANSLATORS: short state next to Share, Connect or Connect your devices in the sidebar: nothing active.
 #: src/big_remote_play/ui/host_view.py:1067
 #: src/big_remote_play/ui/host_view.py:4178
-#: src/big_remote_play/ui/main_window.py:1614
 #: src/big_remote_play/ui/service_status_card.py:71
 #: src/big_remote_play/ui/service_status_card.py:90
+#: src/big_remote_play/ui/streaming_service_dialog.py:119
 #: src/big_remote_play/ui/task_activity.py:90
 msgid "Stopped"
 msgstr "Oprit"
@@ -9867,6 +9814,7 @@ msgstr "Se oprește serverul…"
 #: src/big_remote_play/ui/host_view.py:332
 #: src/big_remote_play/ui/host_view.py:334
 #: src/big_remote_play/ui/remote_connection.py:270
+#: src/big_remote_play/ui/streaming_service_dialog.py:148
 #: src/big_remote_play/ui/task_activity.py:88
 msgid "Stopping…"
 msgstr "Se oprește…"
@@ -9879,7 +9827,7 @@ msgstr ""
 "Stocați numele de utilizator/parola separat de fișierul de stare al Sunshine."
 
 #. TRANSLATORS: sidebar heading above the Sunshine or Moonlight card.
-#: src/big_remote_play/ui/main_window.py:422
+#: src/big_remote_play/ui/main_window.py:413
 msgid "Streaming"
 msgstr "Transmisie"
 
@@ -9891,7 +9839,7 @@ msgstr ""
 "Aplică strict limitele de bitrate pentru cadrele H.264/HEVC pe GPU-urile AMD."
 
 # File: big-remote-play/usr/share/big-remote-play/ui/main_window.py, line: 20
-#: src/big_remote_play/ui/main_window.py:70
+#: src/big_remote_play/ui/main_window.py:67
 msgid "Sunshine Game Stream Host"
 msgstr "Sunshine, gazdă pentru streamingul jocurilor"
 
@@ -9918,7 +9866,7 @@ msgstr "Mediul de rulare Sunshine"
 msgid "Sunshine User"
 msgstr "Utilizator Sunshine"
 
-#: src/big_remote_play/ui/guest_view.py:2113
+#: src/big_remote_play/ui/guest_view.py:2062
 msgid "Sunshine answers"
 msgstr "Sunshine răspunde"
 
@@ -10010,7 +9958,7 @@ msgstr ""
 "Sunshine nu a acceptat acest utilizator și această parolă. Verificați-le și "
 "încercați din nou."
 
-#: src/big_remote_play/host/sunshine_manager.py:832
+#: src/big_remote_play/host/sunshine_manager.py:800
 msgid "Sunshine did not answer in time."
 msgstr ""
 
@@ -10041,21 +9989,21 @@ msgstr ""
 "Sunshine nu l-a închis. Încercați din nou sau opriți partajarea și porniți-o "
 "iar."
 
-#: src/big_remote_play/ui/guest_view.py:2113
+#: src/big_remote_play/ui/guest_view.py:2062
 msgid "Sunshine does not answer. Start sharing on the game PC."
 msgstr "Sunshine nu răspunde. Începeți partajarea pe computerul de jocuri."
 
 # File: big-remote-play/usr/share/big-remote-play/host/sunshine_manager.py,
 # line: 115
 #: src/big_remote_play/host/sunshine_manager.py:329
-#: src/big_remote_play/host/sunshine_manager.py:825
-#: src/big_remote_play/utils/system_check.py:156
+#: src/big_remote_play/host/sunshine_manager.py:793
+#: src/big_remote_play/utils/system_check.py:135
 msgid "Sunshine executable not found"
 msgstr "Fișierul executabil Sunshine nu a fost găsit"
 
 # File: big-remote-play/usr/share/big-remote-play/host/sunshine_manager.py,
 # line: 88
-#: src/big_remote_play/utils/system_check.py:162
+#: src/big_remote_play/utils/system_check.py:141
 msgid "Sunshine failed to report its version"
 msgstr "Sunshine nu și-a raportat versiunea"
 
@@ -10121,7 +10069,6 @@ msgstr ""
 # File: big-remote-play/usr/share/big-remote-play/host/sunshine_manager.py,
 # line: 115
 #: src/big_remote_play/ui/host_view.py:5357
-#: src/big_remote_play/ui/main_window.py:1533
 #: src/big_remote_play/ui/sunshine_preferences.py:445
 msgid "Sunshine is not running."
 msgstr "Sunshine nu rulează."
@@ -10185,12 +10132,12 @@ msgstr "Sunshine înregistrează acum"
 
 # File: big-remote-play/usr/share/big-remote-play/host/sunshine_manager.py,
 # line: 105
-#: src/big_remote_play/host/sunshine_manager.py:749
+#: src/big_remote_play/host/sunshine_manager.py:717
 msgid "Sunshine rejected the PIN"
 msgstr "Sunshine a respins codul PIN"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 709
-#: src/big_remote_play/host/sunshine_manager.py:804
+#: src/big_remote_play/host/sunshine_manager.py:772
 msgid "Sunshine rejected the credentials"
 msgstr "Sunshine a respins datele de autentificare"
 
@@ -10247,7 +10194,11 @@ msgstr ""
 "Sunshine raportează că nu poate captura indicatorul. Asistență → Probleme "
 "frecvente explică ce puteți încerca."
 
-#: src/big_remote_play/utils/system_check.py:161
+#: src/big_remote_play/ui/streaming_service_dialog.py:61
+msgid "Sunshine restarted."
+msgstr ""
+
+#: src/big_remote_play/utils/system_check.py:140
 msgid "Sunshine runtime is available"
 msgstr "Mediul de rulare Sunshine este disponibil"
 
@@ -10263,6 +10214,22 @@ msgid ""
 "Sunshine shows a certificate that tells it apart from any other program on "
 "this computer. Big Remote Play remembers it and sends Sunshine's password to "
 "no other. The certificate shown now is a different one."
+msgstr ""
+
+#: src/big_remote_play/ui/streaming_service_dialog.py:61
+msgid "Sunshine started."
+msgstr ""
+
+#: src/big_remote_play/ui/streaming_service_dialog.py:57
+msgid "Sunshine stopped."
+msgstr ""
+
+#: src/big_remote_play/ui/streaming_service_dialog.py:97
+msgid "Sunshine will no longer start by itself."
+msgstr ""
+
+#: src/big_remote_play/ui/streaming_service_dialog.py:97
+msgid "Sunshine will start when you sign in to this computer."
 msgstr ""
 
 #: src/big_remote_play/ui/host_view.py:931
@@ -10346,7 +10313,7 @@ msgid ""
 "on “Enable Gamepad Input” in Share → Preferences → Advanced server settings."
 msgstr ""
 
-#: src/big_remote_play/host/sunshine_manager.py:535
+#: src/big_remote_play/host/sunshine_manager.py:503
 #: src/big_remote_play/ui/host_view.py:6127
 #: src/big_remote_play/ui/sunshine_preferences.py:301
 msgid ""
@@ -10370,11 +10337,11 @@ msgstr ""
 msgid "Support"
 msgstr "Asistență"
 
-#: src/big_remote_play/ui/guest_view.py:485
+#: src/big_remote_play/ui/guest_view.py:489
 msgid "Swap the A/B and X/Y buttons"
 msgstr "Schimbă între ele butoanele A/B și X/Y"
 
-#: src/big_remote_play/ui/guest_view.py:463
+#: src/big_remote_play/ui/guest_view.py:467
 msgid "Swap the left and right mouse buttons"
 msgstr "Inversează butoanele stâng și drept ale mouse-ului"
 
@@ -10460,7 +10427,7 @@ msgstr ""
 
 # File: big-remote-play/usr/share/big-remote-play/ui/main_window.py, line: 74
 #: src/big_remote_play/ui/guided_setup.py:288
-#: src/big_remote_play/ui/main_window.py:87
+#: src/big_remote_play/ui/main_window.py:77
 msgid "Tailscale"
 msgstr "Tailscale"
 
@@ -10488,7 +10455,7 @@ msgstr "Tailscale și Headscale folosesc aceeași aplicație Tailscale"
 msgid "Tailscale did not accept the change. Try again."
 msgstr "Tailscale nu a acceptat modificarea. Încearcă din nou."
 
-#: src/big_remote_play/ui/private_network_view.py:819
+#: src/big_remote_play/ui/private_network_view.py:818
 msgid "Tailscale did not get your permission to connect this computer."
 msgstr ""
 
@@ -10533,9 +10500,9 @@ msgid "Technical audio details"
 msgstr "Detalii audio tehnice"
 
 #: src/big_remote_play/ui/dependency_installer.py:171
-#: src/big_remote_play/ui/guest_view.py:2126
+#: src/big_remote_play/ui/guest_view.py:2075
 #: src/big_remote_play/ui/headscale_wizard.py:486
-#: src/big_remote_play/ui/network_common.py:333
+#: src/big_remote_play/ui/network_common.py:244
 #: src/big_remote_play/ui/provider_page.py:1227
 #: src/big_remote_play/ui/zerotier_join.py:219
 msgid "Technical details"
@@ -10623,7 +10590,7 @@ msgstr "Configurarea Headscale nu este terminată."
 msgid "The IPv6 record points somewhere else."
 msgstr "Înregistrarea IPv6 indică în altă parte."
 
-#: src/big_remote_play/host/sunshine_manager.py:767
+#: src/big_remote_play/host/sunshine_manager.py:735
 msgid ""
 "The PIN did not match. On the other computer, start pairing again and type "
 "the new PIN here."
@@ -10729,7 +10696,7 @@ msgstr ""
 "Aplicația Tailscale de pe acest calculator este folosită acum de {other}. "
 "Configurarea {name} o comută."
 
-#: src/big_remote_play/ui/remote_connection.py:510
+#: src/big_remote_play/ui/remote_connection.py:505
 msgid "The ZeroTier network Big Remote Play uses"
 msgstr "Rețeaua ZeroTier pe care o folosește Big Remote Play"
 
@@ -10789,7 +10756,7 @@ msgstr ""
 "Moonlight. Pentru cea mai bună compatibilitate, acesta ar trebui să aibă o "
 "cheie publică RSA-2048."
 
-#: src/big_remote_play/ui/guest_view.py:2134
+#: src/big_remote_play/ui/guest_view.py:2083
 #: src/big_remote_play/ui/support_center.py:225
 msgid "The checks could not run"
 msgstr "Verificările nu au putut rula"
@@ -10806,7 +10773,7 @@ msgstr ""
 msgid "The code was not accepted."
 msgstr "Codul nu a fost acceptat."
 
-#: src/big_remote_play/ui/game_library_dialog.py:405
+#: src/big_remote_play/ui/game_library_dialog.py:413
 msgid "The command is not valid. Check its quotation marks."
 msgstr "Comanda nu este validă. Verificați ghilimelele."
 
@@ -10814,7 +10781,7 @@ msgstr "Comanda nu este validă. Verificați ghilimelele."
 msgid "The computer appears in this network's device list."
 msgstr "Computerul apare în lista de dispozitive a acestei rețele."
 
-#: src/big_remote_play/ui/guest_view.py:2112
+#: src/big_remote_play/ui/guest_view.py:2061
 msgid "The computer seems to be offline"
 msgstr "Computerul pare să fie offline"
 
@@ -10822,6 +10789,14 @@ msgstr "Computerul pare să fie offline"
 msgid "The connected client asked Sunshine not to play sound on this computer."
 msgstr ""
 "Clientul conectat a cerut ca Sunshine să nu redea sunet pe acest computer."
+
+#: src/big_remote_play/ui/history_dialog.py:22
+msgid "The connection history could not be cleared."
+msgstr ""
+
+#: src/big_remote_play/ui/history_dialog.py:20
+msgid "The connection history could not be read"
+msgstr ""
 
 #: src/big_remote_play/ui/support_center.py:137
 msgid "The connection is slow"
@@ -10836,11 +10811,11 @@ msgstr "Cererea de conectare de la {name} a expirat."
 msgid "The connection service is stopped"
 msgstr "Serviciul de conectare este oprit"
 
-#: src/big_remote_play/ui/guest_view.py:889
+#: src/big_remote_play/ui/guest_view.py:897
 msgid "The connection to the game PC was lost"
 msgstr "Conexiunea cu PC-ul de joc s-a pierdut"
 
-#: src/big_remote_play/ui/network_common.py:233
+#: src/big_remote_play/ui/network_common.py:144
 msgid "The connection type could not be determined."
 msgstr "Tipul conexiunii nu a putut fi determinat."
 
@@ -10852,12 +10827,12 @@ msgstr "Butonul ghid (home) al controlerului"
 msgid "The credential could not be saved."
 msgstr "Datele de acces nu au putut fi salvate."
 
-#: src/big_remote_play/ui/network_common.py:212
+#: src/big_remote_play/ui/network_common.py:123
 msgid "The credential was refused. It may be wrong, expired or revoked."
 msgstr ""
 "Datele de acces au fost refuzate. Pot fi greșite, expirate sau revocate."
 
-#: src/big_remote_play/ui/network_common.py:213
+#: src/big_remote_play/ui/network_common.py:124
 msgid "The credential works but does not allow this action."
 msgstr "Datele de acces funcționează, dar nu permit această acțiune."
 
@@ -10984,7 +10959,7 @@ msgstr "Cele patru cifre afișate de Moonlight pe celălalt computer."
 msgid "The full device list could not be read"
 msgstr "Lista completă de dispozitive nu a putut fi citită"
 
-#: src/big_remote_play/ui/guest_view.py:2158
+#: src/big_remote_play/ui/guest_view.py:2107
 msgid ""
 "The game PC answered, but no video arrived. If this computer was removed "
 "from its paired devices, pair it again."
@@ -11011,11 +10986,11 @@ msgstr ""
 "jocului ({port}). Pe PC-ul de joc, deschideți Partajare, alegeți Permite în "
 "firewall, apoi conectați-vă din nou."
 
-#: src/big_remote_play/ui/guest_view.py:529
+#: src/big_remote_play/ui/guest_view.py:533
 msgid "The game PC decides whether these requests can be applied."
 msgstr "Computerul de jocuri decide dacă aceste solicitări pot fi aplicate."
 
-#: src/big_remote_play/ui/guest_view.py:1667
+#: src/big_remote_play/ui/guest_view.py:1611
 #, python-brace-format
 msgid ""
 "The game PC offers only H.264 video: streaming at {width}x{height}, {fps} "
@@ -11024,7 +10999,7 @@ msgstr ""
 "PC-ul de joc oferă doar video H.264: transmisie la {width}x{height}, {fps} "
 "FPS pentru o imagine fluidă."
 
-#: src/big_remote_play/ui/guest_view.py:2117
+#: src/big_remote_play/ui/guest_view.py:2066
 msgid "The game PC's firewall blocks the game ports"
 msgstr "Firewallul PC-ului de joc blochează porturile jocului"
 
@@ -11060,7 +11035,7 @@ msgstr ""
 msgid "The game is not playing sound right now."
 msgstr "Jocul nu redă sunet în acest moment."
 
-#: src/big_remote_play/ui/game_library_dialog.py:157
+#: src/big_remote_play/ui/game_library_dialog.py:160
 msgid ""
 "The game library file could not be read. It was left as it is; fix or remove "
 "it and try again."
@@ -11068,8 +11043,8 @@ msgstr ""
 "Fișierul bibliotecii de jocuri nu a putut fi citit. A fost lăsat așa cum "
 "este; reparați-l sau eliminați-l și încercați din nou."
 
-#: src/big_remote_play/ui/game_library_dialog.py:287
-#: src/big_remote_play/ui/game_library_dialog.py:357
+#: src/big_remote_play/ui/game_library_dialog.py:290
+#: src/big_remote_play/ui/game_library_dialog.py:365
 msgid "The game library was not changed. It was left as it was."
 msgstr "Biblioteca de jocuri nu a fost modificată. A rămas așa cum era."
 
@@ -11081,7 +11056,7 @@ msgstr ""
 "Jocul a deschis mai multe ferestre, așa că Big Remote Play nu și-a dat seama "
 "pe care s-o arate. Închide fereastra în plus, apoi partajează din nou."
 
-#: src/big_remote_play/ui/game_library_dialog.py:180
+#: src/big_remote_play/ui/game_library_dialog.py:183
 msgid "The game stays installed."
 msgstr "Jocul rămâne instalat."
 
@@ -11197,7 +11172,7 @@ msgid "The mouse pointer is missing"
 msgstr "Indicatorul mouse-ului lipsește"
 
 #. TRANSLATORS: {rate} is a number of megabits per second; {delay} a number of milliseconds.
-#: src/big_remote_play/ui/guest_view.py:882
+#: src/big_remote_play/ui/guest_view.py:890
 #, python-brace-format
 msgid ""
 "The network between the two computers could not carry {rate} Mbps: the delay "
@@ -11208,7 +11183,7 @@ msgstr ""
 "întârzierea a ajuns la {delay} ms, așa că Moonlight s-a oprit. Reduceți "
 "calitatea imaginii și conectați-vă din nou."
 
-#: src/big_remote_play/ui/guest_view.py:887
+#: src/big_remote_play/ui/guest_view.py:895
 msgid ""
 "The network between the two computers stopped answering for several seconds, "
 "so Moonlight stopped. On a private network such as ZeroTier or Tailscale, a "
@@ -11241,10 +11216,8 @@ msgstr ""
 "Rețeaua este privată: fiecare dispozitiv nou trebuie aprobat. Acest computer "
 "intră în rețea și este aprobat automat."
 
-#: src/big_remote_play/ui/network_common.py:173
-#: src/big_remote_play/ui/network_common.py:191
-#: src/big_remote_play/ui/private_network_view.py:763
-#: src/big_remote_play/ui/private_network_view.py:807
+#: src/big_remote_play/ui/private_network_view.py:762
+#: src/big_remote_play/ui/private_network_view.py:806
 msgid "The network owner still needs to approve this computer."
 msgstr "Proprietarul rețelei trebuie încă să aprobe acest computer."
 
@@ -11274,7 +11247,7 @@ msgstr ""
 
 #: src/big_remote_play/ui/api_access_dialog.py:419
 #: src/big_remote_play/ui/host_view.py:5482
-#: src/big_remote_play/ui/network_common.py:222
+#: src/big_remote_play/ui/network_common.py:133
 #: src/big_remote_play/ui/network_devices.py:411
 #: src/big_remote_play/ui/network_devices.py:414
 #: src/big_remote_play/ui/network_devices.py:798
@@ -11283,7 +11256,7 @@ msgstr ""
 msgid "The operation failed."
 msgstr "Operațiunea a eșuat."
 
-#: src/big_remote_play/ui/network_common.py:218
+#: src/big_remote_play/ui/network_common.py:129
 msgid "The operation took longer than expected."
 msgstr "Operațiunea a durat mai mult decât era de așteptat."
 
@@ -11408,7 +11381,7 @@ msgstr ""
 "Persoana intră în rețeaua dvs. privată și poate vedea dispozitivele pe care "
 "le permiteți."
 
-#: src/big_remote_play/ui/private_network_view.py:623
+#: src/big_remote_play/ui/private_network_view.py:622
 msgid "The person who created the network gives you this code."
 msgstr "Persoana care a creat rețeaua îți dă acest cod."
 
@@ -11461,7 +11434,7 @@ msgstr ""
 "jocuri. Dacă lipsește, pe computerul de jocuri deschideți Partajare → "
 "Asistență → Indicatorul mouse-ului lipsește."
 
-#: src/big_remote_play/ui/private_network_view.py:831
+#: src/big_remote_play/ui/private_network_view.py:830
 msgid "The previous networks could not be read"
 msgstr "Rețelele anterioare nu au putut fi citite"
 
@@ -11488,11 +11461,11 @@ msgstr ""
 "Moonlight. Pentru cea mai bună compatibilitate, aceasta ar trebui să fie o "
 "cheie privată RSA-2048."
 
-#: src/big_remote_play/ui/guest_view.py:2111
+#: src/big_remote_play/ui/guest_view.py:2060
 msgid "The private network is not connected on this computer"
 msgstr "Rețeaua privată nu este conectată pe acest computer"
 
-#: src/big_remote_play/ui/zerotier_join.py:310
+#: src/big_remote_play/ui/zerotier_join.py:307
 msgid "The request could not be cancelled."
 msgstr ""
 
@@ -11548,7 +11521,7 @@ msgstr ""
 "Folosiți în schimb o rețea privată (VPN)."
 
 #. TRANSLATORS: {rate} is a bitrate such as "3 Mbit/s".
-#: src/big_remote_play/ui/game_library_dialog.py:246
+#: src/big_remote_play/ui/game_library_dialog.py:249
 #, python-brace-format
 msgid "The same screen using at most {rate}, for slow or mobile connections."
 msgstr ""
@@ -11560,7 +11533,7 @@ msgstr ""
 msgid "The saved credentials could not be read."
 msgstr "Datele de acces salvate nu au putut fi citite."
 
-#: src/big_remote_play/ui/guest_view.py:2415
+#: src/big_remote_play/ui/guest_view.py:2368
 #, python-brace-format
 msgid ""
 "The saved screen ({name}) is not connected; Moonlight opens on the main "
@@ -11577,8 +11550,8 @@ msgstr ""
 "Captura de ecran aleasă de Sunshine nu poate desena indicatorul aici, așa că "
 "celălalt dispozitiv vede lucrurile mișcându-se fără să vadă indicatorul."
 
-#: src/big_remote_play/ui/guest_view.py:331
-#: src/big_remote_play/ui/guest_view.py:2417
+#: src/big_remote_play/ui/guest_view.py:333
+#: src/big_remote_play/ui/guest_view.py:2370
 msgid "The screen of this computer where the game appears"
 msgstr "Ecranul acestui computer pe care apare jocul"
 
@@ -11631,7 +11604,7 @@ msgstr "Detaliile serverului nu au putut fi citite."
 msgid "The server did not accept this API key."
 msgstr "Serverul nu a acceptat această cheie API."
 
-#: src/big_remote_play/ui/network_common.py:214
+#: src/big_remote_play/ui/network_common.py:125
 msgid "The server did not find what was requested."
 msgstr "Serverul nu a găsit ce s-a solicitat."
 
@@ -11670,7 +11643,7 @@ msgstr ""
 msgid "The server setup was removed."
 msgstr "Configurarea serverului a fost eliminată."
 
-#: src/big_remote_play/ui/network_common.py:220
+#: src/big_remote_play/ui/network_common.py:131
 msgid "The server tried to redirect the request, which is refused for safety."
 msgstr ""
 "Serverul a încercat să redirecționeze cererea, lucru refuzat din motive de "
@@ -11688,15 +11661,15 @@ msgstr "Certificatul securizat al serverului nu este valid."
 msgid "The service accepted the credential."
 msgstr "Serviciul a acceptat datele de acces."
 
-#: src/big_remote_play/ui/network_common.py:219
+#: src/big_remote_play/ui/network_common.py:130
 msgid "The service answered with something unexpected."
 msgstr "Serviciul a răspuns cu ceva neașteptat."
 
-#: src/big_remote_play/ui/network_common.py:215
+#: src/big_remote_play/ui/network_common.py:126
 msgid "The service asked to wait before trying again."
 msgstr "Serviciul a cerut să se aștepte înainte de o nouă încercare."
 
-#: src/big_remote_play/ui/network_common.py:217
+#: src/big_remote_play/ui/network_common.py:128
 msgid ""
 "The service could not be reached. Check the internet connection and the "
 "server address."
@@ -11704,7 +11677,7 @@ msgstr ""
 "Serviciul nu a putut fi contactat. Verificați conexiunea la internet și "
 "adresa serverului."
 
-#: src/big_remote_play/ui/network_common.py:216
+#: src/big_remote_play/ui/network_common.py:127
 msgid "The service did not accept the request."
 msgstr "Serviciul nu a acceptat cererea."
 
@@ -11730,7 +11703,7 @@ msgstr ""
 msgid "The setup progress could not be saved."
 msgstr "Progresul configurării nu a putut fi salvat."
 
-#: src/big_remote_play/ui/game_library_dialog.py:195
+#: src/big_remote_play/ui/game_library_dialog.py:198
 msgid ""
 "The shared screen, at the quality chosen on the other device. Always offered."
 msgstr ""
@@ -11742,7 +11715,7 @@ msgstr ""
 msgid "The state of {name} could not be read."
 msgstr "Starea {name} nu a putut fi citită."
 
-#: src/big_remote_play/ui/guest_view.py:2157
+#: src/big_remote_play/ui/guest_view.py:2106
 msgid "The stream did not start"
 msgstr "Streamul nu a pornit"
 
@@ -11869,7 +11842,7 @@ msgstr ""
 "Utilizatorul și parola Sunshine de pe acest computer, cele ale panoului său "
 "web. Cerute o singură dată."
 
-#: src/big_remote_play/ui/game_library_dialog.py:171
+#: src/big_remote_play/ui/game_library_dialog.py:174
 msgid "The whole screen"
 msgstr "Întregul ecran"
 
@@ -11880,11 +11853,6 @@ msgid ""
 msgstr ""
 "Fereastra aleasă în dialogul sistemului nu este jocul selectat. Încearcă din "
 "nou și alege același joc."
-
-#: src/big_remote_play/ui/network_common.py:165
-#, python-brace-format
-msgid "The {name} service is not running on this computer."
-msgstr "Serviciul {name} nu rulează pe acest computer."
 
 #. TRANSLATORS: {platform} is Steam or Lutris.
 #: src/big_remote_play/ui/host_view.py:5841
@@ -11920,13 +11888,13 @@ msgstr ""
 "Acestea nu sunt servere de nume Cloudflare. Ele se termină "
 "în .ns.cloudflare.com."
 
-#: src/big_remote_play/ui/guest_view.py:546
+#: src/big_remote_play/ui/guest_view.py:550
 msgid "These checks run on this computer and do not change the game PC."
 msgstr ""
 "Aceste verificări rulează pe acest computer și nu modifică computerul de "
 "jocuri."
 
-#: src/big_remote_play/ui/guest_view.py:436
+#: src/big_remote_play/ui/guest_view.py:440
 msgid "These choices control how sound is played during this connection."
 msgstr ""
 "Aceste opțiuni controlează modul în care este redat sunetul în timpul "
@@ -11942,7 +11910,7 @@ msgstr ""
 msgid "These rules last until this computer restarts."
 msgstr ""
 
-#: src/big_remote_play/ui/guest_view.py:580
+#: src/big_remote_play/ui/guest_view.py:584
 msgid ""
 "These settings either send a request to the game PC or check the connection. "
 "The game PC can ignore requests it does not support."
@@ -11955,12 +11923,12 @@ msgstr ""
 msgid "This PC did not appear in the list?"
 msgstr "Acest PC nu a apărut în listă?"
 
-#: src/big_remote_play/ui/private_network_view.py:537
+#: src/big_remote_play/ui/private_network_view.py:536
 #, python-brace-format
 msgid "This PC is on the {name} private network."
 msgstr "Acest PC este în rețeaua privată {name}."
 
-#: src/big_remote_play/ui/game_library_dialog.py:215
+#: src/big_remote_play/ui/game_library_dialog.py:218
 msgid "This Sunshine cannot limit one entry or choose its screen"
 msgstr ""
 "Acest Sunshine nu poate limita o intrare și nici nu îi poate alege ecranul"
@@ -11973,7 +11941,7 @@ msgstr ""
 "Această versiune Tailscale poate afișa contul activ, dar nu poate lista sau "
 "schimba conturile salvate."
 
-#: src/big_remote_play/ui/preferences.py:306
+#: src/big_remote_play/ui/preferences.py:289
 msgid "This action is IRREVERSIBLE. You will lose all configured data."
 msgstr ""
 "Această acțiune este IREVERSIBILĂ. Veți pierde toate datele configurate."
@@ -11999,6 +11967,11 @@ msgstr "Poate dura puțin."
 msgid "This changes only the name shown by Big Remote Play."
 msgstr "Aceasta schimbă numai numele afișat de Big Remote Play."
 
+#: src/big_remote_play/ui/history_dialog.py:158
+#: src/big_remote_play/ui/streaming_service_dialog.py:96
+msgid "This choice could not be saved."
+msgstr ""
+
 #: src/big_remote_play/ui/zerotier_join.py:79
 msgid "This code is not complete"
 msgstr "Acest cod nu este complet"
@@ -12010,7 +11983,7 @@ msgstr "Acest cod nu este complet"
 #: src/big_remote_play/ui/host_view.py:3901
 #: src/big_remote_play/ui/network_devices.py:192
 #: src/big_remote_play/ui/remote_connection.py:358
-#: src/big_remote_play/ui/zerotier_join.py:419
+#: src/big_remote_play/ui/zerotier_join.py:416
 msgid "This computer"
 msgstr "Acest computer"
 
@@ -12067,7 +12040,7 @@ msgstr ""
 msgid "This computer has not joined a ZeroTier network yet."
 msgstr "Acest computer nu s-a alăturat încă unei rețele ZeroTier."
 
-#: src/big_remote_play/ui/private_network_view.py:530
+#: src/big_remote_play/ui/private_network_view.py:529
 msgid ""
 "This computer is already on a ZeroTier network. To join another one, type "
 "its code."
@@ -12117,11 +12090,6 @@ msgstr "Acest computer nu este conectat la această rețea."
 msgid "This computer is not in the Tailscale device list yet."
 msgstr "Acest computer nu este încă în lista de dispozitive Tailscale."
 
-#: src/big_remote_play/ui/network_common.py:170
-#, python-brace-format
-msgid "This computer is not on a {name} network right now."
-msgstr "Acest computer nu este momentan într-o rețea {name}."
-
 #: src/big_remote_play/ui/zerotier_join.py:93
 msgid "This computer is not on the network"
 msgstr "Acest computer nu este în rețea"
@@ -12131,16 +12099,11 @@ msgstr "Acest computer nu este în rețea"
 msgid "This computer is on the network {name}."
 msgstr "Acest computer este în rețeaua {name}."
 
-#: src/big_remote_play/ui/network_common.py:169
-#, python-brace-format
-msgid "This computer is on your {name} network."
-msgstr "Acest computer este în rețeaua dvs. {name}."
-
 #: src/big_remote_play/ui/headscale_wizard.py:1461
 msgid "This computer joins your Headscale network."
 msgstr "Acest computer se alătură rețelei tale Headscale."
 
-#: src/big_remote_play/ui/private_network_view.py:816
+#: src/big_remote_play/ui/private_network_view.py:815
 #, python-brace-format
 msgid ""
 "This computer keeps settings of the network it was on. To join this one, "
@@ -12159,11 +12122,11 @@ msgstr ""
 msgid "This computer on the network"
 msgstr "Acest calculator în rețea"
 
-#: src/big_remote_play/ui/guest_view.py:185
+#: src/big_remote_play/ui/guest_view.py:187
 msgid "This computer only"
 msgstr "Numai acest computer"
 
-#: src/big_remote_play/ui/main_window.py:1111
+#: src/big_remote_play/ui/main_window.py:1078
 msgid "This computer runs the game. Share a game or your whole desktop."
 msgstr ""
 "Jocul rulează pe acest computer. Partajează un joc sau întregul desktop."
@@ -12326,7 +12289,7 @@ msgstr ""
 "Imagine și captură, dezactivați setările automate, alegeți Software (CPU) ca "
 "placă video, apoi reporniți partajarea."
 
-#: src/big_remote_play/ui/guest_view.py:519
+#: src/big_remote_play/ui/guest_view.py:523
 msgid "This is a request. It only works when the game PC supports it."
 msgstr ""
 "Aceasta este o solicitare. Funcționează numai dacă este acceptată de "
@@ -12406,7 +12369,7 @@ msgstr "Acest nume nu este valid."
 msgid "This needs the installed Big Remote Play package."
 msgstr "Este necesar pachetul Big Remote Play instalat."
 
-#: src/big_remote_play/ui/private_network_view.py:228
+#: src/big_remote_play/ui/private_network_view.py:227
 msgid "This network could not be added to the previous networks."
 msgstr "Această rețea nu a putut fi adăugată la rețelele anterioare."
 
@@ -12438,7 +12401,7 @@ msgstr ""
 msgid "This network needs a sign-in"
 msgstr "Această rețea necesită autentificare"
 
-#: src/big_remote_play/ui/guest_view.py:1602
+#: src/big_remote_play/ui/guest_view.py:1549
 msgid ""
 "This only finds the computer; it does not pair it. Use an address if the "
 "network blocks discovery."
@@ -12470,7 +12433,7 @@ msgstr ""
 "Acest ecran este în HDR, iar acest dispozitiv folosește SDR: acolo culorile "
 "par spălăcite. Activați „Corectează culorile ecranelor HDR”."
 
-#: src/big_remote_play/ui/guest_view.py:193
+#: src/big_remote_play/ui/guest_view.py:195
 msgid "This screen's resolution"
 msgstr "Rezoluția acestui ecran"
 
@@ -12501,7 +12464,7 @@ msgstr ""
 "jos vor suprascrie un subset al profilului de utilizare, dar există setări "
 "ascunse suplimentare aplicate care nu pot fi configurate în altă parte."
 
-#: src/big_remote_play/ui/network_common.py:430
+#: src/big_remote_play/ui/network_common.py:341
 msgid ""
 "This sign-in runs as administrator and cannot be stopped here. It ends by "
 "itself within five minutes; then you can sign in again."
@@ -12520,7 +12483,7 @@ msgstr "Acest text este prea lung pentru a fi date de acces."
 msgid "Through a relay server, which can be slower"
 msgstr "Printr-un server releu, care poate fi mai lent"
 
-#: src/big_remote_play/ui/connection_history.py:177
+#: src/big_remote_play/ui/connection_history.py:175
 msgid "Time played"
 msgstr "Timp de joc"
 
@@ -12537,7 +12500,7 @@ msgstr ""
 "Tailscale la Acces API."
 
 #: src/big_remote_play/ui/host_view.py:2677
-#: src/big_remote_play/ui/main_window.py:1286
+#: src/big_remote_play/ui/main_window.py:1254
 msgid ""
 "To play from this computer, Big Remote Play needs one more program. It "
 "installs it for you after asking for your password once."
@@ -12554,7 +12517,7 @@ msgstr ""
 "unul pe altul. Big Remote Play poate configura asta pentru tine."
 
 #: src/big_remote_play/ui/host_view.py:2675
-#: src/big_remote_play/ui/main_window.py:1284
+#: src/big_remote_play/ui/main_window.py:1252
 msgid ""
 "To share this computer, Big Remote Play needs one more program. It installs "
 "it for you after asking for your password once."
@@ -12562,7 +12525,7 @@ msgstr ""
 "Pentru a partaja acest computer, Big Remote Play mai are nevoie de un "
 "program. Îl instalează pentru tine după ce îți cere parola o singură dată."
 
-#: src/big_remote_play/ui/history_dialog.py:42
+#: src/big_remote_play/ui/history_dialog.py:46
 msgid "Today"
 msgstr "Astăzi"
 
@@ -12598,7 +12561,7 @@ msgstr ""
 "Traficul este ceea ce acest computer trimite și primește acum prin "
 "conexiunea securizată, nu viteza lui maximă."
 
-#: src/big_remote_play/ui/network_common.py:240
+#: src/big_remote_play/ui/network_common.py:151
 msgid "Traffic passes through a relay server, which can add latency."
 msgstr "Traficul trece printr-un server releu, care poate adăuga latență."
 
@@ -12628,9 +12591,9 @@ msgstr "Origini web de încredere"
 
 #: src/big_remote_play/host/health_checks.py:181
 #: src/big_remote_play/ui/dependency_installer.py:356
-#: src/big_remote_play/ui/guest_view.py:2147
-#: src/big_remote_play/ui/network_common.py:330
-#: src/big_remote_play/ui/private_network_view.py:787
+#: src/big_remote_play/ui/guest_view.py:2096
+#: src/big_remote_play/ui/network_common.py:241
+#: src/big_remote_play/ui/private_network_view.py:786
 #: src/big_remote_play/ui/provider_page.py:196
 #: src/big_remote_play/ui/zerotier_join.py:106
 msgid "Try again"
@@ -12751,16 +12714,16 @@ msgstr ""
 msgid "Type the four digits shown on the other device."
 msgstr "Tastați cele patru cifre afișate pe celălalt dispozitiv."
 
-#: src/big_remote_play/ui/guest_view.py:1221
-#: src/big_remote_play/ui/guest_view.py:1223
+#: src/big_remote_play/ui/guest_view.py:1189
+#: src/big_remote_play/ui/guest_view.py:1191
 msgid "Type the game PC's IP address or name"
 msgstr "Introdu adresa IP sau numele PC-ului cu jocul"
 
-#: src/big_remote_play/ui/game_library_dialog.py:381
+#: src/big_remote_play/ui/game_library_dialog.py:389
 msgid "Type the name shown in Moonlight and the command that starts the game."
 msgstr "Introduceți numele afișat în Moonlight și comanda care pornește jocul."
 
-#: src/big_remote_play/ui/private_network_view.py:543
+#: src/big_remote_play/ui/private_network_view.py:542
 msgid "Type the network code you received."
 msgstr "Introdu codul de rețea primit."
 
@@ -12812,8 +12775,6 @@ msgstr "Indisponibil: {device}"
 # File: big-remote-play/usr/share/big-remote-play/utils/audio.py, line: 226
 #: src/big_remote_play/ui/host_view.py:3333
 #: src/big_remote_play/ui/vpn_accounts_dialog.py:240
-#: src/big_remote_play/utils/system_check.py:148
-#: src/big_remote_play/utils/system_check.py:151
 msgid "Unknown"
 msgstr "Necunoscut"
 
@@ -12843,7 +12804,7 @@ msgstr "Eroare necunoscută"
 msgid "Unlimited"
 msgstr "Nelimitat"
 
-#: src/big_remote_play/ui/guest_view.py:379
+#: src/big_remote_play/ui/guest_view.py:383
 msgid "Unlock the bitrate limit"
 msgstr "Elimină limita ratei de biți"
 
@@ -12872,10 +12833,6 @@ msgstr ""
 "Actualizați Big WM Virtual Keyboard: această versiune nu poate citi "
 "atingerile telefonului"
 
-#: src/big_remote_play/ui/network_common.py:202
-msgid "Update credential"
-msgstr "Actualizează datele de acces"
-
 #: usr/share/big-remote-play/scripts/configure_firewall.sh:20
 msgid "Usage: configure_firewall.sh [--dry-run] [Sunshine base port]"
 msgstr "Utilizare: configure_firewall.sh [--dry-run] [port de bază Sunshine]"
@@ -12900,11 +12857,6 @@ msgstr "Folosește butonul Înapoi pentru clic pe touchpad-ul DS4"
 msgid "Use Big Remote Play on that computer, or the official download page."
 msgstr ""
 "Folosiți Big Remote Play pe acel computer sau pagina oficială de descărcare."
-
-# File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 393
-#: src/big_remote_play/ui/guest_view.py:1542
-msgid "Use IPv6"
-msgstr "Utilizați IPv6"
 
 #: src/big_remote_play/ui/connection_guides.py:76
 msgid ""
@@ -12951,7 +12903,7 @@ msgstr "Folosește altă adresă"
 msgid "Use a domain"
 msgstr "Folosește un domeniu"
 
-#: src/big_remote_play/ui/guest_view.py:1942
+#: src/big_remote_play/ui/guest_view.py:1893
 msgid "Use a number between 1 and 65535."
 msgstr "Folosiți un număr între 1 și 65535."
 
@@ -12966,7 +12918,7 @@ msgstr ""
 "disponibilitate, reguli de reînnoire și condiții. Este opțional: o adresă IP "
 "publică accesibilă funcționează și fără domeniu."
 
-#: src/big_remote_play/ui/private_network_view.py:811
+#: src/big_remote_play/ui/private_network_view.py:810
 #: src/big_remote_play/ui/provider_page.py:1092
 msgid "Use another account"
 msgstr "Folosește alt cont"
@@ -12986,7 +12938,7 @@ msgstr "Folosește alt tailnet"
 msgid "Use automatic"
 msgstr "Folosește modul automat"
 
-#: src/big_remote_play/ui/guest_view.py:288
+#: src/big_remote_play/ui/guest_view.py:290
 msgid "Use hardware decoding when available"
 msgstr "Folosește decodarea hardware când este disponibilă"
 
@@ -13003,11 +12955,11 @@ msgstr "Folosește-o la prima opțiune sau cere o cheie care adaugă un computer
 msgid "Use it in the second option instead."
 msgstr "Folosește-o mai bine la a doua opțiune."
 
-#: src/big_remote_play/ui/guest_view.py:491
+#: src/big_remote_play/ui/guest_view.py:495
 msgid "Use multiple controllers"
 msgstr "Folosiți mai multe controlere"
 
-#: src/big_remote_play/ui/guest_view.py:368
+#: src/big_remote_play/ui/guest_view.py:372
 msgid "Use only when both computers and the screen support HDR."
 msgstr "Folosește numai dacă ambele computere și ecranul acceptă HDR."
 
@@ -13023,7 +12975,7 @@ msgstr ""
 "Folosește controlerul ca mouse: un joystick mișcă indicatorul, A face clic, "
 "B face clic dreapta"
 
-#: src/big_remote_play/ui/guest_view.py:497
+#: src/big_remote_play/ui/guest_view.py:501
 msgid "Use the controller to move the mouse"
 msgstr "Folosește controlerul pentru a deplasa mouse-ul"
 
@@ -13031,16 +12983,16 @@ msgstr "Folosește controlerul pentru a deplasa mouse-ul"
 msgid "Use the detected address"
 msgstr "Folosește adresa detectată"
 
-#: src/big_remote_play/ui/guest_view.py:2191
+#: src/big_remote_play/ui/guest_view.py:2140
 msgid "Use the form WIDTHxHEIGHT, e.g. 1920x1080."
 msgstr "Folosiți formatul LĂȚIMExÎNĂLȚIME, de exemplu 1920x1080."
 
-#: src/big_remote_play/ui/guest_view.py:1586
+#: src/big_remote_play/ui/guest_view.py:1533
 msgid "Use the search code in Big Remote Play on the game PC."
 msgstr ""
 "Folosiți codul de căutare din Big Remote Play pe calculatorul cu jocul."
 
-#: src/big_remote_play/ui/guest_view.py:456
+#: src/big_remote_play/ui/guest_view.py:460
 msgid "Use the touchscreen as a virtual trackpad"
 msgstr "Folosește ecranul tactil ca touchpad virtual"
 
@@ -13063,12 +13015,12 @@ msgstr "Folosește această conexiune"
 msgid "Use this key"
 msgstr "Folosește această cheie"
 
-#: src/big_remote_play/ui/guest_view.py:1531
+#: src/big_remote_play/ui/guest_view.py:1487
 msgid "Use this only when automatic discovery cannot find the PC."
 msgstr ""
 "Folosește această opțiune numai când detectarea automată nu găsește PC-ul."
 
-#: src/big_remote_play/ui/guest_view.py:292
+#: src/big_remote_play/ui/guest_view.py:294
 msgid "Use this screen's resolution"
 msgstr "Folosește rezoluția acestui ecran"
 
@@ -13076,13 +13028,13 @@ msgstr "Folosește rezoluția acestui ecran"
 msgid "Use this server"
 msgstr "Folosește acest server"
 
-#: src/big_remote_play/ui/guest_view.py:486
+#: src/big_remote_play/ui/guest_view.py:490
 msgid "Use this when the controller labels do not match the game."
 msgstr ""
 "Folosește această opțiune când etichetele controlerului nu corespund jocului."
 
-#: src/big_remote_play/ui/main_window.py:49
-#: src/big_remote_play/ui/main_window.py:106
+#: src/big_remote_play/ui/main_window.py:48
+#: src/big_remote_play/ui/main_window.py:88
 msgid "Use your own Headscale server. Advanced setup."
 msgstr "Folosește propriul server Headscale. Configurare avansată."
 
@@ -13096,11 +13048,11 @@ msgstr "Folosește propriul server Headscale privat."
 msgid "Use {capture}"
 msgstr "Folosește {capture}"
 
-#: src/big_remote_play/ui/guest_view.py:457
+#: src/big_remote_play/ui/guest_view.py:461
 msgid "Useful for precise pointer control on touch devices."
 msgstr "Util pentru controlul precis al indicatorului pe dispozitive tactile."
 
-#: src/big_remote_play/ui/guest_view.py:525
+#: src/big_remote_play/ui/guest_view.py:529
 msgid "Useful on a dedicated game PC. Leave it off for normal use."
 msgstr ""
 "Util pe un computer dedicat jocurilor. Lasă dezactivat pentru utilizare "
@@ -13111,12 +13063,12 @@ msgid "User"
 msgstr "Utilizator"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 636
-#: src/big_remote_play/host/sunshine_manager.py:822
+#: src/big_remote_play/host/sunshine_manager.py:790
 #: src/big_remote_play/ui/host_view.py:5748
 msgid "Username and password cannot be empty."
 msgstr "Numele de utilizator și parola nu pot fi goale."
 
-#: src/big_remote_play/ui/guest_view.py:759
+#: src/big_remote_play/ui/guest_view.py:763
 msgid ""
 "Uses this screen at connection time; it does not measure internet speed."
 msgstr ""
@@ -13127,7 +13079,7 @@ msgid "Using this computer's own mouse or keyboard pauses them."
 msgstr ""
 "Folosirea mouse-ului sau a tastaturii acestui calculator le pune pe pauză."
 
-#: src/big_remote_play/ui/guest_view.py:2245
+#: src/big_remote_play/ui/guest_view.py:2195
 msgid "Using this screen's resolution"
 msgstr "Se folosește rezoluția acestui ecran"
 
@@ -13141,7 +13093,7 @@ msgstr ""
 
 # File: big-remote-play/usr/share/big-remote-play/ui/moonlight_preferences.py,
 # line: 124
-#: src/big_remote_play/ui/guest_view.py:348
+#: src/big_remote_play/ui/guest_view.py:352
 msgid "V-Sync"
 msgstr "V-Sync"
 
@@ -13177,7 +13129,7 @@ msgid "VPN accounts and networks"
 msgstr "Conturi și rețele VPN"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 780
-#: src/big_remote_play/ui/guest_view.py:2252
+#: src/big_remote_play/ui/guest_view.py:2202
 #: src/big_remote_play/ui/host_view.py:4065
 msgid "Value"
 msgstr "Valoare"
@@ -13187,7 +13139,7 @@ msgstr "Valoare"
 msgid "Variation (jitter): {ms} ms"
 msgstr "Variație (jitter): {ms} ms"
 
-#: src/big_remote_play/ui/guest_view.py:360
+#: src/big_remote_play/ui/guest_view.py:364
 msgid "Video codec"
 msgstr "Codec video"
 
@@ -13196,7 +13148,7 @@ msgstr "Codec video"
 msgid "Video encoding"
 msgstr "Codare video"
 
-#: src/big_remote_play/ui/guest_view.py:406
+#: src/big_remote_play/ui/guest_view.py:410
 msgid "Video format and diagnostics"
 msgstr "Format video și diagnosticare"
 
@@ -13219,8 +13171,8 @@ msgstr "Video: {details}"
 msgid "View Logs"
 msgstr "Vezi jurnalele"
 
-#: src/big_remote_play/ui/remote_connection.py:542
-#: src/big_remote_play/ui/remote_connection.py:546
+#: src/big_remote_play/ui/remote_connection.py:537
+#: src/big_remote_play/ui/remote_connection.py:541
 msgid "View devices"
 msgstr "Vezi dispozitivele"
 
@@ -13242,7 +13194,7 @@ msgstr "Vulkan (experimental)"
 msgid "WAN Encryption"
 msgstr "Criptare WAN"
 
-#: src/big_remote_play/ui/preferences.py:294
+#: src/big_remote_play/ui/preferences.py:277
 msgid ""
 "WARNING: This will delete ALL data, logs, settings and saved servers, and "
 "remove saved passwords (Sunshine, ZeroTier, network auth keys) from the "
@@ -13273,7 +13225,7 @@ msgstr ""
 msgid "Waiting for a phone that sends touch"
 msgstr "Se așteaptă un telefon care trimite atingeri"
 
-#: src/big_remote_play/ui/network_common.py:135
+#: src/big_remote_play/ui/network_common.py:95
 #: src/big_remote_play/ui/network_devices.py:151
 #: src/big_remote_play/ui/network_devices.py:163
 #: src/big_remote_play/ui/network_devices.py:708
@@ -13299,11 +13251,11 @@ msgstr "Se așteaptă redeschiderea jocului…"
 msgid "Waiting for the server owner"
 msgstr "Se așteaptă proprietarul serverului"
 
-#: src/big_remote_play/ui/guest_view.py:392
+#: src/big_remote_play/ui/guest_view.py:396
 msgid "Warn when connection quality drops"
 msgstr "Avertizează când scade calitatea conexiunii"
 
-#: src/big_remote_play/ui/guest_view.py:542
+#: src/big_remote_play/ui/guest_view.py:546
 msgid "Warns when firewall or network rules may be preventing a connection."
 msgstr ""
 "Avertizează când paravanul de protecție sau regulile de rețea pot împiedica "
@@ -13336,8 +13288,8 @@ msgstr "Trebuie reparată o setare"
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1723
 # line: 1849
-#: src/big_remote_play/ui/private_network_view.py:885
-#: src/big_remote_play/ui/private_network_view.py:932
+#: src/big_remote_play/ui/private_network_view.py:884
+#: src/big_remote_play/ui/private_network_view.py:931
 msgid "Web UI"
 msgstr "Interfață web"
 
@@ -13377,7 +13329,7 @@ msgstr "Care este codul de rețea?"
 msgid "What is the server address?"
 msgstr "Care este adresa serverului?"
 
-#: src/big_remote_play/ui/game_library_dialog.py:192
+#: src/big_remote_play/ui/game_library_dialog.py:195
 msgid "What the other device can choose besides your games."
 msgstr "Ce poate alege celălalt dispozitiv în afară de jocurile dumneavoastră."
 
@@ -13448,7 +13400,7 @@ msgid ""
 "outside works."
 msgstr ""
 
-#: src/big_remote_play/ui/guest_view.py:427
+#: src/big_remote_play/ui/guest_view.py:431
 msgid ""
 "When enabled, the game PC keeps playing sound. Turning this off may make "
 "Sunshine switch to a virtual output."
@@ -13560,7 +13512,7 @@ msgstr ""
 # File: big-remote-play/usr/share/big-remote-play/ui/moonlight_preferences.py,
 # line: 116
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 125
-#: src/big_remote_play/ui/guest_view.py:327
+#: src/big_remote_play/ui/guest_view.py:329
 msgid "Windowed"
 msgstr "Fereastră"
 
@@ -13668,11 +13620,11 @@ msgstr ""
 msgid "Yes — this is an error; stop sharing and report it"
 msgstr "Da — aceasta este o eroare; oprește partajarea și raporteaz-o"
 
-#: src/big_remote_play/ui/preferences.py:308
+#: src/big_remote_play/ui/preferences.py:291
 msgid "Yes, Delete All"
 msgstr "Da, șterge tot"
 
-#: src/big_remote_play/ui/history_dialog.py:44
+#: src/big_remote_play/ui/history_dialog.py:48
 msgid "Yesterday"
 msgstr "Ieri"
 
@@ -13708,7 +13660,7 @@ msgstr ""
 msgid "You're controlling this PC"
 msgstr "Tu controlezi acest calculator"
 
-#: src/big_remote_play/ui/remote_connection.py:511
+#: src/big_remote_play/ui/remote_connection.py:506
 msgid "Your Headscale server"
 msgstr "Serverul tău Headscale"
 
@@ -13716,7 +13668,7 @@ msgstr "Serverul tău Headscale"
 msgid "Your Headscale server is ready"
 msgstr "Serverul tău Headscale este gata"
 
-#: src/big_remote_play/ui/remote_connection.py:509
+#: src/big_remote_play/ui/remote_connection.py:504
 msgid "Your Tailscale network (tailnet)"
 msgstr "Rețeaua ta Tailscale (tailnet)"
 
@@ -13732,7 +13684,7 @@ msgstr ""
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1662
-#: src/big_remote_play/ui/private_network_view.py:834
+#: src/big_remote_play/ui/private_network_view.py:833
 msgid "Your created/connected networks will appear here."
 msgstr "Rețelele create/conectate vor apărea aici."
 
@@ -13765,7 +13717,7 @@ msgstr ""
 "Prietenul dvs. instalează Tailscale, deschide linkul și se autentifică cu "
 "propriul cont. Va vedea doar acest computer."
 
-#: src/big_remote_play/ui/main_window.py:1068
+#: src/big_remote_play/ui/main_window.py:1035
 msgid "Your games. Any screen. Anywhere."
 msgstr "Jocurile tale. Orice ecran. Oriunde."
 
@@ -13799,7 +13751,7 @@ msgid "Your own private network server."
 msgstr "Propriul tău server de rețea privată."
 
 #. TRANSLATORS: {names} lists entries such as "Steam Big Picture".
-#: src/big_remote_play/ui/game_library_dialog.py:290
+#: src/big_remote_play/ui/game_library_dialog.py:293
 #, python-brace-format
 msgid "Your own {names} was kept as it is."
 msgstr ""
@@ -13813,7 +13765,7 @@ msgstr "Este posibil să ți se ceară parola."
 msgid "Your public IP"
 msgstr "IP-ul tău public"
 
-#: src/big_remote_play/ui/connection_history.py:160
+#: src/big_remote_play/ui/connection_history.py:156
 msgid "Your recent sessions will appear here."
 msgstr "Sesiunile tale recente vor apărea aici."
 
@@ -13825,7 +13777,7 @@ msgstr "Routerul tău mai are nevoie de un pas"
 msgid "Your secure connection is turned off"
 msgstr "Conexiunea ta securizată este oprită"
 
-#: src/big_remote_play/ui/main_window.py:279
+#: src/big_remote_play/ui/main_window.py:261
 #, python-brace-format
 msgid ""
 "Your settings could not be saved. They last until you close Big Remote Play. "
@@ -13844,7 +13796,7 @@ msgid "Zero latency"
 msgstr "Latență zero"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/main_window.py, line: 82
-#: src/big_remote_play/ui/main_window.py:96
+#: src/big_remote_play/ui/main_window.py:82
 msgid "ZeroTier"
 msgstr "ZeroTier"
 
@@ -13921,7 +13873,7 @@ msgstr "iPhone și iPad"
 msgid "journalctl -u headscale"
 msgstr "journalctl -u headscale"
 
-#: src/big_remote_play/ui/guest_view.py:2401
+#: src/big_remote_play/ui/guest_view.py:2342
 msgctxt "screen"
 msgid "main"
 msgstr "principal"
@@ -14004,7 +13956,7 @@ msgstr[0] "A fost găsit {count} computer care partajează jocuri."
 msgstr[1] "Au fost găsite {count} computere care partajează jocuri."
 msgstr[2] "Au fost găsite {count} de computere care partajează jocuri."
 
-#: src/big_remote_play/ui/remote_connection.py:530
+#: src/big_remote_play/ui/remote_connection.py:525
 #, python-brace-format
 msgid "{count} computer to play on"
 msgid_plural "{count} computers to play on"
@@ -14012,7 +13964,7 @@ msgstr[0] "{count} computer pe care puteți juca"
 msgstr[1] "{count} computere pe care puteți juca"
 msgstr[2] "{count} de computere pe care puteți juca"
 
-#: src/big_remote_play/ui/remote_connection.py:521
+#: src/big_remote_play/ui/remote_connection.py:516
 #, python-brace-format
 msgid "{count} device"
 msgid_plural "{count} devices"
@@ -14034,7 +13986,7 @@ msgstr[2] ""
 "{count} de dispozitive așteaptă. Aprobați-l pe fiecare din cererea sa de mai "
 "sus."
 
-#: src/big_remote_play/ui/game_library_dialog.py:369
+#: src/big_remote_play/ui/game_library_dialog.py:377
 #, python-brace-format
 msgid "{count} game added."
 msgid_plural "{count} games added."
@@ -14042,7 +13994,7 @@ msgstr[0] "{count} joc adăugat."
 msgstr[1] "{count} jocuri adăugate."
 msgstr[2] "{count} de jocuri adăugate."
 
-#: src/big_remote_play/ui/game_library_dialog.py:307
+#: src/big_remote_play/ui/game_library_dialog.py:310
 #, python-brace-format
 msgid "{count} game found on this computer."
 msgid_plural "{count} games found on this computer."
@@ -14051,7 +14003,7 @@ msgstr[1] "{count} jocuri găsite pe acest computer."
 msgstr[2] "{count} de jocuri găsite pe acest computer."
 
 #. TRANSLATORS: tooltip and accessible text of the exclamation next to Share in the sidebar; {count} is how many checks need attention.
-#: src/big_remote_play/ui/main_window.py:664
+#: src/big_remote_play/ui/main_window.py:631
 #, python-brace-format
 msgid "{count} item in Support needs attention"
 msgid_plural "{count} items in Support need attention"
@@ -14088,7 +14040,7 @@ msgstr[0] "Încă {count} dispozitiv asociat"
 msgstr[1] "Încă {count} dispozitive asociate"
 msgstr[2] "Încă {count} de dispozitive asociate"
 
-#: src/big_remote_play/ui/remote_connection.py:520
+#: src/big_remote_play/ui/remote_connection.py:515
 #, python-brace-format
 msgid "{count} online"
 msgid_plural "{count} online"
@@ -14104,7 +14056,7 @@ msgstr[0] "{count} secundă"
 msgstr[1] "{count} secunde"
 msgstr[2] "{count} de secunde"
 
-#: src/big_remote_play/ui/connection_history.py:67
+#: src/big_remote_play/ui/connection_history.py:68
 #, python-brace-format
 msgid "{day}: {count} session"
 msgid_plural "{day}: {count} sessions"
@@ -14113,9 +14065,9 @@ msgstr[1] "{day}: {count} sesiuni"
 msgstr[2] "{day}: {count} de sesiuni"
 
 #. TRANSLATORS: accessible description of a sidebar entry: {description} explains the task, {state} is Running, Stopped…
-#: src/big_remote_play/ui/main_window.py:650
-#: src/big_remote_play/ui/main_window.py:671
-#: src/big_remote_play/ui/main_window.py:673
+#: src/big_remote_play/ui/main_window.py:617
+#: src/big_remote_play/ui/main_window.py:638
+#: src/big_remote_play/ui/main_window.py:640
 #, python-brace-format
 msgid "{description}. {state}"
 msgstr "{description}. {state}"
@@ -14127,7 +14079,7 @@ msgid "{desktop} on {session}"
 msgstr "{desktop} pe {session}"
 
 #. TRANSLATORS: one line per screen: "01 - Monitor: LG ULTRAWIDE (DP-1)".
-#: src/big_remote_play/ui/game_library_dialog.py:255
+#: src/big_remote_play/ui/game_library_dialog.py:258
 #, python-brace-format
 msgid "{entry}: {screen} ({connector})"
 msgstr "{entry}: {screen} ({connector})"
@@ -14137,22 +14089,22 @@ msgstr "{entry}: {screen} ({connector})"
 msgid "{game} is shared again"
 msgstr "{game} este partajat din nou"
 
-#: src/big_remote_play/ui/history_dialog.py:35
+#: src/big_remote_play/ui/history_dialog.py:39
 #, python-brace-format
 msgid "{hours} h {minutes} min"
 msgstr "{hours} h {minutes} min."
 
-#: src/big_remote_play/ui/guest_view.py:186
+#: src/big_remote_play/ui/guest_view.py:188
 #, python-brace-format
 msgid "{layout} · {location}"
 msgstr "{layout} · {location}"
 
-#: src/big_remote_play/ui/game_library_dialog.py:359
+#: src/big_remote_play/ui/game_library_dialog.py:367
 #, python-brace-format
 msgid "{message} It appears in Moonlight the next time you share."
 msgstr "{message} Va apărea în Moonlight data viitoare când partajați."
 
-#: src/big_remote_play/ui/history_dialog.py:36
+#: src/big_remote_play/ui/history_dialog.py:40
 #, python-brace-format
 msgid "{minutes} min"
 msgstr "{minutes} min."
@@ -14168,6 +14120,11 @@ msgstr "{mode} · {limit}"
 #, python-brace-format
 msgid "{ms} ms"
 msgstr "{ms} ms"
+
+#: src/big_remote_play/ui/guest_view.py:2349
+#, python-brace-format
+msgid "{name} (not connected)"
+msgstr ""
 
 #: src/big_remote_play/ui/network_devices.py:358
 #, python-brace-format
@@ -14192,6 +14149,8 @@ msgstr "Conexiune {name}"
 
 #: src/big_remote_play/ui/provider_page.py:538
 #: src/big_remote_play/ui/provider_page.py:890
+#: src/big_remote_play/ui/streaming_service_dialog.py:60
+#: src/big_remote_play/ui/streaming_service_dialog.py:90
 #, python-brace-format
 msgid "{name} could not be started."
 msgstr "{name} nu a putut fi pornit."
@@ -14199,9 +14158,10 @@ msgstr "{name} nu a putut fi pornit."
 #: src/big_remote_play/host/sunshine_manager.py:462
 #: src/big_remote_play/ui/host_view.py:4932
 #: src/big_remote_play/ui/host_view.py:5255
-#: src/big_remote_play/ui/main_window.py:1528
 #: src/big_remote_play/ui/provider_page.py:538
 #: src/big_remote_play/ui/provider_page.py:916
+#: src/big_remote_play/ui/streaming_service_dialog.py:57
+#: src/big_remote_play/ui/streaming_service_dialog.py:81
 #, python-brace-format
 msgid "{name} could not be stopped."
 msgstr "{name} nu a putut fi oprit."
@@ -14211,26 +14171,12 @@ msgstr "{name} nu a putut fi oprit."
 msgid "{name} is connecting…"
 msgstr "{name} se conectează…"
 
-#: src/big_remote_play/ui/network_common.py:163
-#, python-brace-format
-msgid ""
-"{name} is installed, but Big Remote Play needs your permission to read its "
-"networks."
-msgstr ""
-"{name} este instalat, dar Big Remote Play are nevoie de permisiunea dvs. "
-"pentru a-i citi rețelele."
-
 #: src/big_remote_play/ui/provider_page.py:159
 #, python-brace-format
 msgid "{name} is not installed"
 msgstr "{name} nu este instalat"
 
-#: src/big_remote_play/ui/network_common.py:167
-#, python-brace-format
-msgid "{name} is not installed on this computer."
-msgstr "{name} nu este instalat pe acest computer."
-
-#: src/big_remote_play/ui/private_network_view.py:417
+#: src/big_remote_play/ui/private_network_view.py:416
 #, python-brace-format
 msgid ""
 "{name} is not installed yet. It creates a secure connection between your "
@@ -14260,12 +14206,7 @@ msgstr "{name} este oprit"
 msgid "{name} is on"
 msgstr "{name} este pornit"
 
-#: src/big_remote_play/ui/network_common.py:171
-#, python-brace-format
-msgid "{name} is still setting up the connection."
-msgstr "{name} încă configurează conexiunea."
-
-#: src/big_remote_play/ui/remote_connection.py:477
+#: src/big_remote_play/ui/remote_connection.py:472
 #, python-brace-format
 msgid "{name} is using the Tailscale app now"
 msgstr "{name} folosește acum aplicația Tailscale"
@@ -14286,12 +14227,7 @@ msgstr "{name} pe {provider}: {address}"
 msgid "{name} reported a problem"
 msgstr "{name} a raportat o problemă"
 
-#: src/big_remote_play/ui/network_common.py:174
-#, python-brace-format
-msgid "{name} reported a problem."
-msgstr "{name} a raportat o problemă."
-
-#: src/big_remote_play/ui/main_window.py:909
+#: src/big_remote_play/ui/main_window.py:876
 #, python-brace-format
 msgid "{name} sections"
 msgstr "Secțiuni {name}"
@@ -14333,7 +14269,7 @@ msgstr ""
 msgid "{name} was added to your network."
 msgstr "{name} a fost adăugat în rețeaua ta."
 
-#: src/big_remote_play/ui/game_library_dialog.py:418
+#: src/big_remote_play/ui/game_library_dialog.py:426
 #, python-brace-format
 msgid "{name} was added."
 msgstr "{name} a fost adăugat."
@@ -14343,7 +14279,7 @@ msgstr "{name} a fost adăugat."
 msgid "{name} was removed"
 msgstr "{name} a fost eliminat"
 
-#: src/big_remote_play/ui/game_library_dialog.py:376
+#: src/big_remote_play/ui/game_library_dialog.py:384
 #, python-brace-format
 msgid "{name} was removed from Moonlight."
 msgstr "{name} a fost eliminat din Moonlight."
@@ -14378,7 +14314,7 @@ msgid "{platform} games"
 msgstr "Jocuri {platform}"
 
 #. TRANSLATORS: {platform} is Steam, Lutris or Heroic (with its store).
-#: src/big_remote_play/ui/game_library_dialog.py:332
+#: src/big_remote_play/ui/game_library_dialog.py:334
 #, python-brace-format
 msgid "{platform} · Already in Moonlight"
 msgstr "{platform} · Deja în Moonlight"
@@ -14389,7 +14325,7 @@ msgstr "{platform} · Deja în Moonlight"
 msgid "{rate} Mbit/s"
 msgstr "{rate} Mbit/s"
 
-#: src/big_remote_play/ui/guest_view.py:205
+#: src/big_remote_play/ui/guest_view.py:207
 #, python-brace-format
 msgid "{resolution} · {frame_rate} · {bitrate}"
 msgstr "{resolution} · {frame_rate} · {bitrate}"
@@ -14442,7 +14378,7 @@ msgstr ""
 "{tool} este activ și nu permite porturile Sunshine ({ports}) din {networks}. "
 "Dispozitivele de acolo nu se pot conecta până nu sunt permise."
 
-#: src/big_remote_play/ui/guest_view.py:198
+#: src/big_remote_play/ui/guest_view.py:200
 #, python-brace-format
 msgid "{value:g} Mbps"
 msgstr "{value:g} Mbps"

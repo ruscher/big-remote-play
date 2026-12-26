@@ -35,7 +35,6 @@ _STEAM_ID = re.compile(r"^\d{1,10}$")
 _STEAM_TOOL_DIR = re.compile(r"^(Proton\b.*|SteamLinuxRuntime.*|Steamworks Shared|Steam Controller Configs)$", re.IGNORECASE)
 _STEAM_TOOL_IDS = frozenset({"228980", "1070560", "1391110", "1628350", "4183110", "1493710", "2180100", "1826330", "1580130"})
 _HEROIC_ID = re.compile(r"^[A-Za-z0-9._-]{1,128}$")
-_HEROIC_RUNNERS = ("legendary", "gog", "nile", "sideload")
 _HEROIC_SKIP = frozenset({"gog-redist"})
 
 
@@ -138,10 +137,6 @@ class GameDetector:
         if native:
             return (binary,)
         return None
-
-    # The old interface returned dicts; Share and Game Window still read them.
-    def detect_all(self) -> list[dict]:
-        return [game.as_dict() for game in self.games()]
 
     def detect_steam(self) -> list[dict]:
         return [game.as_dict() for game in self.steam_games()]

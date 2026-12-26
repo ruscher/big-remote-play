@@ -372,11 +372,6 @@ def test_close_app_posts_close(host) -> None:
 # --- apps -----------------------------------------------------------------
 
 
-def test_get_apps_parses_array(host) -> None:
-    _capture(host, 200, json.dumps({"apps": [{"name": "Game", "index": 0}]}).encode())
-    assert host.get_apps() == [{"name": "Game", "index": 0}]
-
-
 def test_add_app_defaults_index_to_append(host) -> None:
     calls = _capture(host, 200, b'{"status": true}')
     assert host.add_app({"name": "Steam", "cmd": "steam"}) is True
@@ -401,23 +396,6 @@ def test_delete_app_uses_index_in_path(host) -> None:
 def test_delete_app_rejects_negative_index(host) -> None:
     calls = _capture(host, 200)
     assert host.delete_app(-1) is False
-    assert calls == []
-
-
-# --- covers ---------------------------------------------------------------
-
-
-def test_upload_cover_with_url_returns_path(host) -> None:
-    calls = _capture(host, 200, b'{"status": true, "path": "/cov/x.png"}')
-    out = host.upload_cover("igdb_42", url="https://images.igdb.com/x.png")
-    assert out == "/cov/x.png"
-    assert calls[0]["payload"] == {"key": "igdb_42", "url": "https://images.igdb.com/x.png"}
-
-
-def test_upload_cover_requires_key_and_source(host) -> None:
-    calls = _capture(host, 200)
-    assert host.upload_cover("", url="https://images.igdb.com/x.png") == ""
-    assert host.upload_cover("igdb_42") == ""  # no url and no data
     assert calls == []
 
 

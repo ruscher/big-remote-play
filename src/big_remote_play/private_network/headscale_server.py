@@ -131,14 +131,6 @@ class _PinnedHTTPSConnection(http.client.HTTPSConnection):
         self.sock = self._tls_context.wrap_socket(sock, server_hostname=self.host)
 
 
-def _is_ip(value: str) -> bool:
-    try:
-        ipaddress.ip_address(value)
-        return True
-    except ValueError:
-        return False
-
-
 def _issuer(cert: dict) -> str:
     for entry in cert.get("issuer") or ():
         for key, value in entry:
