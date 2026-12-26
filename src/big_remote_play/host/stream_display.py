@@ -336,7 +336,7 @@ class StreamDisplay:
         undo, modes = self._read_undo(), self._read_modes()
         if undo:
             before = self.outputs()
-            undo = [item for item in undo if not _of_another_monitor(item, modes, before)]
+            undo = [present for item in undo if (present := _present(item, modes, before)) is not None]
             self._change(undo, before)
             now = self.outputs()
             left = [item for item in undo if not _is_set(item, now)]
@@ -407,14 +407,14 @@ def _modes_of(arguments: Sequence[str], outputs: Sequence[Output]) -> dict[str, 
     return {name: [mode.width, mode.height, mode.refresh] for name in names if (mode := modes.get(name)) is not None}
 
 
-def _of_another_monitor(argument: str, modes: Mapping[str, list[float]], outputs: Sequence[Output]) -> bool:
-    """A mode to go back to that is not one of the monitor now on this connector."""
+def _present(argument: str, modes: Mapping[str, list[float]], outputs: Sequence[Output]) -> str | None:
+    """``argument`` with the id its mode has now, or ``None`` when the monitor on this connector has no such mode."""
     name, prop = _setting(argument)
     output = next((item for item in outputs if item.name == name), None)
     if prop != "mode" or output is None or name not in modes:
-        return False
-    mode = next((item for item in output.modes if item.mode_id == argument.split(".")[3]), None)
-    return mode is None or [mode.width, mode.height, mode.refresh] != modes[name]
+        return argument
+    same = [f"output.{name}.mode.{mode.mode_id}" for mode in output.modes if [mode.width, mode.height, mode.refresh] == modes[name]]
+    return argument if argument in same else next(iter(same), None)
 
 
 def _possible(argument: str, output: Output) -> bool:

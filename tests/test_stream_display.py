@@ -414,6 +414,15 @@ def test_another_monitor_on_the_same_socket_keeps_its_mode(tmp_path):
     assert runner.state == during and not state.exists()
 
 
+def test_a_mode_with_a_new_id_is_still_put_back(tmp_path):
+    runner = Kscreen()
+    display = StreamDisplay(runner=runner, state=tmp_path / "state.json", tool="kscreen-doctor")
+    display.prepare(Request(width=1920, height=1080, fps=60), target="DP-1", sdr_for_sdr_clients=False, resolution="client", report=tmp_path / "client.json")
+    next(mode for mode in runner.screen["modes"] if mode["id"] == "89")["id"] = "189"
+    assert display.restore() is True
+    assert runner.state[0] == "189"
+
+
 def test_an_unknown_mode_does_not_cancel_the_other_changes(tmp_path):
     runner = Kscreen(hdr=False)
     state = tmp_path / "state.json"
