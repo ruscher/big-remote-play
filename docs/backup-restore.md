@@ -31,8 +31,12 @@ person made: one from someone else can run programs on this computer.
 New archives contain `manifest.json`, `application/`, `sunshine/` and, when
 present, `moonlight/Moonlight.conf`. The manifest records the format/version,
 application version, UTC creation time, components, sizes and SHA-256 hashes.
-Files are added once, in stable namespace order. Links, devices, sockets and
-other special files are never followed or archived.
+Files are added once, in stable namespace order. `config.json`,
+`sunshine.conf`, `apps.json` and `Moonlight.conf` may be links, as people who
+keep their settings elsewhere make them: the file each one points to is
+archived, and a restore writes that file and keeps the link. Every other link,
+a linked folder, and devices, sockets and other special files are never
+followed or archived.
 
 Pre-keyring plaintext is handled defensively too: the obsolete ZeroTier token
 file is excluded, legacy auth/API fields are removed from the archived JSON
@@ -62,7 +66,8 @@ total uncompressed size while it reads, and rejects:
 - global pax attributes, which `tarfile` copies into every member;
 - missing/malformed manifests, unsupported versions, unexpected files and hash
   or size mismatches;
-- symbolic-link or non-directory destinations.
+- symbolic-link destinations, except the four settings files above, and
+  non-directory ones.
 
 Every affected current file is read before the first mutation. The restore then
 atomically replaces files and removes obsolete files within each component in
