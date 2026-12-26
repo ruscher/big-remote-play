@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: big-remote-play\n"
 "Report-Msgid-Bugs-To: https://github.com/biglinux/big-remote-play/issues\n"
-"POT-Creation-Date: 2026-12-26 01:19+0000\n"
+"POT-Creation-Date: 2026-12-26 01:53+0000\n"
 "PO-Revision-Date: 2026-09-16 00:00-0300\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Belarusian\n"
@@ -22,7 +22,7 @@ msgstr ""
 #: usr/share/big-remote-play/scripts/headscale-server-helper.sh
 #, sh-format
 msgid "${program} did not start."
-msgstr ""
+msgstr "${program} не запусціўся."
 
 #: src/big_remote_play/ui/remote_connection.py
 #, python-brace-format
@@ -36,6 +36,7 @@ msgstr[2] "+ яшчэ {count} сетак"
 #, python-brace-format
 msgid "/etc/hosts still says that {server} runs on this computer."
 msgstr ""
+"У /etc/hosts па-ранейшаму ўказана, што {server} працуе на гэтым камп’ютары."
 
 #: src/big_remote_play/ui/host_view.py
 msgid ""
@@ -738,12 +739,16 @@ msgid ""
 "Allow ports 80 and {port} (TCP) in the server's firewall and in your VPS "
 "provider's panel."
 msgstr ""
+"Адкрыйце парты 80 і {port} (TCP) у брандмаўэры сервера і ў панэлі вашага "
+"правайдара VPS."
 
 #: src/big_remote_play/ui/host_view.py
 msgid ""
 "Allow them in Share → Preferences → Network and access, or the router's "
 "forward stops here."
 msgstr ""
+"Дазвольце іх у раздзеле «Падзяліцца → Налады → Сетка і доступ», інакш "
+"злучэнні, якія перанакіроўвае маршрутызатар, спыняцца на гэтым камп’ютары."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Allow web connections in the firewall"
@@ -842,7 +847,7 @@ msgstr "Анімацыя"
 
 #: src/big_remote_play/ui/network_common.py
 msgid "Another change to the server is still running."
-msgstr ""
+msgstr "Іншае змяненне сервера яшчэ выконваецца."
 
 #: src/big_remote_play/host/pairing_requests.py
 msgid "Another computer"
@@ -883,6 +888,8 @@ msgid ""
 "Another program on this PC, such as a key remapper, holds them, so they "
 "can't be paused."
 msgstr ""
+"Іх заняла іншая праграма на гэтым ПК, напрыклад для перапрызначэння клавіш, "
+"таму прыпыніць іх нельга."
 
 #: src/big_remote_play/host/sunshine_manager.py
 #, python-brace-format
@@ -890,6 +897,8 @@ msgid ""
 "Another program on this computer already uses port {port}, which Sunshine "
 "needs. Close it, then start sharing again."
 msgstr ""
+"Порт {port}, патрэбны Sunshine, ужо выкарыстоўвае іншая праграма на гэтым "
+"камп’ютары. Закрыйце яе і зноў пачніце трансляцыю."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Another server"
@@ -1420,12 +1429,17 @@ msgid ""
 "here. The certificate is not the one in your Sunshine folder: another "
 "program may be answering."
 msgstr ""
+"Big Remote Play спыніў абмен данымі з Sunshine, таму ўхваляць прылады тут "
+"нельга. Сертыфікат не супадае з тым, што ляжыць у вашай папцы Sunshine: "
+"магчыма, адказвае іншая праграма."
 
 #: src/big_remote_play/host/health_checks.py
 msgid ""
 "Big Remote Play stopped talking to Sunshine, so devices cannot be approved "
 "here. This happens after Sunshine was reinstalled or reset."
 msgstr ""
+"Big Remote Play спыніў абмен данымі з Sunshine, таму ўхваляць прылады тут "
+"нельга. Так бывае пасля пераўсталявання або скіду Sunshine."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Big Remote Play will configure HTTPS for you."
@@ -1548,11 +1562,11 @@ msgstr "У Caddy ужо ёсць сайт з такой самай назвай 
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Caddy did not start."
-msgstr ""
+msgstr "Caddy не запусціўся."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Caddy obtains the HTTPS certificate from Let's Encrypt automatically."
-msgstr ""
+msgstr "Caddy аўтаматычна атрымлівае сертыфікат HTTPS ад Let's Encrypt."
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Calls kept out of the stream"
@@ -1672,6 +1686,8 @@ msgid ""
 "Check that this computer is connected to your Headscale network, then try "
 "again."
 msgstr ""
+"Пераканайцеся, што гэты камп’ютар падключаны да вашай сеткі Headscale, і "
+"паспрабуйце зноў."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Check that you copied all of it."
@@ -1827,7 +1843,7 @@ msgstr ""
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Choose Set up the server to try again."
-msgstr ""
+msgstr "Каб паспрабаваць зноў, выберыце «Наладзіць сервер»."
 
 #: src/big_remote_play/ui/guest_view.py
 msgid "Choose a computer"
@@ -2355,7 +2371,7 @@ msgstr "Не ўдалося падключыцца"
 #: src/big_remote_play/ui/connection_history.py
 #: src/big_remote_play/ui/guest_view.py
 msgid "Connection history"
-msgstr "Гісторыя злучэння"
+msgstr "Гісторыя злучэнняў"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Connection information"
@@ -2628,6 +2644,10 @@ msgid ""
 "session already exists, wait a few seconds and try again: the game PC clears "
 "the earlier attempt by itself."
 msgstr ""
+"Не ўдалося спалучыцца з гульнявым ПК. Праверце, ці ўведзены код на гульнявым "
+"ПК у раздзеле «Падзяліцца», у пункце «Спалучыць новую прыладу». Калі "
+"Moonlight паведаміў, што сеанс спалучэння ўжо існуе, пачакайце некалькі "
+"секунд і паспрабуйце зноў: гульнявы ПК сам скіне папярэднюю спробу."
 
 #: src/big_remote_play/ui/sunshine_preferences.py
 msgid "Could not read server configuration."
@@ -2833,6 +2853,8 @@ msgid ""
 "Debian 12, Ubuntu 24.04 and newer have Caddy. On an older system, add "
 "Caddy's own repository first (caddyserver.com)."
 msgstr ""
+"У Debian 12, Ubuntu 24.04 і навейшых версіях Caddy ужо ёсць. У старэйшай "
+"сістэме спачатку дадайце ўласны рэпазіторый Caddy (caddyserver.com)."
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Default microphone"
@@ -3027,12 +3049,12 @@ msgstr "Выключана"
 #: src/big_remote_play/ui/connection_cards.py
 #, python-brace-format
 msgid "Disconnect {device}"
-msgstr ""
+msgstr "Разарваць злучэнне з {device}"
 
 #: src/big_remote_play/ui/performance_monitor.py
 #, python-brace-format
 msgid "Disconnect {device}?"
-msgstr ""
+msgstr "Разарваць злучэнне з {device}?"
 
 #: src/big_remote_play/ui/guest_view.py
 #: src/big_remote_play/ui/performance_monitor.py
@@ -3085,6 +3107,8 @@ msgid ""
 "Done. The network name changed from {old} to {new}, because the server's own "
 "address ends with {old}."
 msgstr ""
+"Гатова. Назва сеткі зменена з {old} на {new}, бо адрас самога сервера "
+"заканчваецца на {old}."
 
 #: src/big_remote_play/ui/network_devices.py
 msgid ""
@@ -3266,7 +3290,7 @@ msgstr "Увядзіце сапраўдны адрас электроннай п
 #: src/big_remote_play/ui/guest_view.py
 #, python-brace-format
 msgid "Enter a whole number of frames per second ({low}–{high})."
-msgstr ""
+msgstr "Увядзіце цэлы лік кадраў за секунду ({low}–{high})."
 
 #: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Enter another 16-character Network ID"
@@ -3363,13 +3387,16 @@ msgstr ""
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Every choice of these preferences goes back to automatic"
-msgstr ""
+msgstr "Усе налады гэтага раздзела зноў стануць аўтаматычнымі"
 
 #: src/big_remote_play/ui/sunshine_preferences.py
 msgid ""
 "Every device playing now is disconnected and can reconnect right after. "
 "Without a restart, the saved settings apply the next time Sunshine starts."
 msgstr ""
+"Усе прылады, якія зараз гуляюць, будуць адключаны і змогуць адразу "
+"падключыцца зноў. Без перазапуску захаваныя налады пачнуць дзейнічаць пры "
+"наступным запуску Sunshine."
 
 #: src/big_remote_play/ui/host_view.py
 msgid ""
@@ -3488,7 +3515,7 @@ msgstr "Хутчэйшы водгук або лепшая выява"
 #: src/big_remote_play/ui/headscale_wizard.py
 #, python-brace-format
 msgid "Files: {files} (the original of the first one is kept as {backup})."
-msgstr ""
+msgstr "Файлы: {files} (арыгінал першага захаваны як {backup})."
 
 #. TRANSLATORS: x264 tuning presets for kinds of picture.
 #: src/big_remote_play/ui/sunshine_preferences.py
@@ -3639,6 +3666,8 @@ msgid ""
 "From then on, Sunshine's password is sent to the program that shows this "
 "certificate."
 msgstr ""
+"Пасля гэтага пароль Sunshine будзе адпраўляцца праграме, якая прад’яўляе "
+"гэты сертыфікат."
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Full Desktop"
@@ -3794,7 +3823,7 @@ msgstr "Госць зноў кіруе праз"
 
 #: src/big_remote_play/ui/input_priority.py
 msgid "Guests can still use the mouse and keyboard"
-msgstr ""
+msgstr "Госці па-ранейшаму могуць карыстацца мышшу і клавіятурай"
 
 #: src/big_remote_play/ui/input_priority.py
 msgid "Guests can use the mouse and keyboard"
@@ -3888,6 +3917,9 @@ msgid ""
 "Headscale listens on this computer only (127.0.0.1, port 8080 or the first "
 "free of 18080-18089). Caddy serves it at {address} (ports 80 and 443 TCP)."
 msgstr ""
+"Headscale прымае злучэнні толькі на гэтым камп’ютары (127.0.0.1, порт 8080 "
+"або першы свабодны з дыяпазону 18080-18089). Caddy робіць яго даступным па "
+"адрасе {address} (парты 80 і 443 TCP)."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Headscale may work better on a VPS."
@@ -4212,7 +4244,7 @@ msgstr ""
 
 #: src/big_remote_play/host/health_checks.py
 msgid "If other computers can connect, there is nothing to do."
-msgstr ""
+msgstr "Калі іншыя камп’ютары могуць падключыцца, нічога рабіць не трэба."
 
 #: src/big_remote_play/ui/support_center.py
 msgid ""
@@ -4262,6 +4294,9 @@ msgid ""
 "discovery ports are opened; its administration page stays closed. Your "
 "password is asked once."
 msgstr ""
+"Калі не могуць, націсніце «Дазволіць» і пацвердзіце. Адкрываюцца толькі "
+"парты трансляцыі і выяўлення Sunshine; яго старонка адміністравання "
+"застаецца закрытай. Пароль запытваецца адзін раз."
 
 #: src/big_remote_play/host/health_checks.py
 msgid ""
@@ -4414,7 +4449,7 @@ msgstr ""
 #: src/big_remote_play/ui/headscale_wizard.py
 #, python-brace-format
 msgid "In use by: {programs}"
-msgstr ""
+msgstr "Хто выкарыстоўвае: {programs}"
 
 #: src/big_remote_play/ui/provider_page.py
 msgid "In use now"
@@ -4527,7 +4562,7 @@ msgstr "Спосаб усталявання: {method}"
 
 #: usr/share/big-remote-play/scripts/install-components.sh
 msgid "Installed, but a background service did not start."
-msgstr ""
+msgstr "Усталявана, але фонавая служба не запусцілася."
 
 #: src/big_remote_play/ui/dependency_installer.py
 msgid ""
@@ -4555,11 +4590,11 @@ msgstr "Інтэрнэт"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Internet address (IPv4)"
-msgstr ""
+msgstr "Адрас у інтэрнэце (IPv4)"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Internet address (IPv6)"
-msgstr ""
+msgstr "Адрас у інтэрнэце (IPv6)"
 
 #: src/big_remote_play/ui/connection_guides.py
 msgid "Internet protocols"
@@ -4612,6 +4647,8 @@ msgid ""
 "It accepted the request, but does not let this computer list its open ports. "
 "Test it from another network, such as the phone on mobile data."
 msgstr ""
+"Ён прыняў запыт, але не дазваляе гэтаму камп’ютару атрымаць спіс адкрытых "
+"партоў. Праверце з іншай сеткі, напрыклад з тэлефона праз мабільны інтэрнэт."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid ""
@@ -4676,6 +4713,7 @@ msgstr ""
 msgid ""
 "It joined this network before. Turn on Tailscale on it, then check again."
 msgstr ""
+"Яна ўжо далучалася да гэтай сеткі. Уключыце на ёй Tailscale і праверце зноў."
 
 #: src/big_remote_play/ui/host_view.py
 msgid ""
@@ -4747,6 +4785,8 @@ msgid ""
 "It was left as it is, and new connections are not added to it. Clear the "
 "history to start again."
 msgstr ""
+"Яна пакінута без змен, і новыя злучэнні ў яе не дадаюцца. Ачысціце гісторыю, "
+"каб пачаць нанова."
 
 #: src/big_remote_play/ui/provider_page.py
 msgid "It will need to be added again before it can connect."
@@ -4755,12 +4795,12 @@ msgstr "Яе трэба будзе дадаць зноў, перш чым яна
 #: src/big_remote_play/ui/provider_page.py
 #, python-brace-format
 msgid "Its code is {code}. Join it now, or later with this code."
-msgstr ""
+msgstr "Яе код: {code}. Далучыцеся зараз або пазней з дапамогай гэтага кода."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 #, python-brace-format
 msgid "Its log says why: {command}"
-msgstr ""
+msgstr "Прычына ўказана ў яго журнале: {command}"
 
 #: src/big_remote_play/ui/zerotier_join.py
 msgid ""
@@ -4775,6 +4815,8 @@ msgid ""
 "Its rules could not be read, so it is not known whether other computers can "
 "connect."
 msgstr ""
+"Не ўдалося прачытаць яго правілы, таму невядома, ці могуць іншыя камп’ютары "
+"падключыцца."
 
 #: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Join a ZeroTier network"
@@ -4850,6 +4892,8 @@ msgid ""
 "Keep off for normal play. From outside your network it is reached only if "
 "you forward its port on the router yourself."
 msgstr ""
+"Для звычайнай гульні не ўключайце. З-за межаў вашай сеткі панэль даступная, "
+"толькі калі вы самі перанакіруеце яе порт на маршрутызатары."
 
 #: src/big_remote_play/ui/host_view.py
 msgid ""
@@ -4993,7 +5037,7 @@ msgstr "Пакінуць сетку"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Leave the current password empty to use the saved one."
-msgstr ""
+msgstr "Пакіньце поле бягучага пароля пустым, каб выкарыстаць захаваны."
 
 #: src/big_remote_play/ui/controls_help.py
 msgid "Leave the game. It keeps running on the game PC."
@@ -5412,15 +5456,15 @@ msgstr ""
 
 #: src/big_remote_play/ui/streaming_service_dialog.py
 msgid "Moonlight restarted."
-msgstr ""
+msgstr "Moonlight перазапушчаны."
 
 #: src/big_remote_play/ui/streaming_service_dialog.py
 msgid "Moonlight started."
-msgstr ""
+msgstr "Moonlight запушчаны."
 
 #: src/big_remote_play/ui/streaming_service_dialog.py
 msgid "Moonlight stopped."
-msgstr ""
+msgstr "Moonlight спынены."
 
 #: src/big_remote_play/ui/touch_controls.py
 msgid "Moonlight's on-screen controls"
@@ -5607,6 +5651,8 @@ msgid ""
 "Network created. This computer still needs approval: open Manage network to "
 "approve it."
 msgstr ""
+"Сетка створана. Гэты камп’ютар яшчэ трэба ўхваліць: адкрыйце «Кіраваць "
+"сеткай» і ўхваліце яго."
 
 #: src/big_remote_play/ui/network_devices.py
 msgid "Network left"
@@ -5777,7 +5823,7 @@ msgstr "Падрабязнасці не пададзены."
 
 #: src/big_remote_play/ui/performance_monitor.py
 msgid "No device"
-msgstr ""
+msgstr "Прылада не выбрана"
 
 #: src/big_remote_play/ui/host_view.py
 msgid ""
@@ -6029,7 +6075,7 @@ msgstr "Не падключана"
 #: src/big_remote_play/ui/sunshine_preferences.py
 #, python-brace-format
 msgid "Not created yet: {path}"
-msgstr ""
+msgstr "Яшчэ не створаны: {path}"
 
 #: src/big_remote_play/ui/connection_guides.py
 msgid "Not detected on this computer. The router may still be behind CGNAT."
@@ -6039,7 +6085,7 @@ msgstr ""
 
 #: usr/share/big-remote-play/scripts/install-components.sh
 msgid "Not in the repositories of this system"
-msgstr ""
+msgstr "Няма ў рэпазіторыях гэтай сістэмы"
 
 #: src/big_remote_play/ui/dependency_installer.py
 #: src/big_remote_play/ui/provider_page.py
@@ -6049,7 +6095,7 @@ msgstr "Не ўсталявана"
 
 #: src/big_remote_play/host/health_checks.py
 msgid "Not known: the picture could not start."
-msgstr ""
+msgstr "Невядома: не ўдалося запусціць выяву."
 
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/pairing_prompt.py
 #: src/big_remote_play/ui/private_network_view.py
@@ -6059,7 +6105,7 @@ msgstr "Не зараз"
 #: src/big_remote_play/ui/headscale_wizard.py
 #, python-brace-format
 msgid "Not public, ignored: {addresses}"
-msgstr ""
+msgstr "Непублічныя, прапушчаны: {addresses}"
 
 #: src/big_remote_play/ui/touch_controls.py
 msgid "Not ready yet"
@@ -6084,6 +6130,8 @@ msgid ""
 "Not saved: write each origin as https://name or https://name:port, separated "
 "by commas."
 msgstr ""
+"Не захавана: укажыце кожную крыніцу ў выглядзе https://name або https://"
+"name:port, праз коску."
 
 #: src/big_remote_play/ui/network_devices.py
 #: src/big_remote_play/ui/provider_page.py
@@ -6204,7 +6252,7 @@ msgstr "Нічога не зменена. Глядзіце «Дадаткова�
 
 #: src/big_remote_play/ui/network_common.py
 msgid "Nothing was changed. Wait a minute and try again."
-msgstr ""
+msgstr "Нічога не зменена. Пачакайце хвіліну і паспрабуйце зноў."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Nothing was enabled. See the technical details."
@@ -6312,6 +6360,12 @@ msgid ""
 "\n"
 "Keep this window open. Connection continues after approval."
 msgstr ""
+"На гульнявым ПК:\n"
+"1. Адкрыйце «Падзяліцца».\n"
+"2. Увядзіце гэты код у пункце «Спалучыць новую прыладу».\n"
+"3. Выберыце «Ухваліць».\n"
+"\n"
+"Не закрывайце гэта акно. Падключэнне працягнецца пасля ўхвалення."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 #: src/big_remote_play/ui/network_devices.py
@@ -6371,7 +6425,7 @@ msgstr "Зараз на гэтым камп’ютары"
 #: src/big_remote_play/ui/headscale_wizard.py
 #, python-brace-format
 msgid "On this computer: {addresses}"
-msgstr ""
+msgstr "На гэтым камп’ютары: {addresses}"
 
 #: src/big_remote_play/ui/guest_view.py
 msgid "On this desktop (Wayland) Moonlight opens on the screen you are using."
@@ -6585,7 +6639,7 @@ msgstr "Адкрыць выпускі Headscale"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Open Support"
-msgstr ""
+msgstr "Адкрыць раздзел «Падтрымка»"
 
 #: src/big_remote_play/host/health_checks.py
 msgid ""
@@ -6786,6 +6840,8 @@ msgid ""
 "Otherwise do not trust it: another program, or another person using this "
 "computer, may be answering instead of your Sunshine."
 msgstr ""
+"Інакш не давярайце яму: замест вашага Sunshine можа адказваць іншая праграма "
+"або іншы чалавек, які карыстаецца гэтым камп’ютарам."
 
 #: src/big_remote_play/ui/connection_guides.py
 msgid ""
@@ -6794,6 +6850,10 @@ msgid ""
 "streaming ports only, after you confirm; the administration panel stays "
 "closed."
 msgstr ""
+"Для працы праз прыватную сетку парты трансляцыі павінны быць дазволены на "
+"інтэрфейсе VPN. У раздзеле «Падзяліцца → Налады → Сетка і доступ» можна "
+"дадаць правілы толькі для партоў трансляцыі — пасля вашага пацвярджэння; "
+"панэль адміністравання застаецца закрытай."
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Over the internet without a VPN"
@@ -7542,7 +7602,7 @@ msgstr "Выдаліць старыя файлы журналаў"
 
 #: src/big_remote_play/ui/performance_monitor.py
 msgid "Remove the pairing of"
-msgstr ""
+msgstr "Выдаліць спалучэнне з прыладай"
 
 #: src/big_remote_play/ui/provider_page.py
 msgid "Remove the server setup"
@@ -7567,7 +7627,7 @@ msgstr "Выдаліць гэту прыладу?"
 #: src/big_remote_play/ui/headscale_wizard.py
 #, python-brace-format
 msgid "Remove this file yourself, then try again: {path}"
-msgstr ""
+msgstr "Выдаліце гэты файл самі і паспрабуйце зноў: {path}"
 
 #: src/big_remote_play/ui/private_network_view.py
 msgid "Remove this network from history?"
@@ -7595,7 +7655,7 @@ msgstr "Выдаліць «{name}»? Яе трэба будзе зноў спа�
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid "Removing…"
-msgstr ""
+msgstr "Выдаленне…"
 
 #: src/big_remote_play/ui/provider_page.py
 msgid "Rename"
@@ -7652,6 +7712,8 @@ msgid ""
 "Requests appear here once Sunshine's new certificate is trusted (see Needs "
 "attention)."
 msgstr ""
+"Запыты з’явяцца тут, калі вы пацвердзіце давер да новага сертыфіката "
+"Sunshine (гл. «Патрабуе ўвагі»)."
 
 #: src/big_remote_play/ui/host_view.py
 msgid ""
@@ -7726,7 +7788,7 @@ msgstr "Перазапусціць"
 
 #: src/big_remote_play/ui/sunshine_preferences.py
 msgid "Restart Sunshine now?"
-msgstr ""
+msgstr "Перазапусціць Sunshine зараз?"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Restart sharing"
@@ -7805,7 +7867,7 @@ msgstr "Маршрутызатар"
 #: src/big_remote_play/ui/headscale_wizard.py
 #, python-brace-format
 msgid "Router (UPnP): {address}"
-msgstr ""
+msgstr "Маршрутызатар (UPnP): {address}"
 
 #: src/big_remote_play/ui/network_devices.py
 msgid "Routes approved"
@@ -7882,7 +7944,7 @@ msgstr ""
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid "Saving…"
-msgstr ""
+msgstr "Захаванне…"
 
 #: src/big_remote_play/ui/network_common.py
 msgid "Scan it with the camera of the other device."
@@ -8307,7 +8369,7 @@ msgstr "Ідзе трансляцыя"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Sharing ended"
-msgstr ""
+msgstr "Трансляцыя завершана"
 
 #: src/big_remote_play/ui/guest_view.py
 msgid "Sharing found"
@@ -8527,7 +8589,7 @@ msgstr ""
 #: src/big_remote_play/ui/headscale_wizard.py
 #: src/big_remote_play/ui/private_network_view.py
 msgid "Sign-in cancelled."
-msgstr ""
+msgstr "Уваход скасаваны."
 
 #: src/big_remote_play/ui/network_devices.py
 msgid "Sign-in expired"
@@ -8589,7 +8651,7 @@ msgstr "Праграмна (ЦП)"
 
 #: src/big_remote_play/host/health_checks.py
 msgid "Solve the picture first, then press Check again."
-msgstr ""
+msgstr "Спачатку вырашыце праблему з выявай, потым націсніце «Праверыць зноў»."
 
 #: src/big_remote_play/ui/sunshine_preferences.py
 msgid ""
@@ -8620,6 +8682,9 @@ msgid ""
 "Some systems show the firewall's rules only to the administrator. That alone "
 "is not a problem: if other computers can connect, the firewall lets them in."
 msgstr ""
+"Некаторыя сістэмы паказваюць правілы брандмаўэра толькі адміністратару. Само "
+"па сабе гэта не праблема: калі іншыя камп’ютары могуць падключыцца, значыць, "
+"брандмаўэр іх прапускае."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Something answers there, but it is not a Headscale server."
@@ -8738,7 +8803,7 @@ msgstr "Пачаць з пакрокавай налады"
 
 #: src/big_remote_play/ui/streaming_service_dialog.py
 msgid "Start with the session"
-msgstr ""
+msgstr "Запускаць разам з сеансам"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Starting Sunshine and preparing the picture and sound…"
@@ -8861,11 +8926,11 @@ msgstr "Спыніць трансляцыю гульні з гэтага ПК"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Stop sharing the game window first."
-msgstr ""
+msgstr "Спачатку спыніце трансляцыю акна гульні."
 
 #: src/big_remote_play/ui/streaming_service_dialog.py
 msgid "Stop starting with the session"
-msgstr ""
+msgstr "Не запускаць разам з сеансам"
 
 #: src/big_remote_play/ui/provider_page.py
 #, python-brace-format
@@ -9023,11 +9088,11 @@ msgstr ""
 
 #: src/big_remote_play/host/sunshine_manager.py
 msgid "Sunshine did not answer in time."
-msgstr ""
+msgstr "Sunshine не адказаў своечасова."
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Sunshine did not answer, or it does not accept the saved password."
-msgstr ""
+msgstr "Sunshine не адказаў або не прымае захаваны пароль."
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Sunshine did not answer. Start sharing first, then try again."
@@ -9038,18 +9103,26 @@ msgstr ""
 msgid "Sunshine did not answer. The request ends by itself when it expires."
 msgstr "Sunshine не адказаў. Запыт завершыцца сам пасля заканчэння тэрміну."
 
-#: src/big_remote_play/ui/performance_monitor.py
-msgid ""
-"Sunshine did not close it, and the pairing was not removed. Try again, or "
-"stop sharing and start it again."
-msgstr ""
-
 #: src/big_remote_play/ui/host_view.py
-#: src/big_remote_play/ui/performance_monitor.py
 msgid ""
 "Sunshine did not close it. Try again, or stop sharing and start it again."
 msgstr ""
 "Sunshine не закрыў яе. Паспрабуйце яшчэ раз або спыніце трансляцыю і "
+"запусціце яе зноў."
+
+#: src/big_remote_play/ui/performance_monitor.py
+msgid ""
+"Sunshine did not end the game, and the pairing was not removed. Try again, "
+"or stop sharing and start it again."
+msgstr ""
+"Sunshine не завяршыў гульню, і спалучэнне не выдалена. Паспрабуйце яшчэ раз "
+"або спыніце трансляцыю і запусціце яе зноў."
+
+#: src/big_remote_play/ui/performance_monitor.py
+msgid ""
+"Sunshine did not end the game. Try again, or stop sharing and start it again."
+msgstr ""
+"Sunshine не завяршыў гульню. Паспрабуйце яшчэ раз або спыніце трансляцыю і "
 "запусціце яе зноў."
 
 #: src/big_remote_play/ui/guest_view.py
@@ -9079,6 +9152,11 @@ msgid ""
 "\n"
 "Support checks this computer and says what to fix."
 msgstr ""
+"Не ўдалося запусціць Sunshine.\n"
+"\n"
+"Памылка: {error}\n"
+"\n"
+"Раздзел «Падтрымка» праверыць гэты камп’ютар і падкажа, што выправіць."
 
 #: src/big_remote_play/host/health_checks.py
 msgid ""
@@ -9113,6 +9191,9 @@ msgid ""
 "Sunshine is no longer running. If you did not stop it, Support → Server log "
 "shows why. Start sharing again to let devices connect."
 msgstr ""
+"Sunshine больш не працуе. Калі вы яго не спынялі, прычыну пакажа раздзел "
+"«Падтрымка → Журнал сервера». Зноў пачніце трансляцыю, каб прылады маглі "
+"падключыцца."
 
 #: src/big_remote_play/ui/host_view.py
 msgid ""
@@ -9140,6 +9221,8 @@ msgid ""
 "Sunshine is running, but no picture can be sent, so the other device sees a "
 "black screen or an error."
 msgstr ""
+"Sunshine працуе, але перадаць выяву не ўдаецца, таму на іншай прыладзе "
+"відаць чорны экран або памылка."
 
 #: src/big_remote_play/host/health_checks.py
 msgid ""
@@ -9240,7 +9323,7 @@ msgstr ""
 
 #: src/big_remote_play/ui/streaming_service_dialog.py
 msgid "Sunshine restarted."
-msgstr ""
+msgstr "Sunshine перазапушчаны."
 
 #: src/big_remote_play/utils/system_check.py
 msgid "Sunshine runtime is available"
@@ -9259,22 +9342,26 @@ msgid ""
 "this computer. Big Remote Play remembers it and sends Sunshine's password to "
 "no other. The certificate shown now is a different one."
 msgstr ""
+"Sunshine прад’яўляе сертыфікат, які адрознівае яго ад любой іншай праграмы "
+"на гэтым камп’ютары. Big Remote Play запамінае гэты сертыфікат і не "
+"адпраўляе пароль Sunshine нікому іншаму. Зараз прад’яўлены іншы сертыфікат."
 
 #: src/big_remote_play/ui/streaming_service_dialog.py
 msgid "Sunshine started."
-msgstr ""
+msgstr "Sunshine запушчаны."
 
 #: src/big_remote_play/ui/streaming_service_dialog.py
 msgid "Sunshine stopped."
-msgstr ""
+msgstr "Sunshine спынены."
 
 #: src/big_remote_play/ui/streaming_service_dialog.py
 msgid "Sunshine will no longer start by itself."
-msgstr ""
+msgstr "Sunshine больш не будзе запускацца сам."
 
 #: src/big_remote_play/ui/streaming_service_dialog.py
 msgid "Sunshine will start when you sign in to this computer."
 msgstr ""
+"Sunshine будзе запускацца, калі вы ўваходзіце ў сістэму на гэтым камп’ютары."
 
 #: src/big_remote_play/ui/host_view.py
 msgid ""
@@ -9289,13 +9376,15 @@ msgstr ""
 
 #: src/big_remote_play/host/health_checks.py
 msgid "Sunshine's certificate changed"
-msgstr ""
+msgstr "Сертыфікат Sunshine змяніўся"
 
 #: src/big_remote_play/ui/sunshine_preferences.py
 msgid ""
 "Sunshine's certificate changed, so nothing was sent to it. See Check this "
 "computer in Support."
 msgstr ""
+"Сертыфікат Sunshine змяніўся, таму яму нічога не адпраўлена. Гл. «Праверыць "
+"гэты камп’ютар» у раздзеле «Падтрымка»."
 
 #: src/big_remote_play/ui/input_priority.py
 msgid ""
@@ -9355,6 +9444,9 @@ msgid ""
 "Sunshine's settings do not accept controllers from the other computer. Turn "
 "on “Enable Gamepad Input” in Share → Preferences → Advanced server settings."
 msgstr ""
+"Налады Sunshine не дазваляюць прымаць кантролеры з іншага камп’ютара. "
+"Уключыце «Уключыць увод з геймпада» ў раздзеле «Падзяліцца → Налады → "
+"Пашыраныя налады сервера»."
 
 #: src/big_remote_play/host/sunshine_manager.py
 #: src/big_remote_play/ui/host_view.py
@@ -9456,7 +9548,7 @@ msgstr "Парты TCP"
 #: src/big_remote_play/ui/headscale_wizard.py
 #, python-brace-format
 msgid "TCP ports in use: {ports}"
-msgstr ""
+msgstr "Занятыя парты TCP: {ports}"
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid "Tags for new devices (for example tag:gaming)"
@@ -9498,7 +9590,7 @@ msgstr "Tailscale не прыняў змену. Паспрабуйце зноў.
 
 #: src/big_remote_play/ui/private_network_view.py
 msgid "Tailscale did not get your permission to connect this computer."
-msgstr ""
+msgstr "Tailscale не атрымаў вашага дазволу на падключэнне гэтага камп’ютара."
 
 #: src/big_remote_play/ui/network_devices.py
 msgid "Tailscale download page"
@@ -9734,7 +9826,7 @@ msgstr "Сетка ZeroTier, якую выкарыстоўвае Big Remote Play
 #: src/big_remote_play/ui/tailscale_accounts.py
 #: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "The accounts could not be read."
-msgstr ""
+msgstr "Не ўдалося прачытаць уліковыя запісы."
 
 #: src/big_remote_play/ui/provider_page.py
 msgid ""
@@ -9750,7 +9842,7 @@ msgstr "Адрас камп’ютара або VPS, на якім працуе 
 
 #: src/big_remote_play/ui/network_devices.py
 msgid "The address of your Headscale server could not be read."
-msgstr ""
+msgstr "Не ўдалося прачытаць адрас вашага сервера Headscale."
 
 #: src/big_remote_play/ui/host_view.py
 msgid "The app command is not valid. Check its quotation marks and try again."
@@ -9818,11 +9910,11 @@ msgstr ""
 
 #: src/big_remote_play/ui/history_dialog.py
 msgid "The connection history could not be cleared."
-msgstr ""
+msgstr "Не ўдалося ачысціць гісторыю злучэнняў."
 
 #: src/big_remote_play/ui/history_dialog.py
 msgid "The connection history could not be read"
-msgstr ""
+msgstr "Не ўдалося прачытаць гісторыю злучэнняў"
 
 #: src/big_remote_play/ui/support_center.py
 msgid "The connection is slow"
@@ -9923,7 +10015,7 @@ msgstr "Пройдзеныя крокі будуць забытыя. На сер
 #: src/big_remote_play/ui/headscale_wizard.py
 #: src/big_remote_play/ui/provider_page.py
 msgid "The finished steps could not be forgotten."
-msgstr ""
+msgstr "Не ўдалося скінуць пазнакі пра выкананыя крокі."
 
 #: src/big_remote_play/host/health_checks.py
 msgid "The firewall"
@@ -9951,7 +10043,7 @@ msgstr "Дапаможную праграму брандмаўэра не зно
 #: src/big_remote_play/ui/headscale_wizard.py
 #, python-brace-format
 msgid "The firewall keeps its own rule: {rules}"
-msgstr ""
+msgstr "Брандмаўэр захоўвае ўласнае правіла: {rules}"
 
 #: src/big_remote_play/host/health_checks.py
 msgid "The firewall lets other computers in"
@@ -9969,6 +10061,10 @@ msgid ""
 "after a restart and applies to every network interface. The administration "
 "panel ({web}) stays closed."
 msgstr ""
+"Брандмаўэр дазволіць уваходныя злучэнні TCP {tcp} і UDP {udp}, а таксама "
+"5353/UDP (лакальнае выяўленне) і {search}/UDP (код пошуку). Правіла звычайна "
+"захоўваецца пасля перазагрузкі і дзейнічае для ўсіх сеткавых інтэрфейсаў. "
+"Панэль адміністравання ({web}) застаецца закрытай."
 
 #: src/big_remote_play/ui/pairing_prompt.py
 msgid "The four digits shown by Moonlight on the other computer."
@@ -10041,12 +10137,17 @@ msgstr ""
 msgid ""
 "The game ended, but the pairing was not removed. Remove it in Paired devices."
 msgstr ""
+"Гульня завершана, але спалучэнне не выдалена. Выдаліце яго ў раздзеле "
+"«Спалучаныя прылады»."
 
 #: src/big_remote_play/ui/performance_monitor.py
 msgid ""
 "The game ends for every device playing now. A paired device can connect "
 "again: to prevent it, choose its pairing to remove."
 msgstr ""
+"Гульня завершыцца на ўсіх прыладах, якія зараз гуляюць. Спалучаная прылада "
+"можа падключыцца зноў: каб гэтага не адбылося, выберыце, якое спалучэнне "
+"выдаліць."
 
 #: src/big_remote_play/ui/host_view.py
 msgid "The game is not playing sound right now."
@@ -10143,6 +10244,8 @@ msgid ""
 "The invitation was created after you left the page. Its link is in the "
 "Tailscale console."
 msgstr ""
+"Запрашэнне створана пасля таго, як вы пакінулі старонку. Спасылка на яго "
+"ёсць у кансолі Tailscale."
 
 #: src/big_remote_play/ui/controls_help.py
 msgid "The keyboard opened with three fingers has a bar of extra keys."
@@ -10219,8 +10322,9 @@ msgid "The network has not answered yet"
 msgstr "Сетка яшчэ не адказала"
 
 #: src/big_remote_play/ui/connection_guides.py
+#: src/big_remote_play/ui/provider_page.py
 msgid "The network interfaces could not be read."
-msgstr ""
+msgstr "Не ўдалося прачытаць сеткавыя інтэрфейсы."
 
 #: src/big_remote_play/ui/provider_page.py
 msgid ""
@@ -10236,21 +10340,24 @@ msgstr "Уладальніку сеткі яшчэ трэба ўхваліць �
 
 #: src/big_remote_play/ui/provider_page.py
 msgid "The network was created, but this computer did not join it"
-msgstr ""
+msgstr "Сетка створана, але гэты камп’ютар да яе не далучыўся"
 
 #: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "The networks could not be read."
-msgstr ""
+msgstr "Не ўдалося прачытаць спіс сетак."
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid "The new credential was not saved. The one in use was kept."
 msgstr ""
+"Новыя ўліковыя даныя не захаваны. Пакінуты тыя, што выкарыстоўваюцца зараз."
 
 #: src/big_remote_play/ui/network_devices.py
 msgid ""
 "The one-time key was created after you left the page and cannot be shown "
 "again. It expires in one hour."
 msgstr ""
+"Аднаразовы ключ створаны пасля таго, як вы пакінулі старонку, і паказаць яго "
+"зноў нельга. Тэрмін яго дзеяння сканчаецца праз гадзіну."
 
 #: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "The online account is not deleted. You can add it again by signing in."
@@ -10299,7 +10406,7 @@ msgstr "Іншая прылада знаходзіцца ў іншым доме,
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "The other device is offline"
-msgstr ""
+msgstr "Іншая прылада не ў сетцы"
 
 #: src/big_remote_play/host/health_checks.py
 #: src/big_remote_play/ui/host_view.py
@@ -10353,7 +10460,7 @@ msgstr "Менеджар пакетаў pacman недаступны ў гэта�
 #: src/big_remote_play/ui/host_view.py
 #: src/big_remote_play/ui/performance_monitor.py
 msgid "The paired devices could not be read"
-msgstr ""
+msgstr "Не ўдалося прачытаць спіс спалучаных прылад"
 
 #: src/big_remote_play/host/health_checks.py
 msgid ""
@@ -10447,7 +10554,7 @@ msgstr "Не ўдалося прачытаць папярэднія сеткі"
 
 #: usr/share/big-remote-play/scripts/headscale-server-helper.sh
 msgid "The previous settings are put back."
-msgstr ""
+msgstr "Папярэднія налады адноўлены."
 
 #: src/big_remote_play/ui/host_view.py
 msgid ""
@@ -10472,7 +10579,7 @@ msgstr "Прыватная сетка на гэтым камп’ютары не
 
 #: src/big_remote_play/ui/zerotier_join.py
 msgid "The request could not be cancelled."
-msgstr ""
+msgstr "Не ўдалося скасаваць запыт."
 
 #: src/big_remote_play/ui/zerotier_join.py
 msgid ""
@@ -10499,12 +10606,18 @@ msgid_plural ""
 "The router did not confirm that it closed {ports}. It closes them by itself "
 "within {hours} hours."
 msgstr[0] ""
+"Маршрутызатар не пацвердзіў, што закрыў {ports}. Ён сам закрые іх на працягу "
+"{hours} гадзіны."
 msgstr[1] ""
+"Маршрутызатар не пацвердзіў, што закрыў {ports}. Ён сам закрые іх на працягу "
+"{hours} гадзін."
 msgstr[2] ""
+"Маршрутызатар не пацвердзіў, што закрыў {ports}. Ён сам закрые іх на працягу "
+"{hours} гадзін."
 
 #: src/big_remote_play/ui/host_view.py
 msgid "The router did not confirm the game ports"
-msgstr ""
+msgstr "Маршрутызатар не пацвердзіў гульнявыя парты"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "The router did not open every game port"
@@ -10598,7 +10711,7 @@ msgstr "Не ўдалося наладзіць сервер."
 
 #: src/big_remote_play/ui/provider_page.py
 msgid "The server could not be tested."
-msgstr ""
+msgstr "Не ўдалося праверыць сервер."
 
 #: src/big_remote_play/ui/provider_page.py
 msgid "The server details could not be read."
@@ -10688,6 +10801,8 @@ msgid ""
 "The settings are saved, but Sunshine did not restart. They apply the next "
 "time it starts."
 msgstr ""
+"Налады захаваны, але Sunshine не перазапусціўся. Яны пачнуць дзейнічаць пры "
+"наступным яго запуску."
 
 #: src/big_remote_play/ui/preferences.py
 msgid ""
@@ -10857,7 +10972,7 @@ msgstr ""
 #: src/big_remote_play/ui/host_view.py
 #, python-brace-format
 msgid "The {platform} games could not be read"
-msgstr ""
+msgstr "Не ўдалося прачытаць гульні {platform}"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Then Set up → Another server."
@@ -10901,11 +11016,11 @@ msgstr "Гэтыя параметры вызначаюць, як прайгра�
 #: src/big_remote_play/ui/headscale_wizard.py
 #, python-brace-format
 msgid "These could not be put back: {items}"
-msgstr ""
+msgstr "Не ўдалося аднавіць: {items}"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "These rules last until this computer restarts."
-msgstr ""
+msgstr "Гэтыя правілы дзейнічаюць да перазагрузкі камп’ютара."
 
 #: src/big_remote_play/ui/guest_view.py
 msgid ""
@@ -10960,7 +11075,7 @@ msgstr "Гэта змяняе толькі назву, якую паказвае
 #: src/big_remote_play/ui/history_dialog.py
 #: src/big_remote_play/ui/streaming_service_dialog.py
 msgid "This choice could not be saved."
-msgstr ""
+msgstr "Не ўдалося захаваць гэты выбар."
 
 #: src/big_remote_play/ui/zerotier_join.py
 msgid "This code is not complete"
@@ -10981,6 +11096,8 @@ msgid ""
 "This computer also forgets that {servers} runs here (a line in /etc/hosts). "
 "This asks for the administrator password."
 msgstr ""
+"Гэты камп’ютар таксама забудзе, што тут працуе {servers} (радок у /etc/"
+"hosts). Для гэтага запытваецца пароль адміністратара."
 
 #. TRANSLATORS: {user} is the Headscale user name, such as "ruscher".
 #: src/big_remote_play/ui/headscale_wizard.py
@@ -11094,6 +11211,8 @@ msgid ""
 "This computer keeps settings of the network it was on. To join this one, "
 "choose “{action}”."
 msgstr ""
+"На гэтым камп’ютары засталіся налады сеткі, у якой ён быў. Каб далучыцца да "
+"гэтай, выберыце «{action}»."
 
 #: src/big_remote_play/ui/zerotier_join.py
 msgid ""
@@ -11123,6 +11242,9 @@ msgid ""
 "This computer still keeps {servers} as a server that runs here (a line in /"
 "etc/hosts). Next removes it and asks for the administrator password."
 msgstr ""
+"На гэтым камп’ютары усё яшчэ ёсць запіс, што тут працуе {servers} (радок у /"
+"etc/hosts). Кнопка «Далей» выдаліць гэты радок і запытае пароль "
+"адміністратара."
 
 #: src/big_remote_play/ui/network_devices.py
 msgid ""
@@ -11179,6 +11301,7 @@ msgstr "Не ўдалося захаваць гэтыя ўліковыя дан�
 msgid ""
 "This credential has a character that does not belong in it. Copy it again."
 msgstr ""
+"У гэтых уліковых даных ёсць недапушчальны сімвал. Скапіюйце іх яшчэ раз."
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid "This credential is of a different type than the one selected."
@@ -11303,7 +11426,7 @@ msgstr "Гэта не ключ API."
 
 #: src/big_remote_play/ui/sunshine_preferences.py
 msgid "This is not an IP address, so it was not saved."
-msgstr ""
+msgstr "Гэта не IP-адрас, таму ён не захаваны."
 
 #: src/big_remote_play/ui/zerotier_join.py
 msgid ""
@@ -11438,6 +11561,8 @@ msgid ""
 "This sign-in runs as administrator and cannot be stopped here. It ends by "
 "itself within five minutes; then you can sign in again."
 msgstr ""
+"Гэты ўваход выконваецца ад імя адміністратара, і спыніць яго тут нельга. Ён "
+"завершыцца сам на працягу пяці хвілін; пасля гэтага можна будзе ўвайсці зноў."
 
 #: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/zerotier_join.py
@@ -11536,19 +11661,20 @@ msgstr "Перакадаванне"
 
 #: src/big_remote_play/host/health_checks.py
 msgid "Trust it only if you reinstalled or reset Sunshine."
-msgstr ""
+msgstr "Давярайце яму, толькі калі вы пераўсталявалі або скінулі Sunshine."
 
 #: src/big_remote_play/host/health_checks.py
 msgid "Trust it only if your Sunshine keeps its files in another folder."
 msgstr ""
+"Давярайце яму, толькі калі ваш Sunshine захоўвае свае файлы ў іншай папцы."
 
 #: src/big_remote_play/host/health_checks.py
 msgid "Trust the new certificate"
-msgstr ""
+msgstr "Давяраць новаму сертыфікату"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Trust the new certificate?"
-msgstr ""
+msgstr "Давяраць новаму сертыфікату?"
 
 #: src/big_remote_play/ui/sunshine_preferences.py
 msgid "Trusted Web UI Origins"
@@ -11571,6 +11697,8 @@ msgid ""
 "Try again and give the administrator password, or remove this line yourself: "
 "{line}"
 msgstr ""
+"Паспрабуйце зноў і ўкажыце пароль адміністратара або выдаліце гэты радок "
+"самі: {line}"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Try again later, or forward the ports by hand (Connect without a VPN)."
@@ -11702,6 +11830,8 @@ msgstr ""
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "UDP 3478 (STUN/DERP) is not needed: Tailscale's public relays are used."
 msgstr ""
+"Порт UDP 3478 (STUN/DERP) не патрэбны: выкарыстоўваюцца публічныя "
+"рэтранслятары Tailscale."
 
 #: usr/share/big-remote-play/scripts/configure_firewall.sh
 msgid "UDP ports"
@@ -11731,7 +11861,7 @@ msgstr "Невядома"
 
 #: usr/share/big-remote-play/scripts/install-components.sh
 msgid "Unknown component"
-msgstr ""
+msgstr "Невядомы кампанент"
 
 #: src/big_remote_play/ui/host_view.py
 #: src/big_remote_play/ui/performance_monitor.py
@@ -12274,6 +12404,9 @@ msgid ""
 "go back to their defaults. Paired devices, the game library and the Sunshine "
 "password stay."
 msgstr ""
+"Налады таго, што трансляваць, выявы, гуку, кіравання, сеткі і доступу да "
+"адміністравання вернуцца да прадвызначаных значэнняў. Спалучаныя прылады, "
+"бібліятэка гульняў і пароль Sunshine захаваюцца."
 
 #: src/big_remote_play/ui/support_center.py
 msgid "What to try"
@@ -12309,6 +12442,10 @@ msgid ""
 "default, may be refused by the router and does not prove that access from "
 "outside works."
 msgstr ""
+"Калі гэта ўключана ў раздзеле «Падзяліцца → Налады → Сетка і доступ», "
+"маршрутызатар пры запуску трансляцыі паспрабуе аўтаматычна адкрыць патрэбныя "
+"парты. Прадвызначана гэта выключана, маршрутызатар можа адмовіць, а "
+"ўключэнне само па сабе не даказвае, што доступ звонку працуе."
 
 #: src/big_remote_play/ui/guest_view.py
 msgid ""
@@ -12774,11 +12911,11 @@ msgstr "асноўны"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "not detected"
-msgstr ""
+msgstr "не выяўлены"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "not found"
-msgstr ""
+msgstr "не знойдзены"
 
 #: src/big_remote_play/ui/connection_cards.py
 msgid "not identified"
@@ -12786,7 +12923,7 @@ msgstr "не вызначана"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "suspected"
-msgstr ""
+msgstr "мяркуецца"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "the local network"
@@ -12798,7 +12935,7 @@ msgstr "гэты камп’ютар"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "unknown"
-msgstr ""
+msgstr "невядома"
 
 #. TRANSLATORS: {address} is this computer's internet address.
 #: src/big_remote_play/ui/host_view.py
@@ -13022,7 +13159,7 @@ msgstr "{ms} ms"
 #: src/big_remote_play/ui/guest_view.py
 #, python-brace-format
 msgid "{name} (not connected)"
-msgstr ""
+msgstr "{name} (не падключаны)"
 
 #: src/big_remote_play/ui/network_devices.py
 #, python-brace-format

@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: big-remote-play\n"
 "Report-Msgid-Bugs-To: https://github.com/biglinux/big-remote-play/issues\n"
-"POT-Creation-Date: 2026-12-26 01:19+0000\n"
+"POT-Creation-Date: 2026-12-26 01:53+0000\n"
 "PO-Revision-Date: 2026-09-16 00:00-0300\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Polish\n"
@@ -20,7 +20,7 @@ msgstr ""
 #: usr/share/big-remote-play/scripts/headscale-server-helper.sh
 #, sh-format
 msgid "${program} did not start."
-msgstr ""
+msgstr "${program} nie uruchomił się."
 
 #: src/big_remote_play/ui/remote_connection.py
 #, python-brace-format
@@ -34,6 +34,7 @@ msgstr[2] "+ jeszcze {count} sieci"
 #, python-brace-format
 msgid "/etc/hosts still says that {server} runs on this computer."
 msgstr ""
+"W pliku /etc/hosts nadal jest zapisane, że {server} działa na tym komputerze."
 
 #: src/big_remote_play/ui/host_view.py
 msgid ""
@@ -776,12 +777,15 @@ msgid ""
 "Allow ports 80 and {port} (TCP) in the server's firewall and in your VPS "
 "provider's panel."
 msgstr ""
+"Zezwól na porty 80 i {port} (TCP) w zaporze serwera i w panelu dostawcy VPS."
 
 #: src/big_remote_play/ui/host_view.py
 msgid ""
 "Allow them in Share → Preferences → Network and access, or the router's "
 "forward stops here."
 msgstr ""
+"Zezwól na nie w sekcji Udostępnij → Preferencje → Sieć i dostęp, w "
+"przeciwnym razie połączenia przekierowane przez router zatrzymają się tutaj."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Allow web connections in the firewall"
@@ -896,7 +900,7 @@ msgstr "Animacja"
 
 #: src/big_remote_play/ui/network_common.py
 msgid "Another change to the server is still running."
-msgstr ""
+msgstr "Inna zmiana serwera jest jeszcze w toku."
 
 #: src/big_remote_play/host/pairing_requests.py
 msgid "Another computer"
@@ -936,6 +940,8 @@ msgid ""
 "Another program on this PC, such as a key remapper, holds them, so they "
 "can't be paused."
 msgstr ""
+"Zajmuje je inny program na tym komputerze, na przykład do zmiany przypisania "
+"klawiszy, więc nie można ich wstrzymać."
 
 #: src/big_remote_play/host/sunshine_manager.py
 #, python-brace-format
@@ -943,6 +949,8 @@ msgid ""
 "Another program on this computer already uses port {port}, which Sunshine "
 "needs. Close it, then start sharing again."
 msgstr ""
+"Inny program na tym komputerze używa już portu {port}, którego potrzebuje "
+"Sunshine. Zamknij go i ponownie rozpocznij udostępnianie."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Another server"
@@ -1508,12 +1516,18 @@ msgid ""
 "here. The certificate is not the one in your Sunshine folder: another "
 "program may be answering."
 msgstr ""
+"Big Remote Play przestał komunikować się z Sunshine, więc nie można tu "
+"zatwierdzać urządzeń. Certyfikat nie jest tym z Twojego folderu Sunshine: "
+"być może odpowiada inny program."
 
 #: src/big_remote_play/host/health_checks.py
 msgid ""
 "Big Remote Play stopped talking to Sunshine, so devices cannot be approved "
 "here. This happens after Sunshine was reinstalled or reset."
 msgstr ""
+"Big Remote Play przestał komunikować się z Sunshine, więc nie można tu "
+"zatwierdzać urządzeń. Dzieje się tak po ponownym zainstalowaniu lub "
+"zresetowaniu Sunshine."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Big Remote Play will configure HTTPS for you."
@@ -1648,11 +1662,11 @@ msgstr "Caddy ma już witrynę o tej samej nazwie pliku."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Caddy did not start."
-msgstr ""
+msgstr "Caddy nie uruchomił się."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Caddy obtains the HTTPS certificate from Let's Encrypt automatically."
-msgstr ""
+msgstr "Caddy automatycznie uzyskuje certyfikat HTTPS od Let's Encrypt."
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Calls kept out of the stream"
@@ -1796,6 +1810,8 @@ msgid ""
 "Check that this computer is connected to your Headscale network, then try "
 "again."
 msgstr ""
+"Sprawdź, czy ten komputer jest połączony z Twoją siecią Headscale, i spróbuj "
+"ponownie."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Check that you copied all of it."
@@ -1950,7 +1966,7 @@ msgstr ""
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Choose Set up the server to try again."
-msgstr ""
+msgstr "Wybierz Skonfiguruj serwer, aby spróbować ponownie."
 
 #: src/big_remote_play/ui/guest_view.py
 msgid "Choose a computer"
@@ -2800,6 +2816,11 @@ msgid ""
 "session already exists, wait a few seconds and try again: the game PC clears "
 "the earlier attempt by itself."
 msgstr ""
+"Nie udało się sparować z komputerem z grą. Sprawdź, czy kod został wpisany "
+"na komputerze z grą, w sekcji Udostępnij, w pozycji Sparuj nowe urządzenie. "
+"Jeśli Moonlight poinformował, że sesja parowania już istnieje, odczekaj "
+"kilka sekund i spróbuj ponownie: komputer z grą sam wyczyści poprzednią "
+"próbę."
 
 #: src/big_remote_play/ui/sunshine_preferences.py
 msgid "Could not read server configuration."
@@ -3028,6 +3049,8 @@ msgid ""
 "Debian 12, Ubuntu 24.04 and newer have Caddy. On an older system, add "
 "Caddy's own repository first (caddyserver.com)."
 msgstr ""
+"Debian 12, Ubuntu 24.04 i nowsze mają już Caddy. W starszym systemie "
+"najpierw dodaj własne repozytorium Caddy (caddyserver.com)."
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Default microphone"
@@ -3242,12 +3265,12 @@ msgstr "Wyłączone"
 #: src/big_remote_play/ui/connection_cards.py
 #, python-brace-format
 msgid "Disconnect {device}"
-msgstr ""
+msgstr "Rozłącz {device}"
 
 #: src/big_remote_play/ui/performance_monitor.py
 #, python-brace-format
 msgid "Disconnect {device}?"
-msgstr ""
+msgstr "Rozłączyć {device}?"
 
 # #-#-#-#-#  big-remote-play.pot (big-remote-play)  #-#-#-#-#
 # File: big-remote-play/usr/share/big-remote-play/ui/performance_monitor.py,
@@ -3306,6 +3329,8 @@ msgid ""
 "Done. The network name changed from {old} to {new}, because the server's own "
 "address ends with {old}."
 msgstr ""
+"Gotowe. Nazwa sieci zmieniła się z {old} na {new}, ponieważ adres samego "
+"serwera kończy się na {old}."
 
 #: src/big_remote_play/ui/network_devices.py
 msgid ""
@@ -3504,7 +3529,7 @@ msgstr "Wpisz prawidłowy adres e-mail."
 #: src/big_remote_play/ui/guest_view.py
 #, python-brace-format
 msgid "Enter a whole number of frames per second ({low}–{high})."
-msgstr ""
+msgstr "Wpisz liczbę klatek na sekundę jako liczbę całkowitą ({low}–{high})."
 
 #: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Enter another 16-character Network ID"
@@ -3619,12 +3644,16 @@ msgstr ""
 #: src/big_remote_play/ui/host_view.py
 msgid "Every choice of these preferences goes back to automatic"
 msgstr ""
+"Wszystkie wybory w tych preferencjach wracają do ustawienia automatycznego"
 
 #: src/big_remote_play/ui/sunshine_preferences.py
 msgid ""
 "Every device playing now is disconnected and can reconnect right after. "
 "Without a restart, the saved settings apply the next time Sunshine starts."
 msgstr ""
+"Wszystkie urządzenia, które teraz grają, zostaną rozłączone i będą mogły od "
+"razu połączyć się ponownie. Bez ponownego uruchomienia zapisane ustawienia "
+"zaczną obowiązywać przy następnym uruchomieniu Sunshine."
 
 #: src/big_remote_play/ui/host_view.py
 msgid ""
@@ -3750,7 +3779,7 @@ msgstr "Szybsza reakcja lub lepszy obraz"
 #: src/big_remote_play/ui/headscale_wizard.py
 #, python-brace-format
 msgid "Files: {files} (the original of the first one is kept as {backup})."
-msgstr ""
+msgstr "Pliki: {files} (oryginał pierwszego zachowano jako {backup})."
 
 #. TRANSLATORS: x264 tuning presets for kinds of picture.
 #: src/big_remote_play/ui/sunshine_preferences.py
@@ -3906,6 +3935,8 @@ msgid ""
 "From then on, Sunshine's password is sent to the program that shows this "
 "certificate."
 msgstr ""
+"Od tej chwili hasło Sunshine będzie wysyłane do programu, który przedstawia "
+"ten certyfikat."
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 133
 #: src/big_remote_play/ui/host_view.py
@@ -4072,7 +4103,7 @@ msgstr "Gość odzyskuje sterowanie po"
 
 #: src/big_remote_play/ui/input_priority.py
 msgid "Guests can still use the mouse and keyboard"
-msgstr ""
+msgstr "Goście nadal mogą używać myszy i klawiatury"
 
 #: src/big_remote_play/ui/input_priority.py
 msgid "Guests can use the mouse and keyboard"
@@ -4167,6 +4198,9 @@ msgid ""
 "Headscale listens on this computer only (127.0.0.1, port 8080 or the first "
 "free of 18080-18089). Caddy serves it at {address} (ports 80 and 443 TCP)."
 msgstr ""
+"Headscale nasłuchuje tylko na tym komputerze (127.0.0.1, port 8080 lub "
+"pierwszy wolny z zakresu 18080-18089). Caddy udostępnia go pod adresem "
+"{address} (porty 80 i 443 TCP)."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Headscale may work better on a VPS."
@@ -4511,7 +4545,7 @@ msgstr ""
 
 #: src/big_remote_play/host/health_checks.py
 msgid "If other computers can connect, there is nothing to do."
-msgstr ""
+msgstr "Jeśli inne komputery mogą się połączyć, nie trzeba nic robić."
 
 #: src/big_remote_play/ui/support_center.py
 msgid ""
@@ -4563,6 +4597,9 @@ msgid ""
 "discovery ports are opened; its administration page stays closed. Your "
 "password is asked once."
 msgstr ""
+"Jeśli nie mogą, naciśnij Zezwól i potwierdź. Otwierane są tylko porty "
+"strumieniowania i wykrywania Sunshine; jego strona administracyjna pozostaje "
+"zamknięta. Hasło zostanie wymagane raz."
 
 #: src/big_remote_play/host/health_checks.py
 msgid ""
@@ -4716,7 +4753,7 @@ msgstr ""
 #: src/big_remote_play/ui/headscale_wizard.py
 #, python-brace-format
 msgid "In use by: {programs}"
-msgstr ""
+msgstr "Używane przez: {programs}"
 
 #: src/big_remote_play/ui/provider_page.py
 msgid "In use now"
@@ -4838,7 +4875,7 @@ msgstr "Zainstalowano za pomocą: {method}"
 
 #: usr/share/big-remote-play/scripts/install-components.sh
 msgid "Installed, but a background service did not start."
-msgstr ""
+msgstr "Zainstalowano, ale usługa w tle nie uruchomiła się."
 
 #: src/big_remote_play/ui/dependency_installer.py
 msgid ""
@@ -4870,11 +4907,11 @@ msgstr "Internet"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Internet address (IPv4)"
-msgstr ""
+msgstr "Adres internetowy (IPv4)"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Internet address (IPv6)"
-msgstr ""
+msgstr "Adres internetowy (IPv6)"
 
 #: src/big_remote_play/ui/connection_guides.py
 msgid "Internet protocols"
@@ -4929,6 +4966,9 @@ msgid ""
 "It accepted the request, but does not let this computer list its open ports. "
 "Test it from another network, such as the phone on mobile data."
 msgstr ""
+"Przyjął żądanie, ale nie pozwala temu komputerowi wyświetlić listy swoich "
+"otwartych portów. Przetestuj z innej sieci, na przykład telefonem na danych "
+"komórkowych."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid ""
@@ -4994,6 +5034,8 @@ msgstr ""
 msgid ""
 "It joined this network before. Turn on Tailscale on it, then check again."
 msgstr ""
+"Dołączyło już wcześniej do tej sieci. Włącz na nim Tailscale, a potem "
+"sprawdź ponownie."
 
 #: src/big_remote_play/ui/host_view.py
 msgid ""
@@ -5065,6 +5107,8 @@ msgid ""
 "It was left as it is, and new connections are not added to it. Clear the "
 "history to start again."
 msgstr ""
+"Pozostawiono ją bez zmian i nowe połączenia nie są do niej dodawane. Wyczyść "
+"historię, aby zacząć od nowa."
 
 #: src/big_remote_play/ui/provider_page.py
 msgid "It will need to be added again before it can connect."
@@ -5073,12 +5117,12 @@ msgstr "Trzeba będzie dodać je ponownie, zanim będzie mogło się połączyć
 #: src/big_remote_play/ui/provider_page.py
 #, python-brace-format
 msgid "Its code is {code}. Join it now, or later with this code."
-msgstr ""
+msgstr "Jej kod to {code}. Dołącz teraz lub później za pomocą tego kodu."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 #, python-brace-format
 msgid "Its log says why: {command}"
-msgstr ""
+msgstr "Przyczynę podaje jego dziennik: {command}"
 
 #: src/big_remote_play/ui/zerotier_join.py
 msgid ""
@@ -5093,6 +5137,8 @@ msgid ""
 "Its rules could not be read, so it is not known whether other computers can "
 "connect."
 msgstr ""
+"Nie udało się odczytać jej reguł, więc nie wiadomo, czy inne komputery mogą "
+"się połączyć."
 
 #: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Join a ZeroTier network"
@@ -5173,6 +5219,8 @@ msgid ""
 "Keep off for normal play. From outside your network it is reached only if "
 "you forward its port on the router yourself."
 msgstr ""
+"Do zwykłej gry pozostaw wyłączone. Spoza Twojej sieci panel jest dostępny "
+"tylko wtedy, gdy samodzielnie przekierujesz jego port na routerze."
 
 #: src/big_remote_play/ui/host_view.py
 msgid ""
@@ -5322,7 +5370,7 @@ msgstr "Opuść sieć"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Leave the current password empty to use the saved one."
-msgstr ""
+msgstr "Pozostaw bieżące hasło puste, aby użyć zapisanego."
 
 #: src/big_remote_play/ui/controls_help.py
 msgid "Leave the game. It keeps running on the game PC."
@@ -5767,15 +5815,15 @@ msgstr ""
 
 #: src/big_remote_play/ui/streaming_service_dialog.py
 msgid "Moonlight restarted."
-msgstr ""
+msgstr "Moonlight uruchomiono ponownie."
 
 #: src/big_remote_play/ui/streaming_service_dialog.py
 msgid "Moonlight started."
-msgstr ""
+msgstr "Moonlight uruchomiono."
 
 #: src/big_remote_play/ui/streaming_service_dialog.py
 msgid "Moonlight stopped."
-msgstr ""
+msgstr "Moonlight zatrzymano."
 
 #: src/big_remote_play/ui/touch_controls.py
 msgid "Moonlight's on-screen controls"
@@ -5978,6 +6026,8 @@ msgid ""
 "Network created. This computer still needs approval: open Manage network to "
 "approve it."
 msgstr ""
+"Sieć utworzona. Ten komputer wymaga jeszcze zatwierdzenia: otwórz Zarządzaj "
+"siecią, aby go zatwierdzić."
 
 #: src/big_remote_play/ui/network_devices.py
 msgid "Network left"
@@ -6150,7 +6200,7 @@ msgstr "Brak zgłoszonych szczegółów."
 
 #: src/big_remote_play/ui/performance_monitor.py
 msgid "No device"
-msgstr ""
+msgstr "Żadne urządzenie"
 
 #: src/big_remote_play/ui/host_view.py
 msgid ""
@@ -6408,7 +6458,7 @@ msgstr "Nie połączono"
 #: src/big_remote_play/ui/sunshine_preferences.py
 #, python-brace-format
 msgid "Not created yet: {path}"
-msgstr ""
+msgstr "Jeszcze nie utworzono: {path}"
 
 #: src/big_remote_play/ui/connection_guides.py
 msgid "Not detected on this computer. The router may still be behind CGNAT."
@@ -6417,7 +6467,7 @@ msgstr ""
 
 #: usr/share/big-remote-play/scripts/install-components.sh
 msgid "Not in the repositories of this system"
-msgstr ""
+msgstr "Brak w repozytoriach tego systemu"
 
 #: src/big_remote_play/ui/dependency_installer.py
 #: src/big_remote_play/ui/provider_page.py
@@ -6427,7 +6477,7 @@ msgstr "Nie zainstalowano"
 
 #: src/big_remote_play/host/health_checks.py
 msgid "Not known: the picture could not start."
-msgstr ""
+msgstr "Nie wiadomo: nie udało się uruchomić obrazu."
 
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/pairing_prompt.py
 #: src/big_remote_play/ui/private_network_view.py
@@ -6437,7 +6487,7 @@ msgstr "Nie teraz"
 #: src/big_remote_play/ui/headscale_wizard.py
 #, python-brace-format
 msgid "Not public, ignored: {addresses}"
-msgstr ""
+msgstr "Niepubliczne, zignorowano: {addresses}"
 
 #: src/big_remote_play/ui/touch_controls.py
 msgid "Not ready yet"
@@ -6462,6 +6512,8 @@ msgid ""
 "Not saved: write each origin as https://name or https://name:port, separated "
 "by commas."
 msgstr ""
+"Nie zapisano: wpisz każde źródło jako https://nazwa lub https://nazwa:port, "
+"oddzielając je przecinkami."
 
 #: src/big_remote_play/ui/network_devices.py
 #: src/big_remote_play/ui/provider_page.py
@@ -6587,7 +6639,7 @@ msgstr ""
 
 #: src/big_remote_play/ui/network_common.py
 msgid "Nothing was changed. Wait a minute and try again."
-msgstr ""
+msgstr "Nic nie zostało zmienione. Odczekaj minutę i spróbuj ponownie."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Nothing was enabled. See the technical details."
@@ -6706,6 +6758,12 @@ msgid ""
 "\n"
 "Keep this window open. Connection continues after approval."
 msgstr ""
+"Na komputerze z grą:\n"
+"1. Otwórz Udostępnij.\n"
+"2. Wpisz ten kod w pozycji Sparuj nowe urządzenie.\n"
+"3. Wybierz Zatwierdź.\n"
+"\n"
+"Nie zamykaj tego okna. Łączenie będzie kontynuowane po zatwierdzeniu."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 #: src/big_remote_play/ui/network_devices.py
@@ -6766,7 +6824,7 @@ msgstr "Teraz na tym komputerze"
 #: src/big_remote_play/ui/headscale_wizard.py
 #, python-brace-format
 msgid "On this computer: {addresses}"
-msgstr ""
+msgstr "Na tym komputerze: {addresses}"
 
 #: src/big_remote_play/ui/guest_view.py
 msgid "On this desktop (Wayland) Moonlight opens on the screen you are using."
@@ -6986,7 +7044,7 @@ msgstr "Otwórz wydania Headscale"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Open Support"
-msgstr ""
+msgstr "Otwórz Wsparcie"
 
 #: src/big_remote_play/host/health_checks.py
 msgid ""
@@ -7187,6 +7245,8 @@ msgid ""
 "Otherwise do not trust it: another program, or another person using this "
 "computer, may be answering instead of your Sunshine."
 msgstr ""
+"W przeciwnym razie nie ufaj mu: zamiast Twojego Sunshine może odpowiadać "
+"inny program lub inna osoba korzystająca z tego komputera."
 
 #: src/big_remote_play/ui/connection_guides.py
 msgid ""
@@ -7195,6 +7255,10 @@ msgid ""
 "streaming ports only, after you confirm; the administration panel stays "
 "closed."
 msgstr ""
+"W sieci prywatnej porty strumieniowania muszą być dozwolone na interfejsie "
+"VPN. W sekcji Udostępnij → Preferencje → Sieć i dostęp można po Twoim "
+"potwierdzeniu dodać reguły tylko dla portów strumieniowania; panel "
+"administracyjny pozostaje zamknięty."
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Over the internet without a VPN"
@@ -7575,7 +7639,7 @@ msgid ""
 "Press Check again. If it keeps failing, the details are in the application "
 "log."
 msgstr ""
-"Naciśnij ponownie „Sprawdź”. Jeśli nadal się nie udaje, szczegóły są w "
+"Naciśnij „Sprawdź ponownie”. Jeśli nadal się nie udaje, szczegóły są w "
 "dzienniku aplikacji."
 
 #: src/big_remote_play/host/health_checks.py
@@ -7998,7 +8062,7 @@ msgstr "Usuń stare pliki dziennika"
 
 #: src/big_remote_play/ui/performance_monitor.py
 msgid "Remove the pairing of"
-msgstr ""
+msgstr "Usuń sparowanie urządzenia"
 
 #: src/big_remote_play/ui/provider_page.py
 msgid "Remove the server setup"
@@ -8023,7 +8087,7 @@ msgstr "Usunąć to urządzenie?"
 #: src/big_remote_play/ui/headscale_wizard.py
 #, python-brace-format
 msgid "Remove this file yourself, then try again: {path}"
-msgstr ""
+msgstr "Usuń ten plik samodzielnie, a potem spróbuj ponownie: {path}"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1896
@@ -8053,7 +8117,7 @@ msgstr "Usunąć „{name}”? Będzie musiało sparować się ponownie nowym ko
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid "Removing…"
-msgstr ""
+msgstr "Usuwanie…"
 
 #: src/big_remote_play/ui/provider_page.py
 msgid "Rename"
@@ -8110,6 +8174,8 @@ msgid ""
 "Requests appear here once Sunshine's new certificate is trusted (see Needs "
 "attention)."
 msgstr ""
+"Prośby pojawią się tutaj, gdy zaufasz nowemu certyfikatowi Sunshine (zobacz "
+"Wymaga uwagi)."
 
 #: src/big_remote_play/ui/host_view.py
 msgid ""
@@ -8196,7 +8262,7 @@ msgstr "Uruchom ponownie"
 
 #: src/big_remote_play/ui/sunshine_preferences.py
 msgid "Restart Sunshine now?"
-msgstr ""
+msgstr "Uruchomić ponownie Sunshine teraz?"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Restart sharing"
@@ -8277,7 +8343,7 @@ msgstr "Router"
 #: src/big_remote_play/ui/headscale_wizard.py
 #, python-brace-format
 msgid "Router (UPnP): {address}"
-msgstr ""
+msgstr "Router (UPnP): {address}"
 
 #: src/big_remote_play/ui/network_devices.py
 msgid "Routes approved"
@@ -8360,7 +8426,7 @@ msgstr ""
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid "Saving…"
-msgstr ""
+msgstr "Zapisywanie…"
 
 #: src/big_remote_play/ui/network_common.py
 msgid "Scan it with the camera of the other device."
@@ -8793,7 +8859,7 @@ msgstr "Udostępnianie trwa"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Sharing ended"
-msgstr ""
+msgstr "Udostępnianie zakończone"
 
 #: src/big_remote_play/ui/guest_view.py
 msgid "Sharing found"
@@ -9019,7 +9085,7 @@ msgstr ""
 #: src/big_remote_play/ui/headscale_wizard.py
 #: src/big_remote_play/ui/private_network_view.py
 msgid "Sign-in cancelled."
-msgstr ""
+msgstr "Logowanie anulowane."
 
 #: src/big_remote_play/ui/network_devices.py
 msgid "Sign-in expired"
@@ -9091,6 +9157,7 @@ msgstr "Programowo (CPU)"
 #: src/big_remote_play/host/health_checks.py
 msgid "Solve the picture first, then press Check again."
 msgstr ""
+"Najpierw rozwiąż problem z obrazem, a następnie naciśnij Sprawdź ponownie."
 
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 327
@@ -9122,6 +9189,9 @@ msgid ""
 "Some systems show the firewall's rules only to the administrator. That alone "
 "is not a problem: if other computers can connect, the firewall lets them in."
 msgstr ""
+"Niektóre systemy pokazują reguły zapory tylko administratorowi. Samo w sobie "
+"nie jest to problemem: jeśli inne komputery mogą się połączyć, zapora je "
+"wpuszcza."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Something answers there, but it is not a Headscale server."
@@ -9244,7 +9314,7 @@ msgstr "Zacznij od konfiguracji krok po kroku"
 
 #: src/big_remote_play/ui/streaming_service_dialog.py
 msgid "Start with the session"
-msgstr ""
+msgstr "Uruchamiaj z sesją"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Starting Sunshine and preparing the picture and sound…"
@@ -9378,11 +9448,11 @@ msgstr "Zatrzymaj udostępnianie gry z tego komputera"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Stop sharing the game window first."
-msgstr ""
+msgstr "Najpierw zatrzymaj udostępnianie okna gry."
 
 #: src/big_remote_play/ui/streaming_service_dialog.py
 msgid "Stop starting with the session"
-msgstr ""
+msgstr "Nie uruchamiaj z sesją"
 
 #: src/big_remote_play/ui/provider_page.py
 #, python-brace-format
@@ -9555,11 +9625,11 @@ msgstr ""
 
 #: src/big_remote_play/host/sunshine_manager.py
 msgid "Sunshine did not answer in time."
-msgstr ""
+msgstr "Sunshine nie odpowiedział na czas."
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Sunshine did not answer, or it does not accept the saved password."
-msgstr ""
+msgstr "Sunshine nie odpowiedział lub nie przyjmuje zapisanego hasła."
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Sunshine did not answer. Start sharing first, then try again."
@@ -9571,18 +9641,26 @@ msgstr ""
 msgid "Sunshine did not answer. The request ends by itself when it expires."
 msgstr "Sunshine nie odpowiedział. Prośba zakończy się sama, gdy wygaśnie."
 
-#: src/big_remote_play/ui/performance_monitor.py
-msgid ""
-"Sunshine did not close it, and the pairing was not removed. Try again, or "
-"stop sharing and start it again."
-msgstr ""
-
 #: src/big_remote_play/ui/host_view.py
-#: src/big_remote_play/ui/performance_monitor.py
 msgid ""
 "Sunshine did not close it. Try again, or stop sharing and start it again."
 msgstr ""
 "Sunshine go nie zamknął. Spróbuj ponownie albo zatrzymaj udostępnianie i "
+"uruchom je od nowa."
+
+#: src/big_remote_play/ui/performance_monitor.py
+msgid ""
+"Sunshine did not end the game, and the pairing was not removed. Try again, "
+"or stop sharing and start it again."
+msgstr ""
+"Sunshine nie zamknął gry, a sparowanie nie zostało usunięte. Spróbuj "
+"ponownie albo zatrzymaj udostępnianie i uruchom je od nowa."
+
+#: src/big_remote_play/ui/performance_monitor.py
+msgid ""
+"Sunshine did not end the game. Try again, or stop sharing and start it again."
+msgstr ""
+"Sunshine nie zamknął gry. Spróbuj ponownie albo zatrzymaj udostępnianie i "
 "uruchom je od nowa."
 
 #: src/big_remote_play/ui/guest_view.py
@@ -9617,6 +9695,11 @@ msgid ""
 "\n"
 "Support checks this computer and says what to fix."
 msgstr ""
+"Nie udało się uruchomić Sunshine.\n"
+"\n"
+"Błąd: {error}\n"
+"\n"
+"Wsparcie sprawdza ten komputer i mówi, co naprawić."
 
 #: src/big_remote_play/host/health_checks.py
 msgid ""
@@ -9652,6 +9735,9 @@ msgid ""
 "Sunshine is no longer running. If you did not stop it, Support → Server log "
 "shows why. Start sharing again to let devices connect."
 msgstr ""
+"Sunshine już nie działa. Jeśli zatrzymał się bez Twojego udziału, przyczynę "
+"pokaże sekcja Wsparcie → Dziennik serwera. Ponownie rozpocznij "
+"udostępnianie, aby urządzenia mogły się połączyć."
 
 #: src/big_remote_play/ui/host_view.py
 msgid ""
@@ -9684,6 +9770,8 @@ msgid ""
 "Sunshine is running, but no picture can be sent, so the other device sees a "
 "black screen or an error."
 msgstr ""
+"Sunshine działa, ale nie można wysyłać obrazu, więc na drugim urządzeniu "
+"widać czarny ekran lub błąd."
 
 #: src/big_remote_play/host/health_checks.py
 msgid ""
@@ -9787,7 +9875,7 @@ msgstr ""
 
 #: src/big_remote_play/ui/streaming_service_dialog.py
 msgid "Sunshine restarted."
-msgstr ""
+msgstr "Sunshine uruchomiono ponownie."
 
 #: src/big_remote_play/utils/system_check.py
 msgid "Sunshine runtime is available"
@@ -9806,22 +9894,25 @@ msgid ""
 "this computer. Big Remote Play remembers it and sends Sunshine's password to "
 "no other. The certificate shown now is a different one."
 msgstr ""
+"Sunshine przedstawia certyfikat, który odróżnia go od każdego innego "
+"programu na tym komputerze. Big Remote Play zapamiętuje go i nie wysyła "
+"hasła Sunshine do żadnego innego. Certyfikat przedstawiony teraz jest inny."
 
 #: src/big_remote_play/ui/streaming_service_dialog.py
 msgid "Sunshine started."
-msgstr ""
+msgstr "Sunshine uruchomiono."
 
 #: src/big_remote_play/ui/streaming_service_dialog.py
 msgid "Sunshine stopped."
-msgstr ""
+msgstr "Sunshine zatrzymano."
 
 #: src/big_remote_play/ui/streaming_service_dialog.py
 msgid "Sunshine will no longer start by itself."
-msgstr ""
+msgstr "Sunshine nie będzie już uruchamiać się samodzielnie."
 
 #: src/big_remote_play/ui/streaming_service_dialog.py
 msgid "Sunshine will start when you sign in to this computer."
-msgstr ""
+msgstr "Sunshine uruchomi się, gdy zalogujesz się na tym komputerze."
 
 #: src/big_remote_play/ui/host_view.py
 msgid ""
@@ -9836,13 +9927,15 @@ msgstr ""
 
 #: src/big_remote_play/host/health_checks.py
 msgid "Sunshine's certificate changed"
-msgstr ""
+msgstr "Certyfikat Sunshine się zmienił"
 
 #: src/big_remote_play/ui/sunshine_preferences.py
 msgid ""
 "Sunshine's certificate changed, so nothing was sent to it. See Check this "
 "computer in Support."
 msgstr ""
+"Certyfikat Sunshine się zmienił, więc nic do niego nie wysłano. Zobacz "
+"Sprawdź ten komputer w sekcji Wsparcie."
 
 #: src/big_remote_play/ui/input_priority.py
 msgid ""
@@ -9902,6 +9995,9 @@ msgid ""
 "Sunshine's settings do not accept controllers from the other computer. Turn "
 "on “Enable Gamepad Input” in Share → Preferences → Advanced server settings."
 msgstr ""
+"Ustawienia Sunshine nie przyjmują kontrolerów z drugiego komputera. Włącz "
+"„Włącz wejście z kontrolera gier” w sekcji Udostępnij → Preferencje → "
+"Zaawansowane ustawienia serwera."
 
 #: src/big_remote_play/host/sunshine_manager.py
 #: src/big_remote_play/ui/host_view.py
@@ -10005,7 +10101,7 @@ msgstr "Porty TCP"
 #: src/big_remote_play/ui/headscale_wizard.py
 #, python-brace-format
 msgid "TCP ports in use: {ports}"
-msgstr ""
+msgstr "Używane porty TCP: {ports}"
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid "Tags for new devices (for example tag:gaming)"
@@ -10047,7 +10143,7 @@ msgstr "Tailscale nie przyjął zmiany. Spróbuj ponownie."
 
 #: src/big_remote_play/ui/private_network_view.py
 msgid "Tailscale did not get your permission to connect this computer."
-msgstr ""
+msgstr "Tailscale nie otrzymał Twojej zgody na połączenie tego komputera."
 
 #: src/big_remote_play/ui/network_devices.py
 msgid "Tailscale download page"
@@ -10285,7 +10381,7 @@ msgstr "Sieć ZeroTier używana przez Big Remote Play"
 #: src/big_remote_play/ui/tailscale_accounts.py
 #: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "The accounts could not be read."
-msgstr ""
+msgstr "Nie udało się odczytać kont."
 
 #: src/big_remote_play/ui/provider_page.py
 msgid ""
@@ -10301,7 +10397,7 @@ msgstr "Adres komputera lub VPS, na którym działa Headscale."
 
 #: src/big_remote_play/ui/network_devices.py
 msgid "The address of your Headscale server could not be read."
-msgstr ""
+msgstr "Nie udało się odczytać adresu Twojego serwera Headscale."
 
 #: src/big_remote_play/ui/host_view.py
 msgid "The app command is not valid. Check its quotation marks and try again."
@@ -10373,11 +10469,11 @@ msgstr ""
 
 #: src/big_remote_play/ui/history_dialog.py
 msgid "The connection history could not be cleared."
-msgstr ""
+msgstr "Nie udało się wyczyścić historii połączeń."
 
 #: src/big_remote_play/ui/history_dialog.py
 msgid "The connection history could not be read"
-msgstr ""
+msgstr "Nie udało się odczytać historii połączeń"
 
 #: src/big_remote_play/ui/support_center.py
 msgid "The connection is slow"
@@ -10481,7 +10577,7 @@ msgstr ""
 #: src/big_remote_play/ui/headscale_wizard.py
 #: src/big_remote_play/ui/provider_page.py
 msgid "The finished steps could not be forgotten."
-msgstr ""
+msgstr "Nie udało się usunąć zapisu ukończonych kroków."
 
 #: src/big_remote_play/host/health_checks.py
 msgid "The firewall"
@@ -10509,7 +10605,7 @@ msgstr "Nie znaleziono programu pomocniczego zapory sieciowej: {path}"
 #: src/big_remote_play/ui/headscale_wizard.py
 #, python-brace-format
 msgid "The firewall keeps its own rule: {rules}"
-msgstr ""
+msgstr "Zapora zachowuje własną regułę: {rules}"
 
 #: src/big_remote_play/host/health_checks.py
 msgid "The firewall lets other computers in"
@@ -10527,6 +10623,10 @@ msgid ""
 "after a restart and applies to every network interface. The administration "
 "panel ({web}) stays closed."
 msgstr ""
+"Zapora zezwoli na połączenia przychodzące TCP {tcp} i UDP {udp}, a także "
+"5353/UDP (wykrywanie lokalne) i {search}/UDP (kod wyszukiwania). Reguła "
+"zwykle pozostaje po ponownym uruchomieniu i dotyczy wszystkich interfejsów "
+"sieciowych. Panel administracyjny ({web}) pozostaje zamknięty."
 
 #: src/big_remote_play/ui/pairing_prompt.py
 msgid "The four digits shown by Moonlight on the other computer."
@@ -10599,12 +10699,17 @@ msgstr ""
 msgid ""
 "The game ended, but the pairing was not removed. Remove it in Paired devices."
 msgstr ""
+"Gra się zakończyła, ale sparowanie nie zostało usunięte. Usuń je w sekcji "
+"Sparowane urządzenia."
 
 #: src/big_remote_play/ui/performance_monitor.py
 msgid ""
 "The game ends for every device playing now. A paired device can connect "
 "again: to prevent it, choose its pairing to remove."
 msgstr ""
+"Gra zakończy się na wszystkich urządzeniach, które teraz grają. Sparowane "
+"urządzenie może połączyć się ponownie: aby temu zapobiec, wybierz sparowanie "
+"do usunięcia."
 
 #: src/big_remote_play/ui/host_view.py
 msgid "The game is not playing sound right now."
@@ -10704,6 +10809,8 @@ msgid ""
 "The invitation was created after you left the page. Its link is in the "
 "Tailscale console."
 msgstr ""
+"Zaproszenie utworzono po opuszczeniu przez Ciebie strony. Link do niego jest "
+"w konsoli Tailscale."
 
 #: src/big_remote_play/ui/controls_help.py
 msgid "The keyboard opened with three fingers has a bar of extra keys."
@@ -10783,8 +10890,9 @@ msgid "The network has not answered yet"
 msgstr "Sieć jeszcze nie odpowiedziała"
 
 #: src/big_remote_play/ui/connection_guides.py
+#: src/big_remote_play/ui/provider_page.py
 msgid "The network interfaces could not be read."
-msgstr ""
+msgstr "Nie udało się odczytać interfejsów sieciowych."
 
 #: src/big_remote_play/ui/provider_page.py
 msgid ""
@@ -10800,21 +10908,24 @@ msgstr "Właściciel sieci nadal musi zatwierdzić ten komputer."
 
 #: src/big_remote_play/ui/provider_page.py
 msgid "The network was created, but this computer did not join it"
-msgstr ""
+msgstr "Sieć została utworzona, ale ten komputer do niej nie dołączył"
 
 #: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "The networks could not be read."
-msgstr ""
+msgstr "Nie udało się odczytać sieci."
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid "The new credential was not saved. The one in use was kept."
 msgstr ""
+"Nowe dane logowania nie zostały zapisane. Zachowano te, które są w użyciu."
 
 #: src/big_remote_play/ui/network_devices.py
 msgid ""
 "The one-time key was created after you left the page and cannot be shown "
 "again. It expires in one hour."
 msgstr ""
+"Klucz jednorazowy utworzono po opuszczeniu przez Ciebie strony i nie można "
+"go ponownie wyświetlić. Wygasa po godzinie."
 
 #: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "The online account is not deleted. You can add it again by signing in."
@@ -10864,7 +10975,7 @@ msgstr "Drugie urządzenie jest w innym domu, mieście lub sieci."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "The other device is offline"
-msgstr ""
+msgstr "Drugie urządzenie jest offline"
 
 #: src/big_remote_play/host/health_checks.py
 #: src/big_remote_play/ui/host_view.py
@@ -10918,7 +11029,7 @@ msgstr "Menedżer pakietów pacman nie jest dostępny w tym systemie."
 #: src/big_remote_play/ui/host_view.py
 #: src/big_remote_play/ui/performance_monitor.py
 msgid "The paired devices could not be read"
-msgstr ""
+msgstr "Nie udało się odczytać sparowanych urządzeń"
 
 #: src/big_remote_play/host/health_checks.py
 msgid ""
@@ -11013,7 +11124,7 @@ msgstr "Nie udało się odczytać wcześniejszych sieci"
 
 #: usr/share/big-remote-play/scripts/headscale-server-helper.sh
 msgid "The previous settings are put back."
-msgstr ""
+msgstr "Przywrócono poprzednie ustawienia."
 
 #: src/big_remote_play/ui/host_view.py
 msgid ""
@@ -11039,7 +11150,7 @@ msgstr "Sieć prywatna nie jest połączona na tym komputerze"
 
 #: src/big_remote_play/ui/zerotier_join.py
 msgid "The request could not be cancelled."
-msgstr ""
+msgstr "Nie udało się anulować prośby."
 
 #: src/big_remote_play/ui/zerotier_join.py
 msgid ""
@@ -11066,12 +11177,18 @@ msgid_plural ""
 "The router did not confirm that it closed {ports}. It closes them by itself "
 "within {hours} hours."
 msgstr[0] ""
+"Router nie potwierdził, że zamknął {ports}. Sam je zamknie w ciągu {hours} "
+"godziny."
 msgstr[1] ""
+"Router nie potwierdził, że zamknął {ports}. Sam je zamknie w ciągu {hours} "
+"godzin."
 msgstr[2] ""
+"Router nie potwierdził, że zamknął {ports}. Sam je zamknie w ciągu {hours} "
+"godzin."
 
 #: src/big_remote_play/ui/host_view.py
 msgid "The router did not confirm the game ports"
-msgstr ""
+msgstr "Router nie potwierdził portów gry"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "The router did not open every game port"
@@ -11165,7 +11282,7 @@ msgstr "Nie udało się skonfigurować serwera."
 
 #: src/big_remote_play/ui/provider_page.py
 msgid "The server could not be tested."
-msgstr ""
+msgstr "Nie udało się przetestować serwera."
 
 #: src/big_remote_play/ui/provider_page.py
 msgid "The server details could not be read."
@@ -11256,6 +11373,8 @@ msgid ""
 "The settings are saved, but Sunshine did not restart. They apply the next "
 "time it starts."
 msgstr ""
+"Ustawienia zostały zapisane, ale Sunshine nie uruchomił się ponownie. Zaczną "
+"obowiązywać przy jego następnym uruchomieniu."
 
 #: src/big_remote_play/ui/preferences.py
 msgid ""
@@ -11426,7 +11545,7 @@ msgstr ""
 #: src/big_remote_play/ui/host_view.py
 #, python-brace-format
 msgid "The {platform} games could not be read"
-msgstr ""
+msgstr "Nie udało się odczytać gier z {platform}"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Then Set up → Another server."
@@ -11470,11 +11589,11 @@ msgstr "Te opcje określają sposób odtwarzania dźwięku podczas tego połącz
 #: src/big_remote_play/ui/headscale_wizard.py
 #, python-brace-format
 msgid "These could not be put back: {items}"
-msgstr ""
+msgstr "Nie udało się przywrócić: {items}"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "These rules last until this computer restarts."
-msgstr ""
+msgstr "Te reguły obowiązują do ponownego uruchomienia tego komputera."
 
 #: src/big_remote_play/ui/guest_view.py
 msgid ""
@@ -11531,7 +11650,7 @@ msgstr "Zmienia to tylko nazwę wyświetlaną przez Big Remote Play."
 #: src/big_remote_play/ui/history_dialog.py
 #: src/big_remote_play/ui/streaming_service_dialog.py
 msgid "This choice could not be saved."
-msgstr ""
+msgstr "Nie udało się zapisać tego wyboru."
 
 #: src/big_remote_play/ui/zerotier_join.py
 msgid "This code is not complete"
@@ -11552,6 +11671,8 @@ msgid ""
 "This computer also forgets that {servers} runs here (a line in /etc/hosts). "
 "This asks for the administrator password."
 msgstr ""
+"Ten komputer zapomni też, że tutaj działa {servers} (wiersz w /etc/hosts). "
+"Wymaga to podania hasła administratora."
 
 #. TRANSLATORS: {user} is the Headscale user name, such as "ruscher".
 #: src/big_remote_play/ui/headscale_wizard.py
@@ -11666,6 +11787,8 @@ msgid ""
 "This computer keeps settings of the network it was on. To join this one, "
 "choose “{action}”."
 msgstr ""
+"Ten komputer zachowuje ustawienia sieci, w której był. Aby dołączyć do tej, "
+"wybierz „{action}”."
 
 #: src/big_remote_play/ui/zerotier_join.py
 msgid ""
@@ -11694,6 +11817,8 @@ msgid ""
 "This computer still keeps {servers} as a server that runs here (a line in /"
 "etc/hosts). Next removes it and asks for the administrator password."
 msgstr ""
+"Ten komputer nadal ma zapisane, że tutaj działa {servers} (wiersz w /etc/"
+"hosts). Przycisk Dalej usunie ten wiersz i poprosi o hasło administratora."
 
 #: src/big_remote_play/ui/network_devices.py
 msgid ""
@@ -11753,6 +11878,8 @@ msgstr "Nie udało się zapisać tych danych logowania."
 msgid ""
 "This credential has a character that does not belong in it. Copy it again."
 msgstr ""
+"Te dane logowania zawierają znak, który do nich nie pasuje. Skopiuj je "
+"ponownie."
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid "This credential is of a different type than the one selected."
@@ -11882,7 +12009,7 @@ msgstr "To nie jest klucz API."
 
 #: src/big_remote_play/ui/sunshine_preferences.py
 msgid "This is not an IP address, so it was not saved."
-msgstr ""
+msgstr "To nie jest adres IP, więc nie został zapisany."
 
 #: src/big_remote_play/ui/zerotier_join.py
 msgid ""
@@ -12019,6 +12146,9 @@ msgid ""
 "This sign-in runs as administrator and cannot be stopped here. It ends by "
 "itself within five minutes; then you can sign in again."
 msgstr ""
+"To logowanie działa z uprawnieniami administratora i nie można go stąd "
+"zatrzymać. Zakończy się samo w ciągu pięciu minut; potem możesz zalogować "
+"się ponownie."
 
 #: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/zerotier_join.py
@@ -12120,18 +12250,22 @@ msgstr "Transkodowanie"
 #: src/big_remote_play/host/health_checks.py
 msgid "Trust it only if you reinstalled or reset Sunshine."
 msgstr ""
+"Zaufaj mu tylko wtedy, gdy Sunshine został ponownie zainstalowany lub "
+"zresetowany przez Ciebie."
 
 #: src/big_remote_play/host/health_checks.py
 msgid "Trust it only if your Sunshine keeps its files in another folder."
 msgstr ""
+"Zaufaj mu tylko wtedy, gdy Twój Sunshine przechowuje swoje pliki w innym "
+"folderze."
 
 #: src/big_remote_play/host/health_checks.py
 msgid "Trust the new certificate"
-msgstr ""
+msgstr "Zaufaj nowemu certyfikatowi"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Trust the new certificate?"
-msgstr ""
+msgstr "Zaufać nowemu certyfikatowi?"
 
 #: src/big_remote_play/ui/sunshine_preferences.py
 msgid "Trusted Web UI Origins"
@@ -12154,6 +12288,8 @@ msgid ""
 "Try again and give the administrator password, or remove this line yourself: "
 "{line}"
 msgstr ""
+"Spróbuj ponownie i podaj hasło administratora albo usuń ten wiersz "
+"samodzielnie: {line}"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Try again later, or forward the ports by hand (Connect without a VPN)."
@@ -12284,6 +12420,8 @@ msgstr ""
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "UDP 3478 (STUN/DERP) is not needed: Tailscale's public relays are used."
 msgstr ""
+"Port UDP 3478 (STUN/DERP) nie jest potrzebny: używane są publiczne "
+"przekaźniki Tailscale."
 
 #: usr/share/big-remote-play/scripts/configure_firewall.sh
 msgid "UDP ports"
@@ -12323,7 +12461,7 @@ msgstr "Nieznane"
 
 #: usr/share/big-remote-play/scripts/install-components.sh
 msgid "Unknown component"
-msgstr ""
+msgstr "Nieznany składnik"
 
 # #-#-#-#-#  big-remote-play.pot (big-remote-play)  #-#-#-#-#
 # File: big-remote-play/usr/share/big-remote-play/utils/system_check.py, line:
@@ -12888,6 +13026,9 @@ msgid ""
 "go back to their defaults. Paired devices, the game library and the Sunshine "
 "password stay."
 msgstr ""
+"Ustawienia tego, co udostępnić, obrazu, dźwięku, sterowania, sieci i dostępu "
+"administracyjnego wrócą do wartości domyślnych. Sparowane urządzenia, "
+"biblioteka gier i hasło Sunshine pozostaną."
 
 #: src/big_remote_play/ui/support_center.py
 msgid "What to try"
@@ -12924,6 +13065,10 @@ msgid ""
 "default, may be refused by the router and does not prove that access from "
 "outside works."
 msgstr ""
+"Po włączeniu w sekcji Udostępnij → Preferencje → Sieć i dostęp router "
+"próbuje automatycznie otworzyć potrzebne porty po rozpoczęciu udostępniania. "
+"Domyślnie jest to wyłączone, router może odmówić, a samo włączenie nie "
+"dowodzi, że dostęp z zewnątrz działa."
 
 #: src/big_remote_play/ui/guest_view.py
 msgid ""
@@ -13394,11 +13539,11 @@ msgstr "główny"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "not detected"
-msgstr ""
+msgstr "nie wykryto"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "not found"
-msgstr ""
+msgstr "nie znaleziono"
 
 #: src/big_remote_play/ui/connection_cards.py
 msgid "not identified"
@@ -13406,7 +13551,7 @@ msgstr "nieokreślone"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "suspected"
-msgstr ""
+msgstr "podejrzewany"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "the local network"
@@ -13418,7 +13563,7 @@ msgstr "ten komputer"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "unknown"
-msgstr ""
+msgstr "nie wiadomo"
 
 #. TRANSLATORS: {address} is this computer's internet address.
 #: src/big_remote_play/ui/host_view.py
@@ -13640,7 +13785,7 @@ msgstr "{ms} ms"
 #: src/big_remote_play/ui/guest_view.py
 #, python-brace-format
 msgid "{name} (not connected)"
-msgstr ""
+msgstr "{name} (niepodłączony)"
 
 #: src/big_remote_play/ui/network_devices.py
 #, python-brace-format

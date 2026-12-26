@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: big-remote-play\n"
 "Report-Msgid-Bugs-To: https://github.com/biglinux/big-remote-play/issues\n"
-"POT-Creation-Date: 2026-12-26 01:19+0000\n"
+"POT-Creation-Date: 2026-12-26 01:53+0000\n"
 "PO-Revision-Date: 2026-09-16 00:00-0300\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Hungarian\n"
@@ -19,7 +19,7 @@ msgstr ""
 #: usr/share/big-remote-play/scripts/headscale-server-helper.sh
 #, sh-format
 msgid "${program} did not start."
-msgstr ""
+msgstr "A(z) ${program} nem indult el."
 
 #: src/big_remote_play/ui/remote_connection.py
 #, python-brace-format
@@ -32,6 +32,8 @@ msgstr[1] "+ {count} további hálózat"
 #, python-brace-format
 msgid "/etc/hosts still says that {server} runs on this computer."
 msgstr ""
+"Az /etc/hosts szerint még mindig ezen a számítógépen fut a következő "
+"kiszolgáló: {server}."
 
 #: src/big_remote_play/ui/host_view.py
 msgid ""
@@ -773,12 +775,16 @@ msgid ""
 "Allow ports 80 and {port} (TCP) in the server's firewall and in your VPS "
 "provider's panel."
 msgstr ""
+"Engedélyezze a 80-as és a(z) {port} TCP-portot a kiszolgáló tűzfalán és a "
+"VPS-szolgáltató vezérlőpultján."
 
 #: src/big_remote_play/ui/host_view.py
 msgid ""
 "Allow them in Share → Preferences → Network and access, or the router's "
 "forward stops here."
 msgstr ""
+"Engedélyezze őket a Megosztás → Beállítások → Hálózat és hozzáférés részben, "
+"különben az útválasztó továbbítása itt elakad."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Allow web connections in the firewall"
@@ -897,7 +903,7 @@ msgstr "Animáció"
 
 #: src/big_remote_play/ui/network_common.py
 msgid "Another change to the server is still running."
-msgstr ""
+msgstr "A kiszolgáló egy másik módosítása még folyamatban van."
 
 #: src/big_remote_play/host/pairing_requests.py
 msgid "Another computer"
@@ -938,6 +944,8 @@ msgid ""
 "Another program on this PC, such as a key remapper, holds them, so they "
 "can't be paused."
 msgstr ""
+"Egy másik program ezen a gépen, például egy billentyű-átrendelő, lefoglalja "
+"őket, ezért nem szüneteltethetők."
 
 #: src/big_remote_play/host/sunshine_manager.py
 #, python-brace-format
@@ -945,6 +953,9 @@ msgid ""
 "Another program on this computer already uses port {port}, which Sunshine "
 "needs. Close it, then start sharing again."
 msgstr ""
+"Ezen a számítógépen egy másik program már használja a(z) {port} portot, "
+"amelyre a Sunshine-nak szüksége van. Zárja be, majd indítsa el újra a "
+"megosztást."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Another server"
@@ -1518,12 +1529,18 @@ msgid ""
 "here. The certificate is not the one in your Sunshine folder: another "
 "program may be answering."
 msgstr ""
+"A Big Remote Play már nem kommunikál a Sunshine-nal, ezért itt nem lehet "
+"eszközöket jóváhagyni. A tanúsítvány nem az, amely az Ön Sunshine-mappájában "
+"van: lehet, hogy egy másik program válaszol."
 
 #: src/big_remote_play/host/health_checks.py
 msgid ""
 "Big Remote Play stopped talking to Sunshine, so devices cannot be approved "
 "here. This happens after Sunshine was reinstalled or reset."
 msgstr ""
+"A Big Remote Play már nem kommunikál a Sunshine-nal, ezért itt nem lehet "
+"eszközöket jóváhagyni. Ez a Sunshine újratelepítése vagy visszaállítása után "
+"fordul elő."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Big Remote Play will configure HTTPS for you."
@@ -1657,11 +1674,12 @@ msgstr "A Caddyben már van egy azonos fájlnevű webhely."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Caddy did not start."
-msgstr ""
+msgstr "A Caddy nem indult el."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Caddy obtains the HTTPS certificate from Let's Encrypt automatically."
 msgstr ""
+"A Caddy automatikusan beszerzi a HTTPS-tanúsítványt a Let's Encrypttől."
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Calls kept out of the stream"
@@ -1804,6 +1822,8 @@ msgid ""
 "Check that this computer is connected to your Headscale network, then try "
 "again."
 msgstr ""
+"Ellenőrizze, hogy ez a számítógép csatlakozik-e a Headscale-hálózatához, "
+"majd próbálja újra."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Check that you copied all of it."
@@ -1962,7 +1982,7 @@ msgstr ""
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Choose Set up the server to try again."
-msgstr ""
+msgstr "Az újrapróbáláshoz válassza a „Kiszolgáló beállítása” lehetőséget."
 
 #: src/big_remote_play/ui/guest_view.py
 msgid "Choose a computer"
@@ -2750,7 +2770,7 @@ msgstr ""
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Copy this PC's discovery code to the clipboard"
-msgstr "A gép felfedezési kódjának másolása"
+msgstr "A gép keresőkódjának másolása"
 
 #: src/big_remote_play/ui/host_view.py
 #, python-brace-format
@@ -2811,6 +2831,10 @@ msgid ""
 "session already exists, wait a few seconds and try again: the game PC clears "
 "the earlier attempt by itself."
 msgstr ""
+"Nem sikerült a párosítás a játékgéppel. Ellenőrizze, hogy a kódot a "
+"játékgépen, a Megosztás lap „Új eszköz párosítása” részében adták-e meg. Ha "
+"a Moonlight azt jelezte, hogy már van folyamatban párosítás, várjon néhány "
+"másodpercet, és próbálja újra: a játékgép magától törli a korábbi kísérletet."
 
 #: src/big_remote_play/ui/sunshine_preferences.py
 msgid "Could not read server configuration."
@@ -3044,6 +3068,9 @@ msgid ""
 "Debian 12, Ubuntu 24.04 and newer have Caddy. On an older system, add "
 "Caddy's own repository first (caddyserver.com)."
 msgstr ""
+"A Debian 12, az Ubuntu 24.04 és az újabb kiadások tartalmazzák a Caddyt. "
+"Régebbi rendszeren előbb adja hozzá a Caddy saját tárolóját "
+"(caddyserver.com)."
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Default microphone"
@@ -3260,12 +3287,12 @@ msgstr "Letiltva"
 #: src/big_remote_play/ui/connection_cards.py
 #, python-brace-format
 msgid "Disconnect {device}"
-msgstr ""
+msgstr "Kapcsolat bontása: {device}"
 
 #: src/big_remote_play/ui/performance_monitor.py
 #, python-brace-format
 msgid "Disconnect {device}?"
-msgstr ""
+msgstr "Bontja a kapcsolatot ezzel az eszközzel: {device}?"
 
 # #-#-#-#-#  big-remote-play.pot (big-remote-play)  #-#-#-#-#
 # File: big-remote-play/usr/share/big-remote-play/ui/performance_monitor.py,
@@ -3324,6 +3351,8 @@ msgid ""
 "Done. The network name changed from {old} to {new}, because the server's own "
 "address ends with {old}."
 msgstr ""
+"Kész. A hálózat neve megváltozott (régi: {old}, új: {new}), mert magának a "
+"kiszolgálónak a címe is erre végződik: {old}."
 
 #: src/big_remote_play/ui/network_devices.py
 msgid ""
@@ -3525,7 +3554,7 @@ msgstr "Adjon meg érvényes e-mail-címet."
 #: src/big_remote_play/ui/guest_view.py
 #, python-brace-format
 msgid "Enter a whole number of frames per second ({low}–{high})."
-msgstr ""
+msgstr "Egész számot adjon meg képkocka/másodpercben ({low}–{high})."
 
 #: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Enter another 16-character Network ID"
@@ -3637,13 +3666,16 @@ msgstr ""
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Every choice of these preferences goes back to automatic"
-msgstr ""
+msgstr "Ezeknek a beállításoknak minden értéke újra automatikus lesz"
 
 #: src/big_remote_play/ui/sunshine_preferences.py
 msgid ""
 "Every device playing now is disconnected and can reconnect right after. "
 "Without a restart, the saved settings apply the next time Sunshine starts."
 msgstr ""
+"Minden éppen játszó eszköz kapcsolata megszakad, de utána azonnal "
+"újracsatlakozhat. Újraindítás nélkül a mentett beállítások a Sunshine "
+"következő indításakor lépnek érvénybe."
 
 #: src/big_remote_play/ui/host_view.py
 msgid ""
@@ -3771,7 +3803,7 @@ msgstr "Gyorsabb válasz vagy jobb kép"
 #: src/big_remote_play/ui/headscale_wizard.py
 #, python-brace-format
 msgid "Files: {files} (the original of the first one is kept as {backup})."
-msgstr ""
+msgstr "Fájlok: {files} (az első eredetije megmarad {backup} néven)."
 
 #. TRANSLATORS: x264 tuning presets for kinds of picture.
 #: src/big_remote_play/ui/sunshine_preferences.py
@@ -3927,6 +3959,8 @@ msgid ""
 "From then on, Sunshine's password is sent to the program that shows this "
 "certificate."
 msgstr ""
+"Ettől kezdve a Sunshine jelszavát az a program kapja meg, amelyik ezt a "
+"tanúsítványt mutatja."
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 133
 #: src/big_remote_play/ui/host_view.py
@@ -4096,7 +4130,7 @@ msgstr "A vendég ennyi idő múlva veszi vissza az irányítást:"
 
 #: src/big_remote_play/ui/input_priority.py
 msgid "Guests can still use the mouse and keyboard"
-msgstr ""
+msgstr "A vendégek továbbra is használhatják az egeret és a billentyűzetet"
 
 #: src/big_remote_play/ui/input_priority.py
 msgid "Guests can use the mouse and keyboard"
@@ -4188,6 +4222,9 @@ msgid ""
 "Headscale listens on this computer only (127.0.0.1, port 8080 or the first "
 "free of 18080-18089). Caddy serves it at {address} (ports 80 and 443 TCP)."
 msgstr ""
+"A Headscale csak ezen a számítógépen fogad kapcsolatokat (127.0.0.1, 8080-as "
+"port vagy az első szabad a 18080-18089 tartományból). A Caddy ezen a címen "
+"teszi elérhetővé: {address} (80-as és 443-as TCP-port)."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Headscale may work better on a VPS."
@@ -4534,7 +4571,7 @@ msgstr ""
 
 #: src/big_remote_play/host/health_checks.py
 msgid "If other computers can connect, there is nothing to do."
-msgstr ""
+msgstr "Ha más számítógépek tudnak csatlakozni, nincs teendő."
 
 #: src/big_remote_play/ui/support_center.py
 msgid ""
@@ -4585,6 +4622,9 @@ msgid ""
 "discovery ports are opened; its administration page stays closed. Your "
 "password is asked once."
 msgstr ""
+"Ha nem tudnak, nyomja meg az „Engedélyezés” gombot, és erősítse meg. Csak a "
+"Sunshine streamelési és felderítési portjai nyílnak meg; az adminisztrációs "
+"oldala zárva marad. A jelszavát egyszer kéri."
 
 #: src/big_remote_play/host/health_checks.py
 msgid ""
@@ -4742,7 +4782,7 @@ msgstr ""
 #: src/big_remote_play/ui/headscale_wizard.py
 #, python-brace-format
 msgid "In use by: {programs}"
-msgstr ""
+msgstr "Használja: {programs}"
 
 #: src/big_remote_play/ui/provider_page.py
 msgid "In use now"
@@ -4865,7 +4905,7 @@ msgstr "Telepítés módja: {method}"
 
 #: usr/share/big-remote-play/scripts/install-components.sh
 msgid "Installed, but a background service did not start."
-msgstr ""
+msgstr "Telepítve, de az egyik háttérszolgáltatás nem indult el."
 
 #: src/big_remote_play/ui/dependency_installer.py
 msgid ""
@@ -4897,11 +4937,11 @@ msgstr "Internet"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Internet address (IPv4)"
-msgstr ""
+msgstr "Internetcím (IPv4)"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Internet address (IPv6)"
-msgstr ""
+msgstr "Internetcím (IPv6)"
 
 #: src/big_remote_play/ui/connection_guides.py
 msgid "Internet protocols"
@@ -4956,6 +4996,8 @@ msgid ""
 "It accepted the request, but does not let this computer list its open ports. "
 "Test it from another network, such as the phone on mobile data."
 msgstr ""
+"Elfogadta a kérést, de nem engedi, hogy ez a számítógép lekérdezze a nyitott "
+"portjait. Próbálja ki egy másik hálózatról, például a telefonnal mobilneten."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid ""
@@ -5019,6 +5061,8 @@ msgstr ""
 msgid ""
 "It joined this network before. Turn on Tailscale on it, then check again."
 msgstr ""
+"Korábban már csatlakozott ehhez a hálózathoz. Kapcsolja be rajta a Tailscale-"
+"t, majd ellenőrizze újra."
 
 #: src/big_remote_play/ui/host_view.py
 msgid ""
@@ -5092,6 +5136,8 @@ msgid ""
 "It was left as it is, and new connections are not added to it. Clear the "
 "history to start again."
 msgstr ""
+"Változatlanul maradt, és az új kapcsolatok nem kerülnek bele. Az "
+"újrakezdéshez törölje az előzményeket."
 
 #: src/big_remote_play/ui/provider_page.py
 msgid "It will need to be added again before it can connect."
@@ -5100,12 +5146,12 @@ msgstr "Újra hozzá kell adni, mielőtt csatlakozhatna."
 #: src/big_remote_play/ui/provider_page.py
 #, python-brace-format
 msgid "Its code is {code}. Join it now, or later with this code."
-msgstr ""
+msgstr "A kódja: {code}. Csatlakozzon hozzá most, vagy később ezzel a kóddal."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 #, python-brace-format
 msgid "Its log says why: {command}"
-msgstr ""
+msgstr "Az okát a naplója mutatja: {command}"
 
 #: src/big_remote_play/ui/zerotier_join.py
 msgid ""
@@ -5120,6 +5166,8 @@ msgid ""
 "Its rules could not be read, so it is not known whether other computers can "
 "connect."
 msgstr ""
+"A szabályait nem sikerült beolvasni, ezért nem tudni, hogy más számítógépek "
+"tudnak-e csatlakozni."
 
 #: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Join a ZeroTier network"
@@ -5197,6 +5245,8 @@ msgid ""
 "Keep off for normal play. From outside your network it is reached only if "
 "you forward its port on the router yourself."
 msgstr ""
+"Normál játékhoz hagyja kikapcsolva. A hálózatán kívülről csak akkor érhető "
+"el az adminisztráció, ha Ön továbbítja a portját az útválasztón."
 
 #: src/big_remote_play/ui/host_view.py
 msgid ""
@@ -5344,7 +5394,7 @@ msgstr "Hálózat elhagyása"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Leave the current password empty to use the saved one."
-msgstr ""
+msgstr "A mentett jelszó használatához hagyja üresen a jelenlegi jelszót."
 
 #: src/big_remote_play/ui/controls_help.py
 msgid "Leave the game. It keeps running on the game PC."
@@ -5793,15 +5843,15 @@ msgstr ""
 
 #: src/big_remote_play/ui/streaming_service_dialog.py
 msgid "Moonlight restarted."
-msgstr ""
+msgstr "A Moonlight újraindult."
 
 #: src/big_remote_play/ui/streaming_service_dialog.py
 msgid "Moonlight started."
-msgstr ""
+msgstr "A Moonlight elindult."
 
 #: src/big_remote_play/ui/streaming_service_dialog.py
 msgid "Moonlight stopped."
-msgstr ""
+msgstr "A Moonlight leállt."
 
 #: src/big_remote_play/ui/touch_controls.py
 msgid "Moonlight's on-screen controls"
@@ -6004,6 +6054,8 @@ msgid ""
 "Network created. This computer still needs approval: open Manage network to "
 "approve it."
 msgstr ""
+"Hálózat létrehozva. Ez a számítógép még jóváhagyásra vár: a jóváhagyásához "
+"nyissa meg a „Hálózat kezelése” részt."
 
 #: src/big_remote_play/ui/network_devices.py
 msgid "Network left"
@@ -6177,7 +6229,7 @@ msgstr "Nincs jelentett részlet."
 
 #: src/big_remote_play/ui/performance_monitor.py
 msgid "No device"
-msgstr ""
+msgstr "Egyik eszközé sem"
 
 #: src/big_remote_play/ui/host_view.py
 msgid ""
@@ -6433,17 +6485,16 @@ msgstr "Nincs csatlakoztatva"
 #: src/big_remote_play/ui/sunshine_preferences.py
 #, python-brace-format
 msgid "Not created yet: {path}"
-msgstr ""
+msgstr "Még nincs létrehozva: {path}"
 
 #: src/big_remote_play/ui/connection_guides.py
 msgid "Not detected on this computer. The router may still be behind CGNAT."
 msgstr ""
-"Ezen a számítógépen nem észlelhető. Az útválasztó ettől még lehet CGNAT "
-"mögött."
+"Ezen a számítógépen nincs jele. Az útválasztó ettől még lehet CGNAT mögött."
 
 #: usr/share/big-remote-play/scripts/install-components.sh
 msgid "Not in the repositories of this system"
-msgstr ""
+msgstr "Nem található a rendszer tárolóiban"
 
 #: src/big_remote_play/ui/dependency_installer.py
 #: src/big_remote_play/ui/provider_page.py
@@ -6453,7 +6504,7 @@ msgstr "Nincs telepítve"
 
 #: src/big_remote_play/host/health_checks.py
 msgid "Not known: the picture could not start."
-msgstr ""
+msgstr "Nem tudni: a kép nem tudott elindulni."
 
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/pairing_prompt.py
 #: src/big_remote_play/ui/private_network_view.py
@@ -6463,7 +6514,7 @@ msgstr "Most nem"
 #: src/big_remote_play/ui/headscale_wizard.py
 #, python-brace-format
 msgid "Not public, ignored: {addresses}"
-msgstr ""
+msgstr "Nem nyilvános, figyelmen kívül hagyva: {addresses}"
 
 #: src/big_remote_play/ui/touch_controls.py
 msgid "Not ready yet"
@@ -6488,6 +6539,8 @@ msgid ""
 "Not saved: write each origin as https://name or https://name:port, separated "
 "by commas."
 msgstr ""
+"Nincs mentve: minden eredetet https://name vagy https://name:port formában "
+"írjon, vesszővel elválasztva."
 
 #: src/big_remote_play/ui/network_devices.py
 #: src/big_remote_play/ui/provider_page.py
@@ -6614,7 +6667,7 @@ msgstr "Semmi sem változott. Nézze meg a Headscale oldal Speciális lapját."
 
 #: src/big_remote_play/ui/network_common.py
 msgid "Nothing was changed. Wait a minute and try again."
-msgstr ""
+msgstr "Semmi sem változott. Várjon egy percet, és próbálja újra."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Nothing was enabled. See the technical details."
@@ -6730,6 +6783,12 @@ msgid ""
 "\n"
 "Keep this window open. Connection continues after approval."
 msgstr ""
+"A játékgépen:\n"
+"1. Nyissa meg a „Megosztás” lapot.\n"
+"2. Írja be ezt a kódot az „Új eszköz párosítása” résznél.\n"
+"3. Válassza a „Jóváhagyás” lehetőséget.\n"
+"\n"
+"Tartsa nyitva ezt az ablakot. A csatlakozás a jóváhagyás után folytatódik."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 #: src/big_remote_play/ui/network_devices.py
@@ -6790,7 +6849,7 @@ msgstr "Most ezen a számítógépen"
 #: src/big_remote_play/ui/headscale_wizard.py
 #, python-brace-format
 msgid "On this computer: {addresses}"
-msgstr ""
+msgstr "Ezen a számítógépen: {addresses}"
 
 #: src/big_remote_play/ui/guest_view.py
 msgid "On this desktop (Wayland) Moonlight opens on the screen you are using."
@@ -7012,7 +7071,7 @@ msgstr "Headscale-kiadások megnyitása"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Open Support"
-msgstr ""
+msgstr "Támogatás megnyitása"
 
 #: src/big_remote_play/host/health_checks.py
 msgid ""
@@ -7214,6 +7273,8 @@ msgid ""
 "Otherwise do not trust it: another program, or another person using this "
 "computer, may be answering instead of your Sunshine."
 msgstr ""
+"Egyébként ne bízzon meg benne: lehet, hogy egy másik program vagy a "
+"számítógép egy másik felhasználója válaszol az Ön Sunshine-ja helyett."
 
 #: src/big_remote_play/ui/connection_guides.py
 msgid ""
@@ -7222,6 +7283,10 @@ msgid ""
 "streaming ports only, after you confirm; the administration panel stays "
 "closed."
 msgstr ""
+"Magánhálózaton a streamelési portokat engedélyezni kell a VPN csatolóján. A "
+"Megosztás → Beállítások → Hálózat és hozzáférés részben az Ön megerősítése "
+"után csak a streamelési portokhoz adhatók hozzá szabályok; az "
+"adminisztrációs panel zárva marad."
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Over the internet without a VPN"
@@ -8030,7 +8095,7 @@ msgstr "Régi naplófájlok eltávolítása"
 
 #: src/big_remote_play/ui/performance_monitor.py
 msgid "Remove the pairing of"
-msgstr ""
+msgstr "Eltávolítandó párosítás"
 
 #: src/big_remote_play/ui/provider_page.py
 msgid "Remove the server setup"
@@ -8055,7 +8120,7 @@ msgstr "Eltávolítja ezt az eszközt?"
 #: src/big_remote_play/ui/headscale_wizard.py
 #, python-brace-format
 msgid "Remove this file yourself, then try again: {path}"
-msgstr ""
+msgstr "Távolítsa el ezt a fájlt saját kezűleg, majd próbálja újra: {path}"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1702
@@ -8086,7 +8151,7 @@ msgstr ""
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid "Removing…"
-msgstr ""
+msgstr "Eltávolítás…"
 
 #: src/big_remote_play/ui/provider_page.py
 msgid "Rename"
@@ -8143,6 +8208,8 @@ msgid ""
 "Requests appear here once Sunshine's new certificate is trusted (see Needs "
 "attention)."
 msgstr ""
+"A kérések akkor jelennek meg itt, ha már megbízik a Sunshine új "
+"tanúsítványában (lásd: „Figyelmet igényel”)."
 
 #: src/big_remote_play/ui/host_view.py
 msgid ""
@@ -8229,7 +8296,7 @@ msgstr "Újraindítás"
 
 #: src/big_remote_play/ui/sunshine_preferences.py
 msgid "Restart Sunshine now?"
-msgstr ""
+msgstr "Újraindítja most a Sunshine-t?"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Restart sharing"
@@ -8312,7 +8379,7 @@ msgstr "Útválasztó"
 #: src/big_remote_play/ui/headscale_wizard.py
 #, python-brace-format
 msgid "Router (UPnP): {address}"
-msgstr ""
+msgstr "Útválasztó (UPnP): {address}"
 
 #: src/big_remote_play/ui/network_devices.py
 msgid "Routes approved"
@@ -8394,7 +8461,7 @@ msgstr ""
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid "Saving…"
-msgstr ""
+msgstr "Mentés…"
 
 #: src/big_remote_play/ui/network_common.py
 msgid "Scan it with the camera of the other device."
@@ -8828,7 +8895,7 @@ msgstr "Megosztás folyamatban"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Sharing ended"
-msgstr ""
+msgstr "A megosztás véget ért"
 
 #: src/big_remote_play/ui/guest_view.py
 msgid "Sharing found"
@@ -9054,7 +9121,7 @@ msgstr ""
 #: src/big_remote_play/ui/headscale_wizard.py
 #: src/big_remote_play/ui/private_network_view.py
 msgid "Sign-in cancelled."
-msgstr ""
+msgstr "A bejelentkezés megszakítva."
 
 #: src/big_remote_play/ui/network_devices.py
 msgid "Sign-in expired"
@@ -9125,6 +9192,8 @@ msgstr "Szoftveres (CPU)"
 #: src/big_remote_play/host/health_checks.py
 msgid "Solve the picture first, then press Check again."
 msgstr ""
+"Előbb oldja meg a kép problémáját, majd nyomja meg az „Újraellenőrzés” "
+"gombot."
 
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 327
@@ -9156,6 +9225,9 @@ msgid ""
 "Some systems show the firewall's rules only to the administrator. That alone "
 "is not a problem: if other computers can connect, the firewall lets them in."
 msgstr ""
+"Egyes rendszerek csak a rendszergazdának mutatják meg a tűzfal szabályait. "
+"Ez önmagában nem gond: ha más számítógépek tudnak csatlakozni, a tűzfal "
+"beengedi őket."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Something answers there, but it is not a Headscale server."
@@ -9278,7 +9350,7 @@ msgstr "Kezdje az irányított beállítással"
 
 #: src/big_remote_play/ui/streaming_service_dialog.py
 msgid "Start with the session"
-msgstr ""
+msgstr "Indítás a munkamenettel"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Starting Sunshine and preparing the picture and sound…"
@@ -9415,11 +9487,11 @@ msgstr "A játék megosztásának leállítása erről a gépről"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Stop sharing the game window first."
-msgstr ""
+msgstr "Előbb állítsa le a játékablak megosztását."
 
 #: src/big_remote_play/ui/streaming_service_dialog.py
 msgid "Stop starting with the session"
-msgstr ""
+msgstr "Ne induljon el a munkamenettel"
 
 #: src/big_remote_play/ui/provider_page.py
 #, python-brace-format
@@ -9595,11 +9667,11 @@ msgstr ""
 
 #: src/big_remote_play/host/sunshine_manager.py
 msgid "Sunshine did not answer in time."
-msgstr ""
+msgstr "A Sunshine nem válaszolt időben."
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Sunshine did not answer, or it does not accept the saved password."
-msgstr ""
+msgstr "A Sunshine nem válaszolt, vagy nem fogadja el a mentett jelszót."
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Sunshine did not answer. Start sharing first, then try again."
@@ -9610,19 +9682,27 @@ msgstr ""
 msgid "Sunshine did not answer. The request ends by itself when it expires."
 msgstr "A Sunshine nem válaszolt. A kérés magától megszűnik, amikor lejár."
 
-#: src/big_remote_play/ui/performance_monitor.py
-msgid ""
-"Sunshine did not close it, and the pairing was not removed. Try again, or "
-"stop sharing and start it again."
-msgstr ""
-
 #: src/big_remote_play/ui/host_view.py
-#: src/big_remote_play/ui/performance_monitor.py
 msgid ""
 "Sunshine did not close it. Try again, or stop sharing and start it again."
 msgstr ""
 "A Sunshine nem zárta be. Próbálja újra, vagy állítsa le a megosztást, és "
 "indítsa el újra."
+
+#: src/big_remote_play/ui/performance_monitor.py
+msgid ""
+"Sunshine did not end the game, and the pairing was not removed. Try again, "
+"or stop sharing and start it again."
+msgstr ""
+"A Sunshine nem zárta be a játékot, és a párosítás sem lett eltávolítva. "
+"Próbálja újra, vagy állítsa le, majd indítsa el újra a megosztást."
+
+#: src/big_remote_play/ui/performance_monitor.py
+msgid ""
+"Sunshine did not end the game. Try again, or stop sharing and start it again."
+msgstr ""
+"A Sunshine nem zárta be a játékot. Próbálja újra, vagy állítsa le, majd "
+"indítsa el újra a megosztást."
 
 #: src/big_remote_play/ui/guest_view.py
 msgid "Sunshine does not answer. Start sharing on the game PC."
@@ -9655,6 +9735,11 @@ msgid ""
 "\n"
 "Support checks this computer and says what to fix."
 msgstr ""
+"A Sunshine nem tudott elindulni.\n"
+"\n"
+"Hiba: {error}\n"
+"\n"
+"A Támogatás ellenőrzi ezt a számítógépet, és megmondja, mit kell javítani."
 
 #: src/big_remote_play/host/health_checks.py
 msgid ""
@@ -9690,6 +9775,9 @@ msgid ""
 "Sunshine is no longer running. If you did not stop it, Support → Server log "
 "shows why. Start sharing again to let devices connect."
 msgstr ""
+"A Sunshine már nem fut. Ha nem Ön állította le, a Támogatás → "
+"Kiszolgálónapló megmutatja az okát. Indítsa el újra a megosztást, hogy az "
+"eszközök csatlakozhassanak."
 
 #: src/big_remote_play/ui/host_view.py
 msgid ""
@@ -9722,6 +9810,8 @@ msgid ""
 "Sunshine is running, but no picture can be sent, so the other device sees a "
 "black screen or an error."
 msgstr ""
+"A Sunshine fut, de nem tud képet küldeni, ezért a másik eszköz fekete "
+"képernyőt vagy hibát lát."
 
 #: src/big_remote_play/host/health_checks.py
 msgid ""
@@ -9826,7 +9916,7 @@ msgstr ""
 
 #: src/big_remote_play/ui/streaming_service_dialog.py
 msgid "Sunshine restarted."
-msgstr ""
+msgstr "A Sunshine újraindult."
 
 #: src/big_remote_play/utils/system_check.py
 msgid "Sunshine runtime is available"
@@ -9845,22 +9935,25 @@ msgid ""
 "this computer. Big Remote Play remembers it and sends Sunshine's password to "
 "no other. The certificate shown now is a different one."
 msgstr ""
+"A Sunshine egy tanúsítványt mutat, amely megkülönbözteti a számítógép minden "
+"más programjától. A Big Remote Play megjegyzi ezt, és a Sunshine jelszavát "
+"senki másnak nem küldi el. A most mutatott tanúsítvány ettől eltér."
 
 #: src/big_remote_play/ui/streaming_service_dialog.py
 msgid "Sunshine started."
-msgstr ""
+msgstr "A Sunshine elindult."
 
 #: src/big_remote_play/ui/streaming_service_dialog.py
 msgid "Sunshine stopped."
-msgstr ""
+msgstr "A Sunshine leállt."
 
 #: src/big_remote_play/ui/streaming_service_dialog.py
 msgid "Sunshine will no longer start by itself."
-msgstr ""
+msgstr "A Sunshine többé nem indul el magától."
 
 #: src/big_remote_play/ui/streaming_service_dialog.py
 msgid "Sunshine will start when you sign in to this computer."
-msgstr ""
+msgstr "A Sunshine elindul, amikor bejelentkezik erre a számítógépre."
 
 #: src/big_remote_play/ui/host_view.py
 msgid ""
@@ -9875,13 +9968,15 @@ msgstr ""
 
 #: src/big_remote_play/host/health_checks.py
 msgid "Sunshine's certificate changed"
-msgstr ""
+msgstr "Megváltozott a Sunshine tanúsítványa"
 
 #: src/big_remote_play/ui/sunshine_preferences.py
 msgid ""
 "Sunshine's certificate changed, so nothing was sent to it. See Check this "
 "computer in Support."
 msgstr ""
+"Megváltozott a Sunshine tanúsítványa, ezért a program semmit sem küldött "
+"neki. Lásd „A számítógép ellenőrzése” részt a Támogatásban."
 
 #: src/big_remote_play/ui/input_priority.py
 msgid ""
@@ -9941,6 +10036,9 @@ msgid ""
 "Sunshine's settings do not accept controllers from the other computer. Turn "
 "on “Enable Gamepad Input” in Share → Preferences → Advanced server settings."
 msgstr ""
+"A Sunshine beállításai nem engedik a másik számítógép vezérlőit. Kapcsolja "
+"be a „Játékvezérlő bemenet engedélyezése” lehetőséget a Megosztás → "
+"Beállítások → Speciális kiszolgálóbeállítások részben."
 
 #: src/big_remote_play/host/sunshine_manager.py
 #: src/big_remote_play/ui/host_view.py
@@ -10044,7 +10142,7 @@ msgstr "TCP-portok"
 #: src/big_remote_play/ui/headscale_wizard.py
 #, python-brace-format
 msgid "TCP ports in use: {ports}"
-msgstr ""
+msgstr "Használatban lévő TCP-portok: {ports}"
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid "Tags for new devices (for example tag:gaming)"
@@ -10085,7 +10183,7 @@ msgstr "A Tailscale nem fogadta el a módosítást. Próbálja újra."
 
 #: src/big_remote_play/ui/private_network_view.py
 msgid "Tailscale did not get your permission to connect this computer."
-msgstr ""
+msgstr "A Tailscale nem kapott Öntől engedélyt a számítógép csatlakoztatására."
 
 #: src/big_remote_play/ui/network_devices.py
 msgid "Tailscale download page"
@@ -10324,7 +10422,7 @@ msgstr "A Big Remote Play által használt ZeroTier-hálózat"
 #: src/big_remote_play/ui/tailscale_accounts.py
 #: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "The accounts could not be read."
-msgstr ""
+msgstr "A fiókokat nem sikerült beolvasni."
 
 #: src/big_remote_play/ui/provider_page.py
 msgid ""
@@ -10340,7 +10438,7 @@ msgstr "A Headscale-t futtató számítógép vagy VPS címe."
 
 #: src/big_remote_play/ui/network_devices.py
 msgid "The address of your Headscale server could not be read."
-msgstr ""
+msgstr "A Headscale-kiszolgálója címét nem sikerült beolvasni."
 
 #: src/big_remote_play/ui/host_view.py
 msgid "The app command is not valid. Check its quotation marks and try again."
@@ -10413,11 +10511,11 @@ msgstr ""
 
 #: src/big_remote_play/ui/history_dialog.py
 msgid "The connection history could not be cleared."
-msgstr ""
+msgstr "A kapcsolati előzményeket nem sikerült törölni."
 
 #: src/big_remote_play/ui/history_dialog.py
 msgid "The connection history could not be read"
-msgstr ""
+msgstr "A kapcsolati előzményeket nem sikerült beolvasni"
 
 #: src/big_remote_play/ui/support_center.py
 msgid "The connection is slow"
@@ -10525,7 +10623,7 @@ msgstr "A befejezett lépések elvesznek. A kiszolgálón semmi sem törlődik."
 #: src/big_remote_play/ui/headscale_wizard.py
 #: src/big_remote_play/ui/provider_page.py
 msgid "The finished steps could not be forgotten."
-msgstr ""
+msgstr "A befejezett lépések adatait nem sikerült törölni."
 
 #: src/big_remote_play/host/health_checks.py
 msgid "The firewall"
@@ -10553,7 +10651,7 @@ msgstr "A tűzfal segédprogramja nem található: {path}"
 #: src/big_remote_play/ui/headscale_wizard.py
 #, python-brace-format
 msgid "The firewall keeps its own rule: {rules}"
-msgstr ""
+msgstr "A tűzfal megtartja a saját szabályát: {rules}"
 
 #: src/big_remote_play/host/health_checks.py
 msgid "The firewall lets other computers in"
@@ -10571,6 +10669,10 @@ msgid ""
 "after a restart and applies to every network interface. The administration "
 "panel ({web}) stays closed."
 msgstr ""
+"A tűzfal engedélyezi a bejövő forgalmat a TCP {tcp} és az UDP {udp} porton, "
+"továbbá az 5353/UDP (helyi felderítés) és a(z) {search}/UDP (keresőkód) "
+"porton. A szabály általában újraindítás után is megmarad, és minden hálózati "
+"csatolóra érvényes. Az adminisztrációs panel ({web}) zárva marad."
 
 #: src/big_remote_play/ui/pairing_prompt.py
 msgid "The four digits shown by Moonlight on the other computer."
@@ -10643,12 +10745,17 @@ msgstr ""
 msgid ""
 "The game ended, but the pairing was not removed. Remove it in Paired devices."
 msgstr ""
+"A játék véget ért, de a párosítás nem lett eltávolítva. Távolítsa el a "
+"„Párosított eszközök” részben."
 
 #: src/big_remote_play/ui/performance_monitor.py
 msgid ""
 "The game ends for every device playing now. A paired device can connect "
 "again: to prevent it, choose its pairing to remove."
 msgstr ""
+"A játék minden éppen játszó eszközön véget ér. Egy párosított eszköz újra "
+"csatlakozhat: ennek megakadályozásához válassza ki az eltávolítandó "
+"párosítást."
 
 #: src/big_remote_play/ui/host_view.py
 msgid "The game is not playing sound right now."
@@ -10749,6 +10856,8 @@ msgid ""
 "The invitation was created after you left the page. Its link is in the "
 "Tailscale console."
 msgstr ""
+"A meghívó azután jött létre, hogy elhagyta az oldalt. A hivatkozása a "
+"Tailscale konzolján található."
 
 #: src/big_remote_play/ui/controls_help.py
 msgid "The keyboard opened with three fingers has a bar of extra keys."
@@ -10828,8 +10937,9 @@ msgid "The network has not answered yet"
 msgstr "A hálózat még nem válaszolt"
 
 #: src/big_remote_play/ui/connection_guides.py
+#: src/big_remote_play/ui/provider_page.py
 msgid "The network interfaces could not be read."
-msgstr ""
+msgstr "A hálózati csatolókat nem sikerült beolvasni."
 
 #: src/big_remote_play/ui/provider_page.py
 msgid ""
@@ -10845,21 +10955,24 @@ msgstr "A hálózat tulajdonosának még jóvá kell hagynia ezt a számítógé
 
 #: src/big_remote_play/ui/provider_page.py
 msgid "The network was created, but this computer did not join it"
-msgstr ""
+msgstr "A hálózat létrejött, de ez a számítógép nem csatlakozott hozzá"
 
 #: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "The networks could not be read."
-msgstr ""
+msgstr "A hálózatokat nem sikerült beolvasni."
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid "The new credential was not saved. The one in use was kept."
 msgstr ""
+"Az új hitelesítési adat nem lett mentve. A használatban lévő megmaradt."
 
 #: src/big_remote_play/ui/network_devices.py
 msgid ""
 "The one-time key was created after you left the page and cannot be shown "
 "again. It expires in one hour."
 msgstr ""
+"Az egyszer használatos kulcs azután jött létre, hogy elhagyta az oldalt, és "
+"nem jeleníthető meg újra. Egy óra múlva lejár."
 
 #: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "The online account is not deleted. You can add it again by signing in."
@@ -10907,7 +11020,7 @@ msgstr "A másik eszköz egy másik házban, városban vagy hálózatban van."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "The other device is offline"
-msgstr ""
+msgstr "A másik eszköz kapcsolat nélkül van"
 
 #: src/big_remote_play/host/health_checks.py
 #: src/big_remote_play/ui/host_view.py
@@ -10961,7 +11074,7 @@ msgstr "A pacman csomagkezelő nem érhető el ezen a rendszeren."
 #: src/big_remote_play/ui/host_view.py
 #: src/big_remote_play/ui/performance_monitor.py
 msgid "The paired devices could not be read"
-msgstr ""
+msgstr "A párosított eszközöket nem sikerült beolvasni"
 
 #: src/big_remote_play/host/health_checks.py
 msgid ""
@@ -11056,7 +11169,7 @@ msgstr "A korábbi hálózatok nem olvashatók be"
 
 #: usr/share/big-remote-play/scripts/headscale-server-helper.sh
 msgid "The previous settings are put back."
-msgstr ""
+msgstr "A korábbi beállítások visszaállnak."
 
 #: src/big_remote_play/ui/host_view.py
 msgid ""
@@ -11083,7 +11196,7 @@ msgstr "A magánhálózat nincs csatlakoztatva ezen a számítógépen"
 
 #: src/big_remote_play/ui/zerotier_join.py
 msgid "The request could not be cancelled."
-msgstr ""
+msgstr "A kérést nem sikerült visszavonni."
 
 #: src/big_remote_play/ui/zerotier_join.py
 msgid ""
@@ -11110,11 +11223,15 @@ msgid_plural ""
 "The router did not confirm that it closed {ports}. It closes them by itself "
 "within {hours} hours."
 msgstr[0] ""
+"Az útválasztó nem erősítette meg, hogy bezárta ezeket: {ports}. {hours} órán "
+"belül magától bezárja őket."
 msgstr[1] ""
+"Az útválasztó nem erősítette meg, hogy bezárta ezeket: {ports}. {hours} órán "
+"belül magától bezárja őket."
 
 #: src/big_remote_play/ui/host_view.py
 msgid "The router did not confirm the game ports"
-msgstr ""
+msgstr "Az útválasztó nem erősítette meg a játékportokat"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "The router did not open every game port"
@@ -11208,7 +11325,7 @@ msgstr "Nem sikerült beállítani a kiszolgálót."
 
 #: src/big_remote_play/ui/provider_page.py
 msgid "The server could not be tested."
-msgstr ""
+msgstr "A kiszolgálót nem sikerült tesztelni."
 
 #: src/big_remote_play/ui/provider_page.py
 msgid "The server details could not be read."
@@ -11298,6 +11415,8 @@ msgid ""
 "The settings are saved, but Sunshine did not restart. They apply the next "
 "time it starts."
 msgstr ""
+"A beállítások mentve, de a Sunshine nem indult újra. A következő indításakor "
+"lépnek érvénybe."
 
 #: src/big_remote_play/ui/preferences.py
 msgid ""
@@ -11473,7 +11592,7 @@ msgstr ""
 #: src/big_remote_play/ui/host_view.py
 #, python-brace-format
 msgid "The {platform} games could not be read"
-msgstr ""
+msgstr "A {platform}-játékokat nem sikerült beolvasni"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Then Set up → Another server."
@@ -11518,11 +11637,11 @@ msgstr ""
 #: src/big_remote_play/ui/headscale_wizard.py
 #, python-brace-format
 msgid "These could not be put back: {items}"
-msgstr ""
+msgstr "Ezeket nem sikerült visszaállítani: {items}"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "These rules last until this computer restarts."
-msgstr ""
+msgstr "Ezek a szabályok a számítógép újraindításáig érvényesek."
 
 #: src/big_remote_play/ui/guest_view.py
 msgid ""
@@ -11581,7 +11700,7 @@ msgstr "Ez csak a Big Remote Playben megjelenő nevet módosítja."
 #: src/big_remote_play/ui/history_dialog.py
 #: src/big_remote_play/ui/streaming_service_dialog.py
 msgid "This choice could not be saved."
-msgstr ""
+msgstr "Ezt a választást nem sikerült menteni."
 
 #: src/big_remote_play/ui/zerotier_join.py
 msgid "This code is not complete"
@@ -11602,6 +11721,8 @@ msgid ""
 "This computer also forgets that {servers} runs here (a line in /etc/hosts). "
 "This asks for the administrator password."
 msgstr ""
+"Ez a számítógép azt is elfelejti, mi fut itt: {servers} (egy sor az /etc/"
+"hosts fájlban). Ehhez meg kell adni a rendszergazdai jelszót."
 
 #. TRANSLATORS: {user} is the Headscale user name, such as "ruscher".
 #: src/big_remote_play/ui/headscale_wizard.py
@@ -11717,6 +11838,8 @@ msgid ""
 "This computer keeps settings of the network it was on. To join this one, "
 "choose “{action}”."
 msgstr ""
+"Ez a számítógép őrzi annak a hálózatnak a beállításait, amelyen korábban "
+"volt. Ha ehhez szeretne csatlakozni, válassza ezt: „{action}”."
 
 #: src/big_remote_play/ui/zerotier_join.py
 msgid ""
@@ -11747,6 +11870,9 @@ msgid ""
 "This computer still keeps {servers} as a server that runs here (a line in /"
 "etc/hosts). Next removes it and asks for the administrator password."
 msgstr ""
+"Ez a számítógép még mindig itt futó kiszolgálóként tartja nyilván a "
+"következőt: {servers} (egy sor az /etc/hosts fájlban). A „Tovább” "
+"eltávolítja ezt a sort, és kéri a rendszergazdai jelszót."
 
 #: src/big_remote_play/ui/network_devices.py
 msgid ""
@@ -11806,6 +11932,7 @@ msgstr "Ezt a hitelesítési adatot nem sikerült menteni."
 msgid ""
 "This credential has a character that does not belong in it. Copy it again."
 msgstr ""
+"Ebben a hitelesítési adatban van egy oda nem illő karakter. Másolja ki újra."
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid "This credential is of a different type than the one selected."
@@ -11937,7 +12064,7 @@ msgstr "Ez nem API-kulcs."
 
 #: src/big_remote_play/ui/sunshine_preferences.py
 msgid "This is not an IP address, so it was not saved."
-msgstr ""
+msgstr "Ez nem IP-cím, ezért nem lett mentve."
 
 #: src/big_remote_play/ui/zerotier_join.py
 msgid ""
@@ -12075,6 +12202,8 @@ msgid ""
 "This sign-in runs as administrator and cannot be stopped here. It ends by "
 "itself within five minutes; then you can sign in again."
 msgstr ""
+"Ez a bejelentkezés rendszergazdaként fut, és itt nem állítható le. Öt percen "
+"belül magától véget ér; utána újra bejelentkezhet."
 
 #: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/zerotier_join.py
@@ -12178,18 +12307,22 @@ msgstr "Átkódolás"
 #: src/big_remote_play/host/health_checks.py
 msgid "Trust it only if you reinstalled or reset Sunshine."
 msgstr ""
+"Csak akkor bízzon meg benne, ha újratelepítette vagy visszaállította a "
+"Sunshine-t."
 
 #: src/big_remote_play/host/health_checks.py
 msgid "Trust it only if your Sunshine keeps its files in another folder."
 msgstr ""
+"Csak akkor bízzon meg benne, ha az Ön Sunshine-ja másik mappában tartja a "
+"fájljait."
 
 #: src/big_remote_play/host/health_checks.py
 msgid "Trust the new certificate"
-msgstr ""
+msgstr "Megbízom az új tanúsítványban"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Trust the new certificate?"
-msgstr ""
+msgstr "Megbízik az új tanúsítványban?"
 
 #: src/big_remote_play/ui/sunshine_preferences.py
 msgid "Trusted Web UI Origins"
@@ -12212,6 +12345,8 @@ msgid ""
 "Try again and give the administrator password, or remove this line yourself: "
 "{line}"
 msgstr ""
+"Próbálja újra, és adja meg a rendszergazdai jelszót, vagy távolítsa el saját "
+"kezűleg ezt a sort: {line}"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Try again later, or forward the ports by hand (Connect without a VPN)."
@@ -12346,6 +12481,8 @@ msgstr ""
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "UDP 3478 (STUN/DERP) is not needed: Tailscale's public relays are used."
 msgstr ""
+"Az UDP 3478 (STUN/DERP) nem szükséges: a Tailscale nyilvános továbbítói "
+"vannak használatban."
 
 #: usr/share/big-remote-play/scripts/configure_firewall.sh
 msgid "UDP ports"
@@ -12385,7 +12522,7 @@ msgstr "Ismeretlen"
 
 #: usr/share/big-remote-play/scripts/install-components.sh
 msgid "Unknown component"
-msgstr ""
+msgstr "Ismeretlen összetevő"
 
 # #-#-#-#-#  big-remote-play.pot (big-remote-play)  #-#-#-#-#
 # File: big-remote-play/usr/share/big-remote-play/utils/system_check.py, line:
@@ -12955,6 +13092,9 @@ msgid ""
 "go back to their defaults. Paired devices, the game library and the Sunshine "
 "password stay."
 msgstr ""
+"A „Mi legyen megosztva”, valamint a kép, a hang, a vezérlés, a hálózat és az "
+"adminisztrációs hozzáférés beállításai visszaállnak az alapértékekre. A "
+"párosított eszközök, a játékkönyvtár és a Sunshine-jelszó megmarad."
 
 #: src/big_remote_play/ui/support_center.py
 msgid "What to try"
@@ -12991,6 +13131,11 @@ msgid ""
 "default, may be refused by the router and does not prove that access from "
 "outside works."
 msgstr ""
+"Ha engedélyezve van a Megosztás → Beállítások → Hálózat és hozzáférés "
+"részben, az útválasztó a megosztás indításakor megpróbálja automatikusan "
+"megnyitni a szükséges portokat. Ez a lehetőség alapértelmezés szerint ki van "
+"kapcsolva, az útválasztó elutasíthatja a kérést, és a bekapcsolása nem "
+"bizonyítja, hogy a kívülről való elérés működik."
 
 #: src/big_remote_play/ui/guest_view.py
 msgid ""
@@ -13466,11 +13611,11 @@ msgstr "fő"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "not detected"
-msgstr ""
+msgstr "nincs jele"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "not found"
-msgstr ""
+msgstr "nem található"
 
 #: src/big_remote_play/ui/connection_cards.py
 msgid "not identified"
@@ -13478,7 +13623,7 @@ msgstr "nem azonosított"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "suspected"
-msgstr ""
+msgstr "lehetséges"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "the local network"
@@ -13490,7 +13635,7 @@ msgstr "ez a számítógép"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "unknown"
-msgstr ""
+msgstr "nem ismert"
 
 #. TRANSLATORS: {address} is this computer's internet address.
 #: src/big_remote_play/ui/host_view.py
@@ -13698,7 +13843,7 @@ msgstr "{ms} ms"
 #: src/big_remote_play/ui/guest_view.py
 #, python-brace-format
 msgid "{name} (not connected)"
-msgstr ""
+msgstr "{name} (nincs csatlakoztatva)"
 
 #: src/big_remote_play/ui/network_devices.py
 #, python-brace-format
