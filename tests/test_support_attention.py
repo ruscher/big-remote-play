@@ -183,6 +183,21 @@ def test_starting_or_stopping_sharing_checks_again(ui, monkeypatch):
     assert scheduled == [8, 0]  # nothing changed: no new check
 
 
+def test_a_check_in_the_background_leaves_the_focus_alone(ui):
+    host = ui.host_view
+    ui.navigate_to("host")
+    host.view_stack.set_visible_child_name("overview")
+    drain()
+    ui.set_focus(None)
+    host.support_center._show(HEALTHY)
+    assert ui.get_focus() is None
+    host.view_stack.set_visible_child_name("support")
+    drain()
+    ui.set_focus(None)
+    host.support_center._show(HEALTHY)
+    assert ui.get_focus() is host.support_center.recheck_button
+
+
 def test_a_missing_sharing_program_installs_in_place(ui, monkeypatch):
     import big_remote_play.ui.dependency_installer as installer
 

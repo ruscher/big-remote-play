@@ -249,9 +249,12 @@ def unreadable_rows(title: str, detail: str, retry: Callable[[], object]) -> lis
 
 
 def take_lost_focus(widget: Gtk.Widget) -> None:
-    """Give ``widget``, or the first control in it, the keyboard focus that a control turned off or removed has lost."""
+    """Give ``widget``, or the first control in it, the keyboard focus that a control turned off or removed has lost.
+
+    Never to a page out of sight, where nobody would find it.
+    """
     root = widget.get_root()
-    if isinstance(root, Gtk.Window) and root.get_focus() is None and not widget.grab_focus():
+    if isinstance(root, Gtk.Window) and widget.get_mapped() and root.get_focus() is None and not widget.grab_focus():
         widget.child_focus(Gtk.DirectionType.TAB_FORWARD)
 
 
