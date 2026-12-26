@@ -156,7 +156,9 @@ cache an old answer for hours while the person is waiting for their change.
 - **Nameservers**: the zone of a name is found from the SOA in the authority
   section (`headscale.me.dpdns.org` → `me.dpdns.org`). Its NS set is
   *Cloudflare* when every name ends in `.ns.cloudflare.com`, or *expected*
-  when it contains the two the person pasted.
+  when it contains the two the person pasted. A name that does not exist is
+  answered with the zone above it: when that is a registry (`com`, `com.br`,
+  `dpdns.org`), the wizard says that the domain does not exist yet.
 - **Records**: `A`/`AAAA` must contain the expected address and nothing else.
   An answer inside Cloudflare's published proxy ranges means the orange cloud
   is on, and the page says *Click the orange cloud in Cloudflare so it turns gray

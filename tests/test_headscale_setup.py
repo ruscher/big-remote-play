@@ -200,6 +200,23 @@ def test_nameservers_still_elsewhere_missing_domain_and_no_resolver():
     assert dns_check.check_nameservers("me.dpdns.org", client=down).state == "error"
 
 
+def nobody_has_it(zone):
+    """How a resolver answers for a name that does not exist (RFC 2308): the SOA of the zone above."""
+    return {**soa_authority(zone), "Status": 3}
+
+
+def test_a_domain_not_delegated_yet_is_not_judged_by_the_zone_above():
+    answers = {("me.dpdns.org", "SOA"): nobody_has_it("dpdns.org"), ("dpdns.org", "NS"): answer("NS", "ada.ns.cloudflare.com.")}
+    assert dns_check.check_nameservers("me.dpdns.org", client=client(answers)).state == "missing"
+
+
+@pytest.mark.parametrize(
+    "zone,registry", [("com", True), ("com.br", True), ("co.uk", True), ("dpdns.org", True), ("example.com", False), ("me.dpdns.org", False), ("example.br", False), ("com.example.net", False)]
+)
+def test_zones_people_register_below_are_told_apart(zone, registry):
+    assert dns_check.is_registry(zone) is registry
+
+
 def test_the_second_resolver_answers_when_the_first_is_down():
     resolver = Resolver({("h.example.com", "A"): answer("A", "8.8.8.8")}, down={"cloudflare-dns.com"})
     check = dns_check.check_record("h.example.com", "8.8.8.8", client=dns_check.DnsClient(transport=resolver))

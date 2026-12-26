@@ -586,6 +586,8 @@ class HeadscaleWizard:
 
         def work():
             zone = self.deps.zone_of(domain)
+            if dns_check.is_registry(zone):
+                return "", dns_check.NameserverCheck("missing", zone)
             return zone, self.deps.nameservers(zone, ())
 
         def done(result) -> None:

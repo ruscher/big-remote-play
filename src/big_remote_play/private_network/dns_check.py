@@ -167,6 +167,17 @@ class NameserverCheck:
     nameservers: tuple[str, ...] = ()
 
 
+# Names a country keeps for its registry (com.br, co.uk), and zones that give away the names below them.
+_REGISTRY_LABELS = frozenset({"ac", "co", "com", "edu", "gob", "gov", "ne", "net", "or", "org"})
+_SHARED_ZONES = frozenset({"dpdns.org", "us.kg"})
+
+
+def is_registry(zone: str) -> bool:
+    """Whether other people register their domains right below ``zone``: it is nobody's own domain."""
+    first, _dot, rest = zone.partition(".")
+    return not rest or zone in _SHARED_ZONES or (len(rest) == 2 and first in _REGISTRY_LABELS)
+
+
 def zone_of(client: DnsClient, domain: str) -> str:
     """The registered zone a name belongs to (``headscale.me.dpdns.org`` → ``me.dpdns.org``)."""
     answer = client.query(domain, "SOA")
@@ -176,9 +187,13 @@ def zone_of(client: DnsClient, domain: str) -> str:
 
 
 def check_nameservers(domain: str, *, expected: Iterable[str] = (), client: DnsClient | None = None) -> NameserverCheck:
-    """Are the domain's nameservers Cloudflare's (or exactly the ones expected)?"""
+    """Are the nameservers of a registered domain Cloudflare's (or exactly the ones expected)?"""
     dns = client or DnsClient()
-    zone = zone_of(dns, domain)
+    soa = dns.query(domain, "SOA")
+    zone = soa.authority_zone or domain
+    if soa.status == NXDOMAIN and zone != domain:
+        # The answer names the zone above, whose nameservers say nothing about this one.
+        return NameserverCheck("missing", domain)
     answer = dns.query(zone, "NS")
     if not answer.ok:
         return NameserverCheck("error", zone)
@@ -244,6 +259,7 @@ __all__ = [
     "check_record",
     "is_cloudflare_nameserver",
     "is_cloudflare_proxy",
+    "is_registry",
     "normalize_domain",
     "parse_nameservers",
     "zone_of",
