@@ -614,20 +614,23 @@ echo "$*" >> "$LOG"
 case "$1 $2" in
 "users list") if [ -e "$USERS" ]; then echo '[{"id":"1","name":"ruscher"}]'; else echo '[]'; fi ;;
 "users create") touch "$USERS" ;;
-"auth register") case "$*" in *hskey-authreq-EXPIREDEXPIREDEXPIREDEXPI*) echo "Error: registering node: not found" >&2; exit 1 ;; esac
+"auth register") [ -z "${OLD-}" ] || { echo "Error: unknown command \"register\" for \"headscale auth\"" >&2; exit 1; }
+    case "$*" in *hskey-authreq-EXPIREDEXPIREDEXPIREDEXPI*) echo "Error: registering node: not found" >&2; exit 1 ;; esac
     [ -e "$USERS" ] || { echo "Error: looking up user: user not found" >&2; exit 1; }
+    echo '{"id":"7","name":"pixel","given_name":"pixel-8"}' ;;
+"nodes register") case "$*" in *EXPIRED*) echo "Error: node not found in registration cache" >&2; exit 1 ;; esac
     echo '{"id":"7","name":"pixel","given_name":"pixel-8"}' ;;
 esac
 """
 
 
-def _register(tmp_path, *argv):
+def _register(tmp_path, *argv, old=""):
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir(exist_ok=True)
     fake = bin_dir / "headscale"
     fake.write_text(FAKE_HEADSCALE)
     fake.chmod(0o755)
-    env = {"PATH": f"{bin_dir}:/usr/bin:/bin", "LANG": "C", "LOG": str(tmp_path / "log"), "USERS": str(tmp_path / "users")}
+    env = {"PATH": f"{bin_dir}:/usr/bin:/bin", "LANG": "C", "LOG": str(tmp_path / "log"), "USERS": str(tmp_path / "users"), "OLD": old}
     result = subprocess.run(["bash", str(HELPER), "register", *argv], check=False, capture_output=True, text=True, timeout=10, env=env)
     return result, (tmp_path / "log").read_text().splitlines()
 
@@ -644,11 +647,13 @@ def test_the_helper_approves_a_waiting_device_and_creates_the_missing_user(tmp_p
 
 
 @pytest.mark.skipif(shutil.which("jq") is None, reason="the helper needs jq")
-def test_an_expired_code_is_reported_as_rejected(tmp_path):
+@pytest.mark.parametrize("old", ["", "before 0.29"])
+def test_an_expired_code_is_reported_as_rejected(tmp_path, old):
     (tmp_path / "users").touch()
-    result, calls = _register(tmp_path, "ruscher", "hskey-authreq-EXPIREDEXPIREDEXPIREDEXPI")
+    result, calls = _register(tmp_path, "ruscher", "hskey-authreq-EXPIREDEXPIREDEXPIREDEXPI", old=old)
     assert result.returncode == 5 and "BRP_DATA RESULT=rejected" in result.stdout
     assert not any(call.startswith("users create") for call in calls)
+    assert any(call.startswith("nodes register") for call in calls) is bool(old)
 
 
 def test_approving_here_only_when_the_server_runs_on_this_computer():

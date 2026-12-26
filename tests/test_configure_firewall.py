@@ -52,3 +52,11 @@ def test_iptables_rules_are_called_temporary(tmp_path):
     result = computer.run(SCRIPT, "47989")
     assert result.returncode == 0 and "BRP_DATA UNTIL_RESTART=1" in result.stdout
     assert "iptables -I INPUT -p tcp --dport 47989 -j ACCEPT" in computer.commands
+
+
+@needs_sandbox
+def test_no_firewall_program_is_a_failure(tmp_path):
+    """Nothing was opened, so the page must not say that it was."""
+    computer = RootSandbox(tmp_path, without=("firewall-cmd", "ufw", "iptables"))
+    result = computer.run(SCRIPT, "47989")
+    assert result.returncode == 1 and "BRP_DATA" not in result.stdout

@@ -201,7 +201,7 @@ class MainWindow(Adw.ApplicationWindow):
             return fallback_dimension
         try:
             dimension = int(saved_dimension)
-        except (TypeError, ValueError):
+        except (OverflowError, ValueError):
             return fallback_dimension
         return max(minimum_dimension, min(dimension, maximum_dimension))
 
