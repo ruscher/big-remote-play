@@ -98,8 +98,8 @@ def test_automatic_or_malformed_placement_adds_nothing(monkeypatch):
 
 
 # ── the row in Connect ──────────────────────────────────────────────────
-from test_sunshine_settings_page import wait_for  # noqa: E402
-from test_ui_task_flows import ui as _ui_fixture  # noqa: E402
+from test_sunshine_settings_page import wait_for
+from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
 
@@ -116,7 +116,7 @@ def test_the_chosen_screen_is_saved_and_used_for_the_next_connection(ui, monkeyp
     monkeypatch.setattr(module, "primary_connector", lambda: "DisplayPort-1")
     guest = ui.guest_view
     guest.refresh_local_screens()
-    wait_for(guest.local_screen_row.get_sensitive)
+    wait_for(lambda: len(guest._local_screens) == len(_screens()))
     guest.local_screen_row.set_selected(2)
     assert guest.config.get("guest")["local_screen"] == "DisplayPort-1"
     assert guest.local_window_geometry() == "1280x720+7520+180"
