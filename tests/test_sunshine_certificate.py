@@ -159,6 +159,24 @@ def test_a_trusted_certificate_that_cannot_be_read_or_saved_stops_the_request(su
     assert received == []
 
 
+def test_a_damaged_trusted_certificate_stops_the_request(sunshine):
+    client, serve = sunshine
+    received = serve("own")
+    client.cert_fp_file.write_bytes(b"\xff\xfe")
+    assert client.pending_pairings(LOGIN) == (None, 0) and received == []
+
+
+def test_a_certificate_that_cannot_be_remembered_stops_the_request(sunshine, monkeypatch):
+    client, serve = sunshine
+    received = serve("own")
+
+    def full_disk(*_args):
+        raise OSError("No space left on device")
+
+    monkeypatch.setattr(sunshine_manager, "secure_write_text", full_disk)
+    assert client.pending_pairings(LOGIN) == (None, 0) and received == []
+
+
 def test_requests_go_only_to_this_computers_own_address(tmp_path, monkeypatch):
     """A name such as localhost is decided by /etc/hosts or a name server."""
     monkeypatch.setattr(SunshineHost, "_api_request", REAL_REQUEST)

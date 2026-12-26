@@ -689,3 +689,18 @@ def test_a_pin_waits_long_enough_for_sunshine_to_check_it(host) -> None:
     assert ("POST", "/api/pin", PIN_ANSWER_TIMEOUT) in timeouts and PIN_ANSWER_TIMEOUT > 10
     assert result.ok is False and result.status == 200
     assert "did not match" in result.message
+
+
+@pytest.mark.parametrize(
+    ("answer", "expected"),
+    [
+        ((200, '{"apps": [{"name": "Desktop"}, "odd"]}'), (200, [{"name": "Desktop"}])),
+        ((200, '{"apps": {}}'), (200, None)),
+        ((200, "[]"), (200, None)),
+        ((200, "<html>"), (200, None)),
+        ((401, '{"apps": []}'), (401, None)),
+    ],
+)
+def test_an_unusable_app_list_is_not_an_empty_library(host, monkeypatch, answer, expected) -> None:
+    monkeypatch.setattr(host, "_api_request", lambda *_args, **_kwargs: answer)
+    assert host.apps_with_status() == expected

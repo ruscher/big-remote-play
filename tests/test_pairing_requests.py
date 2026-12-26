@@ -69,6 +69,16 @@ def test_a_new_request_is_announced_once_and_expires_after_its_timeout():
     assert ID_A not in tracker.requests
 
 
+def test_an_answer_that_never_left_keeps_the_request():
+    tracker = RequestTracker()
+    waiting = [PendingPairing("a", "TV", "192.0.2.5")]
+    (request,) = tracker.update(waiting).new
+    tracker.forget("a")
+    tracker.put_back(request)
+    events = tracker.update(waiting)
+    assert tracker.oldest() is request and events.new == events.gone == ()
+
+
 def test_an_expired_request_does_not_ask_again():
     clock = Clock()
     tracker = RequestTracker(timeout=120, clock=clock)
