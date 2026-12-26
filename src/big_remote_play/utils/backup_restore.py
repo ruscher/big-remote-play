@@ -523,13 +523,12 @@ class BackupManager:
                 snapshots[key] = (data, stat.S_IMODE(target.stat().st_mode))
             else:
                 snapshots[key] = None
-            parent = target.parent
-            while parent != parent.parent:
-                if parent.exists():
-                    if parent.is_symlink() or not parent.is_dir():
-                        raise BackupValidationError(f"A restore parent is unsafe: {parent}")
+            root = {"application": self.config_dir, "sunshine": self.sunshine_dir}.get(key[0], target.parent)
+            for parent in target.parents:
+                if parent.is_symlink() or (parent.exists() and not parent.is_dir()):
+                    raise BackupValidationError(f"A restore parent is unsafe: {parent}")
+                if parent == root:
                     break
-                parent = parent.parent
 
         changed: list[tuple[str, str]] = []
         try:
