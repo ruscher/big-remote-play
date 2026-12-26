@@ -9,14 +9,14 @@ device by itself.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable
 import time
+from collections.abc import Callable, Iterable
 
 import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, GLib, Gtk, Pango  # type: ignore
+from gi.repository import Adw, GLib, Gtk, Pango
 
 from big_remote_play.host.pairing_requests import PairRequest, countdown_text, valid_pin
 from big_remote_play.utils.i18n import _

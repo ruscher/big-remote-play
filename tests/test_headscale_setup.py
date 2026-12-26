@@ -34,7 +34,9 @@ from big_remote_play.private_network.headscale_server import (
     preauth_key_kind,
     valid_user_name,
 )
-from big_remote_play.private_network.models import ConnectionState as S, OverlayNetwork, PeerDevice, ProviderId as P, ProviderStatus
+from big_remote_play.private_network.models import ConnectionState as S
+from big_remote_play.private_network.models import OverlayNetwork, PeerDevice, ProviderStatus
+from big_remote_play.private_network.models import ProviderId as P
 
 ROOT = Path(__file__).resolve().parents[1]
 HELPER = ROOT / "usr/share/big-remote-play/scripts/headscale-server-helper.sh"
@@ -67,7 +69,7 @@ def test_only_internet_addresses_count_as_public(address, kind):
 
 def test_stun_answer_is_decoded_from_the_xor_mapped_address():
     transaction = bytes(range(12))
-    raw = bytes(int(part) for part in "8.8.4.4".split("."))
+    raw = bytes(int(part) for part in ["8", "8", "4", "4"])
     cookie = struct.pack("!I", 0x2112A442)
     xored = bytes(byte ^ cookie[index] for index, byte in enumerate(raw))
     attribute = struct.pack("!HHBBH", 0x0020, 8, 0, 1, 1234 ^ 0x2112) + xored
@@ -87,7 +89,7 @@ def facts(*, ipv4=("192.168.1.20",), ipv6=(), cgnat=False):
 
 
 def test_public_ipv4_found_by_stun_and_ipv6_only_when_this_computer_has_it():
-    stun = lambda server, family: {2: "8.8.8.8", 10: "2001:4860::10"}.get(int(family), "")  # noqa: E731
+    stun = lambda server, family: {2: "8.8.8.8", 10: "2001:4860::10"}.get(int(family), "")
     report = public_address.detect_public_addresses(stun=stun, https=lambda url: "", facts=facts(ipv6=("2001:4860::10",)), router=lambda: "")
     assert (report.ipv4, report.ipv4_source) == ("8.8.8.8", "stun")
     assert report.ipv6 == "2001:4860::10" and report.ipv6_on_this_computer
@@ -96,7 +98,7 @@ def test_public_ipv4_found_by_stun_and_ipv6_only_when_this_computer_has_it():
 
 
 def test_a_private_answer_is_never_taken_as_the_public_address():
-    stun = lambda server, family: "192.168.1.20" if int(family) == 2 else ""  # noqa: E731
+    stun = lambda server, family: "192.168.1.20" if int(family) == 2 else ""
     report = public_address.detect_public_addresses(stun=stun, https=lambda url: "8.8.8.8" if "1.1.1.1" in url else "", facts=facts(), router=lambda: "")
     assert report.ipv4 == "8.8.8.8" and report.ipv4_source == "https"
     assert "192.168.1.20" in report.rejected
@@ -122,7 +124,7 @@ def test_the_answer_is_cached_for_a_while():
     public_address.clear_cache()
     calls = []
     clock = [0.0]
-    detect = lambda: calls.append(1) or public_address.PublicAddressReport(ipv4="8.8.8.8")  # noqa: E731
+    detect = lambda: calls.append(1) or public_address.PublicAddressReport(ipv4="8.8.8.8")
     public_address.cached_public_addresses(clock=lambda: clock[0], detect=detect)
     clock[0] = 60
     public_address.cached_public_addresses(clock=lambda: clock[0], detect=detect)
@@ -284,7 +286,7 @@ def server(**steps):
             return 200, b'{"version":"0.29.3"}', {}
         return steps.get("health", (200, b'{"status":"pass"}', {"issuer": ((("organizationName", "Let's Encrypt"),),), "notAfter": "Jan  1 00:00:00 2027 GMT"}))
 
-    return dict(resolve=resolve, port_check=port, https_get=https)
+    return {"resolve": resolve, "port_check": port, "https_get": https}
 
 
 def test_a_healthy_server_passes_every_step():
@@ -296,13 +298,13 @@ def test_a_healthy_server_passes_every_step():
 @pytest.mark.parametrize(
     ("steps", "problem"),
     [
-        (dict(resolve=lambda host, port: (_ for _ in ()).throw(OSError("no such name"))), "dns"),
-        (dict(port=lambda host, port: "refused"), "refused"),
-        (dict(port=lambda host, port: "timeout"), "timeout"),
-        (dict(tls=ssl.SSLCertVerificationError("certificate has expired")), "tls_invalid"),
-        (dict(tls=ssl.SSLError("handshake failure")), "tls_failed"),
-        (dict(health=(404, b"not found", {})), "not_headscale"),
-        (dict(health=(200, b'{"status":"fail"}', {})), "not_headscale"),
+        ({"resolve": lambda host, port: (_ for _ in ()).throw(OSError("no such name"))}, "dns"),
+        ({"port": lambda host, port: "refused"}, "refused"),
+        ({"port": lambda host, port: "timeout"}, "timeout"),
+        ({"tls": ssl.SSLCertVerificationError("certificate has expired")}, "tls_invalid"),
+        ({"tls": ssl.SSLError("handshake failure")}, "tls_failed"),
+        ({"health": (404, b"not found", {})}, "not_headscale"),
+        ({"health": (200, b'{"status":"fail"}', {})}, "not_headscale"),
     ],
 )
 def test_each_failure_names_its_step(steps, problem):
@@ -384,9 +386,9 @@ def test_a_domain_becomes_the_server_address():
 @pytest.mark.parametrize(
     ("where", "url"),
     [
-        (dict(domain="headscale.example.com"), "https://headscale.example.com:8443"),
-        (dict(server_ip=PUBLIC_V4), f"https://{PUBLIC_V4}:8443"),
-        (dict(server_ip=PUBLIC_V6), f"https://[{PUBLIC_V6}]:8443"),
+        ({"domain": "headscale.example.com"}, "https://headscale.example.com:8443"),
+        ({"server_ip": PUBLIC_V4}, f"https://{PUBLIC_V4}:8443"),
+        ({"server_ip": PUBLIC_V6}, f"https://[{PUBLIC_V6}]:8443"),
         ({}, ""),
     ],
 )
@@ -526,7 +528,7 @@ def test_helper_refusals_and_a_missing_install():
     ],
 )
 def test_the_helper_refuses_anything_but_its_validated_commands(argv):
-    result = subprocess.run(["bash", str(HELPER), *argv], capture_output=True, text=True, timeout=10, env={"PATH": "/usr/bin:/bin", "LANG": "C"})
+    result = subprocess.run(["bash", str(HELPER), *argv], check=False, capture_output=True, text=True, timeout=10, env={"PATH": "/usr/bin:/bin", "LANG": "C"})
     assert result.returncode == 2
     assert "BRP_DATA RESULT=invalid" in result.stdout
 
@@ -560,7 +562,7 @@ def _register(tmp_path, *argv):
     fake.write_text(FAKE_HEADSCALE)
     fake.chmod(0o755)
     env = {"PATH": f"{bin_dir}:/usr/bin:/bin", "LANG": "C", "LOG": str(tmp_path / "log"), "USERS": str(tmp_path / "users")}
-    result = subprocess.run(["bash", str(HELPER), "register", *argv], capture_output=True, text=True, timeout=10, env=env)
+    result = subprocess.run(["bash", str(HELPER), "register", *argv], check=False, capture_output=True, text=True, timeout=10, env=env)
     return result, (tmp_path / "log").read_text().splitlines()
 
 
@@ -670,7 +672,7 @@ def test_web_ports_taken_by_another_program_are_reported():
         return subprocess.CompletedProcess(argv, 0, stdout="LISTEN 0 4096 0.0.0.0:80 0.0.0.0:*\nLISTEN 0 4096 *:443 *:*\nLISTEN 0 4096 0.0.0.0:8080 0.0.0.0:*\n")
 
     assert web_ports_in_use(runner) == (80, 443)
-    caddy_running = lambda argv, **kwargs: subprocess.CompletedProcess(argv, 0)  # noqa: E731
+    caddy_running = lambda argv, **kwargs: subprocess.CompletedProcess(argv, 0)
     assert web_ports_in_use(caddy_running) == ()  # Caddy's own service: a site can be added
 
 

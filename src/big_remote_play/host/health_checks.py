@@ -8,10 +8,10 @@ when one exists, a safe action the interface offers (never run by itself).
 
 from __future__ import annotations
 
+import shutil
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
-import shutil
 
 from big_remote_play.utils.i18n import _, pgettext
 
@@ -107,7 +107,7 @@ def gather_facts(*, sunshine, credentials_status, configured_capture: str = "", 
 
         try:
             report = firewall(int(sunshine.api_port) - 1)
-        except Exception:  # a check that cannot run claims nothing
+        except Exception:  # noqa: BLE001 - a check that cannot run claims nothing
             report = None
         if report is not None:
             tool = report.tool

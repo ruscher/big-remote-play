@@ -13,13 +13,12 @@ import pytest
 gi = pytest.importorskip("gi")
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import GLib  # noqa: E402
+from gi.repository import GLib
 
-from big_remote_play.host.pairing_requests import RequestTracker, countdown_text, friendly_name, valid_pin  # noqa: E402
-from big_remote_play.host.sunshine_manager import PendingPairing, PinResult  # noqa: E402
-from big_remote_play.ui.pairing_prompt import PairingRequestDialog  # noqa: E402
-
-from test_ui_task_flows import ui as _ui_fixture  # noqa: E402
+from big_remote_play.host.pairing_requests import RequestTracker, countdown_text, friendly_name, valid_pin
+from big_remote_play.host.sunshine_manager import PendingPairing, PinResult
+from big_remote_play.ui.pairing_prompt import PairingRequestDialog
+from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
 ID_A = "a" * 32

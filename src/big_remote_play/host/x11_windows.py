@@ -14,10 +14,10 @@ from __future__ import annotations
 
 import ctypes
 import ctypes.util
-from dataclasses import dataclass
 import functools
 import logging
-from typing import Any
+from dataclasses import dataclass
+from typing import Any, Self
 
 _log = logging.getLogger("big-remoteplay")
 
@@ -192,7 +192,7 @@ class X11Session:
             self._lib.XCloseDisplay(self._display)
             self._display = None
 
-    def __enter__(self) -> "X11Session":
+    def __enter__(self) -> Self:
         return self
 
     def __exit__(self, *_exc: object) -> None:
@@ -378,7 +378,7 @@ def _load_composite() -> tuple[Any, Any, Any] | None:
     composite.xcb_composite_redirect_window_checked.restype = _XcbCookie
     composite.xcb_composite_redirect_window_checked.argtypes = [ctypes.c_void_p, ctypes.c_uint32, ctypes.c_uint8]
     libc.free.argtypes = [ctypes.c_void_p]
-    return (x11_xcb, xcb, composite), libc, ctypes.addressof(ctypes.c_char.in_dll(composite, "xcb_composite_id"))  # type: ignore[return-value]
+    return (x11_xcb, xcb, composite), libc, ctypes.addressof(ctypes.c_char.in_dll(composite, "xcb_composite_id"))
 
 
 class OffscreenWindow:

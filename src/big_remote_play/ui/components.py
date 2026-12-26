@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
 import weakref
+from collections.abc import Callable
 from types import MethodType
 from typing import Literal
 
@@ -11,7 +11,7 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, GLib, GObject, Gtk, Pango  # type: ignore
+from gi.repository import Adw, GLib, GObject, Gtk, Pango
 
 from big_remote_play.utils.i18n import _
 from big_remote_play.utils.icons import create_icon_widget, set_icon

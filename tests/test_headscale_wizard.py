@@ -7,25 +7,29 @@ Addresses are documentation addresses (RFC 5737).
 
 from __future__ import annotations
 
-from dataclasses import replace
 import threading
+from dataclasses import replace
 from types import SimpleNamespace
+from typing import ClassVar
 
 import gi
 import pytest
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gtk  # noqa: E402
+from gi.repository import Adw, Gtk
 
-from big_remote_play.private_network import dns_check, public_address, service as service_module  # noqa: E402
-from big_remote_play.private_network.credentials import CredentialKind  # noqa: E402
-from big_remote_play.private_network.headscale_server import HelperResult, ServerAddress, ServerCheck, SetupProgress, SetupStore  # noqa: E402
-from big_remote_play.private_network.http import ApiErrorKind, ApiResult  # noqa: E402
-from big_remote_play.private_network.models import ConnectionState as S, PeerDevice, ProviderId as P, ProviderStatus  # noqa: E402
-from big_remote_play.utils.vpn_accounts import TailscaleConnection  # noqa: E402
-from test_connect_your_devices import Service, buttons, texts, wait  # noqa: E402
-from test_ui_task_flows import ui as _ui_fixture  # noqa: E402
+from big_remote_play.private_network import dns_check, public_address
+from big_remote_play.private_network import service as service_module
+from big_remote_play.private_network.credentials import CredentialKind
+from big_remote_play.private_network.headscale_server import HelperResult, ServerAddress, ServerCheck, SetupProgress, SetupStore
+from big_remote_play.private_network.http import ApiErrorKind, ApiResult
+from big_remote_play.private_network.models import ConnectionState as S
+from big_remote_play.private_network.models import PeerDevice, ProviderStatus
+from big_remote_play.private_network.models import ProviderId as P
+from big_remote_play.utils.vpn_accounts import TailscaleConnection
+from test_connect_your_devices import Service, buttons, texts, wait
+from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
 
@@ -78,8 +82,8 @@ class FakeLocal:
 
 
 class FakeApi:
-    created = []
-    tested = []
+    created: ClassVar[list] = []
+    tested: ClassVar[list] = []
 
     def __init__(self, origin, key=""):
         self.origin, self.key = origin, key
@@ -98,7 +102,7 @@ class FakeApi:
 
         return HeadscaleUser("2", name), ApiResult(True, 200)
 
-    registered = []
+    registered: ClassVar[list] = []
     accept = True
 
     def register_node(self, user_name, key):
@@ -135,18 +139,18 @@ def wizard(ui, tmp_path, *, service=None, local=None, **deps):
     service = service or WizardService()
     service_module.set_default_factory(lambda: service)
     ui.navigate_to("vpn_selector")
-    defaults = dict(
-        detect=lambda force: report(),
-        nameservers=lambda zone, expected: dns_check.NameserverCheck("cloudflare", zone, ("ada.ns.cloudflare.com",)),
-        zone_of=lambda domain: "example.com",
-        record=lambda name, expected, rtype: dns_check.RecordCheck("ready", (expected,)) if rtype == "A" else dns_check.RecordCheck("missing"),
-        check_server=lambda address, connect_host: HEALTHY,
-        web_ports=lambda: (),
-        account_manager=lambda: service.manager,
-        open_uri=lambda widget, url: opened.append(url),
-        sleep=lambda seconds: None,
-        clock=lambda: 0.0,
-    )
+    defaults = {
+        "detect": lambda force: report(),
+        "nameservers": lambda zone, expected: dns_check.NameserverCheck("cloudflare", zone, ("ada.ns.cloudflare.com",)),
+        "zone_of": lambda domain: "example.com",
+        "record": lambda name, expected, rtype: dns_check.RecordCheck("ready", (expected,)) if rtype == "A" else dns_check.RecordCheck("missing"),
+        "check_server": lambda address, connect_host: HEALTHY,
+        "web_ports": lambda: (),
+        "account_manager": lambda: service.manager,
+        "open_uri": lambda widget, url: opened.append(url),
+        "sleep": lambda seconds: None,
+        "clock": lambda: 0.0,
+    }
     defaults.update(deps)
     opened: list[str] = []
     wiz = HeadscaleWizard(ui, ui.network_navigation, service_factory=lambda: service, store=SetupStore(tmp_path / "setup.json"), local=local or FakeLocal(), deps=SimpleNamespace(**defaults))
@@ -711,7 +715,7 @@ def in_view(page, title):
 @pytest.mark.parametrize(("entry", "label", "key"), [("api_entry", "Use the API key", "hskey-api-MISTYPED"), ("key_entry", "Use this key", "hskey-auth-abcdef123456")])
 def test_joining_answers_beside_its_button(ui, tmp_path, monkeypatch, entry, label, key):
     checked = threading.Event()
-    answer = lambda *_args, **_kwargs: checked.wait(5) and TailscaleConnection(False)  # noqa: E731
+    answer = lambda *_args, **_kwargs: checked.wait(5) and TailscaleConnection(False)
     monkeypatch.setattr(FakeApi, "test", lambda self: answer() and None or ApiResult(False, error=ApiErrorKind.AUTH))
     ui.set_default_size(700, 620)
     wiz = join_page(ui, tmp_path, monkeypatch)

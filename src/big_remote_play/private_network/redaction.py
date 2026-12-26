@@ -9,9 +9,9 @@ values the caller knows (a token it just used).
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable
 import logging
 import re
+from collections.abc import Callable, Iterable
 
 REDACTED = "[REDACTED]"
 
@@ -78,7 +78,7 @@ class RedactingFilter(logging.Filter):
     def filter(self, record: logging.LogRecord) -> bool:
         try:
             message = record.getMessage()
-        except Exception:  # a malformed record must not break logging
+        except Exception:  # noqa: BLE001 - a malformed record must not break logging
             message = str(record.msg)
         record.msg = redact(message)
         record.args = None

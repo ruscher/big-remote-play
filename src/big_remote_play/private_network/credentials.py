@@ -22,14 +22,14 @@ file's copy, so a value still in the file is newer than the keyring's.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from enum import Enum
 import json
 import logging
 import os
-from pathlib import Path
 import threading
 import time
+from dataclasses import dataclass
+from enum import StrEnum
+from pathlib import Path
 from typing import Any
 
 from big_remote_play import paths
@@ -49,7 +49,7 @@ MASK = "••••••••"
 _MAX_SECRET_LENGTH = 4096
 
 
-class CredentialKind(str, Enum):
+class CredentialKind(StrEnum):
     ZEROTIER_API_TOKEN = "zerotier_api_token"
     TAILSCALE_API_TOKEN = "tailscale_api_token"
     TAILSCALE_OAUTH_CLIENT = "tailscale_oauth_client"

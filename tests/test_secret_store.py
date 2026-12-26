@@ -26,7 +26,6 @@ def _hanging_backend(release):
     class Hanging(InMemorySecretBackend):
         def lookup(self, key):
             release.wait(5)
-            return None
 
         def store(self, key, value, label):
             release.wait(5)

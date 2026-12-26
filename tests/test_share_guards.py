@@ -13,15 +13,17 @@ import pytest
 
 pytest.importorskip("gi")
 
-from gi.repository import Adw, Gtk  # noqa: E402
+from gi.repository import Adw, Gtk
 
-from big_remote_play.host import stream_display, window_capture  # noqa: E402
-from big_remote_play.host.pairing_requests import PairRequest  # noqa: E402
-from big_remote_play.host.sunshine_manager import PIN_CHOOSE, PendingPairing, PinResult  # noqa: E402
-from big_remote_play.utils.audio import AudioRoutingSession  # noqa: E402
-from big_remote_play.utils.network import NetworkDiscovery  # noqa: E402
-from test_performance_monitor import wait  # noqa: E402
-from test_ui_task_flows import _choose, _game, _refreshed, open_games as _open_games, ui as _ui_fixture, widget_tree  # noqa: E402
+from big_remote_play.host import stream_display, window_capture
+from big_remote_play.host.pairing_requests import PairRequest
+from big_remote_play.host.sunshine_manager import PIN_CHOOSE, PendingPairing, PinResult
+from big_remote_play.utils.audio import AudioRoutingSession
+from big_remote_play.utils.network import NetworkDiscovery
+from test_performance_monitor import wait
+from test_ui_task_flows import _choose, _game, _refreshed, widget_tree
+from test_ui_task_flows import open_games as _open_games
+from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
 open_games = _open_games

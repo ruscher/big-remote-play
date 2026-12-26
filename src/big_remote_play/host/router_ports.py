@@ -27,8 +27,6 @@ Blocking (worker threads); commands use explicit argv with validated values.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable
-from dataclasses import dataclass, field
 import http.client
 import ipaddress
 import json
@@ -37,6 +35,8 @@ import shutil
 import subprocess
 import urllib.parse
 import urllib.request
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass, field
 
 from big_remote_play.integration_contracts import SUNSHINE_DEFAULT_BASE_PORT, sunshine_stream_ports
 
@@ -349,4 +349,4 @@ def close_ports(ports: Iterable[tuple[int, str]], *, runner: Runner | None = Non
     return Outcome(after, tuple(sorted(wanted - left)), tuple(sorted(left)))
 
 
-__all__ = ["DESCRIPTION", "LEASE_SECONDS", "Mapping", "Outcome", "RENEW_SECONDS", "RouterState", "close_ports", "locate", "open_ports", "parse_mappings", "wanted_ports"]
+__all__ = ["DESCRIPTION", "LEASE_SECONDS", "RENEW_SECONDS", "Mapping", "Outcome", "RouterState", "close_ports", "locate", "open_ports", "parse_mappings", "wanted_ports"]

@@ -14,15 +14,15 @@ was left, or for a card whose switch is still working, are dropped.
 
 from __future__ import annotations
 
-from collections.abc import Callable
 import time
+from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, GLib, Gtk, Pango  # type: ignore
+from gi.repository import Adw, GLib, Gtk, Pango
 
 from big_remote_play.private_network.cards import CardSummary
 from big_remote_play.private_network.device_list import SimpleState
@@ -95,7 +95,7 @@ class RemoteConnectionPage(Gtk.ScrolledWindow):
 
     REFRESH_SECONDS = 10
 
-    def __init__(self, main_window, *, service_factory: "Callable[[], PrivateNetworkService] | None" = None) -> None:
+    def __init__(self, main_window, *, service_factory: Callable[[], PrivateNetworkService] | None = None) -> None:
         super().__init__(vexpand=True)
         from big_remote_play.private_network.service import default_service
 

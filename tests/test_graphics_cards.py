@@ -6,8 +6,8 @@ import pytest
 
 pytest.importorskip("gi")
 
-from big_remote_play.host import graphics_cards  # noqa: E402
-from big_remote_play.ui.host_view import HostView  # noqa: E402
+from big_remote_play.host import graphics_cards
+from big_remote_play.ui.host_view import HostView
 
 
 @pytest.fixture

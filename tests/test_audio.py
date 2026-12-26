@@ -158,7 +158,7 @@ class FakePulse:
 
     def _pw_link(self, argv):
         args = argv[1:]
-        ok = lambda out="": subprocess.CompletedProcess(argv, 0, out, "")  # noqa: E731
+        ok = lambda out="": subprocess.CompletedProcess(argv, 0, out, "")
         if args == ["-o"]:
             return ok("\n".join([f"{s.name}:monitor_{c}" for s in self.sinks for c in s.channels] + self.extra_outputs) + "\n")
         if args == ["-i"]:
@@ -193,7 +193,7 @@ class FakePulse:
             return self._pw_link(argv)
         assert argv[0] == "pactl", argv
         args = argv[1:]
-        ok = lambda out="": subprocess.CompletedProcess(argv, 0, out, "")  # noqa: E731
+        ok = lambda out="": subprocess.CompletedProcess(argv, 0, out, "")
         if args[:1] == ["list"]:
             if self.fail_list:
                 return subprocess.CompletedProcess(argv, 1, "", "Connection failure")

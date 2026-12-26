@@ -19,7 +19,7 @@ if os.environ.get("DISPLAY"):
     os.environ.pop("WAYLAND_DISPLAY", None)
     os.environ.setdefault("GDK_BACKEND", "x11")
 
-import pytest  # noqa: E402
+import pytest
 
 
 def pytest_sessionstart(session):
@@ -108,7 +108,7 @@ def _isolated_user_config(tmp_path_factory, monkeypatch):
     from big_remote_play.host import sunshine_manager
     from big_remote_play.host.sunshine_manager import SunshineHost
 
-    monkeypatch.setattr(sunshine_manager, "_own_sunshine_pids", lambda: [])
+    monkeypatch.setattr(sunshine_manager, "_own_sunshine_pids", list)
     monkeypatch.setattr(SunshineHost, "_api_is_reachable", lambda self: False)
     monkeypatch.setattr(SunshineHost, "running_app_id", lambda self, timeout=2.0: None)
     # Its administration API answers nothing unless a test captures the call.
@@ -204,5 +204,5 @@ def navigator():
     """The method page around a Set up view, for a test that shows the view alone."""
     from types import SimpleNamespace
 
-    nothing = lambda: None  # noqa: E731
+    nothing = lambda: None
     return SimpleNamespace(navigation=None, finish=nothing, finish_label=str, show_details=nothing, changed=nothing)

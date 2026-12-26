@@ -45,7 +45,7 @@ def _window(**extra):
     ids=["approval", "sign-in", "failure"],
 )
 def test_a_join_that_did_not_end_connected_says_why(navigator, monkeypatch, connection, expected):
-    monkeypatch.setattr(pnv, "_load_history", lambda: [])
+    monkeypatch.setattr(pnv, "_load_history", list)
     said = []
     page = pnv.ConnectPage("tailscale", _window(show_toast=said.append), navigator=navigator)
     page._c_done(False, connection)
@@ -53,7 +53,7 @@ def test_a_join_that_did_not_end_connected_says_why(navigator, monkeypatch, conn
 
 
 def test_settings_of_the_old_network_offer_the_way_out_on_this_page(navigator, monkeypatch):
-    monkeypatch.setattr(pnv, "_load_history", lambda: [])
+    monkeypatch.setattr(pnv, "_load_history", list)
     monkeypatch.setattr(pnv, "provider_connected", lambda *_args: False)  # Headscale holds the shared app
     said = []
     page = pnv.ConnectPage("tailscale", _window(show_toast=said.append), navigator=navigator)
@@ -64,14 +64,14 @@ def test_settings_of_the_old_network_offer_the_way_out_on_this_page(navigator, m
 
 
 def test_a_page_without_accounts_names_the_row_of_the_method(navigator, monkeypatch):
-    monkeypatch.setattr(pnv, "_load_history", lambda: [])
+    monkeypatch.setattr(pnv, "_load_history", list)
     said = []
     pnv.ConnectPage("tailscale", _window(show_toast=said.append), navigator=navigator, add_account=True)._c_done(False, TailscaleConnection(False, "Running", other_network=True))
     assert "Use another account" in said[0]
 
 
 def test_waiting_for_approval_stays_on_screen(navigator, monkeypatch):
-    monkeypatch.setattr(pnv, "_load_history", lambda: [])
+    monkeypatch.setattr(pnv, "_load_history", list)
     page = pnv.ConnectPage("tailscale", _window(), navigator=navigator)
     said = []
     monkeypatch.setattr(page._c_progress, "update", lambda _fraction, text: said.append(text))

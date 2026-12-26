@@ -14,8 +14,6 @@ import subprocess
 import threading
 import time
 
-from test_audio import EASY, HDMI, MIC, SUNSHINE_STEREO_SINK, FakePulse, FakeSubscribe, Sink, Stream
-
 from big_remote_play.utils.audio import (
     CALL_MIX_SINK,
     AudioManager,
@@ -29,6 +27,7 @@ from big_remote_play.utils.audio import (
     mix_channels,
     parse_pw_dump,
 )
+from test_audio import EASY, HDMI, MIC, SUNSHINE_STEREO_SINK, FakePulse, FakeSubscribe, Sink, Stream
 
 CALL = {"application.name": "Fluxer", "application.process.binary": "fluxer", "pipewire.access.portal.app_id": "app.fluxer.Fluxer", "node.name": "Fluxer", "object.id": "151"}
 GAME = {"application.name": "Game", "application.process.binary": "game", "node.name": "game", "object.id": "160"}
@@ -130,13 +129,12 @@ class FakePipeWire(FakePulse):
         if args[:2] == ["load-module", "module-null-sink"] and f"sink_name={CALL_MIX_SINK}" in args:
             token = re.search(r"big-remote-play\.owner=([0-9a-f]+)", " ".join(args)).group(1)
             self.sinks.append(Sink(CALL_MIX_SINK, "Big Remote Play", {"big-remote-play.owner": token}))
-        if args[:1] == ["unload-module"] and not any(f"sink_name={CALL_MIX_SINK}" in m[2] for m in self.modules):
-            if any(s.name == CALL_MIX_SINK for s in self.sinks):
-                self.sinks = [s for s in self.sinks if s.name != CALL_MIX_SINK]
-                self.id_links = {}
-                for capture in self.capture:  # what the session manager does: some monitor
-                    if capture.target == f"{CALL_MIX_SINK}.monitor":
-                        capture.target = f"{self.default_sink}.monitor"
+        if args[:1] == ["unload-module"] and not any(f"sink_name={CALL_MIX_SINK}" in m[2] for m in self.modules) and any(s.name == CALL_MIX_SINK for s in self.sinks):
+            self.sinks = [s for s in self.sinks if s.name != CALL_MIX_SINK]
+            self.id_links = {}
+            for capture in self.capture:  # what the session manager does: some monitor
+                if capture.target == f"{CALL_MIX_SINK}.monitor":
+                    capture.target = f"{self.default_sink}.monitor"
         return result
 
 

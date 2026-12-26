@@ -6,8 +6,6 @@ router mapping is touched. Every network operation has a short timeout.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
-from dataclasses import dataclass
 import errno
 import http.client
 import ipaddress
@@ -15,6 +13,8 @@ import json
 import re
 import socket
 import subprocess
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 
 from big_remote_play.integration_contracts import SUNSHINE_DEFAULT_BASE_PORT
 

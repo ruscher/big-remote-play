@@ -7,16 +7,16 @@ for a secondary "Technical details" line and never replace the sentence.
 
 from __future__ import annotations
 
-from collections.abc import Callable
 import logging
 import threading
+from collections.abc import Callable
 from typing import Any
 
 import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gdk, GLib, Gtk, Pango  # type: ignore
+from gi.repository import Adw, Gdk, GLib, Gtk, Pango
 
 from big_remote_play.private_network.diagnostics import classify_latency
 from big_remote_play.private_network.http import ApiErrorKind, ApiResult
@@ -72,7 +72,7 @@ class Worker:
         def run() -> None:
             try:
                 value = work()
-            except Exception as error:  # reported, never raised into a thread
+            except Exception as error:  # noqa: BLE001 - reported, never raised into a thread
                 _log.warning("Private-network task failed: %s", redact(error))
                 if failed is not None:
                     GLib.idle_add(deliver, failed, error)

@@ -9,11 +9,11 @@ import pytest
 
 pytest.importorskip("gi")
 
-from big_remote_play.host import router_ports  # noqa: E402
-from big_remote_play.host.router_ports import Outcome, RouterState  # noqa: E402
-from test_connect_your_devices import texts  # noqa: E402
-from test_performance_monitor import wait  # noqa: E402
-from test_ui_task_flows import ui as _ui_fixture  # noqa: E402
+from big_remote_play.host import router_ports
+from big_remote_play.host.router_ports import Outcome, RouterState
+from test_connect_your_devices import texts
+from test_performance_monitor import wait
+from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
 PORTS = ((47984, "TCP"), (47989, "TCP"), (48010, "TCP"), (47998, "UDP"), (47999, "UDP"), (48000, "UDP"))

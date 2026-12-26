@@ -13,8 +13,8 @@ import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 
-from big_remote_play.host import touch_control  # noqa: E402
-from test_ui_task_flows import ui as _ui_fixture  # noqa: E402
+from big_remote_play.host import touch_control
+from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
 

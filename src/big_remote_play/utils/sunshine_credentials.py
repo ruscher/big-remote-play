@@ -18,14 +18,13 @@ the file's is tried first and the one Sunshine accepts replaces the other.
 
 from __future__ import annotations
 
+import json
+import logging
+import os
+import threading
 from collections.abc import Callable
 from dataclasses import dataclass
-import logging
 from pathlib import Path
-import threading
-
-import json
-import os
 
 from big_remote_play import paths
 from big_remote_play.utils import sunshine_conf

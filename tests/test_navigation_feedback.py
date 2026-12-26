@@ -1,12 +1,15 @@
 """User-visible transitions, not just presence of strings in the source."""
 
-import pytest
 import time
+
 import gi
+import pytest
 
 gi.require_version("Gtk", "4.0")
-from gi.repository import Gtk, GLib
-from test_ui_task_flows import ui as _ui_fixture, drain
+from gi.repository import GLib, Gtk
+
+from test_ui_task_flows import drain
+from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
 

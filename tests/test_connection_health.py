@@ -115,7 +115,7 @@ def test_a_synthetic_resolver_name_is_not_shown_as_a_device(monkeypatch):
     from big_remote_play.ui import performance_monitor as pm
 
     monkeypatch.setattr(socket, "gethostbyaddr", lambda ip: ("_gateway", [], [ip]))
-    import big_remote_play.utils.network as network
+    from big_remote_play.utils import network
 
     monkeypatch.setattr(network, "mdns_name", lambda ip: "")
     monitor = pm.PerformanceMonitor.__new__(pm.PerformanceMonitor)

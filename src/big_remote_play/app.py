@@ -1,17 +1,20 @@
 from __future__ import annotations
 
-import sys, os, gi
+import os
+import sys
+
+import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Gtk, Adw, Gio, Gdk, GLib  # type: ignore
+from gi.repository import Adw, Gdk, Gio, GLib, Gtk
+
+from big_remote_play import __version__, paths
 from big_remote_play.ui import garbage
 from big_remote_play.ui.main_window import MainWindow
 from big_remote_play.utils.config import Config
-from big_remote_play.utils.logger import Logger
-from big_remote_play import __version__, paths
-
 from big_remote_play.utils.i18n import _
+from big_remote_play.utils.logger import Logger
 
 ICONS_DIR = str(paths.ICONS_DIR)
 IMG_DIR = str(paths.IMG_DIR)

@@ -17,7 +17,7 @@ XML = '<?xml version="1.0" encoding="utf-8"?><root status_code="200"><hostname>c
 
 def serve(body: str):
     class Handler(BaseHTTPRequestHandler):
-        def do_GET(self):  # noqa: N802 - http.server API
+        def do_GET(self):
             data = body.encode()
             self.send_response(200)
             self.send_header("Content-Length", str(len(data)))

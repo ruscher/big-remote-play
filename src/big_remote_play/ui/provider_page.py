@@ -17,17 +17,17 @@ run on :class:`Worker` and stale results are dropped.
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from dataclasses import replace
 import logging
 import time
+from collections.abc import Callable
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, GLib, Gtk  # type: ignore
+from gi.repository import Adw, GLib, Gtk
 
 from big_remote_play.private_network.device_list import DeviceListing, ProviderDevice, SimpleState, simple_state
 from big_remote_play.private_network.models import ProviderId, ProviderStatus
@@ -253,7 +253,7 @@ class ProviderPage(Adw.NavigationPage):
 
     __gtype_name__ = "BrpProviderPage"
 
-    def __init__(self, main_window, provider: ProviderId, navigation: Adw.NavigationView, *, service_factory: "Callable[[], PrivateNetworkService] | None" = None) -> None:
+    def __init__(self, main_window, provider: ProviderId, navigation: Adw.NavigationView, *, service_factory: Callable[[], PrivateNetworkService] | None = None) -> None:
         super().__init__(title=provider.display_name, tag=provider.value)
         from big_remote_play.private_network.service import default_service
 
@@ -868,7 +868,7 @@ class ProviderPage(Adw.NavigationPage):
             from big_remote_play.private_network.headscale_server import SetupStore
 
             return SetupStore().load().user
-        except Exception:
+        except Exception:  # noqa: BLE001 - the page works without the name
             return ""
 
     # ── actions ────────────────────────────────────────────────────────────
@@ -941,7 +941,7 @@ class ProviderPage(Adw.NavigationPage):
             lambda: self.service_factory().remove_device(provider, device.id, network_id), done, failed=lambda _error: self.main_window.show_toast(_("The operation failed.")), keep_previous=True
         )
 
-    def _background(self, work: "Callable[[PrivateNetworkService], bool]", success: str, failure: str) -> None:
+    def _background(self, work: Callable[[PrivateNetworkService], bool], success: str, failure: str) -> None:
         self._set_busy(True)
 
         def done(ok) -> None:
@@ -1133,11 +1133,11 @@ class ProviderPage(Adw.NavigationPage):
             service = self.service_factory()
             try:
                 server = service.headscale_server()
-            except Exception:
+            except Exception:  # noqa: BLE001 - the page works without the address
                 server = ""
             try:
                 progress = SetupStore().load()
-            except Exception:
+            except Exception:  # noqa: BLE001 - the page works without the setup
                 progress = None
             local = progress is not None and progress.mode == "this_computer" and bool(progress.server_url) and (not server or server == progress.server_url)
             server = server or (progress.server_url if progress is not None else "")

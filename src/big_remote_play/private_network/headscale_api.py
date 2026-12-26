@@ -14,9 +14,9 @@ user ID since 0.26; ``/api/v1/routes`` was removed in 0.26 in favour of
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
 import re
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from .http import ApiErrorKind, ApiResult, JsonHttpClient, Transport, json_list, path_segment
@@ -140,7 +140,7 @@ class HeadscaleApi:
         """A single-use key that expires in ``hours`` (default one hour)."""
         if not str(user_id).isdigit():
             return "", ApiResult.failure(ApiErrorKind.BAD_REQUEST, "invalid user id")
-        expiration = (datetime.now(timezone.utc) + timedelta(hours=max(1, min(int(hours), 24 * 90)))).strftime("%Y-%m-%dT%H:%M:%SZ")
+        expiration = (datetime.now(UTC) + timedelta(hours=max(1, min(int(hours), 24 * 90)))).strftime("%Y-%m-%dT%H:%M:%SZ")
         body = {"user": str(user_id), "reusable": bool(reusable), "ephemeral": bool(ephemeral), "expiration": expiration}
         result = self._client.post("/api/v1/preauthkey", json_body=body)
         created = result.data.get("preAuthKey") if result.ok and isinstance(result.data, dict) else None

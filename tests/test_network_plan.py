@@ -14,7 +14,10 @@ import pytest
 
 from big_remote_play.private_network.devices import NAME_LIMIT, DevicePreferences
 from big_remote_play.private_network.diagnostics import NetworkFacts
-from big_remote_play.private_network.models import ConnectionState as S, PeerDevice, ProviderId as P, ProviderStatus, Recovery as R
+from big_remote_play.private_network.models import ConnectionState as S
+from big_remote_play.private_network.models import PeerDevice, ProviderStatus
+from big_remote_play.private_network.models import ProviderId as P
+from big_remote_play.private_network.models import Recovery as R
 from big_remote_play.private_network.plan import PlanKind, plan_connection
 from big_remote_play.private_network.service import OfflinePrivateNetworkService
 from big_remote_play.utils.vpn_accounts import CommandResult, VPNAccountManager, suggested_up_settings
@@ -196,7 +199,10 @@ class ServiceClock:
         self.now += seconds
 
 
-def starting_service(*, zerotier_reads=(), tailscale_reads=(), start=CommandResult(0)):
+SUCCEEDED = CommandResult(0)
+
+
+def starting_service(*, zerotier_reads=(), tailscale_reads=(), start=SUCCEEDED):
     """A service whose clients answer with ``*_reads`` in turn (the last repeats)."""
     from big_remote_play.utils.vpn_accounts import ZeroTierNode
 

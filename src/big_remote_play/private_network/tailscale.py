@@ -8,9 +8,9 @@ Connecting, account switching and sign-in stay in
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
 import json
 import re
+from collections.abc import Callable, Sequence
 from typing import Any
 
 from big_remote_play.utils.vpn_accounts import CommandResult
@@ -166,12 +166,12 @@ def is_tailscale_control(url: str) -> bool:
     return host == "tailscale.com" or host.endswith(".tailscale.com")
 
 
-TAILSCALE_CAPABILITIES_BASE = dict(
-    can_join_network=True,
-    can_leave_network=True,
-    can_switch_account=True,
-    can_measure_path=True,
-)
+TAILSCALE_CAPABILITIES_BASE = {
+    "can_join_network": True,
+    "can_leave_network": True,
+    "can_switch_account": True,
+    "can_measure_path": True,
+}
 
 
 def capabilities(*, api_configured: bool, user_token: bool = False, provider: ProviderId = ProviderId.TAILSCALE) -> ProviderCapabilities:

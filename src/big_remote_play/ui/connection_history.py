@@ -9,14 +9,14 @@ words, so nothing depends on seeing the drawing.
 
 from __future__ import annotations
 
-from collections.abc import Callable
 import logging
+from collections.abc import Callable
 
 import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gdk, GLib, Gtk, Pango  # type: ignore
+from gi.repository import Adw, Gdk, GLib, Gtk, Pango
 
 from big_remote_play.host.share_history import HistorySummary, ShareHistory
 from big_remote_play.utils.i18n import _, ngettext
@@ -102,7 +102,7 @@ class DayBars(Gtk.DrawingArea):
                 self._text(cr, str(item.sessions), center, top + chart - value - 3, slot, foreground, alpha=0.9 if item.sessions else 0.45)
                 self._text(cr, weekday_label(item.day), center, height - 3, slot, foreground, alpha=0.75)
             self._failed = False
-        except Exception:
+        except Exception:  # noqa: BLE001 - logged with its traceback
             # Logged once; the same numbers stay readable as labels beside it.
             if not self._failed:
                 _log.exception("Could not draw the connection history chart")
@@ -115,7 +115,7 @@ class DayBars(Gtk.DrawingArea):
         layout.set_alignment(Pango.Alignment.CENTER)
         cr.set_source_rgba(color.red, color.green, color.blue, alpha)
         cr.move_to(center - width / 2, bottom - layout.get_pixel_size()[1])
-        from gi.repository import PangoCairo  # type: ignore
+        from gi.repository import PangoCairo
 
         PangoCairo.show_layout(cr, layout)
 

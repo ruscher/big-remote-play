@@ -45,8 +45,7 @@ def home(tmp_path: Path) -> Path:
     _steam_app(other / "steamapps", "333", "Runtime Error: The Game", "Runtime Error")
     _steam_app(other / "steamapps", "782330", "DOOM Eternal", "DOOMEternal")
     (root / "steamapps/libraryfolders.vdf").write_text(
-        '"libraryfolders"\n{\n\t"0"\n\t{\n\t\t"path"\t\t"%s"\n\t}\n\t"1"\n\t{\n\t\t"path"\t\t"%s"\n\t}\n\t"2"\n\t{\n\t\t"path"\t\t"/run/media/nobody/Not Mounted/SteamLibrary"\n\t}\n}\n'
-        % (root, other)
+        f'"libraryfolders"\n{{\n\t"0"\n\t{{\n\t\t"path"\t\t"{root}"\n\t}}\n\t"1"\n\t{{\n\t\t"path"\t\t"{other}"\n\t}}\n\t"2"\n\t{{\n\t\t"path"\t\t"/run/media/nobody/Not Mounted/SteamLibrary"\n\t}}\n}}\n'
     )
     heroic = home / ".config/heroic"
     (heroic / "legendaryConfig/legendary").mkdir(parents=True)
@@ -242,9 +241,10 @@ def test_games_already_in_moonlight_are_recognised_by_their_command(home):
 
 
 # ── the dialog ──────────────────────────────────────────────────────────
-import time  # noqa: E402
+import time
 
-from test_ui_task_flows import drain, ui as _ui_fixture  # noqa: E402
+from test_ui_task_flows import drain
+from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
 

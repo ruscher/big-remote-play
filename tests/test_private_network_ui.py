@@ -11,21 +11,21 @@ import threading
 import time
 from types import SimpleNamespace
 
-import pytest
 import gi
+import pytest
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gdk, GLib, Gtk  # noqa: E402
+from gi.repository import Adw, Gdk, GLib, Gtk
 
-from big_remote_play.private_network import service as service_module  # noqa: E402
-from big_remote_play.private_network.credentials import CredentialKind, CredentialStore  # noqa: E402
-from big_remote_play.private_network.headscale_api import HeadscaleUser  # noqa: E402
-from big_remote_play.private_network.history import SessionHistory  # noqa: E402
-from big_remote_play.private_network.http import ApiErrorKind, ApiResult  # noqa: E402
-from big_remote_play.private_network.models import ConnectionState, OverlayNetwork, PeerDevice, ProviderCapabilities, ProviderId, ProviderStatus  # noqa: E402
-from big_remote_play.private_network.zerotier_api import CentralMember  # noqa: E402
-from big_remote_play.utils.secret_store import InMemorySecretBackend, SecretStore, SecretStoreUnavailable  # noqa: E402
+from big_remote_play.private_network import service as service_module
+from big_remote_play.private_network.credentials import CredentialKind, CredentialStore
+from big_remote_play.private_network.headscale_api import HeadscaleUser
+from big_remote_play.private_network.history import SessionHistory
+from big_remote_play.private_network.http import ApiErrorKind, ApiResult
+from big_remote_play.private_network.models import ConnectionState, OverlayNetwork, PeerDevice, ProviderCapabilities, ProviderId, ProviderStatus
+from big_remote_play.private_network.zerotier_api import CentralMember
+from big_remote_play.utils.secret_store import InMemorySecretBackend, SecretStore, SecretStoreUnavailable
 
 FAKE_TOKEN = "tskey-api-kFAKE1CNTRL-abcdefghijklmnop3FxQ"
 
@@ -787,7 +787,7 @@ def test_a_retention_that_cannot_be_saved_goes_back(tmp_path, monkeypatch):
 # ── Connect and Share integration ─────────────────────────────────────────
 
 
-from test_ui_task_flows import ui as _ui_fixture  # noqa: E402  (the hermetic window fixture)
+from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
 
@@ -953,8 +953,8 @@ class FakeMoonlight:
 def test_connect_decides_with_fast_real_signals(ui, monkeypatch, answers, certificate, streams, expected):
     """Reachability from /serverinfo, pairing from Moonlight's stored certificate,
     success only when video starts — never from the slow `moonlight list`."""
-    import big_remote_play.private_network.diagnostics as diagnostics
-    import big_remote_play.utils.moonlight_config as moonlight_config
+    from big_remote_play.private_network import diagnostics
+    from big_remote_play.utils import moonlight_config
 
     monkeypatch.setattr(
         diagnostics,
@@ -1057,8 +1057,7 @@ def _tailscale_missing(monkeypatch, installed: set[str]):
 
     def run(plan, *, on_line=None, start_unit=None, probe=None):
         installed.update(plan.components)
-        for unit in plan.units:
-            started.append(unit)
+        started.extend(plan.units)
         return dependencies.InstallOutcome(tuple(probe(plan.components)), 0)
 
     monkeypatch.setattr(dependencies, "_RUN", run)

@@ -12,8 +12,8 @@ import pytest
 
 pytest.importorskip("gi")
 
-from big_remote_play.ui import dependency_installer as installer  # noqa: E402
-from big_remote_play.utils import dependencies  # noqa: E402
+from big_remote_play.ui import dependency_installer as installer
+from big_remote_play.utils import dependencies
 
 
 def _states(installed: bool):

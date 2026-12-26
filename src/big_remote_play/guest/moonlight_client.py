@@ -1,18 +1,18 @@
 from __future__ import annotations
 
+import logging
+import os
+import re
+import secrets
+import shutil
+import signal
+import subprocess
+import threading
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, TextIO, cast
-import logging
-import os
-import re
-import shutil
-import signal
-import subprocess
-import secrets
-import threading
-import time
 
 from big_remote_play.guest.moonlight_audio import MoonlightAudioReport
 from big_remote_play.host.game_windows import process_parents
@@ -160,9 +160,9 @@ class MoonlightClient:
                             if i["ifname"] != "lo" and "UP" in i["flags"]:
                                 clean_ip = f"{clean_ip}%{i['ifname']}"
                                 break
-                    except Exception:
+                    except (OSError, subprocess.SubprocessError, ValueError, KeyError):
                         pass
-            except Exception:
+            except (OSError, subprocess.SubprocessError):
                 pass
 
         return clean_ip
@@ -264,7 +264,7 @@ class MoonlightClient:
                 pass
 
             return True
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - the caller tells the person it did not connect
             if self.logger:
                 self.logger.error(f"Error connecting: {e}")
             return False
@@ -303,7 +303,7 @@ class MoonlightClient:
             self.process = None
             self.connected_host = None
             return True
-        except Exception:
+        except (OSError, subprocess.SubprocessError):
             if self.process:
                 self._stop(self.process, kill=True)
                 self.process = None

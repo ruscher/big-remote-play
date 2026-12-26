@@ -6,12 +6,12 @@ instead of a handful of unrelated booleans, and the UI renders that state.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from enum import Enum
 import ipaddress
+from dataclasses import dataclass, field
+from enum import StrEnum
 
 
-class ProviderId(str, Enum):
+class ProviderId(StrEnum):
     TAILSCALE = "tailscale"
     HEADSCALE = "headscale"
     ZEROTIER = "zerotier"
@@ -22,7 +22,7 @@ class ProviderId(str, Enum):
         return {"tailscale": "Tailscale", "headscale": "Headscale", "zerotier": "ZeroTier"}[self.value]
 
 
-class ConnectionState(str, Enum):
+class ConnectionState(StrEnum):
     """What this computer's membership in a private network looks like now."""
 
     UNAVAILABLE = "unavailable"  # client not installed, or its service is missing
@@ -34,7 +34,7 @@ class ConnectionState(str, Enum):
     ERROR = "error"  # the client answered with something unusable
 
 
-class Recovery(str, Enum):
+class Recovery(StrEnum):
     """The single most useful next step for a problem state."""
 
     INSTALL = "install"
@@ -117,7 +117,7 @@ class ProviderStatus:
     peers: tuple[PeerDevice, ...] = ()
     technical_detail: str = ""
     recovery: Recovery | None = None
-    networks: tuple["OverlayNetwork", ...] = ()
+    networks: tuple[OverlayNetwork, ...] = ()
 
     @property
     def connected(self) -> bool:

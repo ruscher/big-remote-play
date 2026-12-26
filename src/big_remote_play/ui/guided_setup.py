@@ -22,7 +22,7 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gtk, Pango  # type: ignore
+from gi.repository import Adw, Gtk, Pango
 
 from big_remote_play.private_network.models import ConnectionState, ProviderId
 from big_remote_play.private_network.plan import ConnectionPlan, PlanKind, plan_connection
@@ -396,7 +396,7 @@ def visible_tag(navigation: Adw.NavigationView) -> str:
 def _installed(check) -> bool:
     try:
         return bool(check())
-    except Exception:
+    except Exception:  # noqa: BLE001 - what cannot be checked is offered as not installed
         return False
 
 

@@ -11,9 +11,9 @@ one network is never offered for another.
 
 from __future__ import annotations
 
+import time
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
-import time
 
 from big_remote_play.integration_contracts import SUNSHINE_DEFAULT_BASE_PORT
 

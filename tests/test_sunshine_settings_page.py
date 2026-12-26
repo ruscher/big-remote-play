@@ -2,25 +2,25 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator
 import gc
 import threading
 import time
-from types import SimpleNamespace
 import weakref
+from collections.abc import Callable, Iterator
+from types import SimpleNamespace
 
 import gi
 import pytest
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gdk, GLib, Gtk  # noqa: E402
+from gi.repository import Adw, Gdk, GLib, Gtk
 
-from big_remote_play import paths  # noqa: E402
-from big_remote_play.host.sunshine_manager import SunshineHost  # noqa: E402
-from big_remote_play.ui import sunshine_preferences  # noqa: E402
-from big_remote_play.ui.components import show_split_content  # noqa: E402
-from big_remote_play.ui.sunshine_preferences import SunshineSettings  # noqa: E402
+from big_remote_play import paths
+from big_remote_play.host.sunshine_manager import SunshineHost
+from big_remote_play.ui import sunshine_preferences
+from big_remote_play.ui.components import show_split_content
+from big_remote_play.ui.sunshine_preferences import SunshineSettings
 
 pytestmark = pytest.mark.skipif(Gdk.Display.get_default() is None, reason="needs a display (gui-run, xvfb-run)")
 

@@ -6,15 +6,18 @@ the offline service, and APIs are scripted objects.
 
 from __future__ import annotations
 
-from types import SimpleNamespace
 import time
+from types import SimpleNamespace
 
 import pytest
 
 from big_remote_play.private_network import service as service_module
 from big_remote_play.private_network.device_list import ProviderDevice, simple_state, tailnet_listing, zerotier_listing
 from big_remote_play.private_network.http import ApiResult
-from big_remote_play.private_network.models import ConnectionState as S, OverlayNetwork, PeerDevice, ProviderCapabilities, ProviderId as P, ProviderStatus, Recovery as R
+from big_remote_play.private_network.models import ConnectionState as S
+from big_remote_play.private_network.models import OverlayNetwork, PeerDevice, ProviderCapabilities, ProviderStatus
+from big_remote_play.private_network.models import ProviderId as P
+from big_remote_play.private_network.models import Recovery as R
 from big_remote_play.private_network.service import PrivateNetworkService
 from big_remote_play.private_network.zerotier_api import CentralMember
 from big_remote_play.utils.vpn_accounts import CommandResult
@@ -278,9 +281,10 @@ def test_headscale_with_a_saved_account_is_off_and_start_switches_the_tailscale_
 gi = pytest.importorskip("gi")
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gtk  # noqa: E402
+from gi.repository import Adw, Gtk
 
-from test_ui_task_flows import drain, ui as _ui_fixture  # noqa: E402
+from test_ui_task_flows import drain
+from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
 
@@ -629,9 +633,9 @@ def test_names_from_the_network_are_never_markup(ui):
 @pytest.fixture
 def quiet_tools(monkeypatch):
     """No interface, keyring or VPN client is read by the tool pages."""
-    import big_remote_play.private_network.diagnostics as diagnostics
     import big_remote_play.ui.api_access_dialog as api_access
     import big_remote_play.ui.vpn_accounts_dialog as accounts
+    from big_remote_play.private_network import diagnostics
 
     monkeypatch.setattr(diagnostics, "local_network_facts", lambda: SimpleNamespace(stack="none", cgnat_suspected=False, overlay_interfaces=(), ipv4=()))
     monkeypatch.setattr(diagnostics, "active_firewall", lambda: "")
@@ -738,7 +742,7 @@ def test_the_vpn_helper_and_its_policy_allow_only_two_services_for_the_local_ses
     assert "<allow_any>no</allow_any>" in policy and "<allow_inactive>no</allow_inactive>" in policy and "<allow_active>yes</allow_active>" in policy
     # Refusals happen before systemctl could ever run.
     for argv in (["start"], ["restart", "zerotier-one"], ["stop", "sshd"], ["stop", "zerotier-one;reboot"], ["start", "tailscaled", "extra"]):
-        assert subprocess.run(["sh", str(helper), *argv], capture_output=True, timeout=5).returncode == 2
+        assert subprocess.run(["sh", str(helper), *argv], check=False, capture_output=True, timeout=5).returncode == 2
 
 
 def test_a_connected_headscale_page_always_offers_approving_a_device(ui):
@@ -752,8 +756,8 @@ def test_a_connected_headscale_page_always_offers_approving_a_device(ui):
 
 
 def test_busy_server_setup_is_named(ui, monkeypatch):
-    from big_remote_play.private_network.headscale_server import HelperResult, LocalServer
     import big_remote_play.ui.network_common as common
+    from big_remote_play.private_network.headscale_server import HelperResult, LocalServer
 
     monkeypatch.setattr(common, "confirm", lambda parent, heading, body, action, run: run())
     monkeypatch.setattr(LocalServer, "run", lambda self, command: HelperResult(False, "in_progress"))

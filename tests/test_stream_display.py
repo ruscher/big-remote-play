@@ -12,10 +12,9 @@ import json
 import stat
 import subprocess
 
+from big_remote_play.host.stream_display import MARKER, Request, StreamDisplay, main, merge_prep_commands, parse_outputs, plan_session, prep_command, read_client_report
 from big_remote_play.host.sunshine_manager import SunshineHost
 from big_remote_play.host.sunshine_sessions import read_video
-from big_remote_play.host.stream_display import MARKER, Request, StreamDisplay, main, merge_prep_commands, parse_outputs, plan_session, prep_command, read_client_report
-
 from test_ui_task_flows import ui as _ui_fixture  # the hermetic window fixture
 
 ui = _ui_fixture
@@ -196,7 +195,7 @@ def test_sunshine_configuration_gets_the_prep_command_and_keeps_other_options(tm
     text = (tmp_path / "sunshine.conf").read_text()
     assert "brp_stream_display" not in text and "sunshine_name = pc" in text
     value = json.loads(next(line.split("=", 1)[1] for line in text.splitlines() if line.startswith("global_prep_cmd")))
-    assert [item["do"] for item in value][0] == "echo hi" and MARKER in value[1]["do"]
+    assert next(item["do"] for item in value) == "echo hi" and MARKER in value[1]["do"]
     assert host.configure({"brp_stream_display": None})
     assert "stream_display.py" not in (tmp_path / "sunshine.conf").read_text()
 
@@ -359,7 +358,7 @@ def test_kscreen_doctor_is_used_only_on_plasma() -> None:
     assert stream_display.plasma_session({"XDG_CURRENT_DESKTOP": "foo:KDE"})
     assert not stream_display.plasma_session({"XDG_CURRENT_DESKTOP": "wlmaker"})
     assert not stream_display.plasma_session({})
-    which = lambda name: "/usr/bin/kscreen-doctor"  # noqa: E731
+    which = lambda name: "/usr/bin/kscreen-doctor"
     assert stream_display.default_tool({"XDG_CURRENT_DESKTOP": "wlmaker"}, which) == ""
     assert stream_display.default_tool({"XDG_CURRENT_DESKTOP": "KDE"}, which) == "/usr/bin/kscreen-doctor"
     assert stream_display.TOOL_TIMEOUT_SECONDS <= 5

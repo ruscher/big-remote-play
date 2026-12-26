@@ -13,20 +13,20 @@ system keyring through :mod:`big_remote_play.utils.secret_store`.
 
 from __future__ import annotations
 
-from collections.abc import Iterator
-from contextlib import contextmanager
-from dataclasses import dataclass
 import getpass
 import json
 import logging
 import os
-from pathlib import Path
 import re
 import subprocess
 import threading
-from typing import Any, Callable, Sequence
 import urllib.parse
 import uuid
+from collections.abc import Callable, Generator, Sequence
+from contextlib import contextmanager
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
 
 from big_remote_play import paths
 from big_remote_play.utils.secure_io import read_json_object, secure_write_text
@@ -381,7 +381,7 @@ class VPNAccountManager:
             return {"version": 1, "tailscale_profiles": {}, "zerotier_networks": {}}
 
     @contextmanager
-    def _changing_metadata(self) -> Iterator[dict[str, Any]]:
+    def _changing_metadata(self) -> Generator[dict[str, Any]]:
         """Read, change and write as one step; ``OSError`` when the names could not be read or saved."""
         with _METADATA_LOCK:
             payload = _load_metadata(self.metadata_file)

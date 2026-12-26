@@ -3,18 +3,18 @@
 from __future__ import annotations
 
 import time
+from typing import ClassVar
 
 import pytest
 
 gi = pytest.importorskip("gi")
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import GLib  # noqa: E402
+from gi.repository import GLib
 
-from big_remote_play.host import input_priority as backend  # noqa: E402
-from big_remote_play.ui.input_priority import HostInputPriority  # noqa: E402
-
-from test_ui_task_flows import ui as _ui_fixture  # noqa: E402
+from big_remote_play.host import input_priority as backend
+from big_remote_play.ui.input_priority import HostInputPriority
+from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
 
@@ -31,7 +31,7 @@ def wait(predicate, timeout=2.0):
 
 
 class FakeProcess:
-    instances: list["FakeProcess"] = []
+    instances: ClassVar[list[FakeProcess]] = []
 
     def __init__(self, delay, on_event, pause_touch=True):
         self.delay = delay

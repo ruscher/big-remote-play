@@ -1,17 +1,20 @@
-import logging
-import subprocess, signal, os
 import base64
 import hashlib
 import http.client
 import json
+import logging
+import os
 import re
 import select
+import signal
 import socket
 import ssl
+import subprocess
 import time
-from pathlib import Path
 from collections.abc import Callable
+from pathlib import Path
 from typing import NamedTuple
+
 from big_remote_play import paths
 from big_remote_play.host.controllers import tail
 from big_remote_play.integration_contracts import SUNSHINE_DEFAULT_BASE_PORT, sunshine_web_ui_port
@@ -367,7 +370,7 @@ class SunshineHost:
             log_path = self.config_dir / "sunshine.log"
             if log_path.exists() and log_path.stat().st_size > LOG_LIMIT:
                 log_path.unlink()  # a new file, not a shorter one, tells its readers to start again
-            self.log_file = open(log_path, "a", encoding="utf-8")
+            self.log_file = open(log_path, "a", encoding="utf-8")  # noqa: SIM115 - Sunshine writes to it for as long as it runs
 
             process = self.process = subprocess.Popen(
                 cmd,
@@ -410,7 +413,7 @@ class SunshineHost:
             _log.info("Sunshine started (PID: %s)", process.pid)
             return True, None
 
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - told to the person as the reason sharing did not start
             _log.error("Error starting Sunshine: %s", e)
             return False, str(e)  # Return tuple (success, error_message)
 
@@ -428,7 +431,8 @@ class SunshineHost:
         if process is not None:
             stopped = self._stop_child(process)
         else:
-            stopped = all([end_sunshine_process(pid) for pid in pids])
+            ended = [end_sunshine_process(pid) for pid in pids]
+            stopped = all(ended)
         if not stopped:
             return False
         if hasattr(self, "log_file"):
@@ -616,7 +620,7 @@ class SunshineHost:
             conn.request(method, path, body=body, headers=headers)
             response = conn.getresponse()
             return response.status, response.read()
-        except Exception as exc:
+        except (OSError, http.client.HTTPException) as exc:
             _log.error("Sunshine API request failed: %s", exc)
             return 0, b""
         finally:
@@ -770,7 +774,7 @@ class SunshineHost:
             try:
                 if not json.loads(data).get("status", True):
                     return False, _("Sunshine rejected the credentials")
-            except Exception:
+            except (ValueError, AttributeError):
                 pass
             return True, _("Credentials updated successfully")
         return False, _("API error: {status}").format(status=status)
@@ -794,7 +798,7 @@ class SunshineHost:
         env = os.environ.copy()
         try:
             # argv array, no shell; credentials are not logged.
-            res = subprocess.run([sc, "--creds", new_username, new_password], capture_output=True, text=True, env=env, timeout=15)
+            res = subprocess.run([sc, "--creds", new_username, new_password], check=False, capture_output=True, text=True, env=env, timeout=15)
         except subprocess.TimeoutExpired:
             # Never the exception's own text: it holds the command, password included.
             return False, _("Reset failed: {error}").format(error=_("Sunshine did not answer in time."))
@@ -918,7 +922,7 @@ class SunshineHost:
             return {}
         try:
             obj = json.loads(data)
-        except Exception:
+        except ValueError:
             return {}
         return obj if isinstance(obj, dict) else {}
 

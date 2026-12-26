@@ -1,9 +1,10 @@
 import os
+
 import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("GdkPixbuf", "2.0")
-from gi.repository import Gtk, Gio, Gdk, GdkPixbuf  # type: ignore
+from gi.repository import Gdk, GdkPixbuf, Gio, Gtk
 
 from big_remote_play import paths
 
@@ -116,7 +117,7 @@ def create_logo_widget(icon_name, size, css_class=None):
                 gicon = get_gicon(icon_name)
                 if gicon:
                     img.set_from_gicon(gicon)
-        except Exception:
+        except Exception:  # noqa: BLE001 - an image that cannot be decoded falls back to its icon
             gicon = get_gicon(icon_name)
             if gicon:
                 img.set_from_gicon(gicon)

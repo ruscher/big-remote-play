@@ -3,11 +3,11 @@ from __future__ import annotations
 import contextlib
 import importlib.util
 import json
-from pathlib import Path
 import shutil
 import stat
 import subprocess
 import zipfile
+from pathlib import Path
 
 import pytest
 
@@ -184,9 +184,8 @@ def _member(name: str, mode: int) -> zipfile.ZipInfo:
 def test_wheel_with_odd_member_refused(tmp_path: Path, name: str, mode: int, reason: str) -> None:
     wheel = tmp_path / "big_remote_play-1.0-py3-none-any.whl"
     _write_wheel(wheel)
-    with pytest.warns(UserWarning, match="Duplicate") if reason == "duplicate" else contextlib.nullcontext():
-        with zipfile.ZipFile(wheel, "a") as archive:
-            archive.writestr(_member(name, mode), "app.py")
+    with pytest.warns(UserWarning, match="Duplicate") if reason == "duplicate" else contextlib.nullcontext(), zipfile.ZipFile(wheel, "a") as archive:
+        archive.writestr(_member(name, mode), "app.py")
 
     with pytest.raises(ValueError, match=reason):
         INSTALLER.install_private_wheel(wheel, tmp_path / "private")

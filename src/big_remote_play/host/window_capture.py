@@ -30,14 +30,11 @@ in the private runtime directory until it exits.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
 import ctypes
 import ctypes.util
-from dataclasses import dataclass, replace
 import json
 import logging
 import os
-from pathlib import Path
 import re
 import secrets
 import select
@@ -46,6 +43,9 @@ import signal
 import subprocess
 import sys
 import time
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, replace
+from pathlib import Path
 
 _log = logging.getLogger("big-remoteplay")
 
@@ -131,7 +131,7 @@ class Spec:
     name: str = ""  # shown by the application while sharing (private runtime state only)
 
     @classmethod
-    def from_mapping(cls, data: object) -> "Spec":
+    def from_mapping(cls, data: object) -> Spec:
         if not isinstance(data, dict) or data.get("version") != SPEC_VERSION:
             raise CaptureError("invalid-spec", "unsupported spec")
         backend = data.get("backend")
@@ -159,7 +159,7 @@ class Spec:
         if identity and not _IDENTITY_RE.fullmatch(identity):
             identity = ""
         name = "".join(char for char in str(data.get("name") or "") if char.isprintable())[:200]
-        return cls(backend, handle, width, height, scale, decoration, identity, str(data.get("display") or ""), max(15, min(fps, 144)), name)  # type: ignore[arg-type]
+        return cls(backend, handle, width, height, scale, decoration, identity, str(data.get("display") or ""), max(15, min(fps, 144)), name)
 
     def to_mapping(self) -> dict[str, object]:
         return {
@@ -186,7 +186,7 @@ def screen_size(spec: Spec) -> tuple[int, int]:
     scale = spec.scale if spec.backend == "kwin" else 1.0
 
     def fit(value: float, limit: int, step: int) -> int:
-        return max(64, min(limit, int(round(value)) // step * step))
+        return max(64, min(limit, round(value) // step * step))
 
     # Width in steps of 8: a high refresh mode for the screen is generated
     # with CVT timings, whose width is always a multiple of 8.
@@ -612,7 +612,7 @@ def aspect_matches(expected: tuple[float, float], actual: tuple[int, int], toler
     wanted = expected[0] / expected[1]
     if abs(actual[0] / actual[1] - wanted) <= wanted * tolerance:
         return True
-    return any(abs(have - want) <= want * 0.02 for have, want in zip(actual, expected))
+    return any(abs(have - want) <= want * 0.02 for have, want in zip(actual, expected, strict=True))
 
 
 def crop_for(spec: Spec, buffer_width: int, decorated: bool, buffer_height: int = 0) -> tuple[int, int, int, int]:
@@ -628,7 +628,7 @@ def crop_for(spec: Spec, buffer_width: int, decorated: bool, buffer_height: int 
     frame_height = spec.height + top + bottom
     scale_x = buffer_width / frame_width if frame_width else spec.scale
     scale_y = buffer_height / frame_height if buffer_height and frame_height else scale_x
-    return (int(round(left * scale_x)), int(round(top * scale_y)), int(round(right * scale_x)), int(round(bottom * scale_y)))
+    return (round(left * scale_x), round(top * scale_y), round(right * scale_x), round(bottom * scale_y))
 
 
 def pick_replacement(raw: Sequence, games: Sequence, *, family: frozenset[int], identity: str) -> tuple[str, object | None]:
@@ -668,7 +668,7 @@ class CaptureSession:
         import gi
 
         gi.require_version("Gst", "1.0")
-        from gi.repository import Gio, GLib, Gst  # type: ignore
+        from gi.repository import Gio, GLib, Gst
 
         self.Gio, self.GLib, self.Gst = Gio, GLib, Gst
         Gst.init(None)
@@ -772,7 +772,7 @@ class CaptureSession:
     def _find_window(self, handle: str):
         try:
             return next((window for window in self._list_windows() if window.handle == handle), None)
-        except Exception as error:  # the window list is a best effort here
+        except Exception as error:  # noqa: BLE001 - the window list is a best effort here
             _log.info("Game Window: could not read the window list (%s)", error)
             return None
 
@@ -1113,7 +1113,7 @@ class CaptureSession:
 
         try:
             raw = self._list_windows()
-        except Exception as error:
+        except Exception as error:  # noqa: BLE001 - the window list is a best effort here
             _log.info("Game Window: could not read the window list (%s)", error)
             return "none", None
         games = game_windows.build_game_windows(raw, read=game_windows.read_process, table=game_windows.all_processes, include_other_windows=True, own_pid=os.getppid())
@@ -1157,7 +1157,7 @@ class CaptureSession:
             import gi
 
             gi.require_version("GLibUnix", "2.0")
-            from gi.repository import GLibUnix  # type: ignore
+            from gi.repository import GLibUnix
 
             add_signal = GLibUnix.signal_add
         except (ImportError, ValueError, AttributeError):
@@ -1413,7 +1413,7 @@ def run(stdin=sys.stdin, stdout=sys.stdout) -> int:
     except CaptureError as error:
         failure = "stopped" if session is not None and session.stop_asked else error.reason
         _log.warning("Game Window: could not start (%s) %s", error.reason, error.detail[:200])
-    except Exception as error:  # a broken GStreamer/GLib setup must still clean up
+    except Exception as error:  # noqa: BLE001 - a broken GStreamer/GLib setup must still clean up
         failure = "capture-failed"
         _log.error("Game Window: unexpected failure: %s", error)
     if failure:
@@ -1565,7 +1565,7 @@ def _log_to_app_file() -> None:
         from big_remote_play.utils.logger import Logger
 
         Logger()
-    except Exception:  # a log that cannot be opened must not stop sharing
+    except Exception:  # noqa: BLE001 - a log that cannot be opened must not stop sharing
         logging.basicConfig(level=logging.INFO, format="%(message)s", stream=sys.stderr)
 
 

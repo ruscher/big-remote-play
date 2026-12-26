@@ -23,12 +23,12 @@ provides nothing usable must not turn into a green check.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Sequence
-from dataclasses import dataclass
 import os
 import re
 import shutil
 import subprocess
+from collections.abc import Callable, Iterable, Sequence
+from dataclasses import dataclass
 
 from big_remote_play.utils.i18n import _
 from big_remote_play.utils.script_protocol import parse_script_line
@@ -303,12 +303,12 @@ def run_install(
 
 __all__ = [
     "COMPONENTS",
+    "NETWORK_COMPONENTS",
+    "ROLE_COMPONENTS",
     "Component",
     "ComponentState",
     "InstallOutcome",
     "InstallPlan",
-    "NETWORK_COMPONENTS",
-    "ROLE_COMPONENTS",
     "audit",
     "components_for",
     "detect",

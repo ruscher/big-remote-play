@@ -13,14 +13,14 @@ application: a second button waits instead of starting another transaction.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
 import threading
+from collections.abc import Callable, Sequence
 
 import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, GLib, Gtk, Pango  # type: ignore
+from gi.repository import Adw, GLib, Gtk, Pango
 
 from big_remote_play.utils import dependencies
 from big_remote_play.utils.i18n import _, ngettext
@@ -284,7 +284,7 @@ class ComponentChecklist(Gtk.Box):
         def run() -> None:
             try:
                 outcome = work()
-            except Exception as error:  # reported in words; the next refresh looks again
+            except Exception as error:  # noqa: BLE001 - reported in words; the next refresh looks again
                 GLib.idle_add(add_line, str(error))
                 outcome = None
             GLib.idle_add(finish, outcome)

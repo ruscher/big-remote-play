@@ -16,15 +16,15 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gtk  # type: ignore  # noqa: E402
+from gi.repository import Adw, Gtk
 
-from big_remote_play.host.game_library import FILE, PROTECTED_APPS, SERVER, Change, GameLibrary, LibraryState  # noqa: E402
-from big_remote_play.host.moonlight_entries import DESKTOP_LOW_NAME, DESKTOP_NAME, LOW_BITRATES_KBPS, MARKER, STEAM_BIG_PICTURE_NAME, monitor_entry_name, settings_from  # noqa: E402
-from big_remote_play.utils.game_detector import Game, GameDetector, in_library  # noqa: E402
-from big_remote_play.utils.i18n import _, ngettext  # noqa: E402
+from big_remote_play.host.game_library import FILE, PROTECTED_APPS, SERVER, Change, GameLibrary, LibraryState
+from big_remote_play.host.moonlight_entries import DESKTOP_LOW_NAME, DESKTOP_NAME, LOW_BITRATES_KBPS, MARKER, STEAM_BIG_PICTURE_NAME, monitor_entry_name, settings_from
+from big_remote_play.utils.game_detector import Game, GameDetector, in_library
+from big_remote_play.utils.i18n import _, ngettext
 
-from .components import create_icon_widget, weakly  # noqa: E402
-from .network_common import Worker  # noqa: E402
+from .components import create_icon_widget, weakly
+from .network_common import Worker
 
 _FILTERS = ("", "steam", "lutris", "heroic")
 

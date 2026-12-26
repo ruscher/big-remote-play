@@ -7,10 +7,10 @@ through GObject Introspection at runtime; tests inject the in-memory backend.
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from dataclasses import dataclass
 import threading
 import time
+from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Any, Protocol, TypeVar
 
 _T = TypeVar("_T")
@@ -103,7 +103,7 @@ def _bounded(call: Callable[[], _T], timeout: float, on_late: Callable[[_T], obj
     def run() -> None:
         try:
             outcome["value"] = call()
-        except BaseException as error:  # delivered to the caller below
+        except BaseException as error:  # noqa: BLE001 - delivered to the caller below
             outcome["error"] = error
         finally:
             with lock:
@@ -114,7 +114,7 @@ def _bounded(call: Callable[[], _T], timeout: float, on_late: Callable[[_T], obj
             if on_late is not None:
                 try:
                     on_late(outcome["value"])
-                except Exception:  # a late bookkeeping step never raises into a thread
+                except Exception:  # noqa: BLE001, S110 - a late bookkeeping step never raises into a thread
                     pass
 
     threading.Thread(target=run, name="brp-keyring", daemon=True).start()
@@ -172,7 +172,7 @@ class LibsecretBackend:
             import gi
 
             gi.require_version("Secret", "1")
-            from gi.repository import Secret  # type: ignore
+            from gi.repository import Secret
 
             self._secret = Secret
             self._schema = Secret.Schema.new(
@@ -184,7 +184,7 @@ class LibsecretBackend:
                     "id": Secret.SchemaAttributeType.STRING,
                 },
             )
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - kept as the reason the keyring is unavailable
             self._error = exc
 
     def is_available(self) -> bool:

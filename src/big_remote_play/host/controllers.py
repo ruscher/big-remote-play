@@ -24,12 +24,12 @@ not in front when it started.
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from dataclasses import dataclass
 import datetime as _dt
 import os
-from pathlib import Path
 import re
+from collections.abc import Callable
+from dataclasses import dataclass
+from pathlib import Path
 
 INPUT_DEVICES = Path("/proc/bus/input/devices")
 VIRTUAL_INPUT_DEVICES = (Path("/dev/uinput"), Path("/dev/uhid"))
@@ -70,7 +70,7 @@ def connection_controllers(log_text: str) -> ConnectionControllers | None:
         return None
     line_start = log_text.rfind("\n", 0, start) + 1
     stamp = _STAMP.match(log_text[line_start:start])
-    connected_at = _dt.datetime.strptime(stamp.group(1), "%Y-%m-%d %H:%M:%S") if stamp else None
+    connected_at = _dt.datetime.strptime(stamp.group(1), "%Y-%m-%d %H:%M:%S").astimezone() if stamp else None
     segment = log_text[start:]
     return ConnectionControllers(
         connected_at,

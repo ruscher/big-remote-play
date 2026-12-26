@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 from __future__ import annotations
+
+import ast
+import re
 from pathlib import Path
-import ast, re
 
 FIELD = re.compile(r'^(msgid|msgstr)\s+(".*")\s*$')
 QUOTED = re.compile(r'^".*"$')
@@ -68,7 +70,7 @@ SOURCE_LANGUAGE = "en"
 def uq(value: str) -> str:
     try:
         return ast.literal_eval(value)
-    except Exception:
+    except (ValueError, SyntaxError):
         return ""
 
 
@@ -107,9 +109,7 @@ def human(text: str) -> bool:
         return False
     if text.startswith(("BRP_DATA", "BRP_PHASE")):
         return False
-    if text.startswith(("/", "--")):
-        return False
-    return True
+    return not text.startswith(("/", "--"))
 
 
 def should_check_catalog(path: Path) -> bool:

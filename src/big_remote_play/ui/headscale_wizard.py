@@ -21,12 +21,12 @@ after the wizard was left are dropped.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
-from dataclasses import replace
 import getpass
 import logging
 import re
 import time
+from collections.abc import Callable, Sequence
+from dataclasses import replace
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
@@ -34,7 +34,7 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, GLib, Gtk, Pango  # type: ignore
+from gi.repository import Adw, GLib, Gtk, Pango
 
 from big_remote_play.private_network import dns_check, public_address
 from big_remote_play.private_network.headscale_server import (
@@ -112,7 +112,7 @@ def record_name(domain: str, zone: str) -> str:
 def default_user_name() -> str:
     try:
         name = re.sub(r"[^a-z0-9._-]", "", getpass.getuser().lower())
-    except Exception:
+    except (OSError, KeyError):
         name = ""
     return name if valid_user_name(name) else DEFAULT_USER
 
@@ -181,7 +181,7 @@ class HeadscaleWizard:
         main_window,
         navigation: Adw.NavigationView,
         *,
-        service_factory: "Callable[[], PrivateNetworkService] | None" = None,
+        service_factory: Callable[[], PrivateNetworkService] | None = None,
         store: SetupStore | None = None,
         local: LocalServer | None = None,
         deps: SimpleNamespace | None = None,
@@ -629,7 +629,7 @@ class HeadscaleWizard:
             step="domain",
         )
 
-    def _digitalplat_guide(self, steps) -> "StepGuide":
+    def _digitalplat_guide(self, steps) -> StepGuide:
         self.digitalplat_guide = StepGuide(steps, on_next=self._digitalplat_next)
         return self.digitalplat_guide
 
@@ -1217,7 +1217,7 @@ class HeadscaleWizard:
     def _addresses_of_this_computer(self) -> set[str]:
         try:
             report = self.deps.detect(False)
-        except Exception:
+        except Exception:  # noqa: BLE001 - a check that cannot run claims nothing
             return set()
         if report is None:
             return set()
@@ -1399,7 +1399,7 @@ class HeadscaleWizard:
 
         try:
             return self.service_factory().credentials.secret(CredentialKind.HEADSCALE_API_KEY, self.progress.server_url) or ""
-        except Exception:
+        except Exception:  # noqa: BLE001 - without the key the page asks for it
             return ""
 
     def _open_this_computer(self) -> None:
@@ -1643,7 +1643,7 @@ class HeadscaleWizard:
             if new_key:
                 try:
                     self.service_factory().credentials.save(CredentialKind.HEADSCALE_API_KEY, new_key, scope=scope)
-                except Exception as error:  # still used now; Advanced offers saving it again
+                except Exception as error:  # noqa: BLE001 - still used now; Advanced offers saving it again
                     _log.warning("Headscale API key not kept: %s", type(error).__name__)
             user = next((item for item in users if item.name == name), None)
             if user is None:
@@ -1722,7 +1722,7 @@ class HeadscaleWizard:
         def work():
             try:
                 profiles = manager.list_tailscale_profiles().profiles
-            except Exception:
+            except Exception:  # noqa: BLE001 - the accounts only decide how the sign-in starts
                 profiles = ()
             connection = manager.connect_tailscale(login_server=server, auth_key=auth_key, add_account=bool(profiles), on_auth_url=on_url)
             if connection.connected:
@@ -1730,7 +1730,7 @@ class HeadscaleWizard:
                     selected = manager.list_tailscale_profiles().selected
                     if selected is not None:
                         manager.set_tailscale_metadata(selected.profile_id, provider="headscale", login_server=server)
-                except Exception:
+                except Exception:  # noqa: BLE001, S110 - the connection works without its record
                     pass
             return connection.connected and self.service_factory().status(ProviderId.HEADSCALE).connected
 
@@ -1956,9 +1956,8 @@ class StepGuide(Gtk.Box):
         for number, (_text, widgets) in enumerate(steps):
             box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
             for widget in widgets:
-                if isinstance(widget, Gtk.Button) and widget.get_parent() is None:
-                    widget = _actions(widget)
-                box.append(widget)
+                alone = isinstance(widget, Gtk.Button) and widget.get_parent() is None
+                box.append(_actions(widget) if alone else widget)
             self.stack.add_named(box, str(number))
         self.back = Gtk.Button(label=_("Back"))
         self.back.connect("clicked", weakly(self.go_back))

@@ -15,7 +15,7 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gtk, Pango  # type: ignore
+from gi.repository import Adw, Gtk, Pango
 
 from big_remote_play.utils.connection_health import ConnectionInfo, Health, Quality, Transport
 from big_remote_play.utils.i18n import _
@@ -225,4 +225,4 @@ def update_device_cards(box: Gtk.ListBox, cards: dict[SessionKey, DeviceConnecti
         cards[key].update(info)
 
 
-__all__ = ["DeviceConnectionCard", "QualityBadge", "TransportBadge", "TRANSPORT_ICONS", "latency_words", "quality_words", "summary_words", "transport_words", "update_device_cards"]
+__all__ = ["TRANSPORT_ICONS", "DeviceConnectionCard", "QualityBadge", "TransportBadge", "latency_words", "quality_words", "summary_words", "transport_words", "update_device_cards"]

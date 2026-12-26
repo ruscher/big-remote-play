@@ -9,7 +9,7 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, GLib, Gtk  # type: ignore
+from gi.repository import Adw, GLib, Gtk
 
 from big_remote_play.private_network.history import RETENTION_CHOICES, SessionHistory, SessionRecord
 from big_remote_play.utils.i18n import _
@@ -31,7 +31,7 @@ def provider_name(provider: str) -> str:
 def format_duration(seconds: float | None) -> str:
     if seconds is None:
         return _("Duration unknown")
-    minutes = int(round(seconds / 60))
+    minutes = round(seconds / 60)
     if minutes < 1:
         return _("Less than a minute")
     hours, rest = divmod(minutes, 60)
@@ -41,7 +41,7 @@ def format_duration(seconds: float | None) -> str:
 
 
 def day_label(day: date, today: date | None = None) -> str:
-    today = today or date.today()
+    today = today or datetime.now().astimezone().date()
     if day == today:
         return _("Today")
     if (today - day).days == 1:
@@ -54,8 +54,8 @@ def session_title(record: SessionRecord) -> str:
 
 
 def session_subtitle(record: SessionRecord) -> str:
-    start = datetime.fromtimestamp(record.started_at).strftime("%H:%M")
-    span = f"{start} – {datetime.fromtimestamp(record.ended_at).strftime('%H:%M')}" if record.ended_at else start
+    start = datetime.fromtimestamp(record.started_at).astimezone().strftime("%H:%M")
+    span = f"{start} – {datetime.fromtimestamp(record.ended_at).astimezone().strftime('%H:%M')}" if record.ended_at else start
     parts = [provider_name(record.provider), span, format_duration(record.duration_seconds)]
     requested = " · ".join(value for value in (record.resolution, f"{record.fps} FPS" if record.fps else "", record.codec) if value)
     if requested:
@@ -128,7 +128,7 @@ class HistoryDialog:
             return
         groups: dict[date, list[Gtk.Widget]] = {}
         for record in records:
-            groups.setdefault(datetime.fromtimestamp(record.started_at).date(), []).append(self._row(record))
+            groups.setdefault(datetime.fromtimestamp(record.started_at).astimezone().date(), []).append(self._row(record))
         self._set_sessions([self._group(day_label(day), rows) for day, rows in groups.items()])
 
     def _row(self, record: SessionRecord) -> Adw.ActionRow:

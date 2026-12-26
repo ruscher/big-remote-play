@@ -16,7 +16,7 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gtk  # type: ignore
+from gi.repository import Adw, Gtk
 
 from big_remote_play.private_network.models import ConnectionState, ProviderId, ProviderStatus, Recovery
 from big_remote_play.utils.i18n import _
@@ -163,10 +163,10 @@ class ServiceStatusCard(Adw.ActionRow):
 
 
 __all__ = [
-    "CardPresentation",
     "PILL_TONES",
-    "ServiceStatusCard",
     "TONES",
+    "CardPresentation",
+    "ServiceStatusCard",
     "checking_presentation",
     "provider_presentation",
     "streaming_presentation",

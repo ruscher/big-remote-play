@@ -84,7 +84,7 @@ _LOG = """[2026-10-05 15:50:00.000]: Info: CLIENT CONNECTED
 def test_only_the_current_connections_controllers_are_reported():
     found = connection_controllers(_LOG)
     assert found == ConnectionControllers(
-        _dt.datetime(2026, 10, 5, 15, 54, 40),
+        _dt.datetime(2026, 10, 5, 15, 54, 40).astimezone(),
         ("Sunshine (libvirtualhid) X-Box 360 Controller", "Sunshine (libvirtualhid) DualSense"),
         False,
     )
@@ -105,7 +105,7 @@ def test_controllers_turned_off_in_sunshine_are_seen():
 
 
 def test_the_share_page_says_what_happened_to_the_other_computers_controller():
-    started = _dt.datetime(2026, 10, 5, 15, 54, 40)
+    started = _dt.datetime(2026, 10, 5, 15, 54, 40).astimezone()
     soon = started + _dt.timedelta(seconds=CONTROLLER_GRACE_SECONDS - 1)
     later = started + _dt.timedelta(seconds=CONTROLLER_GRACE_SECONDS + 1)
     arrived = ControllerReport(connection=ConnectionControllers(started, ("Pad",)))

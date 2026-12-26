@@ -12,14 +12,14 @@ attempted, and is discarded again if it ends almost at once with an error
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from dataclasses import asdict, dataclass
 import json
-from pathlib import Path
 import threading
 import time
-from typing import Any
 import uuid
+from collections.abc import Callable
+from dataclasses import asdict, dataclass, replace
+from pathlib import Path
+from typing import Any
 
 from big_remote_play import paths
 from big_remote_play.utils.secure_io import secure_write_text
@@ -125,7 +125,7 @@ class SessionHistory:
         # Any other error reaches the caller: an unreadable history is never
         # replaced, and nothing new is recorded into it.
         if not isinstance(payload, dict):
-            raise ValueError("history file is not an object")
+            raise ValueError("history file is not an object")  # noqa: TRY004 - every damaged file is a ValueError to the callers
         payload.setdefault("version", 1)
         payload.setdefault("retention_days", DEFAULT_RETENTION_DAYS)
         if not isinstance(payload.get("sessions"), list):
@@ -215,11 +215,10 @@ class SessionHistory:
             now = self._clock()
             kept: list[dict[str, Any]] = []
             for record in self._records(payload):
-                if record.id == session_id and record.ended_at is None:
-                    if failed and now - record.started_at < FAILED_SESSION_SECONDS:
-                        continue
-                    record = SessionRecord(**{**asdict(record), "ended_at": now})
-                kept.append(asdict(record))
+                ending = record.id == session_id and record.ended_at is None
+                if ending and failed and now - record.started_at < FAILED_SESSION_SECONDS:
+                    continue
+                kept.append(asdict(replace(record, ended_at=now) if ending else record))
             payload["sessions"] = kept
             self._write(payload)
 

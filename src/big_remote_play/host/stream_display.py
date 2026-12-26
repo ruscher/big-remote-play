@@ -21,16 +21,16 @@ previous state is kept in a private runtime file so a crash can be undone.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, field
 import json
 import logging
 import os
-from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, field
+from pathlib import Path
 
 _log = logging.getLogger("big-remoteplay")
 _OUTPUT_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
@@ -70,7 +70,7 @@ class Request:
     fps: int = 0
 
     @classmethod
-    def from_environment(cls, env: dict[str, str]) -> "Request":
+    def from_environment(cls, env: dict[str, str]) -> Request:
         def number(key: str) -> int:
             try:
                 return max(0, int(env.get(key, "0")))
@@ -502,7 +502,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             target = args.output if args.output and _OUTPUT_RE.fullmatch(args.output) else None
             resolution = args.resolution if args.resolution == CLIENT_RESOLUTION or parse_resolution(args.resolution) else ""
             display.prepare(Request.from_environment(dict(os.environ)), target=target, sdr_for_sdr_clients=args.sdr, resolution=resolution)
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001 - Sunshine refuses the stream when this command fails
         _log.warning("Stream display: %s", error)
     return 0
 

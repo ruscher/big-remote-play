@@ -20,9 +20,9 @@ reads sysfs.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from pathlib import Path
-import re
 
 from big_remote_play.utils.i18n import _
 
@@ -159,14 +159,14 @@ def gdk_monitor_label(monitor, edids: dict[str, bytes] | None = None, *, kernel_
     connector = ""
     try:
         connector = monitor.get_connector() or ""
-    except Exception:
+    except Exception:  # noqa: BLE001 - a screen unplugged meanwhile has no name
         connector = ""
 
     def read(getter: str) -> str:
         method = getattr(monitor, getter, None)
         try:
             return str(method() or "") if callable(method) else ""
-        except Exception:
+        except Exception:  # noqa: BLE001 - a screen unplugged meanwhile has no name
             return ""
 
     edids = edids if edids is not None else connector_edids()

@@ -14,12 +14,12 @@ that bracket. Without the bracket the rest of the file is the value.
 
 from __future__ import annotations
 
-from collections.abc import Iterator, Mapping
 import errno
 import logging
-from pathlib import Path
 import re
 import threading
+from collections.abc import Iterator, Mapping
+from pathlib import Path
 from typing import NamedTuple
 
 from big_remote_play.utils.secure_io import secure_write_text

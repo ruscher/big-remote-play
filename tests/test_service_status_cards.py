@@ -7,26 +7,26 @@ No VPN client, Sunshine or Moonlight runs.
 
 from __future__ import annotations
 
-from pathlib import Path
 import re
 import time
+from pathlib import Path
 from types import SimpleNamespace
 
-import pytest
 import gi
+import pytest
 
 gi.require_version("Gtk", "4.0")
-from gi.repository import GLib, Gtk  # noqa: E402
+from gi.repository import GLib, Gtk
 
-from big_remote_play.private_network import service as service_module  # noqa: E402
-from big_remote_play.private_network.models import ConnectionState, OverlayNetwork, PeerDevice, ProviderId, ProviderStatus, Recovery  # noqa: E402
-from big_remote_play.ui.main_window import MainWindow  # noqa: E402
-from big_remote_play.ui.network_common import state_label  # noqa: E402
-from big_remote_play.ui.service_status_card import checking_presentation, provider_presentation, streaming_presentation  # noqa: E402
-from big_remote_play.ui.task_activity import Activity, activity_text, connect_activity, network_activity, share_activity  # noqa: E402
-
-from test_private_network_ui import HubService  # noqa: E402
-from test_ui_task_flows import drain, ui as _ui_fixture  # noqa: E402
+from big_remote_play.private_network import service as service_module
+from big_remote_play.private_network.models import ConnectionState, OverlayNetwork, PeerDevice, ProviderId, ProviderStatus, Recovery
+from big_remote_play.ui.main_window import MainWindow
+from big_remote_play.ui.network_common import state_label
+from big_remote_play.ui.service_status_card import checking_presentation, provider_presentation, streaming_presentation
+from big_remote_play.ui.task_activity import Activity, activity_text, connect_activity, network_activity, share_activity
+from test_private_network_ui import HubService
+from test_ui_task_flows import drain
+from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
 
@@ -532,7 +532,7 @@ def test_connection_method_uses_the_same_state_words(ui):
 
 
 def _rules(css: str):
-    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.DOTALL)
     for selectors, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css):
         yield [part.strip() for part in selectors.split(",")], body
 

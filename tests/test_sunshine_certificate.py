@@ -7,17 +7,18 @@ records what it receives.
 from __future__ import annotations
 
 import http.server
-from pathlib import Path
 import ssl
 import subprocess
 import threading
+from pathlib import Path
 
 import pytest
 
 from big_remote_play.host import health_checks, sunshine_manager
 from big_remote_play.host.sunshine_manager import SunshineHost
-
-from test_pairing_requests import check, host as _host_fixture, ui as _ui_fixture, wait_for
+from test_pairing_requests import check, wait_for
+from test_pairing_requests import host as _host_fixture
+from test_pairing_requests import ui as _ui_fixture
 
 ui, sharing = _ui_fixture, _host_fixture
 REAL_REQUEST, REAL_CONNECT = SunshineHost._api_request, SunshineHost._connect  # conftest replaces both

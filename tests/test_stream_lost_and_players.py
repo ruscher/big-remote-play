@@ -12,11 +12,12 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw  # noqa: E402
+from gi.repository import Adw
 
-from big_remote_play.guest.moonlight_client import MoonlightClient, StreamEnd  # noqa: E402
-from big_remote_play.ui.sunshine_preferences import CONNECTED_CLIENTS, connected_clients  # noqa: E402
-from test_ui_task_flows import drain, ui as _ui_fixture  # noqa: E402
+from big_remote_play.guest.moonlight_client import MoonlightClient, StreamEnd
+from big_remote_play.ui.sunshine_preferences import CONNECTED_CLIENTS, connected_clients
+from test_ui_task_flows import drain
+from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
 

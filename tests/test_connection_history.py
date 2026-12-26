@@ -7,15 +7,15 @@ test instead of leaving an empty card.
 
 from __future__ import annotations
 
-from datetime import datetime
 import json
 import time
+from datetime import datetime
 
 import pytest
 
 from big_remote_play.host.share_history import MIN_SECONDS, RETENTION_DAYS, ShareHistory
 
-NOW = datetime(2026, 10, 1, 20, 0, 0).timestamp()
+NOW = datetime(2026, 10, 1, 20, 0, 0).astimezone().timestamp()
 
 
 def history(tmp_path, now=NOW):
@@ -25,7 +25,7 @@ def history(tmp_path, now=NOW):
 def test_empty_history_has_seven_days_of_nothing(tmp_path):
     summary = history(tmp_path).summary()
     assert [day.sessions for day in summary.days] == [0] * 7
-    assert summary.days[-1].day == datetime.fromtimestamp(NOW).date()
+    assert summary.days[-1].day == datetime.fromtimestamp(NOW).astimezone().date()
     assert not summary.has_history and summary.last_connection is None and summary.average_seconds is None
 
 
@@ -120,9 +120,9 @@ def test_the_file_is_private_and_holds_no_address(tmp_path):
 gi = pytest.importorskip("gi")
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, GLib, Gtk  # noqa: E402
+from gi.repository import Adw, GLib, Gtk
 
-from test_ui_task_flows import ui as _ui_fixture  # noqa: E402
+from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
 

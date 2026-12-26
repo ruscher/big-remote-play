@@ -10,16 +10,16 @@ import pytest
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw  # noqa: E402
+from gi.repository import Adw
 
-from big_remote_play.guest.moonlight_client import StreamEnd  # noqa: E402
-from big_remote_play.private_network import diagnostics  # noqa: E402
-from big_remote_play.ui.guest_view import GuestView  # noqa: E402
-from big_remote_play.utils import moonlight_config, network  # noqa: E402
-from big_remote_play.utils.config import Config  # noqa: E402
-
-from test_sunshine_settings_page import wait_for  # noqa: E402
-from test_ui_task_flows import drain, ui as _ui_fixture  # noqa: E402
+from big_remote_play.guest.moonlight_client import StreamEnd
+from big_remote_play.private_network import diagnostics
+from big_remote_play.ui.guest_view import GuestView
+from big_remote_play.utils import moonlight_config, network
+from big_remote_play.utils.config import Config
+from test_sunshine_settings_page import wait_for
+from test_ui_task_flows import drain
+from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
 

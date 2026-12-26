@@ -5,25 +5,26 @@ Run under Xvfb and a session D-Bus; no screenshot matching, internet or GPU need
 
 from __future__ import annotations
 
-from pathlib import Path
 import json
 import threading
 import time
+import xml.etree.ElementTree as ET
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
-import xml.etree.ElementTree as ET
 
-import pytest
 import gi
+import pytest
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, GLib, Gtk
+
 from big_remote_play import paths
-from big_remote_play.ui.components import action_row
-from big_remote_play.ui.main_window import MainWindow
-from big_remote_play.ui.host_view import HostView
 from big_remote_play.host.sunshine_manager import SunshineHost
+from big_remote_play.ui.components import action_row
+from big_remote_play.ui.host_view import HostView
+from big_remote_play.ui.main_window import MainWindow
 from big_remote_play.utils.config import Config
 from big_remote_play.utils.moonlight_config import MoonlightConfigManager
 from big_remote_play.utils.network import NetworkDiscovery
@@ -384,7 +385,7 @@ def test_network_helper_failure_reenables_connect_and_stops_spinner(ui, navigato
     import big_remote_play.ui.private_network_view as pnv
 
     monkeypatch.setattr(pnv.threading, "Thread", InlineThread)
-    monkeypatch.setattr(pnv, "_load_history", lambda: [])
+    monkeypatch.setattr(pnv, "_load_history", list)
     monkeypatch.setattr(pnv.subprocess, "Popen", Mock(side_effect=FileNotFoundError("pkexec")))
     page = pnv.ConnectPage("tailscale", ui, navigator=navigator)
     page._btn_connect.emit("clicked")
@@ -399,7 +400,7 @@ def test_network_helper_failure_reenables_connect_and_stops_spinner(ui, navigato
 def test_zerotier_id_is_validated_before_launch(ui, navigator, monkeypatch, network_id):
     import big_remote_play.ui.private_network_view as pnv
 
-    monkeypatch.setattr(pnv, "_load_history", lambda: [])
+    monkeypatch.setattr(pnv, "_load_history", list)
     launch = Mock()
     monkeypatch.setattr(pnv.subprocess, "Popen", launch)
     page = pnv.ConnectPage("zerotier", ui, navigator=navigator)
@@ -416,7 +417,7 @@ def test_zerotier_id_is_validated_before_launch(ui, navigator, monkeypatch, netw
 def test_join_page_states_the_connection_instead_of_asking_to_sign_in_again(ui, navigator, monkeypatch):
     import big_remote_play.ui.private_network_view as pnv
 
-    monkeypatch.setattr(pnv, "_load_history", lambda: [])
+    monkeypatch.setattr(pnv, "_load_history", list)
     monkeypatch.setattr(pnv, "provider_connected", lambda *args: True)
     monkeypatch.setattr(pnv.threading, "Thread", InlineThread)
     page = pnv.ConnectPage("tailscale", ui, navigator=navigator)
@@ -431,7 +432,7 @@ def test_a_connected_tailscale_page_still_offers_another_tailnet(ui, navigator, 
     """`tailscale up` never asks which tailnet: a new sign-in is the way to a friend's."""
     import big_remote_play.ui.private_network_view as pnv
 
-    monkeypatch.setattr(pnv, "_load_history", lambda: [])
+    monkeypatch.setattr(pnv, "_load_history", list)
     monkeypatch.setattr(pnv, "provider_connected", lambda *args: True)
     monkeypatch.setattr(pnv.threading, "Thread", InlineThread)
     selected = []
@@ -894,7 +895,7 @@ def test_public_ip_diagnostics_are_lazy_and_do_not_overlap(ui, monkeypatch):
 def test_failed_reconnect_never_leaves_a_success_shortcut(ui, navigator, monkeypatch):
     import big_remote_play.ui.private_network_view as pnv
 
-    monkeypatch.setattr(pnv, "_load_history", lambda: [])
+    monkeypatch.setattr(pnv, "_load_history", list)
     page = pnv.ConnectPage("tailscale", ui, navigator=navigator)
     page._return_to_game.set_visible(True)
     page._c_done(False)
@@ -904,7 +905,7 @@ def test_failed_reconnect_never_leaves_a_success_shortcut(ui, navigator, monkeyp
 def test_reused_network_page_updates_return_label_for_current_role(ui, monkeypatch):
     import big_remote_play.ui.private_network_view as pnv
 
-    monkeypatch.setattr(pnv, "_load_history", lambda: [])
+    monkeypatch.setattr(pnv, "_load_history", list)
     ui._vpn_choice = "tailscale"
     for role, title in (("host", "Share"), ("guest", "Connect")):
         ui.navigate_to(role)
@@ -1008,7 +1009,7 @@ def test_sunshine_web_panel_is_not_opened_while_the_server_is_stopped(ui, monkey
 def _game(n: int, name: str, *, steam: str = ""):
     from big_remote_play.host import game_windows as gw
 
-    raw = gw.RawWindow("kwin", "{%08d-2222-3333-4444-555555555555}" % n, name, 4000 + n, app_id=f"steam_app_{n}", width=1280, height=720, decoration=(0, 30, 0, 0))
+    raw = gw.RawWindow("kwin", f"{{{n:08d}-2222-3333-4444-555555555555}}", name, 4000 + n, app_id=f"steam_app_{n}", width=1280, height=720, decoration=(0, 30, 0, 0))
     return gw.GameWindow(window=raw, name=name, launch=gw.Launch(launcher="steam", steam_app_id=steam, proton=True, wine=True), is_game=True)
 
 

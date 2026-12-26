@@ -10,15 +10,16 @@ from __future__ import annotations
 import json
 import logging
 import os
-from pathlib import Path
 import stat
 import time
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
 from big_remote_play.integration_contracts import SUNSHINE_DEFAULT_BASE_PORT, sunshine_stream_ports, sunshine_web_ui_port
-from big_remote_play.private_network import diagnostics, service as service_module, tailscale, zerotier
+from big_remote_play.private_network import diagnostics, tailscale, zerotier
+from big_remote_play.private_network import service as service_module
 from big_remote_play.private_network.credentials import CredentialError, CredentialKind, CredentialStore, mask_secret
 from big_remote_play.private_network.discovery import FoundStore
 from big_remote_play.private_network.headscale_api import HeadscaleApi, registration_key
@@ -205,7 +206,7 @@ def make_store(tmp_path):
 
 
 def test_credentials_live_in_the_keyring_and_json_has_only_a_mask(tmp_path):
-    store, backend = make_store(tmp_path)
+    store, _backend = make_store(tmp_path)
     info = store.save(CredentialKind.TAILSCALE_API_TOKEN, FAKE_TS_TOKEN)
     raw = (tmp_path / "credentials.json").read_text()
     assert FAKE_TS_TOKEN not in raw
@@ -372,7 +373,7 @@ def test_zerotier_network_state_requires_a_managed_address(status, addresses, ex
 
 
 def test_zerotier_unreadable_service_token_asks_for_one_time_access(tmp_path):
-    runner = lambda argv, timeout=15: CommandResult(1, "", "zerotier-cli: authtoken.secret not found or readable in /var/lib/zerotier-one")  # noqa: E731
+    runner = lambda argv, timeout=15: CommandResult(1, "", "zerotier-cli: authtoken.secret not found or readable in /var/lib/zerotier-one")
     manager = VPNAccountManager(SimpleNamespace(zerotier_cmd=lambda: ["zerotier-cli"], tailscale_cmd=lambda: ["tailscale"]), runner=runner, metadata_file=tmp_path / "a.json")
     result = zerotier.status(manager)
     assert result.recovery is Recovery.GRANT_ACCESS
@@ -946,7 +947,7 @@ def test_a_refresh_asks_each_client_once(tmp_path, control, recorded):
 
 def test_a_corrected_record_is_read_again(tmp_path):
     service, ran = counted_service(tmp_path, "https://hs.example.test", "tailscale")
-    tailscale, _zerotier, headscale = service.card_summaries()
+    _tailscale, _zerotier, headscale = service.card_summaries()
     assert headscale.network == "hs.example.test"
     assert sorted(ran) == sorted([*ONE_READING, "tailscale switch --list --json"])
 
@@ -1062,7 +1063,7 @@ def test_secret_files_are_created_owner_only(tmp_path):
 
 def _wipe(monkeypatch, backend):
     from big_remote_play.ui import preferences
-    import big_remote_play.utils.secret_store as secret_store
+    from big_remote_play.utils import secret_store
 
     monkeypatch.setattr(secret_store, "default_backend_factory", lambda: backend)
     preferences.PreferencesWindow._wipe_keyring_secrets(SimpleNamespace())

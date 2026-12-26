@@ -152,7 +152,7 @@ class GameDetector:
         for scan in (self.steam_games, self.lutris_games, self.heroic_games):
             try:
                 found.extend(scan())
-            except Exception as exc:  # one broken launcher never hides the others
+            except Exception as exc:  # noqa: BLE001 - one broken launcher never hides the others
                 _log.warning("Game detection failed in %s: %s", scan.__name__, exc)
         return sorted(found, key=lambda game: (game.name.casefold(), game.key))
 
@@ -253,8 +253,8 @@ class GameDetector:
             except sqlite3.Error as exc:
                 _log.warning("Cannot read the Lutris library: %s", exc)
                 continue
-            for game_id, name, slug, directory in rows:
-                game_id = str(game_id)
+            for number, name, slug, directory in rows:
+                game_id = str(number)
                 if not game_id.isdigit() or not name or game_id in games:
                     continue
                 if directory and not Path(directory).expanduser().exists():

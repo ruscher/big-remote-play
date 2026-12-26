@@ -10,15 +10,16 @@ import pytest
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Gtk, Adw, GLib
+from gi.repository import Adw, GLib, Gtk
 
-from test_ui_task_flows import ui as _ui_fixture, drain
-from big_remote_play.utils.audio import AudioManager, SUNSHINE_STEREO_SINK
-from test_audio import FakePulse, HDMI, USB
-from test_pairing_requests import wait_for
-from big_remote_play.utils.network import NetworkDiscovery
 from big_remote_play.ui import connection_guides
 from big_remote_play.ui.host_view import _monitor_choice_label
+from big_remote_play.utils.audio import SUNSHINE_STEREO_SINK, AudioManager
+from big_remote_play.utils.network import NetworkDiscovery
+from test_audio import HDMI, USB, FakePulse
+from test_pairing_requests import wait_for
+from test_ui_task_flows import drain
+from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
 

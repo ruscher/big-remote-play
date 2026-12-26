@@ -8,15 +8,15 @@ GTK main loop; results for a helper that was replaced or stopped are dropped.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
 import logging
 import time
+from collections.abc import Callable, Mapping
 
 import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gio, GLib, Gtk  # type: ignore
+from gi.repository import Adw, Gio, GLib, Gtk
 
 from big_remote_play.host import input_priority as backend
 from big_remote_play.utils.i18n import _, ngettext

@@ -7,15 +7,16 @@ Connect did not offer the game PC.
 
 from __future__ import annotations
 
-from dataclasses import replace
 import json
 import threading
 import time
+from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
 
-from big_remote_play.private_network import device_list, discovery, service as service_module
+from big_remote_play.private_network import device_list, discovery
+from big_remote_play.private_network import service as service_module
 from big_remote_play.private_network.cards import _zerotier_count
 from big_remote_play.private_network.diagnostics import SunshineProbe
 from big_remote_play.private_network.discovery import (
@@ -36,7 +37,7 @@ from big_remote_play.private_network.zerotier_api import CentralMember
 gi = pytest.importorskip("gi")
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from big_remote_play.ui.provider_page import ProviderPage  # noqa: E402
+from big_remote_play.ui.provider_page import ProviderPage
 
 NET_A = "8056c2e21c000001"
 NET_B = "8056c2e21c000002"
@@ -151,14 +152,14 @@ def test_another_program_on_the_known_port_does_not_hide_sunshine():
         return SunshineProbe(True, answered=port == 47989)
 
     area = search_area(network("10.0.0.1/29"))
-    connect = lambda a, p: a == "10.0.0.3" and p in (50000, 47989)  # noqa: E731
+    connect = lambda a, p: a == "10.0.0.3" and p in (50000, 47989)
     result = search(area, ports={"10.0.0.3": 50000}, connect=connect, probe=probe)
     assert [(c.port, c.sharing) for c in result.found] == [(47989, True)]
     silent = search(area, ports={"10.0.0.3": 50000}, connect=connect, probe=lambda *_args, **_kwargs: SunshineProbe(True))
     assert [(c.port, c.sharing) for c in silent.found] == [(50000, False)]
 
 
-NOTHING = lambda *_args, **_kwargs: SimpleNamespace(stdout="[]")  # noqa: E731
+NOTHING = lambda *_args, **_kwargs: SimpleNamespace(stdout="[]")
 
 
 def test_a_computer_on_another_port_is_found_and_offered_there(tmp_path):

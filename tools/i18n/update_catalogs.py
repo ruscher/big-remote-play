@@ -22,10 +22,10 @@ import os
 import re
 import shutil
 import subprocess
-import tempfile
-from datetime import datetime, timezone
-from pathlib import Path
 import sys
+import tempfile
+from datetime import UTC, datetime
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 LOCALE = ROOT / "locale"
@@ -61,7 +61,7 @@ def _languages() -> list[str]:
 def _quoted(value: str) -> str:
     parsed = ast.literal_eval(value.strip())
     if not isinstance(parsed, str):
-        raise ValueError(value)
+        raise TypeError(value)
     return parsed
 
 
@@ -70,10 +70,10 @@ def _field_value(lines: list[str], field: str) -> str | None:
     for index, line in enumerate(lines):
         if line.startswith(prefix):
             value = _quoted(line[len(prefix) :])
-            index += 1
-            while index < len(lines) and lines[index].startswith('"'):
-                value += _quoted(lines[index])
-                index += 1
+            for following in lines[index + 1 :]:
+                if not following.startswith('"'):
+                    break
+                value += _quoted(following)
             return value
     return None
 
@@ -105,18 +105,17 @@ def _fill_english(path: Path) -> None:
             else:
                 lines = _replace_translation_field(lines, "msgstr[0] ", message_id)
                 lines = _replace_translation_field(lines, "msgstr[1] ", plural)
-            block = "\n".join(lines)
-        output.append(block)
+        output.append("\n".join(lines) if message_id else block)
     path.write_text("\n\n".join(output).rstrip() + "\n", encoding="utf-8")
 
 
 def _creation_date() -> str:
     raw = os.environ.get("SOURCE_DATE_EPOCH")
     if raw is None:
-        moment = datetime.now(timezone.utc)
+        moment = datetime.now(UTC)
     else:
         try:
-            moment = datetime.fromtimestamp(int(raw), timezone.utc)
+            moment = datetime.fromtimestamp(int(raw), UTC)
         except (ValueError, OverflowError) as error:
             raise ValueError("SOURCE_DATE_EPOCH must be an integer Unix timestamp") from error
     return moment.strftime("%Y-%m-%d %H:%M%z")

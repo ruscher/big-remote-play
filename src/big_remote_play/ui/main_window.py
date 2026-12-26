@@ -1,35 +1,37 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import Any
+from typing import Any, ClassVar
 
 import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Gtk, Adw, GLib, Gio, Pango  # type: ignore
 import logging
+
+from gi.repository import Adw, Gio, GLib, Gtk, Pango
 
 _log = logging.getLogger("big-remoteplay")
 
-import threading
 import json
 import os
-from .host_view import HostView
-from .guest_view import GuestView
-from .network_common import Worker
-from .components import icon_tile, name_icon_button, show_split_content, sidebar_heading
-from .service_status_card import ServiceStatusCard, provider_presentation, streaming_presentation, unknown_presentation
-from .task_activity import Activity, activity_text, connect_activity, network_activity, pill_class, share_activity
+import threading
+
+from big_remote_play import paths
 from big_remote_play.private_network.models import ProviderStatus
 from big_remote_play.utils.config import Config
-from big_remote_play.utils.network import NetworkDiscovery
-from big_remote_play.utils.system_check import SystemCheck
-from big_remote_play.utils.icons import create_icon_widget, create_logo_widget
 from big_remote_play.utils.i18n import _, ngettext, pgettext
+from big_remote_play.utils.icons import create_icon_widget, create_logo_widget
+from big_remote_play.utils.network import NetworkDiscovery
 from big_remote_play.utils.secure_io import secure_write_text
-from big_remote_play import paths
+from big_remote_play.utils.system_check import SystemCheck
 
+from .components import icon_tile, name_icon_button, show_split_content, sidebar_heading
+from .guest_view import GuestView
+from .host_view import HostView
+from .network_common import Worker
+from .service_status_card import ServiceStatusCard, provider_presentation, streaming_presentation, unknown_presentation
+from .task_activity import Activity, activity_text, connect_activity, network_activity, pill_class, share_activity
 
 # ─── VPN Provider Config ───────────────────────────────────────────────────
 VPN_CONFIG_FILE = str(paths.CONFIG_DIR / "vpn_choice.json")
@@ -108,12 +110,12 @@ def load_vpn_choice():
     """Load saved VPN provider choice. Returns None if not set."""
     try:
         if os.path.exists(VPN_CONFIG_FILE):
-            with open(VPN_CONFIG_FILE, "r") as f:
+            with open(VPN_CONFIG_FILE) as f:
                 data = json.load(f)
                 choice = data.get("vpn_provider")
                 if choice in VPN_PROVIDERS:
                     return choice
-    except Exception:
+    except (OSError, ValueError, AttributeError):
         pass
     return None
 
@@ -272,7 +274,7 @@ class MainWindow(Adw.ApplicationWindow):
         if not self._settings_held:
             try:
                 self._save_window_size()
-            except Exception:
+            except Exception:  # noqa: BLE001 - logged with its traceback
                 _log.exception("Could not save window size on shutdown")
         if self._status_timer_id:
             GLib.source_remove(self._status_timer_id)
@@ -287,7 +289,7 @@ class MainWindow(Adw.ApplicationWindow):
             if view is not None:
                 try:
                     view.cleanup()
-                except Exception:
+                except Exception:  # noqa: BLE001 - logged with its traceback
                     _log.exception("Could not clean up %s", name)
 
     def on_close_request(self, _window: Adw.ApplicationWindow) -> bool:
@@ -900,6 +902,7 @@ class MainWindow(Adw.ApplicationWindow):
 
     def show_api_access(self, *, focus: str = "", on_changed: Callable[[], None] | None = None) -> None:
         from big_remote_play.private_network.service import default_service
+
         from .api_access_dialog import ApiAccessDialog
 
         ApiAccessDialog(self, default_service(), show_toast=self.show_toast, on_changed=on_changed, focus=focus or self._vpn_choice or "", navigation=self._network_pages()).present()
@@ -916,6 +919,7 @@ class MainWindow(Adw.ApplicationWindow):
 
     def show_vpn_accounts(self) -> None:
         from big_remote_play.utils.vpn_accounts import VPNAccountManager
+
         from .vpn_accounts_dialog import VPNAccountsDialog
 
         def select(provider: str) -> None:
@@ -936,7 +940,7 @@ class MainWindow(Adw.ApplicationWindow):
         dialog.present()
 
     # Page names of earlier versions: Set up (join) and the method's devices.
-    _PROVIDER_VIEWS = {"connect_private": "setup", "create_private": "devices", "overview": "devices"}
+    _PROVIDER_VIEWS: ClassVar[dict[str, str]] = {"connect_private": "setup", "create_private": "devices", "overview": "devices"}
 
     def _apply_vpn_selection(self, provider_id, *, add_account: bool = False, destination: str = "connect_private", auto_start: bool = False, prefill: dict | None = None):
         """Open a method's page: ``connect_private`` → its Set up step, otherwise its devices."""
@@ -1006,7 +1010,7 @@ class MainWindow(Adw.ApplicationWindow):
 
             try:
                 migrate_legacy_secrets()
-            except Exception as error:  # never break startup over a cleanup
+            except Exception as error:  # noqa: BLE001 - never break startup over a cleanup
                 _log.warning("Legacy network files were not migrated: %s", error)
 
         threading.Thread(target=run, daemon=True).start()
@@ -1246,6 +1250,7 @@ class MainWindow(Adw.ApplicationWindow):
     def _offer_installation(self, target: str) -> None:
         """Install what the task needs, then open it: no second click."""
         from big_remote_play.utils import dependencies
+
         from .dependency_installer import InstallDialog
 
         if target == "host":
@@ -1282,7 +1287,7 @@ class MainWindow(Adw.ApplicationWindow):
         self._refresh_private_network_status()
 
     # Task -> (component that must exist, its name in the install prompt).
-    _ROLE_COMPONENTS = {"host": ("sunshine", "Sunshine"), "guest": ("moonlight", "Moonlight")}
+    _ROLE_COMPONENTS: ClassVar[dict[str, tuple[str, str]]] = {"host": ("sunshine", "Sunshine"), "guest": ("moonlight", "Moonlight")}
 
     def on_nav_activated(self, _list: Gtk.ListBox, row: Gtk.ListBoxRow) -> None:
         page_id = self._nav_page_by_row[row]
@@ -1389,7 +1394,7 @@ class MainWindow(Adw.ApplicationWindow):
                 from big_remote_play.private_network.service import default_service
 
                 statuses = default_service().overview()
-            except Exception:
+            except Exception:  # noqa: BLE001 - logged with its traceback
                 _log.exception("Cannot refresh private network status")
             finally:
                 GLib.idle_add(finish, statuses)
@@ -1445,7 +1450,7 @@ class MainWindow(Adw.ApplicationWindow):
             states = None
             try:
                 states = {service_id: probes[service_id]() for service_id in wanted}
-            except Exception:
+            except Exception:  # noqa: BLE001 - logged with its traceback
                 _log.exception("Cannot refresh service status")
             finally:
                 GLib.idle_add(finish, states)

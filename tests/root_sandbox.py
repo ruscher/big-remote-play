@@ -9,16 +9,16 @@ reached, not even by an absolute path. The caller appears as root there.
 from __future__ import annotations
 
 import os
-from pathlib import Path
 import shutil
 import subprocess
+from pathlib import Path
 
 import pytest
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "usr/share/big-remote-play/scripts"
 
 _TOOLS = (
-    "awk bash cat chmod cp cut env envsubst find flock gettext gettext.sh grep head jq mkdir mktemp paste ps readlink rm sed seq sh sort tail touch tr".split()
+    ["awk", "bash", "cat", "chmod", "cp", "cut", "env", "envsubst", "find", "flock", "gettext", "gettext.sh", "grep", "head", "jq", "mkdir", "mktemp", "paste", "ps", "readlink", "rm", "sed", "seq", "sh", "sort", "tail", "touch", "tr"]
 )  # fmt: skip
 
 # Every stand-in writes its command to /state/log and fails when that command is a line of /state/fail.

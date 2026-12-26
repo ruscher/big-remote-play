@@ -10,15 +10,16 @@ import pytest
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gtk  # noqa: E402
+from gi.repository import Adw, Gtk
 
-from big_remote_play.host.sunshine_manager import SunshineHost  # noqa: E402
-from big_remote_play.ui import main_window, streaming_service_dialog as service_dialog  # noqa: E402
-from big_remote_play.utils import dependencies  # noqa: E402
-
-from test_connect_your_devices import TS_CONNECTED, Service, open_page  # noqa: E402
-from test_sunshine_settings_page import wait_for, widgets  # noqa: E402
-from test_ui_task_flows import drain, ui as _ui_fixture  # noqa: E402
+from big_remote_play.host.sunshine_manager import SunshineHost
+from big_remote_play.ui import main_window
+from big_remote_play.ui import streaming_service_dialog as service_dialog
+from big_remote_play.utils import dependencies
+from test_connect_your_devices import TS_CONNECTED, Service, open_page
+from test_sunshine_settings_page import wait_for, widgets
+from test_ui_task_flows import drain
+from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
 
@@ -86,7 +87,7 @@ def test_a_refused_installation_can_be_offered_again(ui, missing_sunshine):
     answer.set()
     for wanted in (1, 2):
         row(ui, "host").activate()
-        wait_for(lambda: len(offers) == wanted)
+        wait_for(lambda wanted=wanted: len(offers) == wanted)
         assert ui.current_page == marked(ui) == "welcome"
 
 

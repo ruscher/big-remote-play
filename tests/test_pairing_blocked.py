@@ -14,11 +14,10 @@ import pytest
 gi = pytest.importorskip("gi")
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, GLib  # noqa: E402
+from gi.repository import Adw, GLib
 
-from big_remote_play.host.sunshine_manager import PIN_NONE_WAITING, PinResult  # noqa: E402
-
-from test_ui_task_flows import ui as _ui_fixture  # noqa: E402  (the hermetic window fixture)
+from big_remote_play.host.sunshine_manager import PIN_NONE_WAITING, PinResult
+from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
 

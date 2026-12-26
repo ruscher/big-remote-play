@@ -95,7 +95,7 @@ class RefusesEverything(InMemorySecretBackend):
 
     def lookup(self, key):
         if key.provider == "sunshine":
-            return None
+            return
         raise SecretStoreUnavailable("refused")
 
     def clear(self, key):

@@ -9,19 +9,19 @@ from __future__ import annotations
 import threading
 import time
 
-import pytest
 import gi
+import pytest
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import GLib, Gtk  # noqa: E402
+from gi.repository import GLib, Gtk
 
-from big_remote_play.private_network import service as service_module  # noqa: E402
-from big_remote_play.private_network.models import ConnectionState, ProviderId, ProviderStatus, Recovery  # noqa: E402
-from big_remote_play.utils.connection_health import ConnectionInfo, Health, Quality, Transport  # noqa: E402
-
-from test_private_network_ui import ZT_CONNECTED, HubService, texts  # noqa: E402
-from test_ui_task_flows import drain, ui as _ui_fixture  # noqa: E402
+from big_remote_play.private_network import service as service_module
+from big_remote_play.private_network.models import ConnectionState, ProviderId, ProviderStatus, Recovery
+from big_remote_play.utils.connection_health import ConnectionInfo, Health, Quality, Transport
+from test_private_network_ui import ZT_CONNECTED, HubService, texts
+from test_ui_task_flows import drain
+from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
 

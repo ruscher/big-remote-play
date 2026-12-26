@@ -14,10 +14,6 @@ Security properties, all covered by tests:
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Mapping
-from dataclasses import dataclass
-from datetime import datetime
-from enum import Enum
 import http.client
 import io
 import ipaddress
@@ -25,10 +21,14 @@ import json
 import re
 import socket
 import time
-from typing import Any
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections.abc import Callable, Iterable, Mapping
+from dataclasses import dataclass
+from datetime import datetime
+from enum import StrEnum
+from typing import Any
 
 from .redaction import redact, redact_values
 
@@ -38,7 +38,7 @@ DEFAULT_TIMEOUT = 10.0
 USER_AGENT = "BigRemotePlay"
 
 
-class ApiErrorKind(str, Enum):
+class ApiErrorKind(StrEnum):
     AUTH = "auth"  # 401: credential missing, wrong, expired or revoked
     FORBIDDEN = "forbidden"  # 403: credential valid, permission (scope) missing
     NOT_FOUND = "not_found"
@@ -68,7 +68,7 @@ class ApiResult:
     detail: str = ""
 
     @classmethod
-    def failure(cls, error: ApiErrorKind, detail: str = "", status: int = 0) -> "ApiResult":
+    def failure(cls, error: ApiErrorKind, detail: str = "", status: int = 0) -> ApiResult:
         return cls(False, status=status, error=error, detail=redact(_beginning(detail))[:300])
 
 
@@ -142,7 +142,7 @@ Transport = Callable[[str, str, Mapping[str, str], bytes | None, float], tuple[i
 
 
 class _RefuseRedirects(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: D401 - urllib API
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None  # urllib then raises HTTPError with the 3xx status
 
 
@@ -241,7 +241,7 @@ class JsonHttpClient:
         allow_http_loopback: bool = False,
     ) -> None:
         self.base_url = normalize_base_url(base_url, allow_http_loopback=allow_http_loopback)
-        self._auth_headers = auth_headers or (lambda: {})
+        self._auth_headers = auth_headers or dict
         self.timeout = timeout
         self._transport = transport or _default_transport
 
@@ -275,7 +275,7 @@ class JsonHttpClient:
                 auth = dict(self._auth_headers())
             except AuthLookupFailed as failure:
                 return failure.result
-            except Exception as error:  # a credential lookup failure is an auth problem
+            except Exception as error:  # noqa: BLE001 - a credential lookup failure is an auth problem
                 return ApiResult.failure(ApiErrorKind.AUTH, str(error))
             headers.update(auth)
             # Servers sometimes quote what they rejected; never pass it on.
@@ -284,7 +284,7 @@ class JsonHttpClient:
             secrets.extend(str(value) for value in form.values())
         try:
             status, payload = self._transport(method, url, headers, body, self.timeout)
-        except (socket.timeout, TimeoutError):
+        except TimeoutError:
             return ApiResult.failure(ApiErrorKind.TIMEOUT)
         except urllib.error.URLError as error:
             reason = getattr(error, "reason", error)

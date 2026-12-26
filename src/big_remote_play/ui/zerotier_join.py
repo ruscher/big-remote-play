@@ -10,20 +10,20 @@ at a slow pace, and only while it is on screen.
 
 from __future__ import annotations
 
-from collections.abc import Callable
 import socket
 import threading
+from collections.abc import Callable
 
 import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, GLib, Gtk, Pango  # type: ignore
+from gi.repository import Adw, GLib, Gtk, Pango
 
 from big_remote_play.private_network.zerotier_join import JoinPhase, JoinSnapshot, ZeroTierJoiner
 from big_remote_play.utils.i18n import _
-from big_remote_play.utils.vpn_accounts import valid_zerotier_network_id
 from big_remote_play.utils.uri import open_uri
+from big_remote_play.utils.vpn_accounts import valid_zerotier_network_id
 
 from .components import icon_tile, name_icon_button, weakly
 from .network_common import Worker, copy_row, copy_to_clipboard, turn_on_again

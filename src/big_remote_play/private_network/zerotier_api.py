@@ -15,10 +15,10 @@ Sources are listed in docs/private-network-architecture.md.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import ipaddress
 import random
 import time
+from dataclasses import dataclass
 from typing import Any
 
 from .http import ApiErrorKind, ApiResult, JsonHttpClient, Transport, json_list, parse_timestamp, path_segment

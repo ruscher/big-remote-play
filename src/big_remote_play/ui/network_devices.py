@@ -9,12 +9,13 @@ the official web console path instead of pretending an invitation was sent.
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import replace
 
 import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, GLib, Gtk  # type: ignore
+from gi.repository import Adw, GLib, Gtk
 
 from big_remote_play.private_network.headscale_api import HeadscaleApi, registered_name, registration_key
 from big_remote_play.private_network.headscale_server import HelperResult
@@ -35,8 +36,8 @@ from .network_common import (
     api_error_message,
     confirm,
     copy_row,
-    in_stack,
     copy_to_clipboard,
+    in_stack,
     loading_row,
     message_row,
     technical_detail,
@@ -305,8 +306,9 @@ class ManageNetworkFlow(_Flow):
         for peer in status.peers:
             device = by_node.get(peer.node_id)
             if device is not None and not device.authorized:
-                peer = PeerDevice(**{**peer.__dict__, "authorized": False})
-            row = self._peer_row(peer)
+                row = self._peer_row(replace(peer, authorized=False))
+            else:
+                row = self._peer_row(peer)
             if device is not None:
                 if not device.authorized:
                     approve = Gtk.Button(label=_("Approve"), valign=Gtk.Align.CENTER)
@@ -454,7 +456,7 @@ class ApprovalGroup(RowGroup):
         preferred_user: str = "",
         on_done: Callable[[str], object] | None = None,
         server_url: Callable[[], str] | None = None,
-        approve_here: "Callable[[str, str, str], HelperResult | None] | None" = None,
+        approve_here: Callable[[str, str, str], HelperResult | None] | None = None,
         toast: Callable[[str], None] | None = None,
     ) -> None:
         super().__init__(title=_("Approve a device"), description=_("On the other device, Tailscale shows a code that starts with hskey-authreq-. Type or paste it here."))

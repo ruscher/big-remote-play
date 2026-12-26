@@ -10,10 +10,11 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw  # type: ignore
+from gi.repository import Adw
 
 from big_remote_play.utils.i18n import _
 from big_remote_play.utils.uri import open_uri
+
 from .components import action_row, preferences_dialog, preferences_page
 
 SUNSHINE_NETWORK_DOCS = "https://docs.lizardbyte.dev/projects/sunshine/latest/md_docs_2configuration.html#upnp"
@@ -101,9 +102,9 @@ def build_internet_check_dialog(facts_loader=None, firewall_loader=None, *, as_p
     The facts come from this computer's own interfaces; no external address
     lookup is made and nothing is changed.
     """
-    from gi.repository import GLib  # type: ignore
-
     import threading
+
+    from gi.repository import GLib
 
     from big_remote_play.integration_contracts import SUNSHINE_DEFAULT_BASE_PORT, sunshine_stream_ports, sunshine_web_ui_port
     from big_remote_play.private_network import diagnostics

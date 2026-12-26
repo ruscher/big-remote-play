@@ -7,10 +7,10 @@ from __future__ import annotations
 
 import json
 import os
-from pathlib import Path
 import stat
 import subprocess
 import threading
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -266,6 +266,7 @@ def test_reset_streaming_preferences_keeps_pairing_identity(mooncfg):
 def test_restore_uses_actual_flatpak_destination(tmp_path, monkeypatch, mooncfg):
     import io
     import tarfile
+
     from big_remote_play.utils.backup_restore import BackupManager
 
     config = tmp_path / "brp"
@@ -285,6 +286,7 @@ def test_restore_uses_actual_flatpak_destination(tmp_path, monkeypatch, mooncfg)
 def test_restore_refuses_existing_symlink_parent(tmp_path, monkeypatch, mooncfg):
     import io
     import tarfile
+
     from big_remote_play.utils.backup_restore import BackupManager, BackupValidationError
 
     target = tmp_path / "outside"

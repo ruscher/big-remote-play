@@ -8,16 +8,16 @@ permission once instead of showing the CLI's "use sudo" advice.
 
 from __future__ import annotations
 
-from collections.abc import Callable
 import logging
 import threading
+from collections.abc import Callable
 
 import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 
-from gi.repository import Adw, GLib, Gtk  # type: ignore
+from gi.repository import Adw, GLib, Gtk
 
 from big_remote_play.private_network.redaction import redact
 from big_remote_play.utils.i18n import _
@@ -26,7 +26,6 @@ from big_remote_play.utils.vpn_accounts import TailscaleProfile, TailscaleProfil
 
 from .components import weakly
 from .network_common import loading_row, message_row, unreadable_rows
-
 
 _log = logging.getLogger("big-remoteplay")
 
@@ -63,7 +62,7 @@ class TailscaleAccountsGroup(Adw.PreferencesGroup):
         def load() -> None:
             try:
                 profiles = self._manager_factory().list_tailscale_profiles()
-            except Exception as error:  # a broken CLI must not leave the spinner
+            except Exception as error:  # noqa: BLE001 - a broken CLI must not leave the spinner
                 profiles = TailscaleProfiles((), switching_supported=False, error=str(error)[:200])
             GLib.idle_add(self._show, generation, profiles)
 
@@ -146,7 +145,7 @@ class TailscaleAccountsGroup(Adw.PreferencesGroup):
                 result = action(self._manager_factory())
                 ok = getattr(result, "returncode", 1) == 0
                 detail = (getattr(result, "stderr", "") or getattr(result, "stdout", "") or "").strip()
-            except Exception as error:
+            except Exception as error:  # noqa: BLE001 - told to the person
                 ok, detail = False, str(error)
             GLib.idle_add(self._finished, ok, done_text, detail)
 

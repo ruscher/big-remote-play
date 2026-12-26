@@ -14,18 +14,18 @@ GTK-free and blocking: call from a worker.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
-from dataclasses import asdict, dataclass, field, replace
 import http.client
 import ipaddress
 import json
 import os
-from pathlib import Path
 import socket
 import ssl
 import subprocess
 import time
 import urllib.parse
+from collections.abc import Callable, Sequence
+from dataclasses import asdict, dataclass, field, replace
+from pathlib import Path
 
 from big_remote_play.utils.script_protocol import parse_script_line
 from big_remote_play.utils.secure_io import read_json_object, secure_write_text
@@ -125,7 +125,7 @@ class _PinnedHTTPSConnection(http.client.HTTPSConnection):
         self._connect_host = connect_host
         self._tls_context = context
 
-    def connect(self) -> None:  # noqa: D401 - http.client API
+    def connect(self) -> None:
         sock = socket.create_connection((self._connect_host, self.port), self.timeout)
         # An IP address here is matched against the certificate's IP entries.
         self.sock = self._tls_context.wrap_socket(sock, server_hostname=self.host)
@@ -435,12 +435,12 @@ class SetupProgress:
         """Everything but inviting another device: that one is optional."""
         return all(step in self.done for step in self.steps if step != "another_device")
 
-    def mark(self, step: str, *, now: float | None = None) -> "SetupProgress":
+    def mark(self, step: str, *, now: float | None = None) -> SetupProgress:
         if step not in STEPS:
             raise ValueError(step)
         return replace(self, done={**self.done, step: now if now is not None else time.time()})
 
-    def unmark(self, *steps: str) -> "SetupProgress":
+    def unmark(self, *steps: str) -> SetupProgress:
         return replace(self, done={key: value for key, value in self.done.items() if key not in steps})
 
 
@@ -541,18 +541,18 @@ def preauth_key_kind(text: str) -> str:
 __all__ = [
     "DEFAULT_USER",
     "LOCAL_API",
+    "STEPS",
     "HelperResult",
     "LocalServer",
-    "approve_here",
-    "pin_line",
-    "pinned_names",
-    "STEPS",
     "ServerAddress",
     "ServerCheck",
     "SetupProgress",
     "SetupStore",
+    "approve_here",
     "check_server",
     "parse_server_address",
+    "pin_line",
+    "pinned_names",
     "preauth_key_kind",
     "valid_host",
     "valid_user_name",

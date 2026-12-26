@@ -4,24 +4,22 @@ from __future__ import annotations
 
 import threading
 
-import pytest
-
 import gi
+import pytest
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gtk  # noqa: E402
+from gi.repository import Adw, Gtk
 
-from big_remote_play.private_network.headscale_api import HeadscaleUser  # noqa: E402
-from big_remote_play.private_network.headscale_server import HelperResult  # noqa: E402
-from big_remote_play.private_network.http import ApiErrorKind, ApiResult  # noqa: E402
-from big_remote_play.private_network.models import ConnectionState, OverlayNetwork, ProviderCapabilities, ProviderId, ProviderStatus  # noqa: E402
-from big_remote_play.private_network.zerotier_api import CentralMember  # noqa: E402
-from big_remote_play.ui import network_devices  # noqa: E402
-from big_remote_play.ui.network_common import RowGroup, turn_on_again  # noqa: E402
-
-import test_private_network_ui as pages  # noqa: E402
-from test_private_network_ui import HS_CONNECTED, TS_CONNECTED, ZT_CONNECTED, FakeCentral, FakeHeadscale, FakeService, FakeTailscaleApi, flow_window, headscale_service, texts, wait_for  # noqa: E402
+import test_private_network_ui as pages
+from big_remote_play.private_network.headscale_api import HeadscaleUser
+from big_remote_play.private_network.headscale_server import HelperResult
+from big_remote_play.private_network.http import ApiErrorKind, ApiResult
+from big_remote_play.private_network.models import ConnectionState, OverlayNetwork, ProviderCapabilities, ProviderId, ProviderStatus
+from big_remote_play.private_network.zerotier_api import CentralMember
+from big_remote_play.ui import network_devices
+from big_remote_play.ui.network_common import RowGroup, turn_on_again
+from test_private_network_ui import HS_CONNECTED, TS_CONNECTED, ZT_CONNECTED, FakeCentral, FakeHeadscale, FakeService, FakeTailscaleApi, flow_window, headscale_service, texts, wait_for
 
 display = pages.display
 

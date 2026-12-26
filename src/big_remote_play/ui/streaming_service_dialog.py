@@ -16,7 +16,7 @@ import gi
 
 gi.require_version("Adw", "1")
 gi.require_version("Gtk", "4.0")
-from gi.repository import Adw, Gtk  # type: ignore
+from gi.repository import Adw, Gtk
 
 from big_remote_play.guest.moonlight_client import moonlight_command
 from big_remote_play.host.sunshine_manager import SunshineHost

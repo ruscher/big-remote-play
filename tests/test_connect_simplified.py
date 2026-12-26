@@ -7,14 +7,15 @@ ways to connect live on the Advanced options tab.
 
 from __future__ import annotations
 
-import pytest
 import gi
+import pytest
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Gtk  # noqa: E402
+from gi.repository import Gtk
 
-from test_ui_task_flows import drain, ui as _ui_fixture  # noqa: E402
+from test_ui_task_flows import drain
+from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
 

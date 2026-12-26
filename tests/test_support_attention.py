@@ -6,11 +6,12 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gtk  # noqa: E402
+from gi.repository import Adw, Gtk
 
-from big_remote_play.host import health_checks as hc  # noqa: E402
-from big_remote_play.ui.support_center import ATTENTION_ICON, SupportCenter  # noqa: E402
-from test_ui_task_flows import ui as _ui_fixture, drain  # noqa: E402
+from big_remote_play.host import health_checks as hc
+from big_remote_play.ui.support_center import ATTENTION_ICON, SupportCenter
+from test_ui_task_flows import drain
+from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
 

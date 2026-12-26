@@ -1,26 +1,32 @@
 from __future__ import annotations
 
+from typing import ClassVar
+
 import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 
-from gi.repository import Gtk, Adw, GLib, Gdk, Pango  # type: ignore
 import logging
+
+from gi.repository import Adw, Gdk, GLib, Gtk, Pango
 
 _log = logging.getLogger("big-remoteplay")
 
 import re
-import threading, time
+import threading
+import time
 from collections.abc import Callable
+
+from big_remote_play.guest.moonlight_client import MoonlightClient
+from big_remote_play.integration_contracts import BRP_DISCOVERY_CODE_LENGTH, MOONLIGHT_FPS_RANGE, SUNSHINE_DEFAULT_BASE_PORT
 from big_remote_play.utils import auto_quality
 from big_remote_play.utils.config import Config
-from big_remote_play.guest.moonlight_client import MoonlightClient
 from big_remote_play.utils.i18n import _, pgettext
 from big_remote_play.utils.icons import create_icon_widget
-from big_remote_play.integration_contracts import BRP_DISCOVERY_CODE_LENGTH, MOONLIGHT_FPS_RANGE, SUNSHINE_DEFAULT_BASE_PORT
 from big_remote_play.utils.moonlight_config import MoonlightConfigManager
-from .components import physical_size, action_row, content_dialog, icon_tile, note, set_row_icon, name_icon_button, preferences_dialog
+
+from .components import action_row, content_dialog, icon_tile, name_icon_button, note, physical_size, preferences_dialog, set_row_icon
 from .network_common import RowGroup, Worker, path_summary
 
 PRIVATE_PROVIDER_NAMES = {"tailscale": "Tailscale", "headscale": "Headscale", "zerotier": "ZeroTier"}
@@ -689,9 +695,8 @@ class GuestView(Gtk.Box):
         try:
             display = Gdk.Display.get_default()
             monitor = None
-            if native := self.get_native():
-                if surface := native.get_surface():
-                    monitor = display.get_monitor_at_surface(surface) if display is not None else None
+            if (native := self.get_native()) and (surface := native.get_surface()):
+                monitor = display.get_monitor_at_surface(surface) if display is not None else None
             if monitor is None and display is not None:
                 monitors = display.get_monitors()
                 monitor = monitors.get_item(0) if monitors.get_n_items() else None
@@ -699,7 +704,7 @@ class GuestView(Gtk.Box):
                 width, height = physical_size(monitor)
                 # get_refresh_rate() is in milli-Hz.
                 return width, height, round((monitor.get_refresh_rate() or 60000) / 1000)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - the default size below serves a screen that cannot be read
             _log.debug(f"Cannot read screen metrics: {exc}")
         return 1920, 1080, 60
 
@@ -943,7 +948,7 @@ class GuestView(Gtk.Box):
         def work() -> None:
             try:
                 result = moonlight_audio.check_playback(AudioManager(), report, alive=alive)
-            except Exception as exc:  # a failed check must not affect the stream
+            except Exception as exc:  # noqa: BLE001 - a failed check must not affect the stream
                 _log.warning("Could not check the stream's sound: %s", exc)
                 return
             GLib.idle_add(show, result)
@@ -1311,7 +1316,7 @@ class GuestView(Gtk.Box):
             with ThreadPoolExecutor(max_workers=4) as pool:
                 identify = getattr(service, "sunshine_identity", None) or (lambda address, port: (service.sunshine_ready(address, port), ""))
                 answers = list(pool.map(lambda c: identify(c.address, c.port) if c.online is not False else (False, ""), candidates))
-            for candidate, (sharing, identity) in zip(candidates, answers):
+            for candidate, (sharing, identity) in zip(candidates, answers, strict=True):
                 host = candidate.as_host()
                 if identity:
                     host["uniqueid"] = identity
@@ -1349,11 +1354,11 @@ class GuestView(Gtk.Box):
                 first["addresses"] = [*first.get("addresses", []), host["ip"], *host.get("addresses", [])]
                 first.setdefault("routes", [first.get("provider", "")]).append(host.get("provider", ""))
                 continue
-            host = dict(host)
+            card = dict(host)
             if identity:
-                by_identity[identity] = host
-            known.add(str(host.get("ip")))
-            merged.append(host)
+                by_identity[identity] = card
+            known.add(str(card.get("ip")))
+            merged.append(card)
         return merged
 
     def _clear_host_cards(self) -> None:
@@ -1583,8 +1588,8 @@ class GuestView(Gtk.Box):
             elif source == "pin":
                 self.connect_pin(self.pin_entry.get_text())
 
-    _RESOLUTION_BY_INDEX = {0: "1280x720", 1: "1920x1080", 2: "2560x1440", 3: "3840x2160"}
-    _FPS_BY_INDEX = {0: "30", 1: "60", 2: "120"}
+    _RESOLUTION_BY_INDEX: ClassVar[dict[int, str]] = {0: "1280x720", 1: "1920x1080", 2: "2560x1440", 3: "3840x2160"}
+    _FPS_BY_INDEX: ClassVar[dict[int, str]] = {0: "30", 1: "60", 2: "120"}
 
     def _attempt_valid(self, attempt: int) -> bool:
         return not self._closed and attempt == self._attempt_id
@@ -1689,7 +1694,7 @@ class GuestView(Gtk.Box):
                 self.show_pair_again_dialog(host)
             return False
 
-        def run(host=dict(host)):
+        def run(host: dict) -> None:
             from big_remote_play.private_network.diagnostics import probe_sunshine
             from big_remote_play.utils.moonlight_config import paired_host_certificate
 
@@ -1744,11 +1749,11 @@ class GuestView(Gtk.Box):
                     return
                 self.moonlight.disconnect()
                 GLib.idle_add(not_started)
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - told to the person as a failed connection
                 _log.warning("Connection attempt failed: %s", exc)
                 GLib.idle_add(failed, _("Check that sharing is running on the game PC and that both computers can reach each other."))
 
-        self._connect_thread = threading.Thread(target=run, daemon=True)
+        self._connect_thread = threading.Thread(target=run, args=(dict(host),), daemon=True)
         self._connect_thread.start()
 
     def start_pairing_flow(self, host, attempt=None):
@@ -1865,9 +1870,8 @@ class GuestView(Gtk.Box):
             if display is None:
                 return "1920x1080"
             monitor = None
-            if native := self.get_native():
-                if surface := native.get_surface():
-                    monitor = display.get_monitor_at_surface(surface)
+            if (native := self.get_native()) and (surface := native.get_surface()):
+                monitor = display.get_monitor_at_surface(surface)
             if not monitor:
                 monitors = display.get_monitors()
                 if monitors.get_n_items() > 0:
@@ -1875,7 +1879,7 @@ class GuestView(Gtk.Box):
             if monitor:
                 width, height = physical_size(monitor)
                 return f"{width}x{height}"
-        except Exception:
+        except Exception:  # noqa: BLE001, S110 - the default size below serves a screen that cannot be read
             pass
         return "1920x1080"
 
@@ -2039,6 +2043,7 @@ class GuestView(Gtk.Box):
     def diagnose_host(self, host: dict) -> None:
         from big_remote_play.private_network.models import HostCandidate
         from big_remote_play.private_network.service import default_service
+
         from .network_common import loading_row, message_row
 
         candidate = HostCandidate(
@@ -2051,9 +2056,9 @@ class GuestView(Gtk.Box):
         dialog.connect("closed", lambda *_args: worker.close())
 
         def apply(result) -> None:
-            def check(ok, good, bad, unknown=_("Not checked")):
+            def check(ok, good, bad, unknown=""):
                 if ok is None:
-                    return message_row(unknown, "", "brp-network-idle-symbolic")
+                    return message_row(unknown or _("Not checked"), "", "brp-network-idle-symbolic")
                 return message_row(good if ok else bad, "", "brp-emblem-ok-symbolic" if ok else "dialog-warning-symbolic")
 
             rows = [
@@ -2273,11 +2278,10 @@ class GuestView(Gtk.Box):
             w, h = "2560", "1440"
         elif idx == 3:
             w, h = "3840", "2160"
-        elif idx == 4:
-            if hasattr(self, "custom_resolution_val") and "x" in str(self.custom_resolution_val):
-                parts = str(self.custom_resolution_val).split("x")
-                if len(parts) >= 2:
-                    w, h = parts[0], parts[1]
+        elif idx == 4 and hasattr(self, "custom_resolution_val") and "x" in str(self.custom_resolution_val):
+            parts = str(self.custom_resolution_val).split("x")
+            if len(parts) >= 2:
+                w, h = parts[0], parts[1]
 
         # FPS
         f_idx = self.fps_row.get_selected()
@@ -2443,7 +2447,7 @@ class GuestView(Gtk.Box):
             dec = self.moonlight_config.get("videodec", "0")
             self.hw_decode_row.set_active(dec != "2")
 
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - one bad value never keeps the page from opening
             _log.error(f"Error loading Moonlight global settings: {e}")
 
         # 2. Load Local Settings and the native Moonlight preferences used by
@@ -2468,7 +2472,7 @@ class GuestView(Gtk.Box):
             for key, (row, choices, default) in self._moonlight_combo_rows.items():
                 current = self.moonlight_config.get(key, default)
                 row.set_selected(next((index for index, (value, _label) in enumerate(choices) if value == current), 0))
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - one bad value never keeps the page from opening
             _log.error(f"Error loading guest settings: {exc}")
         finally:
             self._last_res_idx = self.resolution_row.get_selected()
