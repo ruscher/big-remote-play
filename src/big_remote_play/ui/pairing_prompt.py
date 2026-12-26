@@ -20,8 +20,9 @@ from gi.repository import Adw, GLib, Gtk, Pango
 
 from big_remote_play.host.pairing_requests import PairRequest, countdown_text, valid_pin
 from big_remote_play.utils.i18n import _
+from big_remote_play.utils.icons import create_icon_widget
 
-from .components import set_row_icon, weakly
+from .components import WrapRow, weakly
 
 
 class PairingRequestDialog(Adw.AlertDialog):
@@ -136,7 +137,7 @@ class PairingRequestsGroup(Adw.PreferencesGroup):
         self._on_approve = on_approve
         self._on_reject = on_reject
         self._clock = clock
-        self._rows: dict[str, tuple[Adw.ActionRow, PairRequest]] = {}
+        self._rows: dict[str, tuple[WrapRow, PairRequest]] = {}
         self._timer = 0
         self.set_visible(False)
 
@@ -149,20 +150,15 @@ class PairingRequestsGroup(Adw.PreferencesGroup):
         for pairing_id, request in sorted(wanted.items(), key=lambda item: item[1].first_seen):
             if pairing_id in self._rows:
                 continue
-            row = Adw.ActionRow(use_markup=False, title=_("{name} wants to connect").format(name=request.name))
-            row.set_title_lines(0)
-            row.set_subtitle_lines(0)
-            set_row_icon(row, "brp-computer-symbolic")
-            reject = Gtk.Button(label=_("Reject"), valign=Gtk.Align.CENTER)
+            reject = Gtk.Button(label=_("Reject"))
             reject.add_css_class("flat")
             reject.connect("clicked", lambda _button, answer=self._on_reject, item=request: answer(item))
-            approve = Gtk.Button(label=_("Approve"), valign=Gtk.Align.CENTER)
+            approve = Gtk.Button(label=_("Approve"))
             approve.add_css_class("suggested-action")
             approve.update_property([Gtk.AccessibleProperty.DESCRIPTION], [_("Type the PIN shown on {name}").format(name=request.name)])
             approve.connect("clicked", lambda _button, answer=self._on_approve, item=request: answer(item))
-            row.add_suffix(reject)
-            row.add_suffix(approve)
-            row.set_activatable_widget(approve)
+            icon = create_icon_widget("brp-computer-symbolic", size=18, css_class="brp-row-icon")
+            row = WrapRow(_("{name} wants to connect").format(name=request.name), "", icon, [reject, approve])
             self.add(row)
             self._rows[pairing_id] = (row, request)
         self.set_visible(bool(self._rows))

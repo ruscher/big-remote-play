@@ -40,6 +40,7 @@ def test_the_dialog_opens_with_one_tab_per_platform_and_a_phone_guide(ui):
         stack = dialog.get_child().get_content()
         names = [page.get_name() for page in stack.get_pages()]
         assert names == ["computer", "android", "apple", "controller", "phone_guide"]
+        assert len({page.get_icon_name() for page in stack.get_pages()}) == len(names)
         assert help_.GUIDE_URL.startswith("https://") and help_.GUIDE_URL.endswith("docs/mobile-controls.md")
     finally:
         dialog.force_close()

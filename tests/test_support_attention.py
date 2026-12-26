@@ -2,6 +2,8 @@
 Support (its tab and Share in the sidebar), and every row opens what is
 happening and what to do."""
 
+from dataclasses import replace
+
 import gi
 
 gi.require_version("Gtk", "4.0")
@@ -9,6 +11,7 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, Gtk
 
 from big_remote_play.host import health_checks as hc
+from big_remote_play.ui import support_center
 from big_remote_play.ui.support_center import ATTENTION_ICON, SupportCenter
 from test_ui_task_flows import drain
 from test_ui_task_flows import ui as _ui_fixture
@@ -119,6 +122,17 @@ def test_the_sheet_runs_the_offered_action_after_closing(ui):
     assert calls == ["allow"]
     assert center._detail_dialog is None
     center.close()
+
+
+def test_the_sheets_fit_a_narrow_window_with_long_words_on_their_buttons(ui):
+    support = ui.host_view.support_center
+    long = "Die Einstellungen der Firewall jetzt öffnen"
+    support._actions = dict.fromkeys([*support._actions, "fix"], lambda: None)
+    shown = [support.open_check(hc.Check("firewall", hc.WARNING, "Firewall", "Ports are closed", action="fix", action_label=long))]
+    shown += [support.open_problem(replace(problem, actions=tuple((action, long) for action, _label in problem.actions))) for problem in support_center.problems()]
+    for dialog in shown:
+        assert dialog.get_child().measure(Gtk.Orientation.HORIZONTAL, -1)[0] <= 360, dialog.get_title()
+    support._detail_dialog.force_close()
 
 
 def test_a_sheet_without_an_action_still_offers_check_again(ui):

@@ -13,10 +13,11 @@ import pytest
 gi = pytest.importorskip("gi")
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import GLib
+from gi.repository import GLib, Gtk
 
-from big_remote_play.host.pairing_requests import RequestTracker, countdown_text, friendly_name, valid_pin
+from big_remote_play.host.pairing_requests import PairRequest, RequestTracker, countdown_text, friendly_name, valid_pin
 from big_remote_play.host.sunshine_manager import PendingPairing, PinResult
+from big_remote_play.ui import pairing_prompt
 from big_remote_play.ui.pairing_prompt import PairingRequestDialog
 from test_ui_task_flows import ui as _ui_fixture
 
@@ -185,6 +186,15 @@ def test_a_waiting_device_opens_the_request_with_the_pin_field_ready(host):
     assert not dialog.get_response_enabled("approve")  # nothing typed yet
     assert host.pair_requests_group.get_visible()  # and a card stays on the page
     assert "expires in" in dialog.countdown.get_label()
+
+
+def test_the_name_of_the_device_is_readable_in_a_narrow_window(monkeypatch):
+    monkeypatch.setattr(pairing_prompt, "_", lambda text: {"Reject": "Отклонить", "Approve": "Подтвердить"}.get(text, text))
+    group = pairing_prompt.PairingRequestsGroup(on_approve=print, on_reject=print)
+    group.show_requests([PairRequest("aaaa1111", "Television of the living room", "192.0.2.1", time.monotonic())])
+    [(row, _request)] = group._rows.values()
+    assert row.measure(Gtk.Orientation.VERTICAL, 300)[0] <= 150
+    group.clear()
 
 
 def test_approving_sends_the_typed_pin_for_that_request_only(host):

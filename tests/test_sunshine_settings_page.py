@@ -179,6 +179,17 @@ def test_a_setting_that_cannot_be_saved_goes_back_and_says_so(page, conf):
     assert conf.read_bytes() == b"keyboard = disabled\n\xff\n"
 
 
+def test_settings_that_could_not_be_read_are_not_offered_as_sunshines_defaults(conf):
+    conf.write_bytes(b"keyboard = disabled\n\xff\n")
+    settings = SunshineSettings()
+    for title, _icon, description, fill in settings._categories():
+        page = settings._build_page(description, fill)
+        assert "could not be read" in " ".join(label.get_label() for label in widgets(page, Gtk.Label))
+        rows = [row for row in widgets(page, Adw.ActionRow) if row.get_title() in ("Enable Keyboard Input", "Apply to Running Server", "Configuration file")]
+        assert len(rows) == (title in ("Input", "Apply or reload", "Config Files"))
+        assert all(row.is_sensitive() is (title == "Config Files") for row in rows)  # to see and repair the file
+
+
 def open_category(page, category: str) -> None:
     row = next(row for row in widgets(page.dialog, Gtk.ListBoxRow) if getattr(row, "brp_category", "") == category)
     row.get_parent().select_row(row)

@@ -107,6 +107,9 @@ class GameLibraryDialog(Adw.Dialog):
         # In Moonlight now.
         self.library_group = Adw.PreferencesGroup(title=_("In Moonlight"))
         self.library_group.set_description(_("Loading…"))
+        self.read_again_button = Gtk.Button(label=_("Try again"), valign=Gtk.Align.CENTER, visible=False)
+        self.read_again_button.connect("clicked", weakly(self.refresh_library))
+        self.library_group.set_header_suffix(self.read_again_button)
         page.add(self.library_group)
         self._library_rows: list[Gtk.Widget] = []
 
@@ -127,7 +130,8 @@ class GameLibraryDialog(Adw.Dialog):
         self.search_entry.connect("search-changed", weakly(self._render_games))
         # TRANSLATORS: filter of the game list; the others are launcher names.
         self.filter_dropdown = Gtk.DropDown.new_from_strings([_("All"), "Steam", "Lutris", "Heroic"])
-        self.filter_dropdown.update_property([Gtk.AccessibleProperty.LABEL], [_("Launcher")])
+        # The name of a drop-down is its choice, whatever label it is given.
+        self.filter_dropdown.update_property([Gtk.AccessibleProperty.DESCRIPTION], [_("Launcher")])
         self.filter_dropdown.connect("notify::selected", weakly(self._render_games))
         controls.append(self.search_entry)
         controls.append(self.filter_dropdown)
@@ -156,6 +160,8 @@ class GameLibraryDialog(Adw.Dialog):
         for row in self._library_rows:
             self.library_group.remove(row)
         self._library_rows = []
+        self.read_again_button.set_visible(not state.readable)
+        self.games_list.set_sensitive(state.readable)  # nothing can be added to it
         if not state.readable:
             self.library_group.set_description(_("The game library file could not be read. It was left as it is; fix or remove it and try again."))
         elif state.source == SERVER:
@@ -203,7 +209,7 @@ class GameLibraryDialog(Adw.Dialog):
         self.low_row = Adw.SwitchRow(title=DESKTOP_LOW_NAME)
         self.low_row.add_prefix(create_icon_widget("brp-network-wireless-symbolic", size=16))
         self.entries_group.add(self.low_row)
-        self.low_rate_row = Adw.ComboRow(title=_("Desktop Low limit"), subtitle=_("Highest video bitrate of Desktop Low."))
+        self.low_rate_row = Adw.ComboRow(title=_("Desktop Low limit"), use_subtitle=True)
         self.low_rate_row.set_model(Gtk.StringList.new([bitrate_text(kbps) for kbps in LOW_BITRATES_KBPS]))
         self.entries_group.add(self.low_rate_row)
 
@@ -372,6 +378,8 @@ class GameLibraryDialog(Adw.Dialog):
         games = self._selected()
         if not games:
             return
+        if self.add_button.has_focus():
+            self.search_entry.grab_focus()
         self.add_button.set_sensitive(False)
         self._change_worker.submit(
             lambda: self.library.add(games),

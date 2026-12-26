@@ -3,6 +3,7 @@ System component verification
 """
 
 import os
+import re
 import shutil
 import subprocess
 
@@ -140,6 +141,9 @@ class SystemCheck:
             result = subprocess.run(["sunshine", "--version"], check=False, capture_output=True, text=True, timeout=5)
             detail = (result.stdout or result.stderr or "").strip()
             if result.returncode == 0:
+                version = re.search(r"Sunshine version: *(\S+)", detail)  # among the lines of its log
+                if version is not None:
+                    detail = version[1]
                 return True, detail or _("Sunshine runtime is available")
             return False, detail or _("Sunshine failed to report its version")
         except (OSError, subprocess.SubprocessError) as exc:

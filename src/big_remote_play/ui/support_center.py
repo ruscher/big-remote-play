@@ -26,8 +26,8 @@ from big_remote_play.host import health_checks as hc
 from big_remote_play.utils.i18n import _, ngettext
 from big_remote_play.utils.icons import create_icon_widget
 
-from .components import WrapRow, weakly
-from .network_common import Worker
+from .components import WrapRow, weakly, wrapping_button
+from .network_common import Worker, turn_on_again
 
 # Full-colour (never recoloured) yellow exclamation: shown on Share's Support
 # tab and next to Share in the sidebar while a check needs attention.
@@ -212,14 +212,14 @@ class SupportCenter(Gtk.Box):
 
     def cancel(self) -> None:
         self._worker.cancel()
-        self.recheck_button.set_sensitive(True)
+        turn_on_again(self.recheck_button)
         self.checks_spinner.set_visible(False)
 
     def close(self) -> None:
         self._worker.close()
 
     def _failed(self, _error: BaseException) -> None:
-        self.recheck_button.set_sensitive(True)
+        turn_on_again(self.recheck_button)
         self.checks_spinner.set_visible(False)
         self.checks_group.set_description(self._idle_description())
         self._placeholder(_("The checks could not run"), _("Press Check again. If it keeps failing, the details are in the application log."))
@@ -237,7 +237,7 @@ class SupportCenter(Gtk.Box):
 
     def _show(self, facts: hc.Facts) -> None:
         self._facts = facts
-        self.recheck_button.set_sensitive(True)
+        turn_on_again(self.recheck_button)
         self.checks_spinner.set_visible(False)
         # Keep keyboard focus on the same check when the rows are replaced.
         focused = self.get_root().get_focus() if self.get_root() is not None else None
@@ -272,8 +272,7 @@ class SupportCenter(Gtk.Box):
         controls: list[Gtk.Widget] = [state]
         callback = self._actions.get(check.action) if with_action else None
         if check.action and callback is not None:
-            button = Gtk.Button(label=check.action_label, can_shrink=False)
-            button.get_child().set_wrap(True)
+            button = wrapping_button(check.action_label, can_shrink=False)
             button.update_property([Gtk.AccessibleProperty.DESCRIPTION], [check.title])
             button.connect("clicked", lambda _button, run=callback: run())
             controls.append(button)
@@ -323,13 +322,13 @@ class SupportCenter(Gtk.Box):
             steps.add(row)
         box.append(steps)
 
-        buttons = Gtk.Box(spacing=12, halign=Gtk.Align.END)
+        buttons = Adw.WrapBox(child_spacing=12, line_spacing=8, align=1.0)
         again = Gtk.Button(label=_("Check again"))
         again.connect("clicked", lambda _button: self._leave_detail(self.refresh))
         buttons.append(again)
         callback = self._actions.get(check.action) if check.action else None
         if callback is not None:
-            action = Gtk.Button(label=check.action_label)
+            action = wrapping_button(check.action_label)
             action.add_css_class("suggested-action")
             action.update_property([Gtk.AccessibleProperty.DESCRIPTION], [check.title])
             action.connect("clicked", lambda _button, run=callback: self._leave_detail(run))
@@ -386,12 +385,12 @@ class SupportCenter(Gtk.Box):
             hint = Gtk.Label(label=_("Open Check this computer first to see the current state here."), xalign=0, wrap=True)
             hint.add_css_class("dim-label")
             box.append(hint)
-        buttons = Gtk.Box(spacing=12, halign=Gtk.Align.END)
+        buttons = Adw.WrapBox(child_spacing=12, line_spacing=8, align=1.0)
         for action, label in problem.actions:
             callback = self._actions.get(action)
             if callback is None:
                 continue
-            button = Gtk.Button(label=label)
+            button = wrapping_button(label)
             button.connect("clicked", lambda _button, run=callback: self._leave_detail(run))
             buttons.append(button)
         if buttons.get_first_child() is not None:

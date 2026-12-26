@@ -274,8 +274,11 @@ def test_the_library_opens_without_sharing_and_adds_only_the_chosen_games(ui, mo
         assert _wait(lambda: list(dialog._checks) == ["steam:782330"])
         dialog._checks["steam:782330"].set_active(True)
         assert dialog.add_button.get_sensitive()
+        dialog.present(ui)
+        assert _wait(lambda: dialog.add_button.grab_focus() and dialog.add_button.has_focus())
         dialog.add_button.emit("clicked")
         assert _wait(lambda: "steam:782330" in dialog._present)
+        assert ui.get_focus() is not None and ui.get_focus().is_ancestor(dialog.search_entry)
         names = [app["name"] for app in json.loads(sunshine.file.read_text())["apps"]]
         assert names == ["Desktop", "My Emulator", "DOOM Eternal"]
     finally:
@@ -316,6 +319,20 @@ def test_a_game_added_and_removed_is_not_chosen_again(library_dialog):
     library_dialog._remove(next(app for app in library_dialog._state.apps if app_game_key(app) == key))
     assert _wait(lambda: key not in library_dialog._present and key in library_dialog._checks)
     assert not library_dialog._checks[key].get_active() and not library_dialog.add_button.get_sensitive()
+
+
+def test_an_unreadable_file_can_be_read_again_and_offers_no_game(library_dialog):
+    file = library_dialog.library.sunshine.file
+    kept = file.read_text()
+    assert not library_dialog.read_again_button.get_visible() and library_dialog.games_list.get_sensitive()
+    file.write_text("{ not json")
+    library_dialog.refresh_library()
+    assert _wait(library_dialog.read_again_button.get_visible)
+    assert not library_dialog.games_list.get_sensitive()
+    file.write_text(kept)
+    library_dialog.read_again_button.emit("clicked")
+    assert _wait(lambda: not library_dialog.read_again_button.get_visible())
+    assert library_dialog.games_list.get_sensitive()
 
 
 def test_a_game_with_markup_in_its_name_is_listed_as_typed(library_dialog):

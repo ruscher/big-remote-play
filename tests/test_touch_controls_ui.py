@@ -10,10 +10,11 @@ import pytest
 gi = pytest.importorskip("gi")
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import GLib
+from gi.repository import GLib, Gtk
 
 from big_remote_play.host import touch_control as backend
 from big_remote_play.ui.touch_controls import TouchControls, check_text, mode_description, mode_label
+from test_sunshine_settings_page import widgets
 from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
@@ -212,6 +213,9 @@ def test_checks_are_shown_in_words_with_a_summary(touch, monkeypatch) -> None:
     titles = [row.get_title() for row in touch._check_rows]
     assert "Touch from the phone (Sunshine)" in titles and "Virtual controller" in titles
     assert touch.summary_row.get_title() == "Ready to play"
+    touch._show_failure("Could not use the on-screen controller: no display")
+    assert not touch._check_rows  # they were about the check that passed
+    assert "dialog-warning-symbolic" in [image.get_icon_name() for image in widgets(touch.summary_row, Gtk.Image)]
 
 
 def test_a_missing_controller_is_offered_through_the_shared_installer(ui, monkeypatch) -> None:

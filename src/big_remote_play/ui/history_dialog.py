@@ -118,7 +118,7 @@ class HistoryDialog:
             self.sessions.append(group)
 
     def _show_unreadable(self) -> None:
-        self.retention.set_sensitive(False)
+        self.retention.set_visible(False)  # the saved choice is not known
         self._set_sessions([self._group(None, [message_row(HISTORY_UNREADABLE, CLEAR_TO_START_AGAIN, "dialog-warning-symbolic")])])
 
     def _show_retention(self) -> None:
@@ -128,7 +128,7 @@ class HistoryDialog:
 
     def _apply(self, loaded) -> None:
         records, self._saved_retention = loaded
-        self.retention.set_sensitive(True)
+        self.retention.set_visible(True)
         self._show_retention()
         if not records:
             self._set_sessions([self._group(None, [message_row(_("No connections yet"), _("Connections appear here after a stream starts."), "brp-document-open-recent-symbolic")])])
