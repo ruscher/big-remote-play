@@ -139,6 +139,58 @@ def test_a_search_that_ends_while_connecting_stops_looking(guest, monkeypatch):
     assert not guest._searching.get_visible() and len(guest.listed_hosts()) == 2
 
 
+@pytest.fixture
+def searches(guest, monkeypatch):
+    """Every search of the local network: whether it scans, and how to answer it."""
+    started: list[tuple] = []
+    monkeypatch.setattr(network.NetworkDiscovery, "discover_hosts", lambda self, callback, allow_scan=True: started.append((allow_scan, callback)))
+    monkeypatch.setattr(guest, "refresh_private_hosts", lambda: None)
+    monkeypatch.setattr(guest, "search_zerotier", lambda: None)
+    guest._discovery_running = False
+    return started
+
+
+def test_a_search_goes_on_after_the_private_networks_answer(guest, searches):
+    guest.discover_hosts()
+    guest.update_hosts_list([])  # what the private networks' answer does
+    assert guest._searching.get_visible() and guest._host_scroll.get_visible() and not guest._empty_container.get_visible()
+    guest.update_hosts_list([ROOM])
+    assert guest._searching.get_visible() and guest.listed_hosts() == [ROOM]
+    searches[0][1]([ROOM])
+    assert not guest._searching.get_visible() and guest.listed_hosts() == [ROOM]
+    guest.discover_hosts()
+    searches[1][1]([])
+    assert guest._empty_container.get_visible() and not guest._host_scroll.get_visible()
+
+
+def test_a_search_asked_for_during_a_silent_one_is_not_lost(guest, searches):
+    guest.discover_hosts(silent=True)
+    guest.discover_hosts()
+    assert guest._searching.get_visible() and [scan for scan, _answer in searches] == [False]
+    searches[0][1]([])
+    assert guest._searching.get_visible() and [scan for scan, _answer in searches] == [False, True]
+    searches[1][1]([STUDY])
+    assert not guest._searching.get_visible() and guest.listed_hosts() == [STUDY]
+
+
+def test_a_search_asked_for_ends_when_a_connection_starts(guest, searches):
+    guest.discover_hosts(silent=True)
+    guest.discover_hosts()
+    guest.connect_to_host(dict(ROOM))
+    searches[0][1]([ROOM])
+    assert not guest._searching.get_visible() and len(searches) == 1
+
+
+def test_a_choice_moonlight_cannot_keep_is_told(guest, monkeypatch):
+    monkeypatch.setattr(guest.moonlight_config, "set_many", lambda values: False)
+    row, _default, _invert = guest._moonlight_boolean_rows["vsync"]
+    row.set_active(not row.get_active())
+    assert len(guest.toasts) == 1 and "Could not save" in guest.toasts[0]
+    combo, _choices, _default = guest._moonlight_combo_rows["videocfg"]
+    combo.set_selected(1 if combo.get_selected() == 0 else 0)
+    assert len(guest.toasts) == 2
+
+
 # ── ending and connecting again ──────────────────────────────────────────
 
 

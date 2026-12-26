@@ -79,6 +79,8 @@ class GuestView(Gtk.Box):
         # same list as local discovery. Their readiness comes from a probe.
         self._lan_hosts: list[dict] = []
         self._private_hosts: list[dict] = []
+        self._discovery_running = False
+        self._search_asked = False  # by the person, and not answered yet
         self._private_refreshed_at = 0.0
         self._private_worker = Worker()
         self._zerotier_worker = Worker()
@@ -127,6 +129,10 @@ class GuestView(Gtk.Box):
         get_string = getattr(item, "get_string", None)
         return str(get_string()) if callable(get_string) else fallback
 
+    def _save_moonlight(self, key: str, value: str) -> None:
+        if not self.moonlight_config.set(key, value):
+            self.show_toast(_("Could not save the connection settings. Check file permissions."))
+
     def _moonlight_bool_row(
         self,
         key: str,
@@ -146,7 +152,7 @@ class GuestView(Gtk.Box):
             if self.loading_settings:
                 return
             value = not widget.get_active() if invert else widget.get_active()
-            self.moonlight_config.set(key, str(value).lower())
+            self._save_moonlight(key, str(value).lower())
 
         row.connect("notify::active", save)
         self._moonlight_boolean_rows[key] = (row, default, invert)
@@ -170,7 +176,7 @@ class GuestView(Gtk.Box):
         def save(widget: Adw.ComboRow, _pspec) -> None:
             if self.loading_settings:
                 return
-            self.moonlight_config.set(key, choices[widget.get_selected()][0])
+            self._save_moonlight(key, choices[widget.get_selected()][0])
 
         row.connect("notify::selected", save)
         self._moonlight_combo_rows[key] = (row, choices, default)
@@ -1236,37 +1242,38 @@ class GuestView(Gtk.Box):
     def discover_hosts(self, silent: bool = False):
         from big_remote_play.utils.network import NetworkDiscovery
 
-        if getattr(self, "_discovery_running", False) or self.is_connected or self.is_connecting or self._closed:
+        if self.is_connected or self.is_connecting or self._closed:
             return
-        self._discovery_running = True
-
-        if silent:
-            # A background refresh must not blank the list the person is reading.
-            def on_silent_result(hosts):
-                self._discovery_running = False
-                if not self._closed and not self.is_connected and not self.is_connecting:
-                    self.update_hosts_list(hosts)
-                return False
-
-            NetworkDiscovery().discover_hosts(callback=on_silent_result, allow_scan=False)
-            return
-
-        # Scanning shows the spinner in the list scroller, not the empty state.
-        if hasattr(self, "_empty_container"):
+        if not silent and not self._search_asked:
+            self._search_asked = True
+            # The spinner goes in the list, not in the empty state.
             self._empty_container.set_visible(False)
             self._host_scroll.set_visible(True)
-        self._clear_host_cards()
-        self._searching.set_visible(True)
+            self._clear_host_cards()
+            self._searching.set_visible(True)
+            self.refresh_private_hosts()
+            self.search_zerotier()
+        if self._discovery_running:
+            return
+        self._discovery_running = True
+        asked = self._search_asked
 
         def on_hosts_discovered(hosts):
             self._discovery_running = False
-            if not self._closed:
+            if self._closed:
+                return False
+            busy = self.is_connected or self.is_connecting
+            # A search asked for while a silent one ran starts now.
+            waiting = self._search_asked and not asked
+            if asked or busy:
+                self._search_asked = False
+            if asked or waiting or not busy:
                 self.update_hosts_list(hosts)
+            if waiting:
+                self.discover_hosts()
             return False
 
-        NetworkDiscovery().discover_hosts(callback=on_hosts_discovered)
-        self.refresh_private_hosts()
-        self.search_zerotier()
+        NetworkDiscovery().discover_hosts(callback=on_hosts_discovered, allow_scan=asked)
 
     def search_zerotier(self) -> None:
         """A search the person asked for: ZeroTier gives members no list of the others.
@@ -1374,6 +1381,7 @@ class GuestView(Gtk.Box):
     def update_hosts_list(self, hosts):
         self._lan_hosts = [host for host in hosts if host.get("source") not in ("provider", "found")]
         hosts = self._merge_private(self._lan_hosts)
+        self._searching.set_visible(self._search_asked)
         if (hosts or self._empty_container.get_visible()) and hosts == self.listed_hosts():
             return  # nothing changed; leave the cards and the keyboard focus alone
 
@@ -1381,9 +1389,10 @@ class GuestView(Gtk.Box):
         had_focus = focused is not None and focused.is_ancestor(self.hosts_list)
         focused_ip = next((host.get("ip") for card, host in self._host_cards if card is focused), None)
         self._clear_host_cards()
-        self._searching.set_visible(False)
         self._update_all_buttons_state()
 
+        if not hosts and self._search_asked:
+            return
         if not hosts:
             # Show the uncapped guidance card in place of the grid.
             while child := self._empty_container.get_first_child():

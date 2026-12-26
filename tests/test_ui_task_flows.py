@@ -128,7 +128,10 @@ def test_each_tab_opens_at_its_beginning(ui):
 
 
 def test_long_words_fit_the_narrowest_window(ui):
+    # A window still being shown keeps its first size.
+    ui.set_visible(False)
     ui.set_default_size(*ui.get_size_request())
+    ui.present()
     assert wait(ui.split_view.get_collapsed)
     host, guest = ui.host_view, ui.guest_view
     host.overview_state_label.set_label("Остановлено")
@@ -351,7 +354,7 @@ def test_network_returns_to_original_role(ui):
 def test_no_duplicate_discovery_worker(ui, monkeypatch):
     guest = ui.guest_view
     callbacks = []
-    monkeypatch.setattr(NetworkDiscovery, "discover_hosts", lambda self, callback: callbacks.append(callback))
+    monkeypatch.setattr(NetworkDiscovery, "discover_hosts", lambda self, callback, **_kw: callbacks.append(callback))
     guest.discover_hosts()
     guest.discover_hosts()
     assert len(callbacks) == 1

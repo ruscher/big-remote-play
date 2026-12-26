@@ -964,7 +964,10 @@ class MainWindow(Adw.ApplicationWindow):
             self._network_return_page = self.current_page
         # Only remembered as the method last opened (older page names use it).
         self._vpn_choice = provider_id
-        save_vpn_choice(provider_id)
+        try:
+            save_vpn_choice(provider_id)
+        except OSError:
+            self._settings_not_saved()
         self.navigate_to("vpn_selector")
         self.network_navigation.pop_to_tag("providers")
         page = ProviderPage(self, ProviderId(provider_id), self.network_navigation)

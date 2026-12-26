@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import threading
 from types import SimpleNamespace
+from unittest.mock import Mock
 
 import gi
 import pytest
@@ -23,7 +24,7 @@ from big_remote_play.private_network.http import ApiResult
 from big_remote_play.private_network.models import ConnectionState as S
 from big_remote_play.private_network.models import ProviderId as P
 from big_remote_play.private_network.models import ProviderStatus
-from big_remote_play.ui import vpn_accounts_dialog
+from big_remote_play.ui import main_window, vpn_accounts_dialog
 from big_remote_play.ui.components import WrapRow
 from big_remote_play.utils.vpn_accounts import CommandResult, TailscaleConnection, TailscaleProfile, TailscaleProfiles, ZeroTierNetworks
 from test_connect_cards import CardService, hub
@@ -557,3 +558,12 @@ def test_enter_saves_the_name_of_an_account(ui, monkeypatch):
     page._rename_tailscale(PROFILES.profiles[1])
     dialogs[1].emit("response", "save")
     assert toasts == ["Could not save the change."]
+
+
+def test_a_method_opens_when_its_choice_cannot_be_saved(ui, monkeypatch):
+    toasts: list[str] = []
+    monkeypatch.setattr(ui, "show_toast", toasts.append)
+    monkeypatch.setattr(main_window, "secure_write_text", Mock(side_effect=OSError(28, "No space left on device")))
+    page = ui.open_provider("tailscale")
+    assert ui.network_navigation.get_visible_page() is page
+    assert len(toasts) == 1 and "could not be saved" in toasts[0]
