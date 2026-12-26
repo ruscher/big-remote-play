@@ -4,6 +4,7 @@ or logs runs against a temporary HOME so nothing writes to the real user dir."""
 import importlib
 import os
 import pkgutil
+import tempfile
 
 # Assertions compare the untranslated source strings, so no catalog may be
 # selected. Set before big_remote_play.utils.i18n binds the domain at import;
@@ -20,6 +21,12 @@ os.environ["LANGUAGE"] = "C"
 if os.environ.get("DISPLAY"):
     os.environ.pop("WAYLAND_DISPLAY", None)
     os.environ.setdefault("GDK_BACKEND", "x11")
+
+# A worker that outlives its test, and a path a module keeps from its import,
+# reach these instead of the developer's own files.
+_home = tempfile.TemporaryDirectory(prefix="brp-tests-", ignore_cleanup_errors=True)
+os.environ["HOME"] = _home.name
+os.environ["XDG_CONFIG_HOME"] = os.path.join(_home.name, ".config")
 
 import pytest
 
