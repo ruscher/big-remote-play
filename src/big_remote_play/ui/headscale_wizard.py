@@ -1045,6 +1045,7 @@ class HeadscaleWizard:
         self.last_check = check
         if stage == "https":
             self._phase("https", "failed")
+            _set_suggested(self.setup_button, False)
             self._replace(self.install_status, *self._router_help(check))
             return
         self._phase("https", "done")

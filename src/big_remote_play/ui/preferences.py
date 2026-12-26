@@ -265,7 +265,7 @@ class PreferencesWindow(Adw.Window):
                     self.close()
                 except Exception as e:  # noqa: BLE001 - told to the person
                     _log.error(f"Error resetting configs: {e}")
-                    self.add_toast(Adw.Toast.new(_("Error restoring: {error}").format(error=e)))
+                    self.add_toast(Adw.Toast(use_markup=False, title=_("Error restoring: {error}").format(error=e)))
 
         dialog.connect("response", on_response)
         dialog.present(self)

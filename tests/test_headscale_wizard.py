@@ -421,6 +421,7 @@ def test_https_not_reachable_explains_the_router_or_cgnat(ui, tmp_path):
     press(ui, "Set up the server")
     assert wait(lambda: "Your router needs one more step" in texts(visible(ui)))
     assert "192.168.1.20" in texts(visible(ui)) and not wiz.progress.is_done("https")
+    assert not wiz.setup_button.has_css_class("suggested-action")  # Check again is the main button
     wiz.report = report(cgnat=True)
     clock2 = iter(range(0, 1000, 50))
     wiz.deps.clock = lambda: float(next(clock2))
@@ -1412,7 +1413,7 @@ def test_a_server_elsewhere_without_a_key_shows_the_real_command(ui, tmp_path, m
 
 
 def test_a_server_running_here_is_added_without_pasting_any_key(ui, tmp_path, monkeypatch):
-    """Reported 2026-11-17: the server set up on this computer was later checked
+    """The server set up on this computer was later checked
     as "Another server" and step 6 asked for an API key the person never had."""
     monkeypatch.setattr("big_remote_play.private_network.headscale_server.serves_here", lambda url, **kwargs: "127.0.0.1:8080" if url == f"https://{DOMAIN}" else "")
     local = FakeLocal()
@@ -1442,7 +1443,7 @@ def test_the_owner_gets_real_commands_never_a_placeholder_user(ui, tmp_path):
 
 
 def test_a_phone_is_told_to_use_this_computers_private_address_not_the_server(ui, tmp_path):
-    """Reported 2026-11-17: Moonlight on a phone was given the server's internet
+    """Moonlight on a phone was given the server's internet
     name (the Headscale server) and could not connect."""
     service = WizardService([ProviderStatus(P.HEADSCALE, S.CONNECTED, self_device=PeerDevice("game-pc", ("100.64.0.1",), is_self=True))])
     wiz = wizard(ui, tmp_path, service=service)

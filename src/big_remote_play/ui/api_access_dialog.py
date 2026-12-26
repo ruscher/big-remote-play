@@ -239,7 +239,12 @@ class ApiAccessDialog:
         replace.set_label(_("Cancel") if visible else _("Replace credential"))
 
     def _toggle_form(self, kind: CredentialKind) -> None:
-        self._show_form(kind, not self._widgets(kind)[1].get_visible())
+        asked = not self._widgets(kind)[1].get_visible()
+        if not asked:
+            secrets = {CredentialKind.ZEROTIER_API_TOKEN: [self.zt_token], CredentialKind.HEADSCALE_API_KEY: [self.hs_key]}
+            for entry in secrets.get(kind, [self.ts_token, self.ts_client_secret]):
+                entry.set_text("")
+        self._show_form(kind, asked)
 
     def _submit(self, kind: CredentialKind, waiting: str, work: Callable[[], object], done: Callable[..., object], failed: Callable[[BaseException], object]) -> None:
         """One request at a time in each section, whose buttons are off until :meth:`_end`."""
