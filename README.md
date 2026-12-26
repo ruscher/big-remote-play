@@ -306,15 +306,15 @@ How the pieces fit together is described in [architecture](docs/architecture.md)
 
 ### Version 26.12.26
 
-Every part of the app was checked, and more than 150 defects were fixed. What the app says about sharing, devices and networks is now what really happened.
+What the app says about sharing, devices and networks is now what really happened.
 
 - **Turn "Start with the session" on again**: if Sunshine already started with your session, select **Start with the session** once more in Sunshine's card in the sidebar. Sunshine then starts with the settings and paired devices you see in **Share**; before, it started with a separate configuration.
 - **Sunshine's certificate is checked**: the app sends Sunshine's password only to the Sunshine it knows. When the certificate changes and your own files cannot confirm it, **Needs attention** says so and offers **Trust the new certificate** ([when to trust it](docs/troubleshooting.md#share-says-sunshines-certificate-changed)).
 - **Disconnect tells what it does**: in **Support**, **Disconnect** ends the game through Sunshine, without the administrator password. Sunshine ends it for everyone who is playing, so the app asks first.
 - **Router ports are closed when sharing stops**: also the ones the router refuses to list. When the router or the firewall cannot confirm the result, the app says that instead of reporting success.
-- **Your screen comes back**: after a stream, the app confirms that the screen returned to its own mode, and never gives a new monitor the mode of the one it replaced.
+- **Your screen comes back**: on KDE Plasma, the app checks after a stream that the screen returned to its own mode, tries again when it did not, and never gives a new monitor the mode of the one it replaced.
 - **Private networks answer clearly**: a failed join or sign-in is never shown as connected, a new key or token replaces the saved one only after it works, and the Headscale setup refuses a server behind Cloudflare's proxy, where Tailscale cannot connect.
-- **Backups follow links**: settings kept in a linked file or folder are saved and restored in their real place, and a refused backup or restore says why in your language ([details](docs/backup-restore.md)).
+- **Backups follow your links**: when `config.json`, `sunshine.conf`, `apps.json`, `Moonlight.conf` or Moonlight's folder is a link, its settings are saved and restored in their real place ([details](docs/backup-restore.md)).
 - **Easier with the keyboard, large text and narrow windows**: the focus stays where you were after an action, and buttons, help topics and messages are shown whole.
 - **Flatpak reaches the computer's own programs**: graphics card, screens, sound and router checks now run on the computer instead of failing inside the sandbox.
 
