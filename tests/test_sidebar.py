@@ -80,6 +80,7 @@ def missing_sunshine(ui, monkeypatch):
     monkeypatch.setattr(dependencies, "check", check)
     offers = []
     monkeypatch.setattr(ui, "_offer_installation", offers.append)
+    monkeypatch.setattr(ui, "check_system", lambda: None)  # a late focus would find everything installed
     ui._service_installed["sunshine"] = False
     return answer, offers
 
