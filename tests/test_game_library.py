@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -305,6 +306,25 @@ def test_chosen_games_stay_chosen_while_the_list_is_filtered(library_dialog):
     assert [key for key, check in library_dialog._checks.items() if check.get_active()] == keys
     library_dialog._checks[keys[0]].set_active(False)
     assert [game.key for game in library_dialog._selected()] == keys[1:]
+
+
+def test_a_game_added_and_removed_is_not_chosen_again(library_dialog):
+    key = next(iter(library_dialog._checks))
+    library_dialog._checks[key].set_active(True)
+    library_dialog.add_button.emit("clicked")
+    assert _wait(lambda: key in library_dialog._present)
+    library_dialog._remove(next(app for app in library_dialog._state.apps if app_game_key(app) == key))
+    assert _wait(lambda: key not in library_dialog._present and key in library_dialog._checks)
+    assert not library_dialog._checks[key].get_active() and not library_dialog.add_button.get_sensitive()
+
+
+def test_a_game_with_markup_in_its_name_is_listed_as_typed(library_dialog):
+    from gi.repository import Adw
+
+    game = library_dialog._games[0]
+    library_dialog._show_games([replace(game, name="Tom & <b>Jerry</b>")])
+    row = library_dialog._checks[game.key].get_ancestor(Adw.ActionRow)
+    assert row.get_title() == "Tom & <b>Jerry</b>" and not row.get_use_markup()
 
 
 def test_a_game_name_is_shown_as_it_is(library_dialog, monkeypatch):

@@ -689,7 +689,7 @@ def test_history_reads_an_unknown_provider_as_the_local_network(tmp_path):
     assert [record.provider for record in store.sessions()] == ["lan", "zerotier"]
 
 
-@pytest.mark.parametrize("content", ["[]", "3", "{damaged"])
+@pytest.mark.parametrize("content", ["[]", "3", "{damaged", '{"sessions": {}}', '{"sessions": null}'])
 def test_history_that_is_no_history_file_stays_as_it_is(tmp_path, content):
     store = history(tmp_path, [1_000_000.0])
     store.path.parent.mkdir()
@@ -699,6 +699,7 @@ def test_history_that_is_no_history_file_stays_as_it_is(tmp_path, content):
         store.sessions()
     with pytest.raises(ValueError):
         store.start(host_name="Desktop", host_address="100.64.0.2", port=47989)
+    store.finish("some-id")
     assert store.path.read_text() == content
 
 

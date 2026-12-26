@@ -128,8 +128,8 @@ class SessionHistory:
             raise ValueError("history file is not an object")  # noqa: TRY004 - every damaged file is a ValueError to the callers
         payload.setdefault("version", 1)
         payload.setdefault("retention_days", DEFAULT_RETENTION_DAYS)
-        if not isinstance(payload.get("sessions"), list):
-            payload["sessions"] = []
+        if not isinstance(payload.setdefault("sessions", []), list):
+            raise ValueError("the sessions are not a list")  # noqa: TRY004 - every damaged file is a ValueError to the callers
         return payload
 
     def _write(self, payload: dict[str, Any]) -> None:

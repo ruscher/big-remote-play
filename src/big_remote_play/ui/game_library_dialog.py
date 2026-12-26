@@ -187,6 +187,7 @@ class GameLibraryDialog(Adw.Dialog):
             self.library_group.add(row)
             self._library_rows.append(row)
         self._present = in_library(self._games, list(state.apps))
+        self._chosen -= self._present
         self._render_games()
 
     # ── ready-made entries ──────────────────────────────────────────────

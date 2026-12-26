@@ -91,13 +91,14 @@ def test_an_unreadable_history_file_is_left_alone(tmp_path):
         store.summary()  # not the same as no history
 
 
-def test_a_history_that_is_no_object_is_left_alone(tmp_path):
+@pytest.mark.parametrize("content", ["[1, 2]", '{"sessions": {"a": 1}}', '{"sessions": null}'])
+def test_a_history_of_another_shape_is_left_alone(tmp_path, content):
     path = tmp_path / "shared.json"
-    path.write_text("[1, 2]")
+    path.write_text(content)
     store = ShareHistory(path, clock=lambda: NOW)
     assert store.start("PC") == ""
     store.finish("some-id")
-    assert path.read_text() == "[1, 2]"
+    assert path.read_text() == content
 
 
 def test_a_credential_in_a_device_name_is_not_kept(tmp_path):
@@ -210,13 +211,16 @@ def test_with_no_history_the_card_says_so_instead_of_an_empty_chart(ui, tmp_path
 def test_an_unreadable_history_is_told_and_can_be_started_again(ui, tmp_path, monkeypatch):
     from big_remote_play.ui import connection_history
 
-    monkeypatch.setattr(connection_history, "confirm", lambda _parent, _heading, _body, _label, action: action())
+    asked = []
+    monkeypatch.setattr(connection_history, "confirm", lambda _parent, _heading, _body, _label, action: asked.append(action))
     store = history(tmp_path)
     store.path.write_text("{ not json")
     card = connection_history.ShareHistoryCard(store, clock=lambda: NOW)
     card.refresh()
     assert wait_for(lambda: card.stack.get_visible_child_name() == "unreadable")
     card.stack.get_visible_child().get_last_child().emit("clicked")
+    assert store.path.read_text() == "{ not json"  # nothing removed before the answer
+    asked[0]()
     assert wait_for(lambda: card.stack.get_visible_child_name() == "empty")
     assert store.sessions() == []
 
