@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: big-remote-play\n"
 "Report-Msgid-Bugs-To: https://github.com/biglinux/big-remote-play/issues\n"
-"POT-Creation-Date: 2026-12-25 23:57+0000\n"
+"POT-Creation-Date: 2026-12-26 00:05+0000\n"
 "PO-Revision-Date: 2026-09-16 00:00-0300\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Estonian\n"
@@ -2345,13 +2345,8 @@ msgstr "Konfiguratsioonifailid"
 msgid "Configuration Directory"
 msgstr "Konfiguratsioonikaust"
 
-# File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
-# line: 225
-#: src/big_remote_play/ui/sunshine_preferences.py:321
-msgid "Configuration File"
-msgstr "Konfiguratsioonifail"
-
 #: src/big_remote_play/ui/provider_page.py:1176
+#: src/big_remote_play/ui/sunshine_preferences.py:321
 msgid "Configuration file"
 msgstr "Seadistusfail"
 
@@ -2598,12 +2593,6 @@ msgid "Connection"
 msgstr "Ühendus"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
-# line: 863
-#: src/big_remote_play/ui/private_network_view.py:917
-msgid "Connection Details"
-msgstr "Ühenduse üksikasjad"
-
-# File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1498
 #: src/big_remote_play/ui/private_network_view.py:595
 #: src/big_remote_play/ui/private_network_view.py:988
@@ -2615,6 +2604,7 @@ msgid "Connection checks"
 msgstr "Ühenduse kontrollid"
 
 #: src/big_remote_play/ui/host_view.py:136
+#: src/big_remote_play/ui/private_network_view.py:917
 msgid "Connection details"
 msgstr "Ühenduse üksikasjad"
 
@@ -2777,16 +2767,12 @@ msgstr ""
 msgid "Controls shortcuts such as Alt+Tab and the Super key."
 msgstr "Juhib klahvikombinatsioone, nagu Alt+Tab ja Super-klahv."
 
+#: src/big_remote_play/ui/host_view.py:4077
+#: src/big_remote_play/ui/host_view.py:5557
 #: src/big_remote_play/ui/network_common.py:253
 #: src/big_remote_play/ui/network_common.py:264
 msgid "Copied"
 msgstr "Kopeeritud"
-
-# File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 830
-#: src/big_remote_play/ui/host_view.py:4077
-#: src/big_remote_play/ui/host_view.py:5557
-msgid "Copied!"
-msgstr "Kopeeritud!"
 
 #: src/big_remote_play/ui/host_view.py:133
 msgid ""
@@ -3010,6 +2996,7 @@ msgid "Create a network"
 msgstr "Loo võrk"
 
 #: src/big_remote_play/ui/headscale_wizard.py:1812
+#: src/big_remote_play/ui/network_devices.py:961
 msgid "Create a one-time key"
 msgstr "Loo ühekordne võti"
 
@@ -3024,10 +3011,6 @@ msgstr "Loo kutse"
 #: src/big_remote_play/ui/provider_page.py:1313
 msgid "Create network"
 msgstr "Loo võrk"
-
-#: src/big_remote_play/ui/network_devices.py:961
-msgid "Create one-time key"
-msgstr "Loo ühekordne võti"
 
 #: src/big_remote_play/ui/headscale_wizard.py:608
 msgid "Create or sign in to your DigitalPlat account."
@@ -4999,15 +4982,8 @@ msgstr "Paigalda vajalik"
 msgid "Install {name}"
 msgstr "Paigalda {name}"
 
-# File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
-# line: 1498
-# line: 1529
-# line: 1542
-#: src/big_remote_play/ui/private_network_view.py:357
-msgid "Installation Log"
-msgstr "Paigaldamise logi"
-
 #: src/big_remote_play/ui/dependency_installer.py:177
+#: src/big_remote_play/ui/private_network_view.py:357
 msgid "Installation log"
 msgstr "Paigaldamise logi"
 
@@ -7308,12 +7284,6 @@ msgstr ""
 msgid "Opens the official website"
 msgstr "Avab ametliku veebisaidi"
 
-# File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
-# line: 1913
-#: src/big_remote_play/ui/host_view.py:5482
-msgid "Operation failed"
-msgstr "Toiming nurjus"
-
 #: src/big_remote_play/ui/vpn_accounts_dialog.py:303
 #, python-brace-format
 msgid "Operation failed: {error}"
@@ -8678,9 +8648,6 @@ msgstr "Otsi"
 
 #: src/big_remote_play/ui/game_library_dialog.py:113
 #: src/big_remote_play/ui/game_library_dialog.py:116
-msgid "Search Again"
-msgstr "Otsi uuesti"
-
 #: src/big_remote_play/ui/guest_view.py:1093
 #: src/big_remote_play/ui/guest_view.py:1129
 msgid "Search again"
@@ -10635,13 +10602,10 @@ msgstr ""
 "Veebiliidese ja Moonlight kliendi sidumise jaoks kasutatav sertifikaat. "
 "Parima ühilduvuse tagamiseks peaks sellel olema RSA-2048 avalik võti."
 
+#: src/big_remote_play/ui/guest_view.py:2134
 #: src/big_remote_play/ui/support_center.py:225
 msgid "The checks could not run"
 msgstr "Kontrolle ei saanud käivitada"
-
-#: src/big_remote_play/ui/guest_view.py:2134
-msgid "The checks could not run."
-msgstr "Kontrolle ei saanud käivitada."
 
 #: src/big_remote_play/ui/host_view.py:3923
 msgid ""
@@ -11114,6 +11078,7 @@ msgid "The online account is not deleted. You can add it again by signing in."
 msgstr "Veebikontot ei kustutata. Saate selle sisse logides uuesti lisada."
 
 #: src/big_remote_play/ui/api_access_dialog.py:419
+#: src/big_remote_play/ui/host_view.py:5482
 #: src/big_remote_play/ui/network_common.py:222
 #: src/big_remote_play/ui/network_devices.py:411
 #: src/big_remote_play/ui/network_devices.py:414

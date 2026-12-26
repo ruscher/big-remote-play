@@ -4074,7 +4074,7 @@ class HostView(Gtk.Box):
             display = Gdk.Display.get_default()
             if display is not None:
                 display.get_clipboard().set(val)
-            self.show_toast(_("Copied!"))
+            self.show_toast(_("Copied"))
 
     def toggle_hosting(self, button: Gtk.Widget) -> None:
         if self.sharing_transition is not None:
@@ -5479,7 +5479,7 @@ class HostView(Gtk.Box):
         threading.Thread(target=work, daemon=True).start()
 
     def _after_device_change(self, ok: bool) -> bool:
-        self.show_toast(_("Devices updated") if ok else _("Operation failed"))
+        self.show_toast(_("Devices updated") if ok else _("The operation failed."))
         self._refresh_paired_devices()
         return False
 
@@ -5554,7 +5554,7 @@ class HostView(Gtk.Box):
         display = Gdk.Display.get_default()
         if display is not None:
             display.get_clipboard().set(text)
-        self.show_toast(_("Copied!"))
+        self.show_toast(_("Copied"))
 
     # --- Game library (Sunshine apps API) --------------------------------
 

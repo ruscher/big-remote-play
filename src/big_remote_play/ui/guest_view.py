@@ -2131,7 +2131,7 @@ class GuestView(Gtk.Box):
             rows.append(technical)
             group.replace(rows)
 
-        worker.submit(lambda: default_service().diagnose(candidate), apply, failed=lambda _error: group.replace([message_row(_("The checks could not run."), "", "dialog-warning-symbolic")]))
+        worker.submit(lambda: default_service().diagnose(candidate), apply, failed=lambda _error: group.replace([message_row(_("The checks could not run"), "", "dialog-warning-symbolic")]))
         dialog.present(self)
 
     def show_pairing_failed_dialog(self, host: dict) -> None:

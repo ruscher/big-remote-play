@@ -168,7 +168,7 @@ def test_a_key_made_after_back_is_told():
     assert wait_for(lambda: flow.capabilities.can_create_auth_key)
     page = flow._own_computer_page()
     flow.navigation.push(page)
-    pages.press(page, "Create one-time key")
+    pages.press(page, "Create a one-time key")
     assert wait_for(lambda: api.create_auth_key.asked)
     del page
     flow.navigation.pop()
@@ -202,7 +202,7 @@ def test_a_second_request_keeps_the_answer_of_the_first():
     assert wait_for(lambda: "Approve a waiting computer" in texts(flow.root_box))
     entry_in(flow.root_box).set_text(CODE)
     pages.press(flow.root_box, "Approve")
-    pages.press(flow.root_box, "Create one-time key")
+    pages.press(flow.root_box, "Create a one-time key")
     assert wait_for(lambda: "Key created" in texts(flow.root_box))
     api.register_node.go_on.set()
     assert wait_for(lambda: "Device approved" in toasts)

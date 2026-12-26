@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Big Remote Play 26.07.18\n"
 "Report-Msgid-Bugs-To: https://github.com/biglinux/big-remote-play/issues\n"
-"POT-Creation-Date: 2026-12-25 23:57+0000\n"
+"POT-Creation-Date: 2026-12-26 00:05+0000\n"
 "PO-Revision-Date: 2026-09-18 00:00-0300\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Portuguese (Brazil)\n"
@@ -2345,13 +2345,8 @@ msgstr "Arquivos de Configuração"
 msgid "Configuration Directory"
 msgstr "Diretório de configuração"
 
-# File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
-# line: 226
-#: src/big_remote_play/ui/sunshine_preferences.py:321
-msgid "Configuration File"
-msgstr "Arquivo de Configuração"
-
 #: src/big_remote_play/ui/provider_page.py:1176
+#: src/big_remote_play/ui/sunshine_preferences.py:321
 msgid "Configuration file"
 msgstr "Arquivo de configuração"
 
@@ -2600,12 +2595,6 @@ msgid "Connection"
 msgstr "Conexão"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
-# line: 863
-#: src/big_remote_play/ui/private_network_view.py:917
-msgid "Connection Details"
-msgstr "Detalhes da Conexão"
-
-# File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1498
 #: src/big_remote_play/ui/private_network_view.py:595
 #: src/big_remote_play/ui/private_network_view.py:988
@@ -2617,6 +2606,7 @@ msgid "Connection checks"
 msgstr "Verificações da conexão"
 
 #: src/big_remote_play/ui/host_view.py:136
+#: src/big_remote_play/ui/private_network_view.py:917
 msgid "Connection details"
 msgstr "Detalhes da conexão"
 
@@ -2780,16 +2770,12 @@ msgstr ""
 msgid "Controls shortcuts such as Alt+Tab and the Super key."
 msgstr "Define se atalhos como Alt+Tab e a tecla Super serão enviados."
 
+#: src/big_remote_play/ui/host_view.py:4077
+#: src/big_remote_play/ui/host_view.py:5557
 #: src/big_remote_play/ui/network_common.py:253
 #: src/big_remote_play/ui/network_common.py:264
 msgid "Copied"
 msgstr "Copiado"
-
-# File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 843
-#: src/big_remote_play/ui/host_view.py:4077
-#: src/big_remote_play/ui/host_view.py:5557
-msgid "Copied!"
-msgstr "Copiado!"
 
 #: src/big_remote_play/ui/host_view.py:133
 msgid ""
@@ -3016,6 +3002,7 @@ msgid "Create a network"
 msgstr "Criar uma rede"
 
 #: src/big_remote_play/ui/headscale_wizard.py:1812
+#: src/big_remote_play/ui/network_devices.py:961
 msgid "Create a one-time key"
 msgstr "Criar uma chave de uso único"
 
@@ -3030,10 +3017,6 @@ msgstr "Criar convite"
 #: src/big_remote_play/ui/provider_page.py:1313
 msgid "Create network"
 msgstr "Criar rede"
-
-#: src/big_remote_play/ui/network_devices.py:961
-msgid "Create one-time key"
-msgstr "Criar chave de uso único"
 
 #: src/big_remote_play/ui/headscale_wizard.py:608
 msgid "Create or sign in to your DigitalPlat account."
@@ -5014,15 +4997,8 @@ msgstr "Instalar o necessário"
 msgid "Install {name}"
 msgstr "Instalar {name}"
 
-# File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
-# line: 1498
-# line: 1529
-# line: 1542
-#: src/big_remote_play/ui/private_network_view.py:357
-msgid "Installation Log"
-msgstr "Registro de Instalação"
-
 #: src/big_remote_play/ui/dependency_installer.py:177
+#: src/big_remote_play/ui/private_network_view.py:357
 msgid "Installation log"
 msgstr "Registro da instalação"
 
@@ -7351,10 +7327,6 @@ msgstr ""
 msgid "Opens the official website"
 msgstr "Abre o site oficial"
 
-#: src/big_remote_play/ui/host_view.py:5482
-msgid "Operation failed"
-msgstr "A operação falhou"
-
 #: src/big_remote_play/ui/vpn_accounts_dialog.py:303
 #, python-brace-format
 msgid "Operation failed: {error}"
@@ -8701,9 +8673,6 @@ msgstr "Procurar"
 
 #: src/big_remote_play/ui/game_library_dialog.py:113
 #: src/big_remote_play/ui/game_library_dialog.py:116
-msgid "Search Again"
-msgstr "Procurar novamente"
-
 #: src/big_remote_play/ui/guest_view.py:1093
 #: src/big_remote_play/ui/guest_view.py:1129
 msgid "Search again"
@@ -10692,13 +10661,10 @@ msgstr ""
 "Moonlight. Para melhor compatibilidade, ele deve ter uma chave pública "
 "RSA-2048."
 
+#: src/big_remote_play/ui/guest_view.py:2134
 #: src/big_remote_play/ui/support_center.py:225
 msgid "The checks could not run"
 msgstr "Não foi possível fazer as verificações"
-
-#: src/big_remote_play/ui/guest_view.py:2134
-msgid "The checks could not run."
-msgstr "Não foi possível executar as verificações."
 
 #: src/big_remote_play/ui/host_view.py:3923
 msgid ""
@@ -11196,6 +11162,7 @@ msgstr ""
 "entrando na conta."
 
 #: src/big_remote_play/ui/api_access_dialog.py:419
+#: src/big_remote_play/ui/host_view.py:5482
 #: src/big_remote_play/ui/network_common.py:222
 #: src/big_remote_play/ui/network_devices.py:411
 #: src/big_remote_play/ui/network_devices.py:414

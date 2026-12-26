@@ -354,7 +354,7 @@ class ProgressRow(Gtk.Box):
             btn.set_child(create_icon_widget("brp-diagnostics-symbolic", size=16))
             btn.add_css_class("flat")
             btn.add_css_class("circular")
-            accessible_label = log_label or _("Installation Log")
+            accessible_label = log_label or _("Installation log")
             btn.set_tooltip_text(accessible_label)
             btn.update_property([Gtk.AccessibleProperty.LABEL], [accessible_label])
             btn.connect("clicked", lambda b: on_show_log())
@@ -914,7 +914,7 @@ class ConnectPage(Adw.Bin):
         vpn_name = str(VPN_META.get(vpn_id, {}).get("name") or vpn_id)
 
         grp = Adw.PreferencesGroup()
-        grp.set_title(_("Connection Details"))
+        grp.set_title(_("Connection details"))
         grp.set_header_suffix(create_icon_widget(VPN_META.get(vpn_id, {}).get("icon", "brp-network-private-symbolic"), size=20))
 
         edit_fields = {}

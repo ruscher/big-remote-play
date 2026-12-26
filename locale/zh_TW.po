@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: big-remote-play\n"
 "Report-Msgid-Bugs-To: https://github.com/biglinux/big-remote-play/issues\n"
-"POT-Creation-Date: 2026-12-25 23:57+0000\n"
+"POT-Creation-Date: 2026-12-26 00:05+0000\n"
 "PO-Revision-Date: 2026-09-16 00:00-0300\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Chinese (Traditional, Taiwan)\n"
@@ -2254,13 +2254,8 @@ msgstr "設定檔案"
 msgid "Configuration Directory"
 msgstr "設定目錄"
 
-# File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
-# line: 242
-#: src/big_remote_play/ui/sunshine_preferences.py:321
-msgid "Configuration File"
-msgstr "設定檔案"
-
 #: src/big_remote_play/ui/provider_page.py:1176
+#: src/big_remote_play/ui/sunshine_preferences.py:321
 msgid "Configuration file"
 msgstr "設定檔"
 
@@ -2503,12 +2498,6 @@ msgid "Connection"
 msgstr "連線"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
-# line: 863
-#: src/big_remote_play/ui/private_network_view.py:917
-msgid "Connection Details"
-msgstr "連線詳情"
-
-# File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1498
 #: src/big_remote_play/ui/private_network_view.py:595
 #: src/big_remote_play/ui/private_network_view.py:988
@@ -2520,6 +2509,7 @@ msgid "Connection checks"
 msgstr "連線檢查"
 
 #: src/big_remote_play/ui/host_view.py:136
+#: src/big_remote_play/ui/private_network_view.py:917
 msgid "Connection details"
 msgstr "連線詳細資訊"
 
@@ -2678,16 +2668,12 @@ msgstr "控制每秒傳送的影像資料量。數值越高，畫面可能越清
 msgid "Controls shortcuts such as Alt+Tab and the Super key."
 msgstr "控制 Alt+Tab 和 Super 鍵等快速鍵。"
 
+#: src/big_remote_play/ui/host_view.py:4077
+#: src/big_remote_play/ui/host_view.py:5557
 #: src/big_remote_play/ui/network_common.py:253
 #: src/big_remote_play/ui/network_common.py:264
 msgid "Copied"
 msgstr "已複製"
-
-# File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 911
-#: src/big_remote_play/ui/host_view.py:4077
-#: src/big_remote_play/ui/host_view.py:5557
-msgid "Copied!"
-msgstr "已複製！"
 
 #: src/big_remote_play/ui/host_view.py:133
 msgid ""
@@ -2911,6 +2897,7 @@ msgid "Create a network"
 msgstr "建立網路"
 
 #: src/big_remote_play/ui/headscale_wizard.py:1812
+#: src/big_remote_play/ui/network_devices.py:961
 msgid "Create a one-time key"
 msgstr "建立一次性金鑰"
 
@@ -2925,10 +2912,6 @@ msgstr "建立邀請"
 #: src/big_remote_play/ui/provider_page.py:1313
 msgid "Create network"
 msgstr "建立網路"
-
-#: src/big_remote_play/ui/network_devices.py:961
-msgid "Create one-time key"
-msgstr "建立一次性金鑰"
 
 #: src/big_remote_play/ui/headscale_wizard.py:608
 msgid "Create or sign in to your DigitalPlat account."
@@ -4837,15 +4820,8 @@ msgstr "安裝所需元件"
 msgid "Install {name}"
 msgstr "安裝 {name}"
 
-# File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
-# line: 1498
-# line: 1529
-# line: 1542
-#: src/big_remote_play/ui/private_network_view.py:357
-msgid "Installation Log"
-msgstr "安裝記錄"
-
 #: src/big_remote_play/ui/dependency_installer.py:177
+#: src/big_remote_play/ui/private_network_view.py:357
 msgid "Installation log"
 msgstr "安裝記錄"
 
@@ -7063,12 +7039,6 @@ msgstr "串流開始時以電視模式開啟 Steam，結束時將其關閉。"
 msgid "Opens the official website"
 msgstr "開啟官方網站"
 
-# File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
-# line: 1913
-#: src/big_remote_play/ui/host_view.py:5482
-msgid "Operation failed"
-msgstr "操作失敗"
-
 #: src/big_remote_play/ui/vpn_accounts_dialog.py:303
 #, python-brace-format
 msgid "Operation failed: {error}"
@@ -8392,9 +8362,6 @@ msgstr "搜尋"
 
 #: src/big_remote_play/ui/game_library_dialog.py:113
 #: src/big_remote_play/ui/game_library_dialog.py:116
-msgid "Search Again"
-msgstr "重新搜尋"
-
 #: src/big_remote_play/ui/guest_view.py:1093
 #: src/big_remote_play/ui/guest_view.py:1129
 msgid "Search again"
@@ -10267,13 +10234,10 @@ msgstr ""
 "用於 Web UI 與 Moonlight 用戶端配對的證書。為獲得最佳相容性，應使用 RSA-2048 "
 "公開金鑰。"
 
+#: src/big_remote_play/ui/guest_view.py:2134
 #: src/big_remote_play/ui/support_center.py:225
 msgid "The checks could not run"
 msgstr "無法執行檢查"
-
-#: src/big_remote_play/ui/guest_view.py:2134
-msgid "The checks could not run."
-msgstr "無法執行檢查。"
 
 #: src/big_remote_play/ui/host_view.py:3923
 msgid ""
@@ -10724,6 +10688,7 @@ msgid "The online account is not deleted. You can add it again by signing in."
 msgstr "線上帳號不會被刪除。您可以再次登入來新增它。"
 
 #: src/big_remote_play/ui/api_access_dialog.py:419
+#: src/big_remote_play/ui/host_view.py:5482
 #: src/big_remote_play/ui/network_common.py:222
 #: src/big_remote_play/ui/network_devices.py:411
 #: src/big_remote_play/ui/network_devices.py:414

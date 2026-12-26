@@ -110,10 +110,10 @@ class GameLibraryDialog(Adw.Dialog):
         # Installed on this computer.
         self.games_group = Adw.PreferencesGroup(title=_("Installed Games"))
         self.games_group.set_description(_("Searching Steam, Lutris and Heroic…"))
-        refresh = Gtk.Button(valign=Gtk.Align.CENTER, tooltip_text=_("Search Again"))
+        refresh = Gtk.Button(valign=Gtk.Align.CENTER, tooltip_text=_("Search again"))
         refresh.set_child(create_icon_widget("brp-view-refresh-symbolic", size=16))
         refresh.add_css_class("flat")
-        refresh.update_property([Gtk.AccessibleProperty.LABEL], [_("Search Again")])
+        refresh.update_property([Gtk.AccessibleProperty.LABEL], [_("Search again")])
         refresh.connect("clicked", weakly(self.search_games))
         self.games_group.set_header_suffix(refresh)
         page.add(self.games_group)

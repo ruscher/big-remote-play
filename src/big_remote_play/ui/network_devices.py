@@ -958,7 +958,7 @@ class AddDeviceFlow(_Flow):
 
             self._request(button, answer, prepare(), show)
 
-        make = Gtk.Button(label=_("Create one-time key"), valign=Gtk.Align.CENTER)
+        make = Gtk.Button(label=_("Create a one-time key"), valign=Gtk.Align.CENTER)
         make.connect("clicked", create)
         row = Adw.ActionRow(title=_("Single use, pre-approved, expires in one hour"), use_markup=False)
         row.add_suffix(make)

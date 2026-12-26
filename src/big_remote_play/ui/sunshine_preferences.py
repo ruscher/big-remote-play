@@ -318,7 +318,7 @@ class SunshineSettings:
                 _("The certificate used for the web UI and Moonlight client pairing. For best compatibility, this should have an RSA-2048 public key."),
             ),
             (_("State File"), self.sunshine.data_file("file_state"), _("The file that stores Sunshine's current state.")),
-            (_("Configuration File"), self.config.config_file, _("The main configuration file for Sunshine.")),
+            (_("Configuration file"), self.config.config_file, _("The main configuration file for Sunshine.")),
         ]
 
         for name, path, desc in files:

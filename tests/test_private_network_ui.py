@@ -702,7 +702,7 @@ def test_one_time_key_follows_the_api(status, api):
     assert len(offers) == int(api)
     if api:
         assert not offers[0].get_expanded()
-        press(page, "Create one-time key")
+        press(page, "Create a one-time key")
         assert wait_for(lambda: "Key created" in texts(page))
         key = "tskey-auth-1" if status is TS_CONNECTED else "hskey-auth-1"
         assert key not in texts(page)  # copied, never drawn

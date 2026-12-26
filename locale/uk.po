@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: big-remote-play\n"
 "Report-Msgid-Bugs-To: https://github.com/biglinux/big-remote-play/issues\n"
-"POT-Creation-Date: 2026-12-25 23:57+0000\n"
+"POT-Creation-Date: 2026-12-26 00:05+0000\n"
 "PO-Revision-Date: 2026-09-16 00:00-0300\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Ukrainian\n"
@@ -2367,13 +2367,8 @@ msgstr "Файли налаштувань"
 msgid "Configuration Directory"
 msgstr "Каталог налаштувань"
 
-# File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
-# line: 242
-#: src/big_remote_play/ui/sunshine_preferences.py:321
-msgid "Configuration File"
-msgstr "Файл налаштувань"
-
 #: src/big_remote_play/ui/provider_page.py:1176
+#: src/big_remote_play/ui/sunshine_preferences.py:321
 msgid "Configuration file"
 msgstr "Файл конфігурації"
 
@@ -2624,12 +2619,6 @@ msgid "Connection"
 msgstr "Підключення"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
-# line: 863
-#: src/big_remote_play/ui/private_network_view.py:917
-msgid "Connection Details"
-msgstr "Відомості про з’єднання"
-
-# File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1498
 #: src/big_remote_play/ui/private_network_view.py:595
 #: src/big_remote_play/ui/private_network_view.py:988
@@ -2641,6 +2630,7 @@ msgid "Connection checks"
 msgstr "Перевірки з’єднання"
 
 #: src/big_remote_play/ui/host_view.py:136
+#: src/big_remote_play/ui/private_network_view.py:917
 msgid "Connection details"
 msgstr "Відомості про підключення"
 
@@ -2807,16 +2797,12 @@ msgstr ""
 "Керує передаванням системних комбінацій клавіш, як-от Alt+Tab і клавіша "
 "Super."
 
+#: src/big_remote_play/ui/host_view.py:4077
+#: src/big_remote_play/ui/host_view.py:5557
 #: src/big_remote_play/ui/network_common.py:253
 #: src/big_remote_play/ui/network_common.py:264
 msgid "Copied"
 msgstr "Скопійовано"
-
-# File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 911
-#: src/big_remote_play/ui/host_view.py:4077
-#: src/big_remote_play/ui/host_view.py:5557
-msgid "Copied!"
-msgstr "Скопійовано!"
 
 #: src/big_remote_play/ui/host_view.py:133
 msgid ""
@@ -3052,6 +3038,7 @@ msgid "Create a network"
 msgstr "Створити мережу"
 
 #: src/big_remote_play/ui/headscale_wizard.py:1812
+#: src/big_remote_play/ui/network_devices.py:961
 msgid "Create a one-time key"
 msgstr "Створити одноразовий ключ"
 
@@ -3066,10 +3053,6 @@ msgstr "Створити запрошення"
 #: src/big_remote_play/ui/provider_page.py:1313
 msgid "Create network"
 msgstr "Створити мережу"
-
-#: src/big_remote_play/ui/network_devices.py:961
-msgid "Create one-time key"
-msgstr "Створити одноразовий ключ"
 
 #: src/big_remote_play/ui/headscale_wizard.py:608
 msgid "Create or sign in to your DigitalPlat account."
@@ -5071,15 +5054,8 @@ msgstr "Встановити потрібне"
 msgid "Install {name}"
 msgstr "Встановити {name}"
 
-# File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
-# line: 1498
-# line: 1529
-# line: 1542
-#: src/big_remote_play/ui/private_network_view.py:357
-msgid "Installation Log"
-msgstr "Журнал встановлення"
-
 #: src/big_remote_play/ui/dependency_installer.py:177
+#: src/big_remote_play/ui/private_network_view.py:357
 msgid "Installation log"
 msgstr "Журнал встановлення"
 
@@ -7415,12 +7391,6 @@ msgstr ""
 msgid "Opens the official website"
 msgstr "Відкриває офіційний вебсайт"
 
-# File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
-# line: 1913
-#: src/big_remote_play/ui/host_view.py:5482
-msgid "Operation failed"
-msgstr "Не вдалося виконати операцію"
-
 #: src/big_remote_play/ui/vpn_accounts_dialog.py:303
 #, python-brace-format
 msgid "Operation failed: {error}"
@@ -8792,9 +8762,6 @@ msgstr "Шукати"
 
 #: src/big_remote_play/ui/game_library_dialog.py:113
 #: src/big_remote_play/ui/game_library_dialog.py:116
-msgid "Search Again"
-msgstr "Шукати знову"
-
 #: src/big_remote_play/ui/guest_view.py:1093
 #: src/big_remote_play/ui/guest_view.py:1129
 msgid "Search again"
@@ -10771,13 +10738,10 @@ msgstr ""
 "Сертифікат для вебінтерфейсу та сполучення з клієнтом Moonlight. Для "
 "найкращої сумісності він має містити відкритий ключ RSA-2048."
 
+#: src/big_remote_play/ui/guest_view.py:2134
 #: src/big_remote_play/ui/support_center.py:225
 msgid "The checks could not run"
 msgstr "Не вдалося виконати перевірки"
-
-#: src/big_remote_play/ui/guest_view.py:2134
-msgid "The checks could not run."
-msgstr "Не вдалося виконати перевірки."
 
 #: src/big_remote_play/ui/host_view.py:3923
 msgid ""
@@ -11261,6 +11225,7 @@ msgstr ""
 "увійшовши до системи."
 
 #: src/big_remote_play/ui/api_access_dialog.py:419
+#: src/big_remote_play/ui/host_view.py:5482
 #: src/big_remote_play/ui/network_common.py:222
 #: src/big_remote_play/ui/network_devices.py:411
 #: src/big_remote_play/ui/network_devices.py:414

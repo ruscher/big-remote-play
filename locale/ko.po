@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: big-remote-play\n"
 "Report-Msgid-Bugs-To: https://github.com/biglinux/big-remote-play/issues\n"
-"POT-Creation-Date: 2026-12-25 23:57+0000\n"
+"POT-Creation-Date: 2026-12-26 00:05+0000\n"
 "PO-Revision-Date: 2026-09-16 00:00-0300\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Korean\n"
@@ -2321,13 +2321,8 @@ msgstr "구성 파일"
 msgid "Configuration Directory"
 msgstr "구성 디렉터리"
 
-# File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
-# line: 226
-#: src/big_remote_play/ui/sunshine_preferences.py:321
-msgid "Configuration File"
-msgstr "구성 파일"
-
 #: src/big_remote_play/ui/provider_page.py:1176
+#: src/big_remote_play/ui/sunshine_preferences.py:321
 msgid "Configuration file"
 msgstr "구성 파일"
 
@@ -2573,12 +2568,6 @@ msgid "Connection"
 msgstr "연결"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
-# line: 863
-#: src/big_remote_play/ui/private_network_view.py:917
-msgid "Connection Details"
-msgstr "연결 세부정보"
-
-# File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1498
 #: src/big_remote_play/ui/private_network_view.py:595
 #: src/big_remote_play/ui/private_network_view.py:988
@@ -2590,6 +2579,7 @@ msgid "Connection checks"
 msgstr "연결 검사"
 
 #: src/big_remote_play/ui/host_view.py:136
+#: src/big_remote_play/ui/private_network_view.py:917
 msgid "Connection details"
 msgstr "연결 세부 정보"
 
@@ -2750,16 +2740,12 @@ msgstr ""
 msgid "Controls shortcuts such as Alt+Tab and the Super key."
 msgstr "Alt+Tab 및 Super 키 같은 단축키의 동작을 제어합니다."
 
+#: src/big_remote_play/ui/host_view.py:4077
+#: src/big_remote_play/ui/host_view.py:5557
 #: src/big_remote_play/ui/network_common.py:253
 #: src/big_remote_play/ui/network_common.py:264
 msgid "Copied"
 msgstr "복사됨"
-
-# File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 843
-#: src/big_remote_play/ui/host_view.py:4077
-#: src/big_remote_play/ui/host_view.py:5557
-msgid "Copied!"
-msgstr "복사됨!"
 
 #: src/big_remote_play/ui/host_view.py:133
 msgid ""
@@ -2983,6 +2969,7 @@ msgid "Create a network"
 msgstr "네트워크 만들기"
 
 #: src/big_remote_play/ui/headscale_wizard.py:1812
+#: src/big_remote_play/ui/network_devices.py:961
 msgid "Create a one-time key"
 msgstr "일회용 키 만들기"
 
@@ -2997,10 +2984,6 @@ msgstr "초대 만들기"
 #: src/big_remote_play/ui/provider_page.py:1313
 msgid "Create network"
 msgstr "네트워크 만들기"
-
-#: src/big_remote_play/ui/network_devices.py:961
-msgid "Create one-time key"
-msgstr "일회용 키 만들기"
 
 #: src/big_remote_play/ui/headscale_wizard.py:608
 msgid "Create or sign in to your DigitalPlat account."
@@ -4959,15 +4942,8 @@ msgstr "필요한 항목 설치"
 msgid "Install {name}"
 msgstr "{name} 설치"
 
-# File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
-# line: 1498
-# line: 1529
-# line: 1542
-#: src/big_remote_play/ui/private_network_view.py:357
-msgid "Installation Log"
-msgstr "설치 로그"
-
 #: src/big_remote_play/ui/dependency_installer.py:177
+#: src/big_remote_play/ui/private_network_view.py:357
 msgid "Installation log"
 msgstr "설치 로그"
 
@@ -7263,12 +7239,6 @@ msgstr "스트리밍이 시작되면 Steam을 TV 모드로 열고 끝나면 닫�
 msgid "Opens the official website"
 msgstr "공식 웹사이트를 엽니다"
 
-# File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
-# line: 1913
-#: src/big_remote_play/ui/host_view.py:5482
-msgid "Operation failed"
-msgstr "작업 실패"
-
 #: src/big_remote_play/ui/vpn_accounts_dialog.py:303
 #, python-brace-format
 msgid "Operation failed: {error}"
@@ -8628,9 +8598,6 @@ msgstr "검색"
 
 #: src/big_remote_play/ui/game_library_dialog.py:113
 #: src/big_remote_play/ui/game_library_dialog.py:116
-msgid "Search Again"
-msgstr "다시 검색"
-
 #: src/big_remote_play/ui/guest_view.py:1093
 #: src/big_remote_play/ui/guest_view.py:1129
 msgid "Search again"
@@ -10582,13 +10549,10 @@ msgstr ""
 "웹 UI 및 Moonlight 클라이언트 페어링에 사용되는 인증서입니다. 최상의 호환성"
 "을 위해 RSA-2048 공개 키를 가져야 합니다."
 
+#: src/big_remote_play/ui/guest_view.py:2134
 #: src/big_remote_play/ui/support_center.py:225
 msgid "The checks could not run"
 msgstr "확인을 실행할 수 없음"
-
-#: src/big_remote_play/ui/guest_view.py:2134
-msgid "The checks could not run."
-msgstr "검사를 실행할 수 없습니다."
 
 #: src/big_remote_play/ui/host_view.py:3923
 msgid ""
@@ -11060,6 +11024,7 @@ msgid "The online account is not deleted. You can add it again by signing in."
 msgstr "온라인 계정은 삭제되지 않습니다. 다시 로그인하여 추가할 수 있습니다."
 
 #: src/big_remote_play/ui/api_access_dialog.py:419
+#: src/big_remote_play/ui/host_view.py:5482
 #: src/big_remote_play/ui/network_common.py:222
 #: src/big_remote_play/ui/network_devices.py:411
 #: src/big_remote_play/ui/network_devices.py:414
