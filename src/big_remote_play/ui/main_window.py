@@ -342,6 +342,7 @@ class MainWindow(Adw.ApplicationWindow):
         narrow.add_setter(self.home_logo, "pixel-size", 64)
         for margin in ("margin-top", "margin-bottom", "margin-start", "margin-end"):
             narrow.add_setter(self.guest_view.content_clamp, margin, 12)
+            narrow.add_setter(self.host_view.content_clamp, margin, 12)
         narrow.connect("apply", self._on_compact_header_apply)
         narrow.connect("unapply", self._on_compact_header_unapply)
         self.add_breakpoint(narrow)

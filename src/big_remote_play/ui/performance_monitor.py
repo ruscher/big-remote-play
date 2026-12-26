@@ -226,8 +226,6 @@ class PerformanceMonitor(Gtk.Box):
         self.add_css_class("brp-monitor")
         self.set_margin_top(12)
         self.set_margin_bottom(12)
-        self.set_margin_start(12)
-        self.set_margin_end(12)
         self._add_header()
         self._add_metrics()
         self._details_frame = Gtk.Frame()
