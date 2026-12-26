@@ -62,7 +62,7 @@ sudo headscale users list
 sudo headscale apikeys create --expiration 90d
 ```
 
-In Big Remote Play open **Connect your devices → Headscale → Advanced → API access**, enter `https://vpn.example.com` and paste the API key. **Test connection** should succeed. The API key manages the server; keep it only in the keyring and expire it with `headscale apikeys expire --prefix <prefix>` if it leaks.
+In Big Remote Play open **Connect your devices → Headscale → Advanced → API access**, enter `https://vpn.example.com` and paste the API key. **Test connection** should succeed. The API key manages the server; keep it nowhere else (Big Remote Play stores it in the keyring, or in a file only your user can read when there is no keyring) and expire it with `headscale apikeys expire --prefix <prefix>` if it leaks.
 
 ## 5. Add computers
 

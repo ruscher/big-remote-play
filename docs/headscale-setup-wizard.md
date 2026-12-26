@@ -266,11 +266,11 @@ Then it shows Headscale and Caddy with **Installed** or **Not installed**. It re
    this computer's own traffic back.
 4. `create-user <name>` (the login name, else `big-remote-play`) and
    `create-apikey` (90 days). The key goes through a pipe into the system
-   keyring and is tested against the local API.
+   keyring (without one, into the owner-only file) and is tested against the local API.
 
 Progress rows: *Install Headscale and Caddy*, *Configure and start the
-server*, *Check the secure connection (HTTPS)*, *Create your private
-network*, each *Not yet / Working… / Done / Did not work*.
+server*, *Allow web connections in the firewall*, *Check the secure connection
+(HTTPS)*, *Create your private network*, each *Not yet / Working… / Done / Did not work*.
 
 When HTTPS cannot be reached:
 
@@ -292,8 +292,8 @@ action `br.com.biglinux.remoteplay.headscale-server` (`auth_admin_keep`,
 active local session only):
 
 - one command per run: `configure HOST`, `firewall`, `create-user NAME`,
-  `create-apikey`, `status`, `unconfigure`, `hosts-pin HOST`,
-  `hosts-unpin HOST`. Arguments are validated in the
+  `create-apikey`, `register NAME CODE`, `status`, `unconfigure`,
+  `hosts-pin HOST`, `hosts-unpin HOST`. Arguments are validated in the
   script (host: lower-case domain or IPv4; name: `[a-z0-9][a-z0-9._-]{0,62}`).
   Anything else exits with `RESULT=invalid` before touching a file;
 - an existing Headscale configuration is changed only while `server_url` is
@@ -326,7 +326,8 @@ active local session only):
   a regular file, and only a line that is exactly the helper's is removed;
 - files are written atomically with the original owner and mode;
 - the API key appears once on the helper's stdout as `BRP_DATA API_KEY=…`. The
-  application never logs it, never shows it, and stores it only in the keyring.
+  application never logs it, never shows it, and stores it only in the keyring
+  or, when there is none, in the owner-only file.
 
 The helper uses the distribution's packages, handles no Cloudflare or other
 DNS token and keeps Headscale off the network.
@@ -386,12 +387,7 @@ says so. Big Remote Play does not connect to another computer: no SSH is used.
   creates a **pre-auth key** for the user (single use, 1 hour), and
   `tailscale up --login-server=https://<host> --auth-key=file:…` joins with it.
   The key travels as a file reference, never in argv.
-- **A server that runs here is always recognised.** Reported on 2026-11-17: on
-  a wlmaker session (no keyring) the API key created by **Set up the server**
-  could not be kept; the server was then checked as *Another server* and the
-  step asked for an API key the person never had (the command they found on
-  Headscale's own page used the placeholder `--user USERNAME`: *user not
-  found*). Now the step reads `/etc/headscale/config.yaml` (world-readable) and,
+- **A server that runs here is always recognized.** The step reads `/etc/headscale/config.yaml` (world-readable) and,
   when its `server_url` is this server and Headscale listens on loopback, it
   says *The server runs on this computer* and offers one button, **Add this
   computer**: without a saved API key the helper creates the user and a new
@@ -431,7 +427,7 @@ says so. Big Remote Play does not connect to another computer: no SSH is used.
 ### API key or pre-auth key: never confused
 
 - an API key (`hskey-api-…`) administers the server and is stored only in the
-  keyring;
+  keyring or, when there is none, in the owner-only file;
 - a pre-auth key (`hskey-auth-…`, or 48 hex characters before 0.28) adds one
   computer and is never stored;
 - each field refuses the other kind with a sentence that says which is which,
@@ -457,7 +453,7 @@ placeholder) in the first way that works:
    the PolicyKit helper's `register NAME CODE`: the system asks for the
    administrator password, the user is created when missing, then
    `headscale auth register --auth-id=CODE --user=NAME` runs (Headscale before
-   0.27: `nodes register --key`);
+   0.29: `nodes register --key`);
 3. otherwise it shows *Approve it on the server* with the exact command, real
    code and user filled in, to copy to the server's owner.
 
