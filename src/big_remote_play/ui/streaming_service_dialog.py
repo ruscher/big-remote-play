@@ -52,7 +52,9 @@ def read_state(service_id: str, system: SystemCheck) -> ServiceState:
     if Path("/.flatpak-info").exists():
         return ServiceState(system.is_sunshine_running())  # systemd reads no file this sandbox can write
     unit = next((name for name in SUNSHINE_SERVICE_UNITS if _user_systemctl("cat", name)), "")
-    return ServiceState(system.is_sunshine_running(), unit, bool(unit) and _user_systemctl("is-enabled", "--quiet", unit))
+    # A unit enabled without our settings would not start the Sunshine that Share shows.
+    enabled = bool(unit) and _settings_file(unit).exists() and _user_systemctl("is-enabled", "--quiet", unit)
+    return ServiceState(system.is_sunshine_running(), unit, enabled)
 
 
 def run_sunshine(action: str) -> str:
@@ -103,17 +105,23 @@ def _quoted(argument: str) -> str:
     return f'"{argument}"'
 
 
+def _settings_file(unit: str) -> Path:
+    """What this program adds to the unit; the package's own file stays as it is."""
+    return paths.CONFIG_DIR.parent / "systemd/user" / f"{unit}.d" / "big-remote-play.conf"
+
+
 def _unit_settings(executable: str) -> str:
-    """Make the unit's Sunshine the one Share starts: same settings, folder and environment."""
+    """Make the unit's Sunshine the one Share starts: same settings, folder, environment and log."""
     folder = str(paths.SUNSHINE_CONFIG_DIR).replace("%", "%%")
     command = f"{_quoted(executable)} {_quoted(str(paths.SUNSHINE_CONF))}"
-    return f"[Service]\nEnvironment=ENABLE_VKBASALT=0\nWorkingDirectory=-{folder}\nExecStart=\nExecStart={command}\n"
+    return f"[Service]\nEnvironment=ENABLE_VKBASALT=0\nWorkingDirectory=-{folder}\nStandardOutput=append:{folder}/sunshine.log\nStandardError=inherit\nExecStart=\nExecStart={command}\n"
 
 
 def _start_with_session(unit: str, settings: Path) -> bool:
     executable = sunshine_executable()
     if executable is None:
         return False
+    paths.SUNSHINE_CONFIG_DIR.mkdir(parents=True, exist_ok=True)  # systemd does not create the log's folder
     secure_write_text(str(settings), _unit_settings(executable))
     if _user_systemctl("daemon-reload") and _user_systemctl("enable", unit):
         return True
@@ -127,8 +135,7 @@ def _forget_unit_settings(settings: Path) -> None:
 
 
 def set_starts_with_session(unit: str, enabled: bool) -> str:
-    # systemd reads what this file adds to the unit; the package's own file stays as it is.
-    settings = paths.CONFIG_DIR.parent / "systemd/user" / f"{unit}.d" / "big-remote-play.conf"
+    settings = _settings_file(unit)
     try:
         if enabled:
             saved = _start_with_session(unit, settings)

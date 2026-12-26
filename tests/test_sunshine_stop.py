@@ -153,6 +153,16 @@ def test_start_refuses_a_port_another_program_holds(tmp_path, monkeypatch):
     assert not ok and "47990" in message
 
 
+def test_a_unit_waiting_to_start_does_not_start_a_second_server(tmp_path, monkeypatch):
+    order = []
+    host = _host(tmp_path)
+    monkeypatch.setattr(sunshine_manager, "sunshine_executable", lambda: "/usr/bin/sunshine")
+    monkeypatch.setattr(sunshine_manager, "_stop_sunshine_unit", lambda: order.append("unit stopped"))
+    monkeypatch.setattr(host, "_api_is_reachable", lambda: order.append("port checked") or True)
+    host.start()
+    assert order == ["unit stopped", "port checked"]
+
+
 def test_a_game_window_never_reuses_the_server_of_the_desktop(tmp_path, monkeypatch):
     host = _host(tmp_path)
     monkeypatch.setattr(host, "is_running", lambda: True)

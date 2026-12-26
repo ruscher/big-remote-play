@@ -161,6 +161,20 @@ def test_stream_that_ignores_the_stop_is_killed(stubborn):
     assert Stubborn.started[0].killed and not stubborn.is_connected()
 
 
+def test_a_stream_that_ends_during_the_stop(stubborn, monkeypatch):
+    """The thread that watches the stream forgets it while disconnect() waits."""
+    assert stubborn.connect(GAME_PC)
+    stop = stubborn._stop
+
+    def ends_meanwhile(process, **options):
+        stubborn.process = None
+        stop(process, **options)
+
+    monkeypatch.setattr(stubborn, "_stop", ends_meanwhile)
+    stubborn.disconnect()
+    assert Stubborn.started[0].killed and not stubborn.is_connected()
+
+
 def test_pairing_that_ignores_the_stop_is_killed(stubborn, monkeypatch):
     monkeypatch.setattr(moonlight_client, "paired_host_certificate", lambda _host: "")
     assert not stubborn.pair(GAME_PC)

@@ -1631,11 +1631,10 @@ class GuestView(Gtk.Box):
         GLib.idle_add(apply)
 
     def connect_to_host(self, host, paired_retry=False, override_check=False):
-        if self._stopping or self._closed:
+        continued = paired_retry or override_check  # the same attempt goes on
+        if self._closed or (self._stopping if continued else self.is_connecting):
             return
-        if self.is_connecting and not paired_retry and not override_check:
-            return
-        if self.is_connected:
+        if self.is_connected or self._stopping:
             # Another computer, or this one again from the history: the running stream ends first.
             self._stop_connection(then=lambda: self.connect_to_host(host))
             return
@@ -1825,28 +1824,29 @@ class GuestView(Gtk.Box):
         self.close_pairing_dialog()
         self.main_connect_btn.set_sensitive(False)
 
-        def stop():
-            self.moonlight.disconnect()
-            # Wait for a process being launched concurrently before permitting
-            # another attempt. The old attempt cannot stop a newer one.
-            for attr in ("_connect_thread", "_pair_thread"):
-                thread = getattr(self, attr, None)
-                if thread is not None:
-                    thread.join(timeout=6)
-
-            def finish():
-                self._stopping = False
-                if self._closed:
-                    return False
-                if self.is_connected:
-                    self._stream_ended()
-                self._update_all_buttons_state()
-                after, self._after_stop = self._after_stop, None
-                if after is not None:
-                    after()
+        def finish():
+            self._stopping = False
+            if self._closed:
                 return False
+            if self.is_connected:
+                self._stream_ended()
+            self._update_all_buttons_state()
+            after, self._after_stop = self._after_stop, None
+            if after is not None:
+                after()
+            return False
 
-            GLib.idle_add(finish)
+        def stop():
+            try:
+                self.moonlight.disconnect()
+                # Wait for a process being launched concurrently before permitting
+                # another attempt. The old attempt cannot stop a newer one.
+                for attr in ("_connect_thread", "_pair_thread"):
+                    thread = getattr(self, attr, None)
+                    if thread is not None:
+                        thread.join(timeout=6)
+            finally:
+                GLib.idle_add(finish)  # whatever went wrong, Connect works again
 
         threading.Thread(target=stop, daemon=True).start()
 

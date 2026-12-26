@@ -191,6 +191,15 @@ def test_the_session_starts_sunshine_with_the_settings_of_share(opened, monkeypa
     lines = unit_settings().read_text().splitlines()
     assert lines[lines.index("ExecStart=") + 1] == f'ExecStart="/opt/sun 100%%/sunshine" "{paths.SUNSHINE_CONF}"'
     assert "Environment=ENABLE_VKBASALT=0" in lines
+    assert f"StandardOutput=append:{SunshineHost().config_dir}/sunshine.log" in lines and "StandardError=inherit" in lines
+    assert paths.SUNSHINE_CONFIG_DIR.is_dir()
+
+
+def test_a_unit_enabled_elsewhere_can_take_the_settings_of_share(opened, monkeypatch):
+    system = System(monkeypatch, units=[NEW_UNIT])
+    system.enabled = True
+    _dialog, buttons, _said = opened("sunshine", system)
+    assert "Start with the session" in buttons
 
 
 def test_no_longer_starting_with_the_session_leaves_the_unit_as_it_came(opened, monkeypatch):

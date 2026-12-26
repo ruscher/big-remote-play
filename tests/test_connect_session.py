@@ -303,10 +303,32 @@ def test_only_one_connection_at_a_time(guest):
     wait_for(lambda: guest.moonlight.open)
     guest.connect_to_host(dict(STUDY))  # still connecting
     guest.on_cancel_connection(None)
-    guest.connect_to_host(dict(STUDY))  # still stopping
+    guest.connect_to_host(dict(ROOM), paired_retry=True)  # the attempt that was stopped
     guest.moonlight.closing.set()
     wait_for(lambda: not guest._stopping)
+    drain()
     assert [ip for ip, _rate in guest.moonlight.connections()] == [ROOM["ip"]]
+
+
+def test_a_computer_chosen_while_stopping_is_connected_next(guest):
+    guest.connect_to_host(dict(ROOM))
+    wait_for(lambda: guest.moonlight.open)
+    guest.moonlight.closing.clear()
+    guest.on_cancel_connection(None)
+    guest.connect_to_host(dict(STUDY))
+    guest.moonlight.closing.set()
+    wait_for(lambda: len(guest.moonlight.connections()) == 2)
+    assert guest.moonlight.connections()[-1][0] == STUDY["ip"]
+
+
+def test_a_stop_that_fails_does_not_lock_connect(guest, monkeypatch):
+    monkeypatch.setattr(threading, "excepthook", lambda _args: None)
+    guest.connect_to_host(dict(ROOM))
+    wait_for(lambda: guest.moonlight.open)
+    monkeypatch.setattr(guest.moonlight, "disconnect", lambda: 1 / 0)
+    guest.on_cancel_connection(None)
+    wait_for(lambda: not guest._stopping)
+    assert guest.main_connect_btn.get_sensitive()
 
 
 # ── settings ─────────────────────────────────────────────────────────────
