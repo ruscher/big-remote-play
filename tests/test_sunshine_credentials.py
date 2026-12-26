@@ -377,8 +377,16 @@ def test_undecodable_configuration_left_untouched(tmp_path: Path) -> None:
     assert service(tmp_path, BrokenBackend()).save_local("sunshine", "pw")
     assert service(tmp_path, BrokenBackend()).get() == ("sunshine", "pw")
     assert service(tmp_path, BrokenBackend()).remember("sunshine", "second") == SAVED_LOCAL
-    assert service(tmp_path, InMemorySecretBackend()).remember("sunshine", "third") == SAVED
     assert conf.read_bytes() == original
+
+
+def test_password_without_its_user_name_is_not_saved(tmp_path: Path) -> None:
+    """The keyring took the password, but the next start would not know whose it is."""
+    (tmp_path / "sunshine.conf").write_bytes("sunshine_name = João\n".encode("latin-1"))
+    backend = InMemorySecretBackend()
+    creds = service(tmp_path, backend)
+    assert creds.remember("sunshine", "pw") == SESSION_ONLY and not creds.status().persisted
+    assert service(tmp_path, backend).get() is None
 
 
 def test_refusing_keyring_writes_no_file(tmp_path: Path) -> None:

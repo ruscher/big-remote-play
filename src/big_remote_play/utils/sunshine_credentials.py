@@ -460,13 +460,18 @@ class SunshineCredentials:
                 _log.warning("Sunshine user name not written, or an older password file not removed: %s", type(error).__name__)
             local_path = self._local_path()
             in_file = read_local_credentials(local_path) == credentials
+            # The keyring holds only the password: get() reads the user name here.
+            try:
+                named = _parse_config(sunshine_conf.read(self._conf_path())).get("sunshine_user", "").strip() == credentials[0]
+            except OSError:
+                named = False
             # An older password left in the file would be tried first next time.
             stale_file = not in_file and local_path.exists()
             with self._state_lock:
                 self._keyring = keyring
                 # Saved only if these are still the credentials in use.
                 current = self._credentials == credentials
-                if keyring == KEYRING_AVAILABLE and current and not stale_file:
+                if keyring == KEYRING_AVAILABLE and current and named and not stale_file:
                     self._persisted, self._location = True, LOCATION_KEYRING
                     return SAVED
                 if in_file and current:
