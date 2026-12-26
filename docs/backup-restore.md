@@ -73,10 +73,10 @@ Every affected current file is read before the first mutation. The restore then
 atomically replaces files and removes obsolete files within each component in
 the archive. If any operation fails, all changes already applied are rolled back
 from the in-memory snapshot. A file that one of the four links points to is
-never removed: archives made by older versions left linked files out. Runtime/log exclusions and components absent from
-the archive remain untouched. The pages save nothing while a restore runs, and a
-successful one closes the application, so no stale in-memory setting can
-overwrite the restored files.
+never removed: archives made by older versions left linked files out.
+Runtime/log exclusions and components absent from the archive remain untouched.
+The pages save nothing while a restore runs, and a successful one closes the
+application, so no stale in-memory setting can overwrite the restored files.
 
 Legacy archives created by earlier Big Remote Play versions remain supported.
 Their old top-level directories are mapped into the new namespaces, duplicate
