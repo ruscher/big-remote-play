@@ -625,12 +625,17 @@ def waiting_devices(central, monkeypatch):
     return window, flow
 
 
-def test_reading_the_list_again_keeps_the_focus(monkeypatch):
+@pytest.mark.parametrize("other_window", [False, True], ids=["active", "behind another"])
+def test_reading_the_list_again_keeps_the_focus(monkeypatch, other_window):
     central = FakeCentral([CentralMember("bbbbbbbbbb", "Notebook", False)])
     window, flow = waiting_devices(central, monkeypatch)
     assert wait_for(lambda: "Notebook" in texts(flow.waiting))
     approve = next(button for button in _buttons(flow.waiting) if button.get_label() == "Approve")
     assert approve.grab_focus()
+    other = Gtk.Window()
+    if other_window:
+        other.present()
+        assert wait_for(lambda: not window.is_active())
     reads = []
     list_members = central.list_members
     central.list_members = lambda network_id: reads.append(network_id) or list_members(network_id)
@@ -649,6 +654,7 @@ def test_reading_the_list_again_keeps_the_focus(monkeypatch):
     assert wait_for(lambda: "Tablet" in texts(flow.waiting))
     assert focused_device() == "Notebook"
     window.close()
+    other.destroy()
 
 
 def test_a_waiting_device_outlives_the_search(monkeypatch):

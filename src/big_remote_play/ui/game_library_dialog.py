@@ -378,7 +378,7 @@ class GameLibraryDialog(Adw.Dialog):
         games = self._selected()
         if not games:
             return
-        if self.add_button.has_focus():
+        if self.add_button.is_focus():
             self.search_entry.grab_focus()
         self.add_button.set_sensitive(False)
         self._change_worker.submit(

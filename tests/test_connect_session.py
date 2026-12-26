@@ -527,6 +527,8 @@ def test_a_typed_resolution_is_a_width_and_a_height(guest, monkeypatch, typed, k
     errors = []
     monkeypatch.setattr(guest, "show_error_dialog", lambda title, _message: errors.append(title))
     monkeypatch.setattr(guest, "show_custom_input_dialog", lambda _title, _text, answer, **_options: answer(typed))
+    guest.resolution_row.set_selected(0)  # a small screen starts with a size of its own
+    guest.custom_resolution_val = ""
     guest.resolution_row.set_selected(guest._CUSTOM_RESOLUTION_INDEX)
     assert (guest.custom_resolution_val or None) == kept and bool(errors) == (kept is None)
 
