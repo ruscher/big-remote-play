@@ -22,7 +22,7 @@ from big_remote_play.host.pairing_requests import PairRequest, countdown_text, v
 from big_remote_play.utils.i18n import _
 from big_remote_play.utils.icons import create_icon_widget
 
-from .components import WrapRow, weakly
+from .components import WrapRow, weakly, wrapping_button
 
 
 class PairingRequestDialog(Adw.AlertDialog):
@@ -150,10 +150,10 @@ class PairingRequestsGroup(Adw.PreferencesGroup):
         for pairing_id, request in sorted(wanted.items(), key=lambda item: item[1].first_seen):
             if pairing_id in self._rows:
                 continue
-            reject = Gtk.Button(label=_("Reject"))
+            reject = wrapping_button(_("Reject"))
             reject.add_css_class("flat")
             reject.connect("clicked", lambda _button, answer=self._on_reject, item=request: answer(item))
-            approve = Gtk.Button(label=_("Approve"))
+            approve = wrapping_button(_("Approve"))
             approve.add_css_class("suggested-action")
             approve.update_property([Gtk.AccessibleProperty.DESCRIPTION], [_("Type the PIN shown on {name}").format(name=request.name)])
             approve.connect("clicked", lambda _button, answer=self._on_approve, item=request: answer(item))

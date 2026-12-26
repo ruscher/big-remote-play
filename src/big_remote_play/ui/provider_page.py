@@ -27,7 +27,7 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, GLib, Gtk
+from gi.repository import Adw, GLib, Gtk, Pango
 
 from big_remote_play.private_network.device_list import DeviceListing, ProviderDevice, SimpleState, simple_state
 from big_remote_play.private_network.models import ProviderId, ProviderStatus
@@ -35,7 +35,7 @@ from big_remote_play.utils.i18n import _, ngettext, pgettext
 from big_remote_play.utils.icons import create_icon_widget
 from big_remote_play.utils.uri import open_uri
 
-from .components import WrapRow, action_row, icon_tile, on_removed, weakly
+from .components import WrapRow, action_row, icon_tile, on_removed, weakly, wrapping_button
 from .network_common import PROVIDER_ICONS, RowGroup, Worker, copy_row, copy_to_clipboard, loading_row, message_row, push_page, turn_on_again
 
 if TYPE_CHECKING:
@@ -387,7 +387,7 @@ class ProviderPage(Adw.NavigationPage):
         self.add_button = Gtk.Button(halign=Gtk.Align.CENTER)
         add_inner = Gtk.Box(spacing=8)
         add_inner.append(create_icon_widget("list-add-symbolic", size=16))
-        add_inner.append(Gtk.Label(label=_("Add device")))
+        add_inner.append(Gtk.Label(label=_("Add device"), wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, justify=Gtk.Justification.CENTER))
         self.add_button.set_child(add_inner)
         self.add_button.add_css_class("suggested-action")
         self.add_button.add_css_class("pill")
@@ -708,7 +708,7 @@ class ProviderPage(Adw.NavigationPage):
             rows.append(self._search_row(listing))
             controls: list[Gtk.Widget] = []
             if listing.manage_url:
-                button = Gtk.Button(label=_("Manage devices"))
+                button = wrapping_button(_("Manage devices"))
                 button.add_css_class("flat")
                 button.connect("clicked", lambda widget: open_uri(widget, listing.manage_url))
                 controls.append(button)
