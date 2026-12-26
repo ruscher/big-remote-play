@@ -341,6 +341,7 @@ class SunshineHost:
         sc = sunshine_executable()
         if not sc:
             return False, _("Sunshine executable not found")
+        _stop_sunshine_unit()  # one that waits to start would take the port later
         if self._api_is_reachable():
             # No Sunshine of this user runs, so what answers is another program or another person's Sunshine.
             return False, _("Another program on this computer already uses port {port}, which Sunshine needs. Close it, then start sharing again.").format(port=self.api_port)
