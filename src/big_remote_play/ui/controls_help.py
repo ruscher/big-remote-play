@@ -205,25 +205,18 @@ def controls_help_dialog() -> Adw.Dialog:
         ("android", "Android", "brp-phone-symbolic", _page(android_sections(), _("Moonlight for Android"), _("Phones and tablets."), "brp-phone-symbolic")),
         (
             "apple",
-            _("iPhone and iPad"),
-            "brp-phone-symbolic",
-            _page(apple_sections(), _("Moonlight for iPhone and iPad"), _("Also Apple TV, whose remote moves the pointer and clicks."), "brp-phone-symbolic"),
+            "iPhone",
+            "brp-tablet-symbolic",
+            _page(apple_sections(), _("Moonlight for iPhone and iPad"), _("Also Apple TV, whose remote moves the pointer and clicks."), "brp-tablet-symbolic"),
         ),
         ("controller", _("Controllers"), "brp-input-gaming-symbolic", _page(controller_sections(), _("Controllers"), _("Gamepads on any device."), "brp-input-gaming-symbolic")),
         ("phone_guide", _("On the Phone"), "brp-help-browser-symbolic", _phone_guide()),
     )
     for name, title, icon, widget in pages:
         stack.add_titled_with_icon(widget, name, title, icon)
-    switcher = Adw.ViewSwitcher(stack=stack, policy=Adw.ViewSwitcherPolicy.WIDE)
-    header = Adw.HeaderBar(title_widget=switcher)
-    bottom = Adw.ViewSwitcherBar(stack=stack)
+    # Below: the header bar cuts the titles in most languages, whatever the width.
     toolbar = Adw.ToolbarView(content=stack)
-    toolbar.add_top_bar(header)
-    toolbar.add_bottom_bar(bottom)
-    # Where the longest translation of the five titles would be cut, the tabs move to the bottom bar.
-    breakpoint = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 820sp"))
-    breakpoint.add_setter(header, "title-widget", Adw.WindowTitle(title=_("Shortcuts & Instructions")))
-    breakpoint.add_setter(bottom, "reveal", True)
-    dialog.add_breakpoint(breakpoint)
+    toolbar.add_top_bar(Adw.HeaderBar())
+    toolbar.add_bottom_bar(Adw.ViewSwitcherBar(stack=stack, reveal=True))
     dialog.set_child(toolbar)
     return dialog

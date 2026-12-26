@@ -201,7 +201,7 @@ class MainWindow(Adw.ApplicationWindow):
             return fallback_dimension
         try:
             dimension = int(saved_dimension)
-        except (TypeError, ValueError):
+        except (OverflowError, ValueError):
             return fallback_dimension
         return max(minimum_dimension, min(dimension, maximum_dimension))
 
@@ -340,8 +340,12 @@ class MainWindow(Adw.ApplicationWindow):
         narrow.add_setter(self.welcome_main_box, "margin-end", 12)
         # At phone-like widths the words and the two decisions come first.
         narrow.add_setter(self.home_logo, "pixel-size", 64)
+        # The state goes under the title: side by side, long words do not fit.
+        narrow.add_setter(self.host_view.overview_hero_words, "orientation", Gtk.Orientation.VERTICAL)
+        narrow.add_setter(self.host_view.overview_state_label, "halign", Gtk.Align.START)
         for margin in ("margin-top", "margin-bottom", "margin-start", "margin-end"):
             narrow.add_setter(self.guest_view.content_clamp, margin, 12)
+            narrow.add_setter(self.host_view.content_clamp, margin, 12)
         narrow.connect("apply", self._on_compact_header_apply)
         narrow.connect("unapply", self._on_compact_header_unapply)
         self.add_breakpoint(narrow)
@@ -871,7 +875,7 @@ class MainWindow(Adw.ApplicationWindow):
 
         if isinstance(page, ProviderPage):
             self.provider_page = page
-            subtitle = state_text(page.state) if page.status is not None else _("Checking…")
+            subtitle = state_text(page.state) if page.status is not None or page.state.key == "attention" else _("Checking…")
             self.header_context_stacks["network"] = page.view_stack
             self.header_context_specs["network"] = (page.provider.display_name, subtitle, _("{name} sections").format(name=page.provider.display_name))
             self._set_header_context("network")
@@ -960,7 +964,10 @@ class MainWindow(Adw.ApplicationWindow):
             self._network_return_page = self.current_page
         # Only remembered as the method last opened (older page names use it).
         self._vpn_choice = provider_id
-        save_vpn_choice(provider_id)
+        try:
+            save_vpn_choice(provider_id)
+        except OSError:
+            self._settings_not_saved()
         self.navigate_to("vpn_selector")
         self.network_navigation.pop_to_tag("providers")
         page = ProviderPage(self, ProviderId(provider_id), self.network_navigation)

@@ -3,6 +3,7 @@
 ## Host input priority does not pause the other device
 
 - **Host input priority is not working — not allowed to notice…**: the desktop user cannot read input devices and the installed helper is missing or was refused. Install Big Remote Play from its package (it ships the PolicyKit rule that allows it for the person at the computer); a source checkout works only for members of the `input` group.
+- **Guests can still use the mouse and keyboard**: another program on this computer, usually a key remapper, holds Sunshine's mouse and keyboard, and only one program can. Close it, or tell it to leave Sunshine's devices alone, then stop and start sharing.
 - **Waiting for Sunshine's mouse and keyboard…**: Sunshine has not created its virtual devices yet, or uses its X11 fallback, which cannot be paused. Stop and start sharing.
 - A key the other person kept holding while paused has to be pressed again after the pause. Controllers are never paused, by design.
 
@@ -94,7 +95,7 @@ The network is private: its owner must authorize this computer. Send them the **
 
 ## ZeroTier says “Network code not found” or “The network has not answered yet”
 
-**Not found** comes from the network's controller: the network does not exist (a typo in a real owner's code, or a deleted network). **Has not answered yet** after a minute usually means the code points to no controller at all, so nobody can say “not found”; check the code, or choose **Cancel the request** so the computer stops trying.
+**Network code not found** comes from the network's controller: the network does not exist (a typo in a real owner's code, or a deleted network). **The network has not answered yet** after a minute usually means the code points to no controller at all, so nobody can say “not found”; check the code, or choose **Cancel the request** so the computer stops trying.
 
 ## Tailscale never shows “Select a tailnet”
 

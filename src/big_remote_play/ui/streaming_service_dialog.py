@@ -10,6 +10,7 @@ from __future__ import annotations
 import os
 import subprocess
 import time
+from collections.abc import Callable
 from pathlib import Path
 from typing import NamedTuple
 
@@ -28,6 +29,7 @@ from big_remote_play.utils.icons import create_icon_widget
 from big_remote_play.utils.secure_io import secure_write_text
 from big_remote_play.utils.system_check import SystemCheck
 
+from .components import weakly, wrapping_button
 from .network_common import Worker
 
 MOONLIGHT_STOP_SECONDS = 5.0
@@ -175,29 +177,29 @@ class StreamingServiceDialog(Adw.Dialog):
 
         self.actions = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
         if state.running:
-            self._add_action(_("Stop"), "stop", "destructive-action")
-            self._add_action(_("Restart"), "restart")
+            self._add_button(_("Stop"), weakly(self._on_action, "stop"), "destructive-action")
+            self._add_button(_("Restart"), weakly(self._on_action, "restart"))
         else:
-            self._add_action(_("Start"), "start", "suggested-action")
+            self._add_button(_("Start"), weakly(self._on_action, "start"), "suggested-action")
         if state.unit:
             label = _("Stop starting with the session") if state.enabled else _("Start with the session")
-            button = Gtk.Button(label=label)
-            button.connect("clicked", self._on_session_choice, state.unit, not state.enabled)
-            self.actions.append(button)
+            self._add_button(label, weakly(self._on_session_choice, state.unit, not state.enabled))
         content.append(self.actions)
 
-        toolbar = Adw.ToolbarView(content=content)
+        scroll = Gtk.ScrolledWindow(child=content, propagate_natural_height=True)
+        scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        toolbar = Adw.ToolbarView(content=scroll)
         toolbar.add_top_bar(Adw.HeaderBar())
         self.set_child(toolbar)
 
-    def _add_action(self, label: str, action: str, css_class: str = "") -> None:
-        button = Gtk.Button(label=label)
+    def _add_button(self, text: str, clicked: Callable[..., object], css_class: str = "") -> None:
+        button = wrapping_button(text)
         if css_class:
             button.add_css_class(css_class)
-        button.connect("clicked", self._on_action, action)
+        button.connect("clicked", clicked)
         self.actions.append(button)
 
-    def _on_action(self, _button: Gtk.Button, action: str) -> None:
+    def _on_action(self, action: str) -> None:
         self.status_label.set_label(_("Stopping…") if action == "stop" else _("Starting…"))
         system = self._window.system_check
         if self._service_id == "sunshine":
@@ -205,7 +207,7 @@ class StreamingServiceDialog(Adw.Dialog):
         else:
             self._run(lambda: run_moonlight(action, system))
 
-    def _on_session_choice(self, _button: Gtk.Button, unit: str, enabled: bool) -> None:
+    def _on_session_choice(self, unit: str, enabled: bool) -> None:
         self._run(lambda: set_starts_with_session(unit, enabled))
 
     def _run(self, work) -> None:

@@ -31,12 +31,12 @@ from big_remote_play.private_network.plan import ConnectionPlan, PlanKind
 from big_remote_play.utils.i18n import _, ngettext, pgettext
 from big_remote_play.utils.icons import create_icon_widget
 
-from .components import action_row, icon_tile, intro
+from .components import action_row, icon_tile, intro, on_removed, weakly
 
 if TYPE_CHECKING:
     from big_remote_play.private_network.service import PrivateNetworkService
 
-from .network_common import PROVIDER_ICONS, Worker
+from .network_common import PROVIDER_ICONS, Worker, turn_on_again
 from .provider_page import method_summary, method_tag, state_badge, state_text
 
 METHOD_ORDER = (ProviderId.TAILSCALE, ProviderId.ZEROTIER, ProviderId.HEADSCALE)
@@ -110,7 +110,7 @@ class RemoteConnectionPage(Gtk.ScrolledWindow):
         self._render()
         self.connect("map", lambda *_args: self._on_map())
         self.connect("unmap", lambda *_args: self._stop_timer())
-        self.connect("unrealize", lambda *_args: self._close_workers())
+        on_removed(self, weakly(self._close_workers))
 
     # ── layout ──────────────────────────────────────────────────────────────
     def _build(self) -> None:
@@ -204,6 +204,7 @@ class RemoteConnectionPage(Gtk.ScrolledWindow):
         summary = self._summaries.get(provider)
         if summary is None:
             card.settle(None)
+            self.refresh()
             return
         if not wanted:
             if provider is ProviderId.ZEROTIER and summary.more_networks:
@@ -426,7 +427,7 @@ class ProviderCard(Gtk.Box):
         """End of a switch action (or a cancelled one): show what is true now."""
         self.busy = False
         self.problem = problem
-        self.switch.set_sensitive(True)
+        turn_on_again(self.switch)
         self.spinner.set_visible(False)
         self.set_summary(summary if summary is not None else self.summary)
 

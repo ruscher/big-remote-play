@@ -188,6 +188,14 @@ def test_only_the_systems_zerotier_cli_is_ever_run_as_root(tmp_path, monkeypatch
     assert not any(call[0][0] == "pkexec" for call in runner.calls)
 
 
+def test_zerotier_in_a_flatpak_is_not_run_as_root(tmp_path, monkeypatch):
+    monkeypatch.setattr(vpn_accounts, "system_zerotier_cli", lambda: "/usr/bin/zerotier-cli")
+    mgr, runner = manager(tmp_path, [(1, "", "401 access denied")])
+    mgr.system_check.zerotier_cmd = lambda: ["flatpak", "run", "--command=zerotier-cli", "com.example.ZeroTier"]
+    assert mgr.list_zerotier_networks(allow_privileged=True).needs_privilege
+    assert [call[0][0] for call in runner.calls] == ["flatpak"]
+
+
 def test_zerotier_permission_failure_is_reported_without_prompt(tmp_path):
     mgr, _runner = manager(tmp_path, [(1, "", "401 access denied")])
     result = mgr.list_zerotier_networks(allow_privileged=False)
@@ -356,7 +364,7 @@ def test_connect_reads_no_permission_problem_in_a_sign_in_page(tmp_path, returnc
         ((1, "", "backend error: no\nAccess denied: profiles access denied"), False),
         ((1, "", "status 401: user not authorized"), False),
         ((1, "", "HTTP 14012 for https://hs.example.test/401 "), False),
-        ((0, '{"MagicDNSSuffix": "t401.ts.net", "Health": ["status 401"]}', ""), False),
+        ((0, '{"MagicDNSSuffix": "t401.ts.net", "Health": ["access denied"]}', ""), False),
     ],
 )
 def test_permission_problem_needs_a_failure_that_says_so(result, denied):
@@ -370,7 +378,7 @@ def test_zerotier_says_in_its_own_words_that_access_is_missing(answer):
 
 
 def test_a_successful_status_after_a_switch_asks_no_password(tmp_path):
-    mgr, runner = manager(tmp_path, [(0, "ok", ""), (0, json.dumps({"BackendState": "Running", "Health": ["DERP answered 401"]}), "")])
+    mgr, runner = manager(tmp_path, [(0, "ok", ""), (0, json.dumps({"BackendState": "Running", "Health": ["DERP: access denied"]}), "")])
     assert mgr.switch_tailscale_profile("1ab3").returncode == 0
     assert len(runner.calls) == 2
 

@@ -5,9 +5,14 @@ from __future__ import annotations
 import pytest
 
 pytest.importorskip("gi")
+import gi
+
+gi.require_version("Gtk", "4.0")
+from gi.repository import Gtk
 
 from big_remote_play.ui import dependency_installer as installer
 from big_remote_play.utils import dependencies
+from test_sunshine_settings_page import wait_for
 
 
 def _states(installed: bool):
@@ -66,6 +71,49 @@ def test_a_system_without_a_package_manager_can_look_again(fake):
     page.button.emit("clicked")
     assert page.ready
     page.close()
+
+
+def test_a_computer_that_could_not_be_checked_is_not_ready_and_can_be_checked_again(fake, monkeypatch):
+    look = dependencies._AUDIT
+    monkeypatch.setattr(dependencies, "_AUDIT", lambda ids: [])
+    ready = []
+    page = installer.ComponentChecklist(["headscale_server"], on_ready=lambda: ready.append(True))
+    assert not page.ready and "could not be checked" in page.heading.get_label()
+    assert page.button.get_sensitive() and page.button_label.get_label() == "Check again"
+    monkeypatch.setattr(dependencies, "_AUDIT", look)
+    page.button.emit("clicked")
+    assert page.button_label.get_label() == "Install what's needed" and not page._look_again
+    page.close()
+
+
+def test_an_installation_that_broke_can_be_tried_again(fake, monkeypatch):
+    def breaks(_plan, **_kwargs):
+        raise OSError("no such program")
+
+    plan = dependencies.InstallPlan("pamac", ("pamac",), ("headscale_server",), ("headscale",), ())
+    monkeypatch.setattr(dependencies, "_PLAN", lambda ids: plan)
+    monkeypatch.setattr(dependencies, "_RUN", breaks)
+    page = installer.ComponentChecklist(["headscale_server"])
+    page.button.emit("clicked")
+    wait_for(lambda: not page.busy)
+    assert page.status.get_label().startswith("The installation did not finish.")
+    assert page.button.get_sensitive() and page.button_label.get_label() == "Try again"
+    page.close()
+
+
+def test_the_sentence_about_another_installation_ends_with_it(fake):
+    page = installer.ComponentChecklist(["headscale_server"])
+    installer._SESSION.begin()
+    assert page.status.get_visible()
+    installer._SESSION.finish("ok")  # of something this page does not need
+    assert not page.status.get_visible() and page.button.get_visible()
+    page.close()
+
+
+def test_the_dialog_fits_a_low_window():
+    dialog = installer.InstallDialog(["moonlight", "sunshine", "headscale_server"], title="Get ready", description="Needed to play " * 20)
+    assert dialog.get_child().measure(Gtk.Orientation.VERTICAL, 360)[0] <= 300
+    dialog.checklist.close()
 
 
 def test_the_dialog_has_no_close_button_while_it_installs():

@@ -49,7 +49,7 @@ This exposes Sunshine's streaming ports to the whole internet. Keep Sunshine upd
 
    If you changed Sunshine's port, every number moves with it (TCP base−5, base, base+21; UDP base+9 to base+11).
 3. **Never forward 47990** (base+1). It is Sunshine's administration panel.
-4. **Allow the same ports in the computer's firewall.** In **Share → Preferences → Network and access**, Big Remote Play can add the rules after showing you the exact list; the rules are permanent and the administration port stays closed.
+4. **Allow the same ports in the computer's firewall.** In **Share → Preferences → Network and access**, Big Remote Play can add the rules after showing you the exact list; the rules are permanent with firewalld or ufw, and last until the next restart on a computer with neither (Share says so). The administration port stays closed.
 5. **Test from a different network**, for example a phone on mobile data. A local test does not prove outside access.
 6. **Remove the forwards** when you no longer need them.
 

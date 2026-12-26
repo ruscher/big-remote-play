@@ -14,6 +14,7 @@ import ssl
 import struct
 import subprocess
 import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -65,6 +66,11 @@ PUBLIC_V6 = "2001:db8::10"
 )
 def test_only_internet_addresses_count_as_public(address, kind):
     assert public_address.address_kind(address) == kind
+
+
+@pytest.mark.parametrize("address", ["224.0.1.1", "ff0e::1"])
+def test_a_multicast_address_is_no_public_one(address):
+    assert not public_address.is_public_address(address)
 
 
 def test_stun_answer_is_decoded_from_the_xor_mapped_address():
@@ -198,6 +204,23 @@ def test_nameservers_still_elsewhere_missing_domain_and_no_resolver():
     assert dns_check.check_nameservers("nothere.example", client=client({})).state == "missing"
     down = dns_check.DnsClient(transport=Resolver({}, down={"cloudflare-dns.com", "dns.google"}))
     assert dns_check.check_nameservers("me.dpdns.org", client=down).state == "error"
+
+
+def nobody_has_it(zone):
+    """How a resolver answers for a name that does not exist (RFC 2308): the SOA of the zone above."""
+    return {**soa_authority(zone), "Status": 3}
+
+
+def test_a_domain_not_delegated_yet_is_not_judged_by_the_zone_above():
+    answers = {("me.dpdns.org", "SOA"): nobody_has_it("dpdns.org"), ("dpdns.org", "NS"): answer("NS", "ada.ns.cloudflare.com.")}
+    assert dns_check.check_nameservers("me.dpdns.org", client=client(answers)).state == "missing"
+
+
+@pytest.mark.parametrize(
+    "zone,registry", [("com", True), ("com.br", True), ("co.uk", True), ("dpdns.org", True), ("example.com", False), ("me.dpdns.org", False), ("example.br", False), ("com.example.net", False)]
+)
+def test_zones_people_register_below_are_told_apart(zone, registry):
+    assert dns_check.is_registry(zone) is registry
 
 
 def test_the_second_resolver_answers_when_the_first_is_down():
@@ -341,6 +364,7 @@ def tls_server(tmp_path):
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     context.load_cert_chain(certificate, key)
     listener = socket.create_server(("127.0.0.1", 0))
+    slow = threading.Event()
 
     def serve():
         while True:
@@ -351,12 +375,17 @@ def tls_server(tmp_path):
             try:
                 with context.wrap_socket(connection, server_side=True) as secure:
                     secure.recv(4096)
+                    if slow.is_set():
+                        secure.sendall(b"HTTP/1.1 200 OK\r\nX-Header: ")
+                        for _byte in range(60):
+                            secure.sendall(b"a")
+                            time.sleep(0.05)
                     secure.sendall(b'HTTP/1.1 200 OK\r\nContent-Length: 17\r\nConnection: close\r\n\r\n{"status":"pass"}')
             except OSError:
                 pass  # refused by the client, as it should
 
     threading.Thread(target=serve, daemon=True).start()
-    yield certificate, listener.getsockname()[1]
+    yield certificate, listener.getsockname()[1], slow
     listener.close()
 
 
@@ -366,7 +395,7 @@ def tls_server(tmp_path):
     ids=["untrusted", "wrong name", "valid"],
 )
 def test_the_certificate_is_verified(tls_server, monkeypatch, name, trusted, problem):
-    certificate, port = tls_server
+    certificate, port, _slow = tls_server
     if trusted:
         monkeypatch.setenv("SSL_CERT_FILE", str(certificate))
     check = check_server(f"{name}:{port}", connect_host="127.0.0.1", resolve=lambda _host, _port: ["127.0.0.1"])
@@ -374,6 +403,16 @@ def test_the_certificate_is_verified(tls_server, monkeypatch, name, trusted, pro
     assert check.port == "ok"
     if not problem:
         assert check.certificate_issuer == name and check.certificate_expires
+
+
+def test_a_server_that_drips_its_answer_ends_at_the_timeout(tls_server, monkeypatch):
+    certificate, port, slow = tls_server
+    slow.set()
+    monkeypatch.setenv("SSL_CERT_FILE", str(certificate))
+    monkeypatch.setattr("big_remote_play.private_network.headscale_server.TIMEOUT", 0.4)
+    started = time.monotonic()
+    assert not check_server(f"headscale.example.test:{port}", connect_host="127.0.0.1", resolve=lambda _host, _port: ["127.0.0.1"]).healthy
+    assert time.monotonic() - started < 2
 
 
 # ── progress ───────────────────────────────────────────────────────────────
@@ -524,6 +563,8 @@ def test_helper_refusals_and_a_missing_install():
     assert conflict.result == "other_server" and not conflict.ok
     contradiction = LocalServer(popen=lambda *a, **k: Process(["BRP_DATA RESULT=other_server"]), exists=lambda path: True).run("configure", "headscale.example.com")
     assert contradiction.result == "other_server" and not contradiction.ok  # whatever the exit status says
+    failed = LocalServer(popen=lambda *a, **k: Process(["BRP_DATA RESULT=ok"], code=1), exists=lambda path: True).run("configure", "headscale.example.com")
+    assert not failed.ok  # a program the helper runs can print the line; the exit status is the helper's own
     assert LocalServer(exists=lambda path: False).run("status").result == "not_available"
     with pytest.raises(ValueError):
         LocalServer().argv("rm", "-rf")
@@ -573,20 +614,23 @@ echo "$*" >> "$LOG"
 case "$1 $2" in
 "users list") if [ -e "$USERS" ]; then echo '[{"id":"1","name":"ruscher"}]'; else echo '[]'; fi ;;
 "users create") touch "$USERS" ;;
-"auth register") case "$*" in *hskey-authreq-EXPIREDEXPIREDEXPIREDEXPI*) echo "Error: registering node: not found" >&2; exit 1 ;; esac
+"auth register") [ -z "${OLD-}" ] || { echo "Error: unknown command \"register\" for \"headscale auth\"" >&2; exit 1; }
+    case "$*" in *hskey-authreq-EXPIREDEXPIREDEXPIREDEXPI*) echo "Error: registering node: not found" >&2; exit 1 ;; esac
     [ -e "$USERS" ] || { echo "Error: looking up user: user not found" >&2; exit 1; }
+    echo '{"id":"7","name":"pixel","given_name":"pixel-8"}' ;;
+"nodes register") case "$*" in *EXPIRED*) echo "Error: node not found in registration cache" >&2; exit 1 ;; esac
     echo '{"id":"7","name":"pixel","given_name":"pixel-8"}' ;;
 esac
 """
 
 
-def _register(tmp_path, *argv):
+def _register(tmp_path, *argv, old=""):
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir(exist_ok=True)
     fake = bin_dir / "headscale"
     fake.write_text(FAKE_HEADSCALE)
     fake.chmod(0o755)
-    env = {"PATH": f"{bin_dir}:/usr/bin:/bin", "LANG": "C", "LOG": str(tmp_path / "log"), "USERS": str(tmp_path / "users")}
+    env = {"PATH": f"{bin_dir}:/usr/bin:/bin", "LANG": "C", "LOG": str(tmp_path / "log"), "USERS": str(tmp_path / "users"), "OLD": old}
     result = subprocess.run(["bash", str(HELPER), "register", *argv], check=False, capture_output=True, text=True, timeout=10, env=env)
     return result, (tmp_path / "log").read_text().splitlines()
 
@@ -603,11 +647,13 @@ def test_the_helper_approves_a_waiting_device_and_creates_the_missing_user(tmp_p
 
 
 @pytest.mark.skipif(shutil.which("jq") is None, reason="the helper needs jq")
-def test_an_expired_code_is_reported_as_rejected(tmp_path):
+@pytest.mark.parametrize("old", ["", "before 0.29"])
+def test_an_expired_code_is_reported_as_rejected(tmp_path, old):
     (tmp_path / "users").touch()
-    result, calls = _register(tmp_path, "ruscher", "hskey-authreq-EXPIREDEXPIREDEXPIREDEXPI")
+    result, calls = _register(tmp_path, "ruscher", "hskey-authreq-EXPIREDEXPIREDEXPIREDEXPI", old=old)
     assert result.returncode == 5 and "BRP_DATA RESULT=rejected" in result.stdout
     assert not any(call.startswith("users create") for call in calls)
+    assert any(call.startswith("nodes register") for call in calls) is bool(old)
 
 
 def test_approving_here_only_when_the_server_runs_on_this_computer():

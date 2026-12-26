@@ -28,7 +28,7 @@ from big_remote_play.utils.i18n import _
 from big_remote_play.utils.icons import create_icon_widget
 from big_remote_play.utils.uri import open_uri
 
-from .components import action_row, boxed_rows, name_icon_button, note, release_widgets, weakly
+from .components import WrapRow, action_row, boxed_rows, name_icon_button, note, on_removed, release_widgets, weakly, wrapping_button
 from .network_common import (
     RowGroup,
     Worker,
@@ -264,12 +264,17 @@ class ManageNetworkFlow(_Flow):
             if me is not None and me.node_id:
                 rows.append(copy_row(_("Node ID"), me.node_id, icon="brp-dialog-password-symbolic", toast=self.show_toast, subtitle=me.node_id))
             for network in status.networks:
-                row = copy_row(network.name or network.network_id, network.network_id, icon="brp-zerotier-symbolic", toast=self.show_toast, subtitle=f"{_('Network ID')} {network.network_id}")
+                copy = Gtk.Button(icon_name="brp-edit-copy-symbolic")
+                copy.add_css_class("flat")
+                name_icon_button(copy, _("Copy"), _("Network ID"))
+                copy.connect("clicked", lambda button, value=network.network_id: copy_to_clipboard(button, value, self.show_toast))
+                icon = create_icon_widget("brp-zerotier-symbolic", size=18, css_class="brp-row-icon")
+                row = WrapRow(network.name or network.network_id, f"{_('Network ID')} {network.network_id}", icon, [copy])
                 leave = Gtk.Button(label=_("Leave network"), valign=Gtk.Align.CENTER)
                 leave.add_css_class("flat")
                 leave.update_property([Gtk.AccessibleProperty.DESCRIPTION], [_("This computer stops using this network. The network itself is not deleted.")])
                 leave.connect("clicked", lambda _button, net=network: self._confirm_leave(net.network_id, net.name))
-                row.add_suffix(leave)
+                row.add_control(leave)
                 rows.append(row)
         self.membership.replace(rows or [message_row(_("This computer is not connected to this network."), "", "brp-network-offline-symbolic")])
 
@@ -283,21 +288,16 @@ class ManageNetworkFlow(_Flow):
         )
 
     # ── device rows ────────────────────────────────────────────────────────
-    def _peer_row(self, peer: PeerDevice) -> Adw.ActionRow:
+    def _peer_row(self, peer: PeerDevice) -> WrapRow:
         details = (device_status_text(peer), peer.best_address, peer.os)
         detail = " · ".join(value for value in details if value)
-        row = Adw.ActionRow(use_markup=False, title=peer.name or peer.best_address)
-        row.set_subtitle(detail)
-        row.set_subtitle_lines(0)
-        icon = create_icon_widget("brp-computer-symbolic", size=18, css_class="brp-row-icon")
-        icon.set_valign(Gtk.Align.CENTER)
-        row.add_prefix(icon)
+        row = _device_row(peer.name or peer.best_address, detail)
         if peer.best_address:
             copy = Gtk.Button(icon_name="brp-edit-copy-symbolic", valign=Gtk.Align.CENTER)
             copy.add_css_class("flat")
             name_icon_button(copy, _("Copy address"), _("Copy the private address of {name}").format(name=peer.name))
             copy.connect("clicked", lambda button, value=peer.best_address: copy_to_clipboard(button, value, self.show_toast))
-            row.add_suffix(copy)
+            row.add_control(copy)
         return row
 
     def _tailnet_rows(self, status: ProviderStatus, api_devices: list) -> list[Gtk.Widget]:
@@ -314,12 +314,12 @@ class ManageNetworkFlow(_Flow):
                     approve = Gtk.Button(label=_("Approve"), valign=Gtk.Align.CENTER)
                     approve.add_css_class("suggested-action")
                     approve.connect("clicked", lambda _button, item=device: self._run_api(lambda: _tailscale(self.service).authorize_device(item.device_id), _("Device approved")))
-                    row.add_suffix(approve)
+                    row.add_control(approve)
                 remove = Gtk.Button(icon_name="brp-trash-symbolic", valign=Gtk.Align.CENTER)
                 remove.add_css_class("flat")
                 name_icon_button(remove, _("Remove device"), _("Remove {name} from the network").format(name=peer.name))
                 remove.connect("clicked", lambda _button, item=device, name=peer.name: self._confirm_remove_device(name, lambda: _tailscale(self.service).delete_device(item.device_id)))
-                row.add_suffix(remove)
+                row.add_control(remove)
             rows.append(row)
         return rows
 
@@ -337,12 +337,12 @@ class ManageNetworkFlow(_Flow):
                 routes.update_property([Gtk.AccessibleProperty.DESCRIPTION], [", ".join(pending)])
                 routes.set_tooltip_text(", ".join(pending))
                 routes.connect("clicked", lambda _button, item=node: self._run_api(lambda: _headscale(self.service).approve_routes(item.node_id, list(item.available_routes)), _("Routes approved")))
-                row.add_suffix(routes)
+                row.add_control(routes)
             remove = Gtk.Button(icon_name="brp-trash-symbolic", valign=Gtk.Align.CENTER)
             remove.add_css_class("flat")
             name_icon_button(remove, _("Remove device"), _("Remove {name} from the network").format(name=node.name))
             remove.connect("clicked", lambda _button, item=node: self._confirm_remove_device(item.name, lambda: _headscale(self.service).delete_node(item.node_id)))
-            row.add_suffix(remove)
+            row.add_control(remove)
             rows.append(row)
         return rows
 
@@ -359,14 +359,12 @@ class ManageNetworkFlow(_Flow):
                 if member.node_id == own:
                     title = _("{name} (this computer)").format(name=title)
                 subtitle = " · ".join(value for value in (member_status_text(member), ", ".join(member.ip_assignments), member.node_id) if value)
-                row = Adw.ActionRow(use_markup=False, title=title)
-                row.set_subtitle(subtitle)
-                row.set_subtitle_lines(0)
+                row = _device_row(title, subtitle)
                 if not member.authorized:
                     approve = Gtk.Button(label=_("Approve"), valign=Gtk.Align.CENTER)
                     approve.add_css_class("suggested-action")
                     approve.connect("clicked", lambda _button, nid=network_id, item=member: self._run_api(lambda: _central(self.service).set_authorized(nid, item.node_id, True), _("Device approved")))
-                    row.add_suffix(approve)
+                    row.add_control(approve)
                 elif member.node_id != own:
                     revoke = Gtk.Button(label=_("Revoke access"), valign=Gtk.Align.CENTER)
                     revoke.add_css_class("flat")
@@ -380,7 +378,7 @@ class ManageNetworkFlow(_Flow):
                             lambda: self._run_api(lambda: _central(self.service).set_authorized(nid, item.node_id, False), _("Access revoked")),
                         ),
                     )
-                    row.add_suffix(revoke)
+                    row.add_control(revoke)
                 if member.node_id != own:
                     remove = Gtk.Button(icon_name="brp-trash-symbolic", valign=Gtk.Align.CENTER)
                     remove.add_css_class("flat")
@@ -389,7 +387,7 @@ class ManageNetworkFlow(_Flow):
                         "clicked",
                         lambda _button, nid=network_id, item=member: self._confirm_remove_device(item.name or item.node_id, lambda: _central(self.service).remove_member(nid, item.node_id)),
                     )
-                    row.add_suffix(remove)
+                    row.add_control(remove)
                 rows.append(row)
         return rows
 
@@ -416,6 +414,17 @@ class ManageNetworkFlow(_Flow):
         self.show_toast(message if ok else _("The operation failed."))
         self.refresh()
         self.on_changed()
+
+
+def _device_row(name: str, detail: str) -> WrapRow:
+    return WrapRow(name, detail, create_icon_widget("brp-computer-symbolic", size=18, css_class="brp-row-icon"), [])
+
+
+def _approve_below() -> Gtk.Button:
+    """**Approve**, for under a field: beside it, the name of the field has no room."""
+    button = Gtk.Button(label=_("Approve"), halign=Gtk.Align.END, margin_top=8)
+    button.add_css_class("suggested-action")
+    return button
 
 
 def _setup_user() -> str:
@@ -466,12 +475,11 @@ class ApprovalGroup(RowGroup):
         self.worker = Worker()
         self.entry = Adw.EntryRow(title=_("Code shown on the other device"), use_markup=False)
         self.entry.connect("entry-activated", weakly(self.approve))
-        self.button = Gtk.Button(label=_("Approve"), valign=Gtk.Align.CENTER)
-        self.button.add_css_class("suggested-action")
+        self.button = _approve_below()
         self.button.connect("clicked", weakly(self.approve))
-        self.entry.add_suffix(self.button)
         self.add(self.entry)
-        self.connect("unrealize", weakly(self.worker.close))
+        self.add(self.button)
+        on_removed(self, weakly(self.worker.close))
 
     def _user(self) -> str:
         from big_remote_play.private_network.headscale_server import valid_user_name
@@ -755,12 +763,11 @@ class AddDeviceFlow(_Flow):
         self._approve_buttons = {}
         rows: list[Gtk.Widget] = []
         for member in self._pending:
-            row = Adw.ActionRow(use_markup=False, title=member.name or member.node_id)
-            row.set_subtitle(f"{_('Node ID')} {member.node_id}")
+            row = _device_row(member.name or member.node_id, f"{_('Node ID')} {member.node_id}")
             approve = Gtk.Button(label=_("Approve"), valign=Gtk.Align.CENTER, sensitive=member.node_id not in self._approving)
             approve.add_css_class("suggested-action")
             approve.connect("clicked", lambda _button, item=member: self._approve_member(item))
-            row.add_suffix(approve)
+            row.add_control(approve)
             rows.append(row)
             self._approve_buttons[member.node_id] = approve
         problem, detail = self._read_error
@@ -957,11 +964,10 @@ class AddDeviceFlow(_Flow):
 
             self._request(button, answer, prepare(), show)
 
-        make = Gtk.Button(label=_("Create a one-time key"), valign=Gtk.Align.CENTER)
+        make = wrapping_button(_("Create a one-time key"))
         make.connect("clicked", create)
-        row = Adw.ActionRow(title=_("Single use, pre-approved, expires in one hour"), use_markup=False)
-        row.add_suffix(make)
-        expander.add_row(row)
+        icon = create_icon_widget("brp-dialog-password-symbolic", size=18, css_class="brp-row-icon")
+        expander.add_row(WrapRow(_("Single use, pre-approved, expires in one hour"), "", icon, [make]))
         box.append(answer)
         return box
 
@@ -1013,14 +1019,13 @@ class AddDeviceFlow(_Flow):
         return combo
 
     def _headscale_register(self, users: list) -> Adw.PreferencesGroup:
-        self._hs_answer = RowGroup(title=_("Approve a waiting computer"))
-        self._hs_link = Adw.EntryRow(title=_("Sign-in link shown on that computer"), use_markup=False)
-        self._hs_approve = Gtk.Button(label=_("Approve"), valign=Gtk.Align.CENTER)
-        self._hs_approve.add_css_class("suggested-action")
+        self._hs_answer = RowGroup(title=_("Approve a waiting computer"), description=_("Paste the whole sign-in link shown on the other computer."))
+        self._hs_link = Adw.EntryRow(title=_("Sign-in link"), use_markup=False)
+        self._hs_approve = _approve_below()
         self._hs_approve.connect("clicked", lambda _button: self._approve_sign_in(users))
         self._hs_link.connect("entry-activated", lambda _entry: self._approve_sign_in(users))
-        self._hs_link.add_suffix(self._hs_approve)
         self._hs_answer.add(self._hs_link)
+        self._hs_answer.add(self._hs_approve)
         return self._hs_answer
 
     def _approve_sign_in(self, users: list) -> None:

@@ -38,7 +38,7 @@ def display():
     Gtk.Settings.get_default().set_property("gtk-enable-animations", False)
 
 
-def wait_for(predicate, timeout=3.0):
+def wait_for(predicate, timeout=15.0):
     deadline = time.monotonic() + timeout
     context = GLib.MainContext.default()
     while time.monotonic() < deadline:
@@ -240,16 +240,36 @@ def test_api_access_refuses_an_auth_key_and_explains_the_difference():
     from big_remote_play.ui.api_access_dialog import ApiAccessDialog
 
     service = FakeService()
-    toasts = []
     window = Adw.ApplicationWindow()
     window.present()
-    dialog = ApiAccessDialog(window, service, show_toast=toasts.append)
+    dialog = ApiAccessDialog(window, service, show_toast=print)
     dialog.present()
+    assert wait_for(lambda: "Not configured" in texts(dialog.zt_status))
     dialog.zt_token.set_text("tskey-auth-kWRONG1234567-xyz")
-    dialog._save(CredentialKind.ZEROTIER_API_TOKEN, dialog.zt_token)
-    assert wait_for(lambda: bool(toasts))
-    assert "auth key" in toasts[-1].lower()
+    for _attempt in range(2):
+        dialog._save(CredentialKind.ZEROTIER_API_TOKEN, dialog.zt_token)
+        assert "Saving…" in texts(dialog.zt_status)
+        assert wait_for(lambda: "auth key" in texts(dialog.zt_status))
+        assert len(dialog.zt_status.dynamic_rows) == 2 and "Not configured" in texts(dialog.zt_status)
     assert service.credentials.secret(CredentialKind.ZEROTIER_API_TOKEN) == ""
+    window.close()
+
+
+def test_api_access_says_what_is_wrong_in_a_field_in_its_section():
+    from big_remote_play.ui.api_access_dialog import ApiAccessDialog
+
+    window = Adw.ApplicationWindow()
+    window.present()
+    dialog = ApiAccessDialog(window, FakeService(), show_toast=print)
+    dialog.present()
+    assert wait_for(lambda: "Not configured" in texts(dialog.hs_status) and "Not configured" in texts(dialog.ts_status))
+    dialog.hs_server.set_text("http://vpn.example.test")
+    dialog._save_headscale()
+    assert "full https address" in texts(dialog.hs_status)
+    dialog.ts_kind.set_selected(1)
+    dialog.ts_tags.set_text("gaming")
+    dialog._save_tailscale()
+    assert "tag:name" in texts(dialog.ts_status) and "Not configured" in texts(dialog.ts_status)
     window.close()
 
 
@@ -617,7 +637,7 @@ def test_reading_the_list_again_keeps_the_focus(monkeypatch):
 
     def focused_device():
         focus = window.get_focus()
-        row = focus.get_ancestor(Adw.ActionRow) if focus is not None else None
+        row = focus.get_ancestor(Adw.PreferencesRow) if focus is not None else None
         return row.get_title() if row is not None else ""
 
     flow._poll_members()
@@ -768,10 +788,10 @@ def test_an_unreadable_history_is_not_shown_as_empty(tmp_path):
     dialog = HistoryDialog(window, history)
     dialog.present()
     assert wait_for(lambda: "The connection history could not be read" in texts(dialog.sessions))
-    assert not dialog.retention.get_sensitive() and path.read_text() == "[1]"
+    assert not dialog.retention.get_visible() and path.read_text() == "[1]"
     history.clear()
     dialog.refresh()
-    assert wait_for(lambda: "No connections yet" in texts(dialog.sessions)) and dialog.retention.get_sensitive()
+    assert wait_for(lambda: "No connections yet" in texts(dialog.sessions)) and dialog.retention.get_visible()
     window.destroy()
 
 

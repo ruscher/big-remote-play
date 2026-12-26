@@ -24,10 +24,47 @@ from big_remote_play.utils.i18n import _
 from big_remote_play.utils.icons import create_icon_widget
 from big_remote_play.utils.vpn_accounts import TailscaleProfile, TailscaleProfiles, VPNAccountManager
 
-from .components import weakly
-from .network_common import loading_row, message_row, unreadable_rows
+from .components import WrapRow, weakly
+from .network_common import loading_row, message_row, take_lost_focus, unreadable_rows
 
 _log = logging.getLogger("big-remoteplay")
+
+
+def profile_name(profile: TailscaleProfile) -> str:
+    return profile.display_name if profile.account or profile.tailnet else _("Not signed in")
+
+
+def permission_row(allow: Callable[[], None]) -> WrapRow:
+    button = Gtk.Button(label=_("Allow"))
+    button.add_css_class("suggested-action")
+    button.connect("clicked", weakly(allow))
+    return WrapRow(
+        _("Permission is needed to see your Tailscale accounts"),
+        _("Allow it once. Your password is requested; afterwards Tailscale works without it."),
+        create_icon_widget("brp-dialog-information-symbolic", size=18, css_class="brp-row-icon"),
+        [button],
+    )
+
+
+def profile_row(profile: TailscaleProfile, switch: Callable[[TailscaleProfile], None] | None) -> WrapRow:
+    """An account, and its state: **Active**, or **Switch** where ``switch`` can change to it."""
+    name = profile_name(profile)
+    if profile.account or profile.tailnet:
+        subtitle = " · ".join(value for value in (profile.account, profile.tailnet) if value and value != name)
+    else:
+        subtitle = _("Sign-in was not finished on this account.")
+    row = WrapRow(name, subtitle, create_icon_widget("brp-headscale-symbolic" if profile.provider == "headscale" else "brp-tailscale-symbolic", size=18), [])
+    if profile.selected:
+        badge = Gtk.Label(label=_("Active"))
+        badge.add_css_class("accent")
+        badge.add_css_class("caption")
+        row.add_control(badge)
+    elif switch is not None:
+        button = Gtk.Button(label=_("Switch"))
+        button.update_property([Gtk.AccessibleProperty.LABEL], [_("Switch to {name}").format(name=name)])
+        button.connect("clicked", weakly(switch, profile))
+        row.add_control(button)
+    return row
 
 
 class TailscaleAccountsGroup(Adw.PreferencesGroup):
@@ -40,6 +77,7 @@ class TailscaleAccountsGroup(Adw.PreferencesGroup):
         self._closed = False
         self._rows: list[Gtk.Widget] = []
         self._busy = False
+        self._acted = False  # the rows being read replace the one that was pressed
         self.another_row = Adw.ActionRow(
             title=_("Use another tailnet"),
             subtitle=_("For a friend's tailnet you were invited to, or another account. Tailscale asks which tailnet to use; the current one stays saved."),
@@ -76,19 +114,16 @@ class TailscaleAccountsGroup(Adw.PreferencesGroup):
         if generation != self._generation:
             return False
         if profiles.needs_permission:
-            row = message_row(_("Permission is needed to see your Tailscale accounts"), _("Allow it once. Your password is requested; afterwards Tailscale works without it."))
-            button = Gtk.Button(label=_("Allow"), valign=Gtk.Align.CENTER)
-            button.add_css_class("suggested-action")
-            button.connect("clicked", weakly(self._allow))
-            row.add_suffix(button)
-            row.set_activatable_widget(button)
-            self._replace([row])
+            self._replace([permission_row(self._allow)])
         elif profiles.error and not profiles.profiles:
             self._replace(unreadable_rows(_("The accounts could not be read."), profiles.error, weakly(self.refresh)))
         elif not profiles.profiles:
             self._replace([message_row(_("No account found"), _("No saved Tailscale or Headscale account was found on this computer."))])
         else:
             self._replace([self._profile_row(profile, profiles.switching_supported) for profile in profiles.profiles])
+        if self._acted:
+            self._acted = False
+            take_lost_focus(self)
         return False
 
     def _allow(self) -> None:
@@ -96,27 +131,8 @@ class TailscaleAccountsGroup(Adw.PreferencesGroup):
 
     # -- rows --------------------------------------------------------------
 
-    def _profile_row(self, profile: TailscaleProfile, switching_supported: bool) -> Adw.ActionRow:
-        signed_in = bool(profile.account or profile.tailnet)
-        title = profile.display_name if signed_in else _("Not signed in")
-        details = [value for value in (profile.account, profile.tailnet) if value and value != title]
-        subtitle = " · ".join(details) if signed_in else _("Sign-in was not finished on this account.")
-        row = Adw.ActionRow(use_markup=False, title=title)
-        row.set_subtitle(subtitle)
-        row.set_subtitle_lines(0)
-        row.add_prefix(create_icon_widget("brp-headscale-symbolic" if profile.provider == "headscale" else "brp-tailscale-symbolic", size=18))
-        if profile.selected:
-            badge = Gtk.Label(label=_("Active"), valign=Gtk.Align.CENTER)
-            badge.add_css_class("accent")
-            badge.add_css_class("caption")
-            row.add_suffix(badge)
-        elif switching_supported:
-            button = Gtk.Button(label=_("Switch"), valign=Gtk.Align.CENTER)
-            button.update_property([Gtk.AccessibleProperty.LABEL], [_("Switch to {name}").format(name=title)])
-            button.connect("clicked", weakly(self._switch, profile, title))
-            row.add_suffix(button)
-            row.set_activatable_widget(button)
-        return row
+    def _profile_row(self, profile: TailscaleProfile, switching_supported: bool) -> WrapRow:
+        return profile_row(profile, self._switch if switching_supported else None)
 
     def _replace(self, rows: list[Gtk.Widget]) -> None:
         for row in self._rows:
@@ -129,8 +145,8 @@ class TailscaleAccountsGroup(Adw.PreferencesGroup):
 
     # -- actions -----------------------------------------------------------
 
-    def _switch(self, profile: TailscaleProfile, name: str) -> None:
-        self._show_toast(_("Switching to {name}…").format(name=name))
+    def _switch(self, profile: TailscaleProfile) -> None:
+        self._show_toast(_("Switching to {name}…").format(name=profile_name(profile)))
         self._run(lambda manager: manager.switch_tailscale_profile(profile.profile_id), _("Account switched"))
 
     def _run(self, action: Callable[[VPNAccountManager], object], done_text: str) -> None:
@@ -158,6 +174,7 @@ class TailscaleAccountsGroup(Adw.PreferencesGroup):
         self._show_toast(done_text if ok else _("Tailscale did not accept the change. Try again."))
         if self._closed:
             return False
+        self._acted = True
         self.refresh()
         self._on_changed()
         return False

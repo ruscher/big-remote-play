@@ -892,6 +892,58 @@ def test_a_window_that_never_drew_is_not_asked_for_again(monkeypatch):
     assert asked == ["pending"] and item._new_token == "next"
 
 
+def test_nothing_waits_for_the_portal_after_a_stop():
+    asked = wc._Portal(FakeGio, GLib, lambda: None)
+    asked.stop_waiting()
+    started = time.monotonic()
+    with pytest.raises(wc.CaptureError):
+        asked._request("Start", "(osa{sv})", ["/s", "", {}], 2)
+    assert time.monotonic() - started < 1
+
+
+def test_a_stop_together_with_the_portals_answer_is_kept(monkeypatch):
+    """The answer came first, so the wait itself succeeded."""
+    item = session()
+    item.portal = SimpleNamespace(stop_waiting=lambda: True)
+    item._live_spec = lambda spec: spec
+    item._open_portal = lambda _timeout: item.interrupt_start() or 66
+    item._start_compositor = lambda *_size: pytest.fail("a private screen was started")
+    with pytest.raises(wc._StopAsked):
+        item.start()
+
+    item, mirrors, _activated, _resized = reacquiring_session(monkeypatch, [raw(NEW_UUID, 4242)])
+    monkeypatch.setattr(FakePortal, "open", lambda self, token, *, timeout=0: item._on_signal() and (66, os.open(os.devnull, os.O_RDONLY), "next"))
+    item._reacquire_tick()
+    assert item.ended and item.reason == "stopped" and mirrors == []
+
+
+def test_a_second_signal_does_not_interrupt_the_teardown(monkeypatch):
+    handlers = {}
+    after = []
+
+    class Starting:
+        def __init__(self, _spec, *, emit):
+            self.stop_asked = False
+
+        def start(self):
+            try:
+                handlers[signal.SIGTERM](signal.SIGTERM, None)
+            finally:
+                after.append(dict(handlers))
+
+        def interrupt_start(self):
+            self.stop_asked = True
+            raise wc._StopAsked
+
+        def teardown(self):
+            pass
+
+    monkeypatch.setattr(wc.signal, "signal", handlers.__setitem__)
+    monkeypatch.setattr(wc, "CaptureSession", Starting)
+    assert wc.run(stdin=io.StringIO(json.dumps(spec()) + "\n"), stdout=io.StringIO()) == 1
+    assert after == [dict.fromkeys(wc.STOP_SIGNALS, signal.SIG_IGN)]
+
+
 def test_a_stop_ends_the_wait_for_the_portal_at_once(monkeypatch):
     waiting = wc._Portal(FakeGio, GLib, lambda: None)
     item, mirrors, _activated, _resized = reacquiring_session(monkeypatch, [raw(NEW_UUID, 4242)])

@@ -310,6 +310,16 @@ def test_record_problems_are_named_and_not_marked_done(ui, tmp_path, a, aaaa, me
     assert not wiz.progress.is_done("dns") and buttons(visible(ui), "Check again")
 
 
+def test_a_domain_nobody_registered_goes_no_further(ui, tmp_path):
+    asked = []
+    wiz = wizard(ui, tmp_path, zone_of=lambda domain: "com", nameservers=lambda zone, expected: asked.append(zone) or dns_check.NameserverCheck("other", zone, ("a.gtld-servers.net",)))
+    wiz._push(wiz._domain_entry_page())
+    wiz.domain_entry.set_text("headscale.nobody-registered-this.com")
+    wiz._submit_domain()
+    assert wait(lambda: "This domain does not exist yet." in texts(visible(ui)))
+    assert not asked and not wiz.progress.is_done("domain")
+
+
 def test_no_domain_leads_through_digitalplat_then_cloudflare_and_checks_nameservers(ui, tmp_path):
     states = iter(["other", "cloudflare"])
     wiz = wizard(ui, tmp_path, nameservers=lambda zone, expected: dns_check.NameserverCheck(next(states), zone, ("ns1.digitalplat.org",)))

@@ -28,9 +28,10 @@ DIGITALPLAT_WEBSITE = "https://domain.digitalplat.org/"
 
 
 def _section(title: str, text: str) -> Adw.PreferencesGroup:
-    group = Adw.PreferencesGroup(title=title)
-    row = Adw.ActionRow(use_markup=False, title=text)
+    group = Adw.PreferencesGroup()
+    row = Adw.ActionRow(use_markup=False, title=title, subtitle=text)  # a group's own title is cut after one line
     row.set_title_lines(0)
+    row.set_subtitle_lines(0)
     group.add(row)
     return group
 

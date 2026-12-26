@@ -284,6 +284,8 @@ class HostView(Gtk.Box):
         self._steam_names: dict[str, str] | None = None
         self._auto_signature = ""
         self._hdr_outputs: set[str] = set()
+        # First: a Game Window share never opens the router's ports.
+        self._recover_game_window_capture()
         self.load_settings()
         self.connect_settings_signals()
         self.loading_settings = False
@@ -296,8 +298,6 @@ class HostView(Gtk.Box):
         # GTK thread: a locked keyring must never delay the window.
         self._ensure_sunshine_config()
 
-        # First: a Game Window share never opens the router's ports.
-        self._recover_game_window_capture()
         if self.is_hosting:
             self._answer_searches()
         self.sync_ui_state()
@@ -307,7 +307,7 @@ class HostView(Gtk.Box):
         if self._source() == "game_window":
             self.refresh_game_windows()
         # A server still running from before this window was opened.
-        self.input_priority.sync(hosting=self.is_hosting, source=self._source())
+        self.input_priority.sync(hosting=self.is_hosting, source=self._shared_source())
 
     def add_state_listener(self, callback: Callable[[], None]) -> None:
         """``callback()`` on the GTK thread when sharing starts, stops or changes phase."""
@@ -343,8 +343,10 @@ class HostView(Gtk.Box):
 
     def _lock_choices(self, locked: bool) -> None:
         """What a start reads once is not changed until sharing stops; nor is it reset."""
-        for group in (self.game_mode_row, self.hardware_group, self.streaming_group, self.advanced_group, self.reset_group):
-            group.set_sensitive(not locked)
+        # The firewall and the guide beside the network rows serve while sharing too.
+        network = (self.upnp_row, self.ipv6_row, self.webui_anyone_row)
+        for choice in (self.game_mode_row, self.hardware_group, self.streaming_group, *network, self.reset_group):
+            choice.set_sensitive(not locked)
 
     def _show_server_answering(self, reachable: bool) -> None:
         """While sharing: "Sharing" only when Sunshine really serves.
@@ -407,7 +409,7 @@ class HostView(Gtk.Box):
         self._answer_searches()
         self.sync_ui_state()
         self._recover_audio_session()
-        self.input_priority.sync(hosting=True, source=self._source())
+        self.input_priority.sync(hosting=True, source=self._shared_source())
 
     def _answer_searches(self) -> None:
         """Find by code, and Connect's search of a private network (ZeroTier)."""
@@ -970,6 +972,7 @@ class HostView(Gtk.Box):
         # View Switcher and Stack
         self.view_stack = Adw.ViewStack()
         self.view_stack.set_hhomogeneous(False)
+        self.view_stack.set_vhomogeneous(False)
         self.view_stack.set_vexpand(False)
 
         server_tools_group = Adw.PreferencesGroup()
@@ -1064,7 +1067,9 @@ class HostView(Gtk.Box):
         self.overview_status_label.set_xalign(0)
         self.overview_status_label.set_wrap(True)
         hero_copy.append(self.overview_status_label)
-        hero_identity.append(hero_copy)
+        self.overview_hero_words = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        self.overview_hero_words.append(hero_copy)
+        hero_identity.append(self.overview_hero_words)
 
         self.overview_hero_actions = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
         self.overview_hero_actions.set_halign(Gtk.Align.END)
@@ -1075,7 +1080,7 @@ class HostView(Gtk.Box):
         self.overview_state_label.add_css_class("offline")
         self.overview_state_label.set_halign(Gtk.Align.END)
         self.overview_hero_actions.append(self.overview_state_label)
-        hero_identity.append(self.overview_hero_actions)
+        self.overview_hero_words.append(self.overview_hero_actions)
         hero.append(hero_identity)
 
         self.overview_start_button.set_halign(Gtk.Align.FILL)
@@ -1323,6 +1328,7 @@ class HostView(Gtk.Box):
         self._router_lock = threading.Lock()
         self._router_wanted = False
         self._router_ports_open: dict[tuple[int, str], float] = {}  # what the router accepted, and until when
+        self._router_addresses: set[str] = set()  # of this computer when it opened them; a network can change it
         self._router_renew = 0
 
         # Register PIN for updates.
@@ -1534,6 +1540,8 @@ class HostView(Gtk.Box):
         scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         scroll.set_vexpand(True)
         scroll.set_child(clamp)
+        # The tabs share this scroller: each one opens at its beginning.
+        self.view_stack.connect("notify::visible-child-name", lambda *_args: scroll.get_vadjustment().set_value(0))
         self.append(scroll)
 
     # ------------------------------------------------------------------
@@ -1604,6 +1612,13 @@ class HostView(Gtk.Box):
     def _source(self) -> str:
         index = self.game_mode_row.get_selected()
         return _SOURCE_KEYS[index] if 0 <= index < len(_SOURCE_KEYS) else "desktop"
+
+    def _shared_source(self) -> str:
+        """What is shared now, or would be: a Sunshine started elsewhere never shows a game window alone."""
+        if self.is_hosting and self._game_window_session is not None:
+            return "game_window"
+        source = self._source()
+        return "desktop" if self.is_hosting and source == "game_window" else source
 
     def _select_source(self, key: str) -> None:
         self.game_mode_row.set_selected(_SOURCE_KEYS.index(key) if key in _SOURCE_KEYS else 0)
@@ -2114,7 +2129,7 @@ class HostView(Gtk.Box):
         return value.get_label() if child.get_visible() else ""
 
     def _sync_quality_card(self) -> None:
-        game_window = self._source() == "game_window"
+        game_window = self._shared_source() == "game_window"
         limit = self.bandwidth_row.get_value()
         hdr = ""
         if not game_window and self._hdr_summary():
@@ -2196,10 +2211,10 @@ class HostView(Gtk.Box):
         limit = self.bandwidth_row.get_value()
         cap = _("No video bitrate ceiling") if limit <= 0 else _("Video limit: {mbps:g} Mbps").format(mbps=limit)
         mode = _("Automatic capture and encoding") if self.auto_quality_row.get_active() else _("Manual capture and encoding")
-        shown = _("Game Window") if self._source() == "game_window" else self._choice_text(self.monitor_row)
+        shown = _("Game Window") if self._shared_source() == "game_window" else self._choice_text(self.monitor_row)
         screen = _("Screen: {value}").format(value=shown)
         quality = _("{mode} · {limit}").format(mode=mode, limit=cap)
-        hdr = self._hdr_summary() if self._source() != "game_window" else ""
+        hdr = self._hdr_summary() if self._shared_source() != "game_window" else ""
         return f"{screen} · {quality}" + (f" · {hdr}" if hdr else "")
 
     def _none_waiting_message(self, message: str) -> str:
@@ -2491,7 +2506,7 @@ class HostView(Gtk.Box):
 
     def _show_cursor_report(self, report) -> None:
         self._cursor_report = report
-        lost = bool(report is not None and report.lost and self.is_hosting and self._source() != "game_window")
+        lost = bool(report is not None and report.lost and self.is_hosting and self._shared_source() != "game_window")
         if lost and report is not None:
             from big_remote_play.host.cursor_check import KMS_ON_X11
 
@@ -2549,9 +2564,7 @@ class HostView(Gtk.Box):
             self.config.set("pointer_capture", capture)
             self._sync_pointer_capture_row()
             self._show_cursor_report(None)
-            self._restart_after_stop = True
-            if self.is_hosting:
-                self.stop_hosting()
+            self._restart_sharing()
 
         dialog.connect("response", on_response)
         dialog.present(self)
@@ -2637,7 +2650,7 @@ class HostView(Gtk.Box):
 
         index = self.platform_row.get_selected()
         configured = (self._capture_values[index] if 0 <= index < len(self._capture_values) else "") or self._automatic_capture()
-        encoders = tuple(str(gpu.get("label", "")) for gpu in self.available_gpus if gpu.get("encoder") not in (None, "", "auto", "software"))
+        encoders = tuple(str(gpu.get("label", "")) for gpu in self.available_gpus if gpu.get("encoder") not in (None, "", "auto", "software") and not gpu.get("gone"))
         sunshine, credentials = self.sunshine, self.credentials
 
         def job() -> "Facts":
@@ -3176,17 +3189,15 @@ class HostView(Gtk.Box):
         GLib.idle_add(lambda: (pass_row if (saved or create) else user_row).grab_focus() and False)
 
     def _confirm_end_for_everyone(self, body: str | None = None) -> None:
-        dialog = Adw.AlertDialog(
-            heading=_("End the stream for everyone?"),
-            body=body or _("Every device playing now is disconnected. Then start pairing again on the new device and enter its code here. Devices already paired can reconnect right after."),
+        from .network_common import confirm
+
+        confirm(
+            self,
+            _("End the stream for everyone?"),
+            body or _("Every device playing now is disconnected. Then start pairing again on the new device and enter its code here. Devices already paired can reconnect right after."),
+            _("End for everyone"),
+            self._end_for_everyone,
         )
-        dialog.add_response("cancel", _("Not now"))
-        dialog.add_response("end", _("End for everyone"))
-        dialog.set_response_appearance("end", Adw.ResponseAppearance.DESTRUCTIVE)
-        dialog.set_default_response("cancel")
-        dialog.set_close_response("cancel")
-        dialog.connect("response", lambda _d, response: self._end_for_everyone() if response == "end" else None)
-        dialog.present(self)
 
     def _end_for_everyone(self) -> None:
         """Close Sunshine's open app (POST /api/apps/close) so Moonlight can pair."""
@@ -3233,7 +3244,7 @@ class HostView(Gtk.Box):
             sunshine_config = dict(SunshineConfigManager().config)
         except OSError:
             sunshine_config = {}
-        return {"sharing": self.is_hosting, "game_window": self._source() == "game_window", "output": self._streamed_output() or "", "sunshine_config": sunshine_config}
+        return {"sharing": self.is_hosting, "game_window": self._shared_source() == "game_window", "output": self._streamed_output() or "", "sunshine_config": sunshine_config}
 
     def _streamed_output(self) -> str | None:
         """The screen the current session really captures, by this session's name for it.
@@ -3306,7 +3317,7 @@ class HostView(Gtk.Box):
         self.bandwidth_row.set_sensitive(True)
         # Game Window has its own private screen: the real monitors, their HDR
         # and resolution, and the capture method are not used.
-        desktop_screen = self._source() != "game_window"
+        desktop_screen = self._shared_source() != "game_window"
         for row in (self.monitor_row, self.identify_monitors_row, self.hdr_sdr_row):
             row.set_sensitive(desktop_screen)
         if not desktop_screen:
@@ -4107,6 +4118,8 @@ class HostView(Gtk.Box):
         session = self._game_window_session
         if session is not None:
             source = _("Game Window: {game}").format(game=session.get("name") or _("Game Window"))
+        elif self._source() == "game_window":
+            source = _("Full Desktop")  # see _shared_source()
         else:
             source = self.game_mode_row.get_subtitle() or self._selected_source_name()
         return _("{source} · {quality}").format(source=source, quality=self._quality_summary())
@@ -4168,6 +4181,7 @@ class HostView(Gtk.Box):
             self._check_firewall()
             self._sync_router_ports()
         else:
+            self._unanswered = 0
             self._end_pair_requests()
             self._check_cursor()
             self.perf_monitor.set_connection_status("Sunshine", _("Inactive"), False)
@@ -4214,6 +4228,7 @@ class HostView(Gtk.Box):
                 _("Paired devices appear here."),
             )
             self._sync_start_availability()
+        self._sync_quality_controls()  # a Sunshine started elsewhere shares the desktop, whatever source is chosen
         self._sync_game_window_timer()
         self._sync_pair_status()
         self._show_transition()
@@ -4282,9 +4297,11 @@ class HostView(Gtk.Box):
             earlier = [port for port in self._router_ports_open if port not in wanted]
             if earlier:  # Sunshine moved to another port
                 self._close_forwards(earlier)
-            outcome = router_ports.open_ports(wanted)
+            outcome = router_ports.open_ports(wanted, earlier=frozenset(self._router_addresses))
             until = time.time() + router_ports.LEASE_SECONDS
             self._router_ports_open.update(dict.fromkeys((*outcome.asked, *outcome.opened), until))
+            if outcome.address:
+                self._router_addresses.add(outcome.address)
         public = ""
         try:
             public = cached_public_addresses().ipv4
@@ -4332,9 +4349,11 @@ class HostView(Gtk.Box):
         """Worker, holding the router lock: close these, and forget those closed or past their time."""
         from big_remote_play.host import router_ports
 
-        left = router_ports.close_ports(ports).failed
+        left = router_ports.close_ports(ports, earlier=frozenset(self._router_addresses)).failed
         now = time.time()
         self._router_ports_open = {port: until for port, until in self._router_ports_open.items() if until > now and (port in left or port not in ports)}
+        if not self._router_ports_open:
+            self._router_addresses.clear()
 
     def _tell_ports_left_open(self, ports: tuple[tuple[int, str], ...]) -> bool:
         if ports and not self._closed:
@@ -4377,7 +4396,9 @@ class HostView(Gtk.Box):
             "not_connected": (_("The router is not connected to the internet"), ""),
             "refused": (_("The router did not answer"), _("Try again later.")),
         }
-        if state.problem == "refused" and outcome.asked:
+        # A router that lists only a part says nothing of a port it accepted.
+        closed = outcome.failed if state.listed_all else tuple(port for port in outcome.failed if port not in outcome.asked)
+        if outcome.asked and (state.problem == "refused" or (not state.problem and outcome.failed and not closed)):
             rows.append(
                 message_row(
                     _("The router did not confirm the game ports"),
@@ -4388,9 +4409,9 @@ class HostView(Gtk.Box):
         elif state.problem in problems:
             title, text = problems[state.problem]
             rows.append(message_row(title, text, "dialog-warning-symbolic"))
-        elif outcome.failed:
+        elif closed:
             # TRANSLATORS: {ports} lists ports such as "TCP 47984, UDP 47998".
-            ports = self._port_list(outcome.failed)
+            ports = self._port_list(closed)
             rows.append(
                 message_row(
                     _("The router did not open every game port"),
@@ -5070,7 +5091,7 @@ class HostView(Gtk.Box):
             self._watch_capture()
         self._start_audio_watch()
         self._sync_audio_controls()
-        self.input_priority.sync(hosting=True, source=self._source())
+        self.input_priority.sync(hosting=True, source=self._shared_source())
 
         self.sync_ui_state()
         self.show_toast(_("Server started"))
@@ -5186,7 +5207,7 @@ class HostView(Gtk.Box):
         self._stop_router_renewal()
         self._router_wanted = False
         # Before Sunshine stops: the other device's keys are released while it can still see them.
-        self.input_priority.sync(hosting=False, source=self._source())
+        self.input_priority.sync(hosting=False, source=self._shared_source())
         # No one can be playing now: the on-screen controller lets go of every button.
         self.touch_controls.on_connections(0)
 
@@ -5282,7 +5303,7 @@ class HostView(Gtk.Box):
         # A helper that is gone was already told, and was the reason for the stop.
         if self._game_window_session is not None and window_capture.helper_running():
             self._watch_capture()
-        self.input_priority.sync(hosting=True, source=self._source())
+        self.input_priority.sync(hosting=True, source=self._shared_source())
 
     def get_ip_addresses(self):
         ipv4 = ipv6 = "None"
@@ -5990,7 +6011,7 @@ class HostView(Gtk.Box):
             index = len(self.available_gpus)
             name = encoder.upper() if adapter == "auto" else f"{encoder.upper()} ({Path(adapter).name})"
             label = _("Unavailable: {device}").format(device=name)
-            self.available_gpus.append({"label": label, "encoder": encoder, "adapter": adapter})
+            self.available_gpus.append({"label": label, "encoder": encoder, "adapter": adapter, "gone": "yes"})
             self.gpu_row.get_model().append(label)
         self.gpu_row.set_selected(index)
 
@@ -6215,6 +6236,8 @@ class HostView(Gtk.Box):
             self._tell_sunshine_settings_not_saved(scm.load_error)
             return
         stored = self.config.set("host", self.config.default_config()["host"])
+        stored = self.config.set("pointer_capture", "") and stored
+        self._sync_pointer_capture_row()
         self.load_settings()
         self._apply_auto_quality(force=True)
         self.show_toast(_("Settings Restored") if stored else _("Could not save the change."))

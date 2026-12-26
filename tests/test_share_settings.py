@@ -49,12 +49,14 @@ def test_a_reset_brings_back_every_default(host):
     host.bandwidth_row.set_value(35)
     host.optimization_row.set_selected(2)
     assert saved(host)["bandwidth_mbps"] == 35
+    host.config.set("pointer_capture", "portal")
     host.reset_to_defaults()
     host.save_host_settings()
     host.load_settings()
     assert not any(row.get_active() for row in (host.webui_anyone_row, host.ipv6_row, host.wifi_row, host.upnp_row, host.audio_microphone_row))
     assert host.codecs_row.get_active() and host.auto_quality_row.get_active()
     assert (host.bandwidth_row.get_value(), host.optimization_row.get_selected()) == (0, 1)
+    assert not host.config.get("pointer_capture")
 
 
 def test_settings_that_cannot_be_reset_are_left_and_told(host, monkeypatch):
@@ -122,6 +124,29 @@ def lutris(host, monkeypatch):
 def test_the_chosen_game_is_found_after_the_list_changes(lutris, monkeypatch):
     show_games(lutris, monkeypatch, "Alpha", "Beta", "Gamma")
     assert lutris._resolve_game_launch_info()["name"] == "Beta"
+
+
+def test_a_search_that_fails_keeps_the_games_found_before(lutris, monkeypatch):
+    searches = []
+
+    def broken():
+        searches.append(1)
+        raise OSError("locked")
+
+    monkeypatch.setattr(lutris.game_detector, "detect_lutris", broken)
+    lutris.populate_game_list("Lutris")
+    assert not wait(lambda: lutris._resolve_game_launch_info() is None, 0.3)
+    assert searches and lutris._resolve_game_launch_info()["name"] == "Beta"
+    assert "could not be read" not in lutris.game_list_row.get_model().get_string(0)
+
+
+def test_a_graphics_card_that_is_gone_is_not_counted_as_an_encoder(host, monkeypatch):
+    seen = []
+    monkeypatch.setattr("big_remote_play.host.health_checks.gather_facts", lambda **facts: seen.append(facts["encoders"]))
+    host.available_gpus = [{"label": "Automatic", "encoder": "auto", "adapter": "auto"}, {"label": "VAAPI", "encoder": "vaapi", "adapter": "/dev/dri/renderD128"}]
+    host._select_saved_gpu({"gpu_encoder": "nvenc", "gpu_adapter": "auto"})
+    host._support_facts_job()()
+    assert seen == [("VAAPI",)]
 
 
 def test_a_removed_game_is_not_replaced_and_comes_back(lutris, monkeypatch):

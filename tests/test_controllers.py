@@ -112,7 +112,8 @@ def test_a_device_failure_in_the_connection_is_reported():
 
 def test_controllers_turned_off_in_sunshine_are_seen():
     assert controllers_disabled("port = 47989\ncontroller = disabled\n")
-    assert controllers_disabled("controller=false")
+    for value in ("false", "no", "off", "disable", "disabled # not here"):
+        assert controllers_disabled(f"controller={value}\n"), value
     assert not controllers_disabled("controller = enabled\n")
     assert not controllers_disabled("# controller = disabled\n")
 

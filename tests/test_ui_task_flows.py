@@ -38,6 +38,17 @@ def drain() -> None:
         context.iteration(False)
 
 
+def wait(predicate, timeout=15.0):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        while GLib.MainContext.default().pending():
+            GLib.MainContext.default().iteration(False)
+        if predicate():
+            return True
+        time.sleep(0.01)
+    return predicate()
+
+
 @pytest.fixture
 def ui(tmp_path, monkeypatch):
     if Gdk.Display.get_default() is None:
@@ -95,6 +106,40 @@ def test_sharing_selects_source_before_start_and_keeps_advanced_off_main(ui):
     assert not host.bandwidth_row.is_ancestor(host)
     assert host.overview_start_button.get_accessible_role() == Gtk.AccessibleRole.BUTTON
     assert host.game_mode_row.get_use_subtitle()  # full selected source, not clipped suffix
+
+
+def labels(widget):
+    if isinstance(widget, Gtk.Label):
+        yield widget
+    for child in list(widget.observe_children()):
+        yield from labels(child)
+
+
+def test_each_tab_opens_at_its_beginning(ui):
+    host = ui.host_view
+    ui.navigate_to("host")
+    host.view_stack.set_visible_child_name("support")
+    position = host.content_clamp.get_ancestor(Gtk.ScrolledWindow).get_vadjustment()
+    assert wait(lambda: position.get_upper() > position.get_page_size() + 100)
+    position.set_value(position.get_upper())
+    assert position.get_value() > 0
+    host.view_stack.set_visible_child_name("overview")
+    assert position.get_value() == 0
+
+
+def test_long_words_fit_the_narrowest_window(ui):
+    # A window still being shown keeps its first size.
+    ui.set_visible(False)
+    ui.set_default_size(*ui.get_size_request())
+    ui.present()
+    assert wait(ui.split_view.get_collapsed)
+    host, guest = ui.host_view, ui.guest_view
+    host.overview_state_label.set_label("Остановлено")
+    for view, words in ((host, "Трансляция с этого компьютера"), (guest, "Choisissez un ordinateur")):
+        ui.navigate_to("host" if view is host else "guest")
+        for label in (label for label in labels(view) if label.has_css_class("title-2")):
+            label.set_label(words)
+        assert not wait(lambda view=view: view.content_clamp.measure(Gtk.Orientation.HORIZONTAL, -1)[0] > ui.get_size_request()[0], timeout=0.3)
 
 
 def test_the_window_changes_no_role_of_a_whole_class(ui):
@@ -309,7 +354,7 @@ def test_network_returns_to_original_role(ui):
 def test_no_duplicate_discovery_worker(ui, monkeypatch):
     guest = ui.guest_view
     callbacks = []
-    monkeypatch.setattr(NetworkDiscovery, "discover_hosts", lambda self, callback: callbacks.append(callback))
+    monkeypatch.setattr(NetworkDiscovery, "discover_hosts", lambda self, callback, **_kw: callbacks.append(callback))
     guest.discover_hosts()
     guest.discover_hosts()
     assert len(callbacks) == 1
@@ -506,7 +551,7 @@ def test_tailscale_accounts_say_which_is_active_and_switch_to_another(ui, monkey
     active, other, empty = _group_rows(group)
     assert any(isinstance(w, Gtk.Label) and w.get_label() == "Active" for w in _walk_widgets(active))
     assert empty.get_title() == "Not signed in"
-    switch = other.get_activatable_widget()
+    switch = next(widget for widget in _walk_widgets(other) if isinstance(widget, Gtk.Button))
     assert switch.get_label() == "Switch"
     switch.emit("clicked")
     drain()
@@ -521,7 +566,7 @@ def test_tailscale_accounts_ask_for_permission_instead_of_cli_advice(ui, monkeyp
     group, _changed, toasts = _accounts_group(monkeypatch, fake)
     [row] = _group_rows(group)
     assert "sudo" not in (row.get_title() + row.get_subtitle())
-    row.get_activatable_widget().emit("clicked")
+    next(widget for widget in _walk_widgets(row) if isinstance(widget, Gtk.Button)).emit("clicked")
     drain()
     assert fake.calls == [("grant",)]
     assert toasts == ["Tailscale works without your password now"]
@@ -576,6 +621,32 @@ def preferences(ui, monkeypatch):
     window._storage_busy = False
     window.close()
     drain()
+
+
+def test_restored_defaults_survive_closing_preferences(ui, monkeypatch):
+    """Share and Connect hold the older choices when the window closes."""
+    from big_remote_play.app import BigRemotePlayApp
+
+    ui.host_view.custom_name_entry.set_text("My game")
+    ui.host_view.audio_microphone_row.set_active(True)
+    ui.host_view.save_host_settings()
+    ui.guest_view.config.set("guest", {**ui.guest_view.config.get("guest"), "scale_native": False})
+    dialogs = []
+    monkeypatch.setattr(Adw.AlertDialog, "present", lambda dialog, _parent: dialogs.append(dialog))
+    app = BigRemotePlayApp()
+    app.window = ui
+    app.show_preferences()
+    window = next(top for top in Gtk.Window.list_toplevels() if top.get_transient_for() is ui)
+    window.on_restore_defaults_clicked()
+    said = []
+    monkeypatch.setattr(ui, "show_toast", said.append)
+    dialogs[-1].emit("response", "confirm")
+    drain()
+    assert len(said) == 1 and said[0].startswith("Settings restored!")  # where it can be read: this window closes
+    saved = json.loads(Path(ui.config.config_file).read_text())
+    assert not saved["host"].get("custom_name") and not saved["host"].get("audio_send_microphone")
+    assert "scale_native" not in saved["guest"]
+    assert not ui.host_view.audio_microphone_row.get_active() and ui.guest_view.scale_row.get_active()
 
 
 def test_preferences_stay_open_during_restore(preferences, monkeypatch, tmp_path):

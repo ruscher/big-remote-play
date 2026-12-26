@@ -17,8 +17,9 @@ from big_remote_play.utils.i18n import _
 from big_remote_play.utils.icons import create_icon_widget
 from big_remote_play.utils.vpn_accounts import CommandResult, TailscaleProfile, TailscaleProfiles, VPNAccountManager, ZeroTierNetwork, ZeroTierNetworks
 
-from .components import content_dialog, content_page, name_icon_button, weakly
-from .network_common import RowGroup, Worker, ask_name, loading_row, message_row, push_page, unreadable_rows
+from .components import WrapRow, content_dialog, content_page, name_icon_button, weakly
+from .network_common import RowGroup, Worker, ask_name, confirm, loading_row, message_row, push_page, take_lost_focus, unreadable_rows
+from .tailscale_accounts import permission_row, profile_name, profile_row
 
 
 class VPNAccountsDialog:
@@ -48,6 +49,7 @@ class VPNAccountsDialog:
         self._reader = Worker()
         self._closed = False
         self._busy = False
+        self._acted = False  # the rows being read replace the one that was pressed
 
         self.content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=20)
         self.tailscale_group = RowGroup(
@@ -130,19 +132,13 @@ class VPNAccountsDialog:
     def _show(self, profiles: TailscaleProfiles, networks: ZeroTierNetworks) -> None:
         self.tailscale_group.replace(self._tailscale_rows(profiles))
         self.zerotier_group.replace(self._zerotier_rows(networks))
+        if self._acted:
+            self._acted = False
+            take_lost_focus(self.content)
 
     def _tailscale_rows(self, profiles: TailscaleProfiles) -> list[Gtk.Widget]:
         if profiles.needs_permission:
-            row = Adw.ActionRow(
-                title=_("Permission is needed to see your Tailscale accounts"),
-                subtitle=_("Allow it once. Your password is requested; afterwards Tailscale works without it."),
-                use_markup=False,
-            )
-            button = Gtk.Button(label=_("Allow"), valign=Gtk.Align.CENTER)
-            button.connect("clicked", weakly(self._grant_tailscale))
-            row.add_suffix(button)
-            row.set_activatable_widget(button)
-            return [row]
+            return [permission_row(self._grant_tailscale)]
         if profiles.error and not profiles.profiles:
             return unreadable_rows(_("The accounts could not be read."), profiles.error, weakly(self.refresh))
         if not profiles.profiles:
@@ -159,73 +155,57 @@ class VPNAccountsDialog:
 
     def _zerotier_rows(self, networks: ZeroTierNetworks) -> list[Gtk.Widget]:
         if networks.needs_privilege:
-            row = Adw.ActionRow(
-                title=_("Permission is required to list ZeroTier networks"),
-                subtitle=_("Grant access once to read the networks configured by the ZeroTier service."),
-                use_markup=False,
-            )
-            button = Gtk.Button(label=_("Grant access"), valign=Gtk.Align.CENTER)
+            button = Gtk.Button(label=_("Grant access"))
             button.connect("clicked", weakly(self.refresh, privileged_zerotier=True))
-            row.add_suffix(button)
-            row.set_activatable_widget(button)
-            return [row]
+            return [
+                WrapRow(
+                    _("Permission is required to list ZeroTier networks"),
+                    _("Grant access once to read the networks configured by the ZeroTier service."),
+                    create_icon_widget("brp-dialog-information-symbolic", size=18, css_class="brp-row-icon"),
+                    [button],
+                )
+            ]
         if networks.error and not networks.networks:
             return unreadable_rows(_("The networks could not be read."), networks.error, weakly(self.refresh))
         if not networks.networks:
             return [message_row(_("No network found"), _("This computer has not joined a ZeroTier network yet."))]
         return [self._zerotier_row(network) for network in networks.networks]
 
-    def _tailscale_row(self, profile: TailscaleProfile, switching_supported: bool) -> Adw.ActionRow:
+    def _tailscale_row(self, profile: TailscaleProfile, switching_supported: bool) -> WrapRow:
+        row = profile_row(profile, self._run_profile_switch if switching_supported else None)
         provider = "Headscale" if profile.provider == "headscale" else "Tailscale"
-        details = [value for value in (provider, profile.account, profile.tailnet) if value]
-        row = Adw.ActionRow(use_markup=False, title=profile.display_name)
-        row.set_subtitle(" · ".join(details))
-        row.add_prefix(create_icon_widget("brp-headscale-symbolic" if profile.provider == "headscale" else "brp-tailscale-symbolic", size=18))
-
-        if profile.selected:
-            badge = Gtk.Label(label=_("Active"), valign=Gtk.Align.CENTER)
-            badge.add_css_class("accent")
-            badge.add_css_class("caption")
-            row.add_suffix(badge)
-        elif switching_supported:
-            switch = Gtk.Button(label=_("Switch"), valign=Gtk.Align.CENTER)
-            switch.update_property([Gtk.AccessibleProperty.LABEL], [_("Switch to {name}").format(name=profile.display_name)])
-            switch.connect("clicked", weakly(self._run_profile_switch, profile))
-            row.add_suffix(switch)
-
+        row.set_subtitle(" · ".join(value for value in (provider, row.get_subtitle()) if value))
         rename = Gtk.Button(icon_name="document-edit-symbolic", valign=Gtk.Align.CENTER)
         rename.add_css_class("flat")
         name_icon_button(rename, _("Rename locally"))
         rename.connect("clicked", weakly(self._rename_tailscale, profile))
-        row.add_suffix(rename)
+        row.add_control(rename)
 
         if profile.removable and switching_supported:
             remove = Gtk.Button(icon_name="user-trash-symbolic", valign=Gtk.Align.CENTER)
             remove.add_css_class("flat")
             name_icon_button(remove, _("Remove account from this computer"))
             remove.connect("clicked", weakly(self._confirm_remove_profile, profile))
-            row.add_suffix(remove)
+            row.add_control(remove)
         return row
 
-    def _zerotier_row(self, network: ZeroTierNetwork) -> Adw.ActionRow:
+    def _zerotier_row(self, network: ZeroTierNetwork) -> WrapRow:
         addresses = ", ".join(network.assigned_addresses)
         status = self._zerotier_status_label(network)
         subtitle = " · ".join(value for value in (status, addresses, network.network_id) if value)
-        row = Adw.ActionRow(use_markup=False, title=network.display_name)
-        row.set_subtitle(subtitle)
-        row.add_prefix(create_icon_widget("brp-zerotier-symbolic", size=18))
+        row = WrapRow(network.display_name, subtitle, create_icon_widget("brp-zerotier-symbolic", size=18), [])
 
         rename = Gtk.Button(icon_name="document-edit-symbolic", valign=Gtk.Align.CENTER)
         rename.add_css_class("flat")
         name_icon_button(rename, _("Rename locally"))
         rename.connect("clicked", weakly(self._rename_zerotier, network))
-        row.add_suffix(rename)
+        row.add_control(rename)
 
         leave = Gtk.Button(icon_name="network-offline-symbolic", valign=Gtk.Align.CENTER)
         leave.add_css_class("flat")
         name_icon_button(leave, _("Leave this ZeroTier network"))
         leave.connect("clicked", weakly(self._confirm_leave_network, network))
-        row.add_suffix(leave)
+        row.add_control(leave)
         return row
 
     @staticmethod
@@ -264,37 +244,29 @@ class VPNAccountsDialog:
         self._operate(self.manager.grant_tailscale_operator, _("Tailscale works without your password now"))
 
     def _run_profile_switch(self, profile: TailscaleProfile) -> None:
-        self.show_toast(_("Switching to {name}…").format(name=profile.display_name))
+        self.show_toast(_("Switching to {name}…").format(name=profile_name(profile)))
         self._operate(lambda: self.manager.switch_tailscale_profile(profile.profile_id), _("Account switched"))
 
     def _confirm_remove_profile(self, profile: TailscaleProfile) -> None:
-        dialog = Adw.AlertDialog(
-            heading=_("Remove this account from this computer?"),
-            body=_("The online account is not deleted. You can add it again by signing in."),
+        confirm(
+            self.parent,
+            _("Remove this account from this computer?"),
+            _("The online account is not deleted. You can add it again by signing in."),
+            _("Remove"),
+            lambda: self._remove_profile(profile),
         )
-        dialog.add_response("cancel", _("Cancel"))
-        dialog.add_response("remove", _("Remove"))
-        dialog.set_response_appearance("remove", Adw.ResponseAppearance.DESTRUCTIVE)
-        dialog.set_default_response("cancel")
-        dialog.set_close_response("cancel")
-        dialog.connect("response", lambda _dialog, response: self._remove_profile(profile) if response == "remove" else None)
-        dialog.present(self.parent)
 
     def _remove_profile(self, profile: TailscaleProfile) -> None:
         self._operate(lambda: self.manager.remove_tailscale_profile(profile.profile_id), _("Account removed from this computer"))
 
     def _confirm_leave_network(self, network: ZeroTierNetwork) -> None:
-        dialog = Adw.AlertDialog(
-            heading=_("Leave this ZeroTier network?"),
-            body=_("This computer will no longer see devices on this network until it joins again."),
+        confirm(
+            self.parent,
+            _("Leave this ZeroTier network?"),
+            _("This computer will no longer see devices on this network until it joins again."),
+            _("Leave network"),
+            lambda: self._leave_network(network),
         )
-        dialog.add_response("cancel", _("Cancel"))
-        dialog.add_response("leave", _("Leave network"))
-        dialog.set_response_appearance("leave", Adw.ResponseAppearance.DESTRUCTIVE)
-        dialog.set_default_response("cancel")
-        dialog.set_close_response("cancel")
-        dialog.connect("response", lambda _dialog, response: self._leave_network(network) if response == "leave" else None)
-        dialog.present(self.parent)
 
     def _leave_network(self, network: ZeroTierNetwork) -> None:
         self._operate(lambda: self.manager.leave_zerotier_network(network.network_id), _("ZeroTier network left"))
@@ -303,6 +275,7 @@ class VPNAccountsDialog:
         self._set_busy(False)
         self.show_toast(success_message if success else _("Operation failed: {error}").format(error=redact(detail.strip())[:200] or _("Unknown error")))
         if not self._closed:
+            self._acted = True
             self.refresh()
         return False
 
@@ -322,11 +295,7 @@ class VPNAccountsDialog:
 
     def _rename(self, heading: str, current: str, save: Callable[[str], object]) -> None:
         def store(name: str) -> None:
-            try:
-                save(name)
-            except OSError:
-                self.show_toast(_("Could not save the change."))
-                return
+            save(name)
             self.refresh()
 
         ask_name(self.parent, heading, _("This changes only the name shown by Big Remote Play."), current, store)

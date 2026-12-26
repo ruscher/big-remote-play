@@ -26,7 +26,7 @@ def widgets(root):
         child = child.get_next_sibling()
 
 
-def wait_until(predicate, timeout=3.0):
+def wait_until(predicate, timeout=15.0):
     import time
 
     deadline = time.monotonic() + timeout

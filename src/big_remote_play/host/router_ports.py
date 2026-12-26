@@ -30,7 +30,7 @@ import shutil
 import subprocess
 import urllib.parse
 import urllib.request
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Collection, Iterable
 from dataclasses import dataclass, field
 
 from big_remote_play.integration_contracts import SUNSHINE_DEFAULT_BASE_PORT, sunshine_stream_ports
@@ -95,6 +95,7 @@ class Outcome:
     failed: tuple[tuple[int, str], ...] = ()
     asked: tuple[tuple[int, str], ...] = ()  # forwards the router accepted, listed or not
     lines: tuple[str, ...] = field(default=(), compare=False)
+    address: str = ""  # of this computer towards the router
 
     @property
     def ok(self) -> bool:
@@ -275,18 +276,35 @@ def locate(*, runner: Runner | None = None, fetch: Fetcher | None = None, which:
     return read_state(url, model, runner=runner), local
 
 
-def _ours(mapping: Mapping, local: str) -> bool:
-    return mapping.description == DESCRIPTION and mapping.client == local
+def _ours(mapping: Mapping, addresses: Collection[str]) -> bool:
+    return mapping.description == DESCRIPTION and mapping.client in addresses
 
 
-def _open_for(state: RouterState, local: str) -> set[tuple[int, str]]:
-    return {(item.external_port, item.protocol) for item in state.mappings if _ours(item, local)}
+def _open_for(state: RouterState, addresses: Collection[str]) -> set[tuple[int, str]]:
+    return {(item.external_port, item.protocol) for item in state.mappings if _ours(item, addresses)}
+
+
+def _remove(url: str, port: int, proto: str, runner: Runner) -> bool:
+    try:
+        return _removed(runner(["upnpc", "-u", url, "-d", str(port), proto]))
+    except (OSError, subprocess.SubprocessError):
+        return False
 
 
 def open_ports(
-    ports: Iterable[tuple[int, str]], *, runner: Runner | None = None, fetch: Fetcher | None = None, which: Callable[[str], str | None] | None = None, lease: int = LEASE_SECONDS
+    ports: Iterable[tuple[int, str]],
+    *,
+    earlier: Collection[str] = (),
+    runner: Runner | None = None,
+    fetch: Fetcher | None = None,
+    which: Callable[[str], str | None] | None = None,
+    lease: int = LEASE_SECONDS,
 ) -> Outcome:
-    """Ask the router to forward ``ports`` to this computer, then read them back."""
+    """Ask the router to forward ``ports`` to this computer, then read them back.
+
+    ``earlier`` are the addresses it had when it opened ports before: its forwards
+    to them are replaced, never taken for those of another device.
+    """
     runner = runner or _run
     fetch = fetch or _fetch
     which = which or shutil.which
@@ -297,8 +315,8 @@ def open_ports(
     lines: list[str] = []
     asked: list[tuple[int, str]] = []
     for port, proto in ports:
-        taken = next((item for item in state.mappings if item.external_port == port and item.protocol == proto and not _ours(item, local)), None)
-        if taken is not None:
+        taken = next((item for item in state.mappings if item.external_port == port and item.protocol == proto and not _ours(item, (local,))), None)
+        if taken is not None and not (_ours(taken, earlier) and _remove(state.url, port, proto, runner)):
             lines.append(f"{proto} {port} already forwarded to {taken.client} ({taken.description})")
             continue
         try:
@@ -315,14 +333,21 @@ def open_ports(
     present = {(item.external_port, item.protocol) for item in after.mappings if item.client == local and item.internal_port == item.external_port}
     opened = tuple(item for item in ports if item in present)
     failed = tuple(item for item in ports if item not in present)
-    return Outcome(after, opened, failed, tuple(asked), tuple(lines))
+    return Outcome(after, opened, failed, tuple(asked), tuple(lines), local)
 
 
-def close_ports(ports: Iterable[tuple[int, str]], *, runner: Runner | None = None, fetch: Fetcher | None = None, which: Callable[[str], str | None] | None = None) -> Outcome:
+def close_ports(
+    ports: Iterable[tuple[int, str]],
+    *,
+    earlier: Collection[str] = (),
+    runner: Runner | None = None,
+    fetch: Fetcher | None = None,
+    which: Callable[[str], str | None] | None = None,
+) -> Outcome:
     """Remove the forwards Big Remote Play made for this computer, and nothing else.
 
     ``ports`` are the ones the router accepted (:attr:`Outcome.asked`): those it refuses
-    to list are removed without being seen.
+    to list are removed without being seen. ``earlier`` as in :func:`open_ports`.
     """
     runner = runner or _run
     fetch = fetch or _fetch
@@ -331,17 +356,12 @@ def close_ports(ports: Iterable[tuple[int, str]], *, runner: Runner | None = Non
     state, local = locate(runner=runner, fetch=fetch, which=which)
     if not state.found or not local:
         return Outcome(state, failed=tuple(sorted(wanted)))
-    others = {(item.external_port, item.protocol) for item in state.mappings if not _ours(item, local)}
-    wanted = wanted & _open_for(state, local) if state.listed_all else wanted - others
-    removed: set[tuple[int, str]] = set()
-    for port, proto in sorted(wanted):
-        try:
-            if _removed(runner(["upnpc", "-u", state.url, "-d", str(port), proto])):
-                removed.add((port, proto))
-        except (OSError, subprocess.SubprocessError):
-            pass
+    addresses = {local, *earlier}
+    others = {(item.external_port, item.protocol) for item in state.mappings if not _ours(item, addresses)}
+    wanted = wanted & _open_for(state, addresses) if state.listed_all else wanted - others
+    removed = {(port, proto) for port, proto in sorted(wanted) if _remove(state.url, port, proto, runner)}
     after = read_state(state.url, state.model, runner=runner)
-    left = wanted & _open_for(after, local)
+    left = wanted & _open_for(after, addresses)
     if not after.listed_all:
         left |= wanted - removed
     return Outcome(after, tuple(sorted(wanted - left)), tuple(sorted(left)))

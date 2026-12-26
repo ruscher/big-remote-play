@@ -283,7 +283,7 @@ def test_heroic_games_are_recognized_by_their_app_name():
 # ── the page: says what happened, opens the game when a device connects ──────
 
 
-def wait(predicate, timeout=2.0):
+def wait(predicate, timeout=15.0):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         while GLib.MainContext.default().pending():

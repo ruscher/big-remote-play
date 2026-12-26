@@ -197,3 +197,36 @@ def test_second_pairing_refused(stubborn, monkeypatch):
 def test_certificate_of_an_earlier_pairing_is_no_success(stubborn, monkeypatch):
     monkeypatch.setattr(moonlight_client, "paired_host_certificate", lambda _host: "stored before")
     assert not stubborn.pair(GAME_PC)
+
+
+def test_a_window_without_a_picture_is_no_stream(stubborn):
+    assert stubborn.connect(GAME_PC)
+    assert stubborn.wait_for_stream(timeout=2) is False
+
+
+class CancelledMeanwhile:
+    """The person cancels between two looks at the event."""
+
+    def __init__(self):
+        self.answers = iter([False])
+
+    def is_set(self):
+        return next(self.answers, True)
+
+
+def test_stream_cancelled_while_it_starts_is_stopped(stubborn):
+    assert not stubborn.connect(GAME_PC, cancel_event=CancelledMeanwhile())
+    assert Stubborn.started[0].killed and not stubborn.is_connected()
+
+
+def test_pairing_cancelled_as_the_certificate_appears(stubborn, monkeypatch):
+    cancel = threading.Event()
+
+    def certificate(_host):
+        if not Stubborn.started:
+            return ""
+        cancel.set()
+        return "new"
+
+    monkeypatch.setattr(moonlight_client, "paired_host_certificate", certificate)
+    assert not stubborn.pair(GAME_PC, cancel_event=cancel)

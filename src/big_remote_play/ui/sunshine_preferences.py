@@ -23,7 +23,7 @@ from big_remote_play.utils.system_check import SystemCheck
 from big_remote_play.utils.uri import open_path
 
 from .components import set_row_icon, sidebar_dialog
-from .network_common import Worker, confirm
+from .network_common import Worker, confirm, message_row, turn_on_again
 
 
 def live_apply_blocked() -> str | None:
@@ -190,6 +190,11 @@ class SunshineSettings:
         page = Adw.PreferencesPage()
         group = Adw.PreferencesGroup(description=description)
         fill(group)
+        if self.config.load_error:
+            problem = Adw.PreferencesGroup()
+            problem.add(message_row(_("Sunshine's settings file could not be read, so it was left as it is. Check its permissions or contents."), "", "dialog-warning-symbolic"))
+            page.add(problem)
+            group.set_sensitive(fill == self.setup_config_files_tab)  # the others would show Sunshine's defaults as the choices made
         page.add(group)
         return page
 
@@ -459,11 +464,11 @@ class SunshineSettings:
         """Run ``work`` in a worker, with the button out of use until ``done`` has its result."""
 
         def finish(result: object) -> None:
-            btn.set_sensitive(True)
+            turn_on_again(btn)
             done(result)
 
         def fail(_error: BaseException) -> None:  # the settings file, which names the account, cannot be read
-            btn.set_sensitive(True)
+            turn_on_again(btn)
             self.config.load()
             self._toast_not_saved(btn)
 

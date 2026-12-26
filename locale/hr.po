@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: big-remote-play\n"
 "Report-Msgid-Bugs-To: https://github.com/biglinux/big-remote-play/issues\n"
-"POT-Creation-Date: 2026-12-26 01:53+0000\n"
+"POT-Creation-Date: 2026-12-26 05:17+0000\n"
 "PO-Revision-Date: 2026-09-16 00:00-0300\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Croatian\n"
@@ -417,7 +417,6 @@ msgid "Actions for {name}"
 msgstr "Radnje za {name}"
 
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Active"
 msgstr "Aktivno"
 
@@ -705,7 +704,6 @@ msgstr ""
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/remote_connection.py
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 #: src/big_remote_play/ui/zerotier_join.py
 msgid "Allow"
 msgstr "Dopusti"
@@ -759,7 +757,6 @@ msgstr ""
 "se tražiti vaša lozinka."
 
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid ""
 "Allow it once. Your password is requested; afterwards Tailscale works "
 "without it."
@@ -1689,11 +1686,9 @@ msgstr "Može se povezati bez novog PIN-a"
 #: src/big_remote_play/ui/headscale_wizard.py
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
 #: src/big_remote_play/ui/performance_monitor.py
-#: src/big_remote_play/ui/preferences.py
 #: src/big_remote_play/ui/private_network_view.py
 #: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/remote_connection.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Cancel"
 msgstr "Otkaži"
 
@@ -2666,6 +2661,7 @@ msgstr ""
 
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 365
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
+#: src/big_remote_play/ui/network_devices.py
 msgid "Copy"
 msgstr "Kopiraj"
 
@@ -2811,10 +2807,8 @@ msgstr "Nije moguće vratiti postavke veze. Provjerite dozvole datoteka."
 msgid "Could not restore the backup"
 msgstr "Nije moguće vratiti sigurnosnu kopiju"
 
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
 #: src/big_remote_play/ui/private_network_view.py
-#: src/big_remote_play/ui/provider_page.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Could not save the change."
 msgstr "Promjenu nije moguće spremiti."
 
@@ -2918,11 +2912,12 @@ msgstr "Datoteka vjerodajnica"
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid ""
-"Credentials are kept in the system keyring. They are never shown again after "
-"saving."
+"Credentials are kept in the system keyring, or in a file only your user can "
+"read when there is none. They are never shown again after saving."
 msgstr ""
-"Podaci za prijavu čuvaju se u privjesku ključeva sustava. Nakon spremanja "
-"više se nikada ne prikazuju."
+"Podaci za prijavu čuvaju se u privjesku ključeva sustava ili, ako ga nema, u "
+"datoteci koju može čitati samo vaš korisnik. Nakon spremanja više se nikada "
+"ne prikazuju."
 
 # #-#-#-#-#  big-remote-play.pot (big-remote-play)  #-#-#-#-#
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 601
@@ -4269,10 +4264,6 @@ msgstr ""
 "Viša kvaliteta slike zahtijeva više procesorske snage, memorije i brzine "
 "veze. Ako neko računalo ili mreža ne može pratiti, prijenos može "
 "zastajkivati ili kasniti."
-
-#: src/big_remote_play/ui/game_library_dialog.py
-msgid "Highest video bitrate of Desktop Low."
-msgstr "Najveća brzina prijenosa videa za Desktop Low."
 
 #: src/big_remote_play/ui/history_dialog.py
 msgid "History"
@@ -5894,6 +5885,10 @@ msgstr "Naziv na mreži"
 msgid "Nameserver"
 msgstr "Imenski poslužitelj"
 
+#: src/big_remote_play/ui/headscale_wizard.py
+msgid "Nameservers (optional)"
+msgstr "Imenski poslužitelji (neobavezno)"
+
 #: src/big_remote_play/ui/main_window.py
 msgid "Navigation"
 msgstr "Navigacija"
@@ -6422,7 +6417,7 @@ msgstr "Nije instalirano"
 msgid "Not known: the picture could not start."
 msgstr "Ne zna se: slika se nije mogla pokrenuti."
 
-#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/pairing_prompt.py
+#: src/big_remote_play/ui/pairing_prompt.py
 #: src/big_remote_play/ui/private_network_view.py
 msgid "Not now"
 msgstr "Ne sada"
@@ -7334,10 +7329,6 @@ msgstr ""
 msgid "Paste the credential first."
 msgstr "Najprije zalijepite podatke za prijavu."
 
-#: src/big_remote_play/ui/headscale_wizard.py
-msgid "Paste the two nameservers (optional)"
-msgstr "Zalijepite oba imenska poslužitelja (neobavezno)"
-
 #: src/big_remote_play/ui/network_devices.py
 msgid "Paste the whole sign-in link shown on the other computer."
 msgstr "Zalijepite cijelu poveznicu za prijavu prikazanu na drugom računalu."
@@ -7366,7 +7357,6 @@ msgid "Permission granted"
 msgstr "Dopuštenje odobreno"
 
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Permission is needed to see your Tailscale accounts"
 msgstr "Potrebno je dopuštenje za prikaz vaših Tailscale računa"
 
@@ -9018,12 +9008,9 @@ msgid "Sign-in expired"
 msgstr "Prijava je istekla"
 
 #: src/big_remote_play/ui/headscale_wizard.py
+#: src/big_remote_play/ui/network_devices.py
 msgid "Sign-in link"
 msgstr "Poveznica za prijavu"
-
-#: src/big_remote_play/ui/network_devices.py
-msgid "Sign-in link shown on that computer"
-msgstr "Poveznica za prijavu prikazana na tom računalu"
 
 #: src/big_remote_play/ui/network_common.py
 msgid "Sign-in needed"
@@ -9957,7 +9944,6 @@ msgstr "Prijeđite prstom od lijevog ruba zaslona"
 #: src/big_remote_play/ui/headscale_wizard.py
 #: src/big_remote_play/ui/remote_connection.py
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Switch"
 msgstr "Promijeni"
 
@@ -9986,7 +9972,6 @@ msgid "Switch the mouse between game mode and desktop mode"
 msgstr "Prebaci miš između načina za igru i načina za radnu površinu"
 
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 #, python-brace-format
 msgid "Switch to {name}"
 msgstr "Prebaci na {name}"
@@ -10023,8 +10008,8 @@ msgid "TCP ports in use: {ports}"
 msgstr "TCP priključci u upotrebi: {ports}"
 
 #: src/big_remote_play/ui/api_access_dialog.py
-msgid "Tags for new devices (for example tag:gaming)"
-msgstr "Oznake za nove uređaje (na primjer tag:gaming)"
+msgid "Tags for new devices"
+msgstr "Oznake za nove uređaje"
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid "Tags look like tag:name, using lowercase letters, digits and hyphens."
@@ -11352,12 +11337,6 @@ msgstr ""
 "Play."
 
 #: src/big_remote_play/ui/api_access_dialog.py
-msgid "The system keyring is locked or unavailable. Nothing was saved."
-msgstr ""
-"Privjesak ključeva sustava zaključan je ili nedostupan. Ništa nije "
-"spremljeno."
-
-#: src/big_remote_play/ui/api_access_dialog.py
 #: src/big_remote_play/ui/preferences.py
 msgid "The system keyring is locked or unavailable. Unlock it and try again."
 msgstr ""
@@ -11606,6 +11585,10 @@ msgstr ""
 "postavljena gornja granica ograničava viši zahtjev; 0 znači bez ograničenja. "
 "Kodek i HDR također ovise o oba računala. Promjene se primjenjuju pri "
 "ponovnom pokretanju dijeljenja."
+
+#: src/big_remote_play/ui/dependency_installer.py
+msgid "This computer could not be checked."
+msgstr "Ovo računalo nije bilo moguće provjeriti."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "This computer could not join."
@@ -12173,6 +12156,7 @@ msgstr "Pouzdani izvori web-sučelja"
 
 #: src/big_remote_play/host/health_checks.py
 #: src/big_remote_play/ui/dependency_installer.py
+#: src/big_remote_play/ui/game_library_dialog.py
 #: src/big_remote_play/ui/guest_view.py
 #: src/big_remote_play/ui/network_common.py
 #: src/big_remote_play/ui/private_network_view.py
@@ -13418,10 +13402,6 @@ msgstr "nepoznata vrsta sesije"
 #: build-aux/i18n/br.com.biglinux.remoteplay.desktop.in
 msgid "game;remote;play;stream;streaming;Sunshine;Moonlight;VPN;"
 msgstr "igra;udaljeno;igrati;strujanje;stream;streaming;Sunshine;Moonlight;VPN;"
-
-#: src/big_remote_play/ui/controls_help.py
-msgid "iPhone and iPad"
-msgstr "iPhone i iPad"
 
 #: src/big_remote_play/ui/provider_page.py
 msgid "journalctl -u headscale"

@@ -202,7 +202,7 @@ class KeyringOrFile:
     def _write(self, data: dict[str, str]) -> None:
         try:
             if data:
-                secure_write_text(str(self.path), json.dumps(data, sort_keys=True))
+                secure_write_text(str(self.path), json.dumps(data, sort_keys=True), durable=True)
             else:
                 self.path.unlink(missing_ok=True)
         except OSError as error:
@@ -286,7 +286,7 @@ class CredentialStore:
         return _read_credentials_file(self.metadata_file)
 
     def _save(self, payload: dict[str, Any]) -> None:
-        secure_write_text(str(self.metadata_file), json.dumps(payload, indent=2, sort_keys=True) + "\n")
+        secure_write_text(str(self.metadata_file), json.dumps(payload, indent=2, sort_keys=True) + "\n", durable=True)
 
     # ── public API ─────────────────────────────────────────────────────────
     def save(self, kind: CredentialKind, secret: str, *, scope: str = "default", client_id: str = "", tags: tuple[str, ...] = ()) -> CredentialInfo:

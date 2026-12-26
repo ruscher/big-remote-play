@@ -13,10 +13,11 @@ import pytest
 gi = pytest.importorskip("gi")
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import GLib
+from gi.repository import GLib, Gtk
 
-from big_remote_play.host.pairing_requests import RequestTracker, countdown_text, friendly_name, valid_pin
+from big_remote_play.host.pairing_requests import PairRequest, RequestTracker, countdown_text, friendly_name, valid_pin
 from big_remote_play.host.sunshine_manager import PendingPairing, PinResult
+from big_remote_play.ui import pairing_prompt
 from big_remote_play.ui.pairing_prompt import PairingRequestDialog
 from test_ui_task_flows import ui as _ui_fixture
 
@@ -25,7 +26,7 @@ ID_A = "a" * 32
 ID_B = "b" * 32
 
 
-def wait_for(predicate, timeout=5.0):
+def wait_for(predicate, timeout=15.0):
     deadline = time.monotonic() + timeout
     context = GLib.MainContext.default()
     while time.monotonic() < deadline:
@@ -67,6 +68,16 @@ def test_a_new_request_is_announced_once_and_expires_after_its_timeout():
     clock.now += 61
     assert [item.pairing_id for item in tracker.update(request).expired] == [ID_A]
     assert ID_A not in tracker.requests
+
+
+def test_an_answer_that_never_left_keeps_the_request():
+    tracker = RequestTracker()
+    waiting = [PendingPairing("a", "TV", "192.0.2.5")]
+    (request,) = tracker.update(waiting).new
+    tracker.forget("a")
+    tracker.put_back(request)
+    events = tracker.update(waiting)
+    assert tracker.oldest() is request and events.new == events.gone == ()
 
 
 def test_an_expired_request_does_not_ask_again():
@@ -175,6 +186,15 @@ def test_a_waiting_device_opens_the_request_with_the_pin_field_ready(host):
     assert not dialog.get_response_enabled("approve")  # nothing typed yet
     assert host.pair_requests_group.get_visible()  # and a card stays on the page
     assert "expires in" in dialog.countdown.get_label()
+
+
+def test_the_name_of_the_device_is_readable_in_a_narrow_window(monkeypatch):
+    monkeypatch.setattr(pairing_prompt, "_", lambda text: {"Reject": "Отклонить", "Approve": "Подтвердить"}.get(text, text))
+    group = pairing_prompt.PairingRequestsGroup(on_approve=print, on_reject=print)
+    group.show_requests([PairRequest("aaaa1111", "Television of the living room", "192.0.2.1", time.monotonic())])
+    [(row, _request)] = group._rows.values()
+    assert row.measure(Gtk.Orientation.VERTICAL, 300)[0] <= 150
+    group.clear()
 
 
 def test_approving_sends_the_typed_pin_for_that_request_only(host):

@@ -254,13 +254,22 @@ class TouchControls:
             facts = backend.gather(mode, sunshine_config, sharing=bool(context.get("sharing")), game_window=bool(context.get("game_window")), keyboard=self._keyboard_factory())
             return facts, backend.checks(facts)
 
-        self._worker.submit(work, self._show_checks, failed=lambda error: self.summary_row.set_title(_("Could not check: {error}").format(error=error)))
+        self._worker.submit(work, self._show_checks, failed=lambda error: self._show_failure(_("Could not check: {error}").format(error=error)))
 
-    def _show_checks(self, result) -> None:
-        facts, checks = result
+    def _show_failure(self, text: str) -> None:
+        """Alone: the check mark and the rows of the last check are not about this."""
+        self._clear_checks()
+        self.summary_row.set_title(text)
+        set_row_icon(self.summary_row, "dialog-warning-symbolic")
+
+    def _clear_checks(self) -> None:
         for row in self._check_rows:
             self.checks_group.remove(row)
         self._check_rows = []
+
+    def _show_checks(self, result) -> None:
+        facts, checks = result
+        self._clear_checks()
         for check in checks:
             title, subtitle = check_text(check)
             row = Adw.ActionRow(use_markup=False, title=title, subtitle=subtitle)
@@ -342,7 +351,7 @@ class TouchControls:
         def failed(error: BaseException) -> None:
             text = _("Could not use the on-screen controller: {error}").format(error=error)
             if self.dialog is not None and self.dialog.get_mapped():
-                self.summary_row.set_title(text)
+                self._show_failure(text)
             else:
                 self._notify(text)
 

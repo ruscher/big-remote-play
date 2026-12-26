@@ -86,6 +86,13 @@ def test_ping_parses_the_c_locale_reply_and_refuses_non_addresses():
     assert len(calls) == 2
 
 
+def test_only_an_address_is_looked_up():
+    asked = []
+    for text in ("", "game-pc.example", "--help"):
+        assert route_to(text, runner=lambda argv, timeout: asked.append(argv)) is None
+    assert not asked
+
+
 def test_the_route_decides_local_or_private_network():
     def runner(argv, timeout):
         assert argv[:4] == ["ip", "-j", "route", "get"]

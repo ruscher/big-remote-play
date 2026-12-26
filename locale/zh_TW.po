@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: big-remote-play\n"
 "Report-Msgid-Bugs-To: https://github.com/biglinux/big-remote-play/issues\n"
-"POT-Creation-Date: 2026-12-26 01:53+0000\n"
+"POT-Creation-Date: 2026-12-26 05:17+0000\n"
 "PO-Revision-Date: 2026-09-16 00:00-0300\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Chinese (Traditional, Taiwan)\n"
@@ -401,7 +401,6 @@ msgid "Actions for {name}"
 msgstr "{name} 的動作"
 
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Active"
 msgstr "使用中"
 
@@ -676,7 +675,6 @@ msgstr ""
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/remote_connection.py
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 #: src/big_remote_play/ui/zerotier_join.py
 msgid "Allow"
 msgstr "允許"
@@ -723,7 +721,6 @@ msgid ""
 msgstr "只需允許一次，就能在這台電腦上使用 ZeroTier。可能會要求輸入密碼。"
 
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid ""
 "Allow it once. Your password is requested; afterwards Tailscale works "
 "without it."
@@ -1601,11 +1598,9 @@ msgstr "不需新的 PIN 即可連線"
 #: src/big_remote_play/ui/headscale_wizard.py
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
 #: src/big_remote_play/ui/performance_monitor.py
-#: src/big_remote_play/ui/preferences.py
 #: src/big_remote_play/ui/private_network_view.py
 #: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/remote_connection.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Cancel"
 msgstr "取消"
 
@@ -2543,6 +2538,7 @@ msgstr "複製這台電腦的名稱和私人位址，方便傳送給對方"
 # line: 720
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 380
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
+#: src/big_remote_play/ui/network_devices.py
 msgid "Copy"
 msgstr "複製"
 
@@ -2689,10 +2685,8 @@ msgstr "無法重設連線設定。請檢查檔案權限。"
 msgid "Could not restore the backup"
 msgstr "無法還原備份"
 
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
 #: src/big_remote_play/ui/private_network_view.py
-#: src/big_remote_play/ui/provider_page.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Could not save the change."
 msgstr "無法儲存變更。"
 
@@ -2796,9 +2790,11 @@ msgstr "憑證檔案"
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid ""
-"Credentials are kept in the system keyring. They are never shown again after "
-"saving."
-msgstr "憑證會保存在系統鑰匙圈中。儲存後就不會再顯示。"
+"Credentials are kept in the system keyring, or in a file only your user can "
+"read when there is none. They are never shown again after saving."
+msgstr ""
+"憑證會保存在系統鑰匙圈中；如果沒有鑰匙圈，則保存在只有你的使用者帳號能讀取的"
+"檔案中。儲存後就不會再顯示。"
 
 # #-#-#-#-#  big-remote-play.pot (big-remote-play)  #-#-#-#-#
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 662
@@ -4099,10 +4095,6 @@ msgid ""
 msgstr ""
 "較高的影像品質需要更多處理能力、記憶體與連線速度。如果任一台電腦或網路無法負"
 "荷，串流可能會頓挫或延遲。"
-
-#: src/big_remote_play/ui/game_library_dialog.py
-msgid "Highest video bitrate of Desktop Low."
-msgstr "Desktop Low 的最高影像位元率。"
 
 #: src/big_remote_play/ui/history_dialog.py
 msgid "History"
@@ -5630,6 +5622,10 @@ msgstr "網路上的名稱"
 msgid "Nameserver"
 msgstr "名稱伺服器"
 
+#: src/big_remote_play/ui/headscale_wizard.py
+msgid "Nameservers (optional)"
+msgstr "名稱伺服器（選用）"
+
 #: src/big_remote_play/ui/main_window.py
 msgid "Navigation"
 msgstr "導覽"
@@ -6136,7 +6132,7 @@ msgstr "未安裝"
 msgid "Not known: the picture could not start."
 msgstr "未知：無法開始傳送畫面。"
 
-#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/pairing_prompt.py
+#: src/big_remote_play/ui/pairing_prompt.py
 #: src/big_remote_play/ui/private_network_view.py
 msgid "Not now"
 msgstr "暫時不要"
@@ -6991,10 +6987,6 @@ msgstr "將代碼貼到此頁面並加入網路。把同一組代碼傳給對方
 msgid "Paste the credential first."
 msgstr "請先貼上憑證。"
 
-#: src/big_remote_play/ui/headscale_wizard.py
-msgid "Paste the two nameservers (optional)"
-msgstr "貼上兩個名稱伺服器（選用）"
-
 #: src/big_remote_play/ui/network_devices.py
 msgid "Paste the whole sign-in link shown on the other computer."
 msgstr "貼上另一台電腦上顯示的完整登入連結。"
@@ -7033,7 +7025,6 @@ msgid "Permission granted"
 msgstr "已取得許可"
 
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Permission is needed to see your Tailscale accounts"
 msgstr "需要權限才能檢視您的 Tailscale 帳號"
 
@@ -8622,12 +8613,9 @@ msgid "Sign-in expired"
 msgstr "登入已過期"
 
 #: src/big_remote_play/ui/headscale_wizard.py
+#: src/big_remote_play/ui/network_devices.py
 msgid "Sign-in link"
 msgstr "登入連結"
-
-#: src/big_remote_play/ui/network_devices.py
-msgid "Sign-in link shown on that computer"
-msgstr "那台電腦上顯示的登入連結"
 
 #: src/big_remote_play/ui/network_common.py
 msgid "Sign-in needed"
@@ -9507,7 +9495,6 @@ msgstr "從螢幕左側邊緣向內滑動"
 #: src/big_remote_play/ui/headscale_wizard.py
 #: src/big_remote_play/ui/remote_connection.py
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Switch"
 msgstr "切換"
 
@@ -9534,7 +9521,6 @@ msgid "Switch the mouse between game mode and desktop mode"
 msgstr "在遊戲模式和桌面模式之間切換滑鼠"
 
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 #, python-brace-format
 msgid "Switch to {name}"
 msgstr "切換到 {name}"
@@ -9571,8 +9557,8 @@ msgid "TCP ports in use: {ports}"
 msgstr "使用中的 TCP 連接埠：{ports}"
 
 #: src/big_remote_play/ui/api_access_dialog.py
-msgid "Tags for new devices (for example tag:gaming)"
-msgstr "新裝置的標籤（例如 tag:gaming）"
+msgid "Tags for new devices"
+msgstr "新裝置的標籤"
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid "Tags look like tag:name, using lowercase letters, digits and hyphens."
@@ -10798,10 +10784,6 @@ msgid ""
 msgstr "系統鑰匙圈沒有儲存它。在關閉 Big Remote Play 之前仍可使用。"
 
 #: src/big_remote_play/ui/api_access_dialog.py
-msgid "The system keyring is locked or unavailable. Nothing was saved."
-msgstr "系統鑰匙圈已鎖定或無法使用。未儲存任何內容。"
-
-#: src/big_remote_play/ui/api_access_dialog.py
 #: src/big_remote_play/ui/preferences.py
 msgid "The system keyring is locked or unavailable. Unlock it and try again."
 msgstr "系統鑰匙圈已鎖定或無法使用。請解鎖後再試一次。"
@@ -11031,6 +11013,10 @@ msgstr ""
 "這台電腦負責擷取並編碼遊戲。在「連線」→「影像」中，另一台電腦會要求解析度、影"
 "格率與影像位元率。此處的位元率上限會限制更高的要求；0 表示不設上限。編解碼器"
 "和 HDR 也取決於兩台電腦是否都支援。變更會在重新開始分享時套用。"
+
+#: src/big_remote_play/ui/dependency_installer.py
+msgid "This computer could not be checked."
+msgstr "無法檢查這台電腦。"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "This computer could not join."
@@ -11561,6 +11547,7 @@ msgstr "受信任的 Web UI 來源"
 
 #: src/big_remote_play/host/health_checks.py
 #: src/big_remote_play/ui/dependency_installer.py
+#: src/big_remote_play/ui/game_library_dialog.py
 #: src/big_remote_play/ui/guest_view.py
 #: src/big_remote_play/ui/network_common.py
 #: src/big_remote_play/ui/private_network_view.py
@@ -12754,10 +12741,6 @@ msgstr "未知的工作階段類型"
 #: build-aux/i18n/br.com.biglinux.remoteplay.desktop.in
 msgid "game;remote;play;stream;streaming;Sunshine;Moonlight;VPN;"
 msgstr "遊戲;遠端;玩;串流;直播;streaming;Sunshine;Moonlight;VPN;"
-
-#: src/big_remote_play/ui/controls_help.py
-msgid "iPhone and iPad"
-msgstr "iPhone 和 iPad"
 
 #: src/big_remote_play/ui/provider_page.py
 msgid "journalctl -u headscale"

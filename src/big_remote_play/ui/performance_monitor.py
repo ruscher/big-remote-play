@@ -52,6 +52,7 @@ ROUTE_CACHE_SECONDS = 60.0
 from big_remote_play.utils.icons import create_icon_widget, set_icon
 
 from .connection_cards import DeviceConnectionCard, SessionKey, update_device_cards
+from .network_common import focus_default_answer
 
 # Told apart on light and dark cards alike (at least 3:1 on both).
 _LINE_COLORS = ("#e66100", "#3584e4", "#26a269", "#c061cb", "#ed333b", "#b5835a")
@@ -226,8 +227,6 @@ class PerformanceMonitor(Gtk.Box):
         self.add_css_class("brp-monitor")
         self.set_margin_top(12)
         self.set_margin_bottom(12)
-        self.set_margin_start(12)
-        self.set_margin_end(12)
         self._add_header()
         self._add_metrics()
         self._details_frame = Gtk.Frame()
@@ -412,6 +411,7 @@ class PerformanceMonitor(Gtk.Box):
         dialog.set_response_appearance("end", Adw.ResponseAppearance.DESTRUCTIVE)
         dialog.set_default_response("cancel")
         dialog.set_close_response("cancel")
+        focus_default_answer(dialog)
         paired: list[str] = []  # the identifier of each device after "No device"
 
         def show_paired(clients: list[dict[str, object]] | None) -> bool:

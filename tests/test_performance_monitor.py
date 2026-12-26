@@ -10,25 +10,16 @@ import pytest
 gi = pytest.importorskip("gi")
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import GLib, Gtk
+from gi.repository import Gtk
 
+from big_remote_play import paths
 from big_remote_play.ui import performance_monitor as pm
 from big_remote_play.utils.connection_health import ConnectionInfo, Health, Quality
 from test_connection_history import draw
 from test_ui_task_flows import ui as _ui_fixture
+from test_ui_task_flows import wait
 
 ui = _ui_fixture
-
-
-def wait(predicate, timeout=3.0):
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        while GLib.MainContext.default().pending():
-            GLib.MainContext.default().iteration(False)
-        if predicate():
-            return True
-        time.sleep(0.01)
-    return predicate()
 
 
 def player(name, address, ms=None, started=1.0):
@@ -236,6 +227,7 @@ def test_the_dialog_offers_each_pairing(monitor, monkeypatch) -> None:
     dialog = monitor.get_root().get_visible_dialog()
     choice = dialog.get_extra_child().get_first_child()
     assert wait(lambda: choice.get_model().get_n_items() == 3)
+    assert wait(lambda: dialog.get_focus() is dialog.get_default_widget())  # Cancel, also where the window is narrow
     choice.set_selected(2)
     dialog.emit("response", "end")
     assert ended == ["BBB"]
@@ -244,9 +236,22 @@ def test_the_dialog_offers_each_pairing(monitor, monkeypatch) -> None:
     dialog.force_close()
 
 
-def test_the_panel_fits_a_narrow_window(monitor) -> None:
-    monitor.update_connections([player("Device at 100.100.100.100", "100.100.100.100")])
-    assert monitor.measure(Gtk.Orientation.HORIZONTAL, -1)[0] <= 320
+@pytest.mark.parametrize("sheet", ["style.css", "gamer.css"])
+def test_the_panel_fits_the_narrowest_window(ui, sheet) -> None:
+    display = ui.get_display()
+    provider = Gtk.CssProvider()
+    provider.load_from_string("".join(paths.STYLE_CSS.with_name(name).read_text(encoding="utf-8") for name in dict.fromkeys(("style.css", sheet))))
+    Gtk.StyleContext.add_provider_for_display(display, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+    try:
+        host = ui.host_view
+        ui.navigate_to("host")
+        host.view_stack.set_visible_child_name("support")
+        host.perf_monitor.set_visible(True)
+        host.perf_monitor.update_connections([player("Device at 100.100.100.100", "100.100.100.100")])
+        # The styles reach the widgets a frame or more later.
+        assert not wait(lambda: host.content_clamp.measure(Gtk.Orientation.HORIZONTAL, -1)[0] > ui.get_size_request()[0], timeout=0.5)
+    finally:
+        Gtk.StyleContext.remove_provider_for_display(display, provider)
 
 
 def test_the_line_stops_while_nothing_is_measured(monitor) -> None:

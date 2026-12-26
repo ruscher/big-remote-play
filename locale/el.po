@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: big-remote-play\n"
 "Report-Msgid-Bugs-To: https://github.com/biglinux/big-remote-play/issues\n"
-"POT-Creation-Date: 2026-12-26 01:53+0000\n"
+"POT-Creation-Date: 2026-12-26 05:17+0000\n"
 "PO-Revision-Date: 2026-09-16 00:00-0300\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Greek\n"
@@ -419,7 +419,6 @@ msgid "Actions for {name}"
 msgstr "Ενέργειες για {name}"
 
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Active"
 msgstr "Ενεργό"
 
@@ -712,7 +711,6 @@ msgstr ""
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/remote_connection.py
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 #: src/big_remote_play/ui/zerotier_join.py
 msgid "Allow"
 msgstr "Να επιτραπεί"
@@ -767,7 +765,6 @@ msgstr ""
 "υπολογιστή. Μπορεί να σας ζητηθεί ο κωδικός πρόσβασής σας."
 
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid ""
 "Allow it once. Your password is requested; afterwards Tailscale works "
 "without it."
@@ -1728,11 +1725,9 @@ msgstr "Μπορεί να συνδεθεί χωρίς νέο PIN"
 #: src/big_remote_play/ui/headscale_wizard.py
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
 #: src/big_remote_play/ui/performance_monitor.py
-#: src/big_remote_play/ui/preferences.py
 #: src/big_remote_play/ui/private_network_view.py
 #: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/remote_connection.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Cancel"
 msgstr "Ακύρωση"
 
@@ -2198,7 +2193,7 @@ msgstr ""
 
 #: src/big_remote_play/ui/network_devices.py
 msgid "Code shown on the other device"
-msgstr "Κωδικός που εμφανίζεται στην άλλη συσκευή"
+msgstr "Κωδικός στην άλλη συσκευή"
 
 #: src/big_remote_play/ui/guest_view.py
 msgid "Codec, HDR, data limit and connection warnings"
@@ -2362,7 +2357,7 @@ msgstr "Ρύθμιση…"
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 637
 #: src/big_remote_play/ui/host_view.py
 msgid "Confirm New Password"
-msgstr "Επιβεβαίωση του νέου κωδικού πρόσβασης"
+msgstr "Επιβεβαίωση νέου κωδικού"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Confirm password"
@@ -2720,6 +2715,7 @@ msgstr ""
 
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 356
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
+#: src/big_remote_play/ui/network_devices.py
 msgid "Copy"
 msgstr "Αντιγραφή"
 
@@ -2870,10 +2866,8 @@ msgstr ""
 msgid "Could not restore the backup"
 msgstr "Δεν ήταν δυνατή η επαναφορά του αντιγράφου"
 
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
 #: src/big_remote_play/ui/private_network_view.py
-#: src/big_remote_play/ui/provider_page.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Could not save the change."
 msgstr "Δεν ήταν δυνατή η αποθήκευση της αλλαγής."
 
@@ -2987,10 +2981,11 @@ msgstr "Αρχείο Διαπιστευτηρίων"
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid ""
-"Credentials are kept in the system keyring. They are never shown again after "
-"saving."
+"Credentials are kept in the system keyring, or in a file only your user can "
+"read when there is none. They are never shown again after saving."
 msgstr ""
-"Τα διαπιστευτήρια φυλάσσονται στην κλειδοθήκη του συστήματος. Δεν "
+"Τα διαπιστευτήρια φυλάσσονται στην κλειδοθήκη του συστήματος ή, αν δεν "
+"υπάρχει, σε αρχείο που μόνο ο χρήστης σας μπορεί να διαβάσει. Δεν "
 "εμφανίζονται ποτέ ξανά μετά την αποθήκευση."
 
 # #-#-#-#-#  big-remote-play.pot (big-remote-play)  #-#-#-#-#
@@ -4363,10 +4358,6 @@ msgstr ""
 "Η υψηλότερη ποιότητα εικόνας απαιτεί περισσότερη επεξεργαστική ισχύ, μνήμη "
 "και ταχύτητα σύνδεσης. Αν κάποιος υπολογιστής ή το δίκτυο δεν προλαβαίνει, η "
 "μετάδοση μπορεί να κολλάει ή να καθυστερεί."
-
-#: src/big_remote_play/ui/game_library_dialog.py
-msgid "Highest video bitrate of Desktop Low."
-msgstr "Μέγιστος ρυθμός μετάδοσης βίντεο του Desktop Low."
 
 #: src/big_remote_play/ui/history_dialog.py
 msgid "History"
@@ -6010,6 +6001,10 @@ msgstr "Όνομα στο δίκτυο"
 msgid "Nameserver"
 msgstr "Διακομιστής ονομάτων"
 
+#: src/big_remote_play/ui/headscale_wizard.py
+msgid "Nameservers (optional)"
+msgstr "Διακομιστές ονομάτων (προαιρετικό)"
+
 #: src/big_remote_play/ui/main_window.py
 msgid "Navigation"
 msgstr "Πλοήγηση"
@@ -6544,7 +6539,7 @@ msgstr "Δεν είναι εγκατεστημένο"
 msgid "Not known: the picture could not start."
 msgstr "Δεν είναι γνωστό: η εικόνα δεν μπόρεσε να ξεκινήσει."
 
-#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/pairing_prompt.py
+#: src/big_remote_play/ui/pairing_prompt.py
 #: src/big_remote_play/ui/private_network_view.py
 msgid "Not now"
 msgstr "Όχι τώρα"
@@ -7476,10 +7471,6 @@ msgstr ""
 msgid "Paste the credential first."
 msgstr "Επικολλήστε πρώτα το διαπιστευτήριο."
 
-#: src/big_remote_play/ui/headscale_wizard.py
-msgid "Paste the two nameservers (optional)"
-msgstr "Επικολλήστε τους δύο διακομιστές ονομάτων (προαιρετικό)"
-
 #: src/big_remote_play/ui/network_devices.py
 msgid "Paste the whole sign-in link shown on the other computer."
 msgstr ""
@@ -7529,7 +7520,6 @@ msgid "Permission granted"
 msgstr "Η άδεια δόθηκε"
 
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Permission is needed to see your Tailscale accounts"
 msgstr "Χρειάζεται άδεια για να δείτε τους λογαριασμούς σας στο Tailscale"
 
@@ -9213,12 +9203,9 @@ msgid "Sign-in expired"
 msgstr "Η σύνδεση έληξε"
 
 #: src/big_remote_play/ui/headscale_wizard.py
+#: src/big_remote_play/ui/network_devices.py
 msgid "Sign-in link"
 msgstr "Σύνδεσμος εισόδου"
-
-#: src/big_remote_play/ui/network_devices.py
-msgid "Sign-in link shown on that computer"
-msgstr "Σύνδεσμος σύνδεσης που εμφανίζεται σε εκείνον τον υπολογιστή"
 
 #: src/big_remote_play/ui/network_common.py
 msgid "Sign-in needed"
@@ -10174,7 +10161,6 @@ msgstr "Σύρετε από την αριστερή άκρη της οθόνης
 #: src/big_remote_play/ui/headscale_wizard.py
 #: src/big_remote_play/ui/remote_connection.py
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Switch"
 msgstr "Εναλλαγή"
 
@@ -10205,7 +10191,6 @@ msgstr ""
 "επιφάνειας εργασίας"
 
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 #, python-brace-format
 msgid "Switch to {name}"
 msgstr "Εναλλαγή σε {name}"
@@ -10242,8 +10227,8 @@ msgid "TCP ports in use: {ports}"
 msgstr "Θύρες TCP σε χρήση: {ports}"
 
 #: src/big_remote_play/ui/api_access_dialog.py
-msgid "Tags for new devices (for example tag:gaming)"
-msgstr "Ετικέτες για νέες συσκευές (για παράδειγμα tag:gaming)"
+msgid "Tags for new devices"
+msgstr "Ετικέτες για νέες συσκευές"
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid "Tags look like tag:name, using lowercase letters, digits and hyphens."
@@ -11613,12 +11598,6 @@ msgstr ""
 "το Big Remote Play."
 
 #: src/big_remote_play/ui/api_access_dialog.py
-msgid "The system keyring is locked or unavailable. Nothing was saved."
-msgstr ""
-"Η κλειδοθήκη του συστήματος είναι κλειδωμένη ή μη διαθέσιμη. Δεν "
-"αποθηκεύτηκε τίποτα."
-
-#: src/big_remote_play/ui/api_access_dialog.py
 #: src/big_remote_play/ui/preferences.py
 msgid "The system keyring is locked or unavailable. Unlock it and try again."
 msgstr ""
@@ -11874,6 +11853,10 @@ msgstr ""
 "μετάδοσης βίντεο. Το ανώτατο όριο εδώ περιορίζει υψηλότερο αίτημα· το 0 "
 "σημαίνει χωρίς όριο. Ο κωδικοποιητής και το HDR εξαρτώνται επίσης από τους "
 "δύο υπολογιστές. Οι αλλαγές εφαρμόζονται όταν ξεκινήσει ξανά η κοινή χρήση."
+
+#: src/big_remote_play/ui/dependency_installer.py
+msgid "This computer could not be checked."
+msgstr "Δεν ήταν δυνατός ο έλεγχος αυτού του υπολογιστή."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "This computer could not join."
@@ -12463,6 +12446,7 @@ msgstr "Έμπιστες προελεύσεις της διεπαφής ιστο
 
 #: src/big_remote_play/host/health_checks.py
 #: src/big_remote_play/ui/dependency_installer.py
+#: src/big_remote_play/ui/game_library_dialog.py
 #: src/big_remote_play/ui/guest_view.py
 #: src/big_remote_play/ui/network_common.py
 #: src/big_remote_play/ui/private_network_view.py
@@ -13754,10 +13738,6 @@ msgstr "άγνωστος τύπος συνεδρίας"
 #: build-aux/i18n/br.com.biglinux.remoteplay.desktop.in
 msgid "game;remote;play;stream;streaming;Sunshine;Moonlight;VPN;"
 msgstr "παιχνίδι;απομακρυσμένο;παίξιμο;ροή;μετάδοση;streaming;Sunshine;Moonlight;VPN;"
-
-#: src/big_remote_play/ui/controls_help.py
-msgid "iPhone and iPad"
-msgstr "iPhone και iPad"
 
 #: src/big_remote_play/ui/provider_page.py
 msgid "journalctl -u headscale"

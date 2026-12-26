@@ -127,7 +127,9 @@ same information any Wayland client gets from the idle-notification protocol.
 
 - **This computer:** in **Share → Overview → Connected now**, one row:
   *You're controlling this PC* while paused, *Guests can use the mouse and
-  keyboard* otherwise. It changes in place; there are no toasts.
+  keyboard* otherwise, and *Guests can still use the mouse and keyboard* when
+  another program, such as a key remapper, holds Sunshine's devices and they
+  cannot be paused. It changes in place; there are no toasts.
 - **The other device:** Big Remote Play has no channel to the Moonlight
   window, and opening one only for this would mean a new network listener. In
   **Full Desktop** the message is drawn where the other person already looks:

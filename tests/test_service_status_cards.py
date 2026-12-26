@@ -581,3 +581,42 @@ def test_the_connect_your_devices_sidebar_lists_every_method_with_its_own_state(
     assert visible == ["moonlight", "tailscale", "zerotier", "headscale"]
     assert card(live, "headscale").presentation.text == "Connected"
     assert card(live, "tailscale").presentation.text != "Connected"
+
+
+def test_a_failed_read_keeps_what_was_known(live, monkeypatch):
+    live.navigate_to("vpn_selector")
+    refresh_network(live, off(ProviderId.TAILSCALE), ZEROTIER_ON, off(ProviderId.HEADSCALE))
+    known = [card(live, provider).presentation for provider in NETWORK]
+    service = HubService([])
+    monkeypatch.setattr(service, "overview", lambda: 1 / 0)
+    service_module.set_default_factory(lambda: service)
+    live._refresh_private_network_status()
+    settle(live)
+    assert [card(live, provider).presentation for provider in NETWORK] == known
+
+
+def test_a_window_in_the_background_asks_nothing(live, monkeypatch):
+    refresh_network(live, off(ProviderId.TAILSCALE), ZEROTIER_ON, off(ProviderId.HEADSCALE))
+    live._service_running.update({"sunshine": False, "moonlight": False})
+    asked = []
+    monkeypatch.setattr(live, "_refresh_private_network_status", lambda: asked.append("networks"))
+    monkeypatch.setattr(live, "_probe_streaming", asked.extend)
+    monkeypatch.setattr(live, "is_active", lambda: False)
+    for _tick in range(6):
+        live.p_check()
+    assert asked == []
+    monkeypatch.setattr(live, "is_active", lambda: True)
+    for _tick in range(6):
+        live.p_check()
+    assert asked.count("networks") == 3 and "sunshine" in asked
+
+
+def test_going_back_and_forth_between_windows_checks_once(ui, monkeypatch):
+    checks = []
+    monkeypatch.setattr(ui, "check_system", lambda: checks.append("system"))
+    monkeypatch.setattr(ui, "_refresh_private_network_status", lambda: checks.append("networks"))
+    monkeypatch.setattr(ui, "is_active", lambda: True)
+    ui._last_focus_check = GLib.get_monotonic_time() - 11_000_000
+    for _focus in range(3):
+        ui._on_active_changed()
+    assert checks == ["system", "networks"]

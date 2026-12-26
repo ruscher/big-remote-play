@@ -18,6 +18,7 @@ from big_remote_play.host.sunshine_manager import SunshineHost
 from big_remote_play.ui import main_window
 from big_remote_play.ui import streaming_service_dialog as service_dialog
 from big_remote_play.utils import dependencies
+from big_remote_play.utils.config import Config
 from test_connect_your_devices import TS_CONNECTED, Service, open_page
 from test_sunshine_settings_page import wait_for, widgets
 from test_ui_task_flows import drain
@@ -104,6 +105,42 @@ def test_a_late_answer_does_not_take_the_person_elsewhere(ui, missing_sunshine, 
     assert looked.wait(5)
     drain()
     assert not offers and ui.current_page == "welcome"
+
+
+@pytest.mark.parametrize("look", ["installed meanwhile", "failed"])
+def test_a_missing_program_is_looked_up_again(ui, missing_sunshine, monkeypatch, look):
+    _answer, offers = missing_sunshine
+
+    def check(ids):
+        if look == "failed":
+            raise OSError("no answer")
+        return [dependencies.ComponentState(name, True) for name in ids]
+
+    monkeypatch.setattr(dependencies, "check", check)
+    row(ui, "host").activate()
+    wait_for(lambda: offers or ui.current_page == "host")
+    assert (offers, ui.current_page) == (([], "host") if look == "installed meanwhile" else (["host"], "welcome"))
+
+
+# ── the window and its settings ──────────────────────────────────────────
+
+
+@pytest.mark.parametrize("damaged", [None, True, [900], {"px": 900}, "wide", float("inf"), float("nan")])
+def test_a_damaged_window_size_opens_the_usual_one(ui, damaged):
+    ui.config.set("window", {"width": damaged, "height": damaged})
+    ui._restore_window_size()
+    assert tuple(ui.get_default_size()) == (main_window.DEFAULT_WINDOW_WIDTH, main_window.DEFAULT_WINDOW_HEIGHT)
+
+
+def test_an_edit_is_saved_before_a_restore_replaces_the_files(ui):
+    host = ui.host_view
+    host.hdr_sdr_row.set_active(not host.hdr_sdr_row.get_active())
+    assert Config().get("host", {}).get("hdr_to_sdr") is not host.hdr_sdr_row.get_active()
+    ui.hold_settings(True)
+    try:
+        assert Config().get("host")["hdr_to_sdr"] is host.hdr_sdr_row.get_active()
+    finally:
+        ui.hold_settings(False)
 
 
 # ── what comes from outside ──────────────────────────────────────────────

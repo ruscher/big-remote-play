@@ -20,7 +20,7 @@ Share needs Sunshine, Connect needs Moonlight, and the secure connection adds it
 
 "Installed" means "Big Remote Play can start it". A Sunshine Flatpak is not counted, because Big Remote Play starts Sunshine itself with its own configuration directory; a Moonlight, Tailscale or ZeroTier Flatpak is counted, because it is run through `flatpak run`.
 
-Sunshine's own systemd user service is deliberately not enabled: it would start Sunshine at every login with a different configuration from the one Big Remote Play writes when sharing starts.
+Installing Sunshine never enables its systemd user service: whoever wants Sunshine from the moment they sign in turns on **Start with the session** on Sunshine's card, which starts it with the settings and paired devices of Share.
 
 ## Where it is shown
 

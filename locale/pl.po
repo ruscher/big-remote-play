@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: big-remote-play\n"
 "Report-Msgid-Bugs-To: https://github.com/biglinux/big-remote-play/issues\n"
-"POT-Creation-Date: 2026-12-26 01:53+0000\n"
+"POT-Creation-Date: 2026-12-26 05:17+0000\n"
 "PO-Revision-Date: 2026-09-16 00:00-0300\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Polish\n"
@@ -420,7 +420,6 @@ msgid "Actions for {name}"
 msgstr "Akcje dla {name}"
 
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Active"
 msgstr "Aktywne"
 
@@ -709,7 +708,6 @@ msgstr ""
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/remote_connection.py
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 #: src/big_remote_play/ui/zerotier_join.py
 msgid "Allow"
 msgstr "Zezwól"
@@ -764,7 +762,6 @@ msgstr ""
 "hasło."
 
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid ""
 "Allow it once. Your password is requested; afterwards Tailscale works "
 "without it."
@@ -1698,11 +1695,9 @@ msgstr "Może się łączyć bez nowego kodu PIN"
 #: src/big_remote_play/ui/headscale_wizard.py
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
 #: src/big_remote_play/ui/performance_monitor.py
-#: src/big_remote_play/ui/preferences.py
 #: src/big_remote_play/ui/private_network_view.py
 #: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/remote_connection.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Cancel"
 msgstr "Anuluj"
 
@@ -2686,6 +2681,7 @@ msgstr ""
 # line: 720
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 365
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
+#: src/big_remote_play/ui/network_devices.py
 msgid "Copy"
 msgstr "Kopiuj"
 
@@ -2839,10 +2835,8 @@ msgstr ""
 msgid "Could not restore the backup"
 msgstr "Nie udało się przywrócić kopii zapasowej"
 
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
 #: src/big_remote_play/ui/private_network_view.py
-#: src/big_remote_play/ui/provider_page.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Could not save the change."
 msgstr "Nie udało się zapisać zmiany."
 
@@ -2948,10 +2942,11 @@ msgstr "Plik poświadczeń"
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid ""
-"Credentials are kept in the system keyring. They are never shown again after "
-"saving."
+"Credentials are kept in the system keyring, or in a file only your user can "
+"read when there is none. They are never shown again after saving."
 msgstr ""
-"Dane logowania są przechowywane w systemowym magazynie kluczy. Po zapisaniu "
+"Dane logowania są przechowywane w systemowym magazynie kluczy lub, jeśli go "
+"nie ma, w pliku, który może odczytać tylko Twój użytkownik. Po zapisaniu "
 "nigdy nie są już wyświetlane."
 
 # #-#-#-#-#  big-remote-play.pot (big-remote-play)  #-#-#-#-#
@@ -4314,10 +4309,6 @@ msgstr ""
 "Wyższa jakość obrazu wymaga większej mocy obliczeniowej, ilości pamięci i "
 "szybkości połączenia. Jeśli któryś komputer lub sieć nie nadąża, strumień "
 "może zacinać się albo mieć opóźnienia."
-
-#: src/big_remote_play/ui/game_library_dialog.py
-msgid "Highest video bitrate of Desktop Low."
-msgstr "Najwyższa szybkość transmisji obrazu we wpisie Desktop Low."
 
 #: src/big_remote_play/ui/history_dialog.py
 msgid "History"
@@ -5947,6 +5938,10 @@ msgstr "Nazwa w sieci"
 msgid "Nameserver"
 msgstr "Serwer nazw"
 
+#: src/big_remote_play/ui/headscale_wizard.py
+msgid "Nameservers (optional)"
+msgstr "Serwery nazw (opcjonalnie)"
+
 #: src/big_remote_play/ui/main_window.py
 msgid "Navigation"
 msgstr "Nawigacja"
@@ -6479,7 +6474,7 @@ msgstr "Nie zainstalowano"
 msgid "Not known: the picture could not start."
 msgstr "Nie wiadomo: nie udało się uruchomić obrazu."
 
-#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/pairing_prompt.py
+#: src/big_remote_play/ui/pairing_prompt.py
 #: src/big_remote_play/ui/private_network_view.py
 msgid "Not now"
 msgstr "Nie teraz"
@@ -7401,10 +7396,6 @@ msgstr ""
 msgid "Paste the credential first."
 msgstr "Najpierw wklej dane logowania."
 
-#: src/big_remote_play/ui/headscale_wizard.py
-msgid "Paste the two nameservers (optional)"
-msgstr "Wklej dwa serwery nazw (opcjonalnie)"
-
 #: src/big_remote_play/ui/network_devices.py
 msgid "Paste the whole sign-in link shown on the other computer."
 msgstr "Wklej cały link logowania wyświetlony na drugim komputerze."
@@ -7433,7 +7424,6 @@ msgid "Permission granted"
 msgstr "Udzielono zgody"
 
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Permission is needed to see your Tailscale accounts"
 msgstr "Potrzebne jest uprawnienie, aby zobaczyć konta Tailscale"
 
@@ -9092,12 +9082,9 @@ msgid "Sign-in expired"
 msgstr "Logowanie wygasło"
 
 #: src/big_remote_play/ui/headscale_wizard.py
+#: src/big_remote_play/ui/network_devices.py
 msgid "Sign-in link"
 msgstr "Link logowania"
-
-#: src/big_remote_play/ui/network_devices.py
-msgid "Sign-in link shown on that computer"
-msgstr "Link logowania wyświetlony na tamtym komputerze"
 
 #: src/big_remote_play/ui/network_common.py
 msgid "Sign-in needed"
@@ -10038,7 +10025,6 @@ msgstr "Przeciągnij od lewej krawędzi ekranu"
 #: src/big_remote_play/ui/headscale_wizard.py
 #: src/big_remote_play/ui/remote_connection.py
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Switch"
 msgstr "Przełącz"
 
@@ -10067,7 +10053,6 @@ msgid "Switch the mouse between game mode and desktop mode"
 msgstr "Przełączanie myszy między trybem gry a trybem pulpitu"
 
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 #, python-brace-format
 msgid "Switch to {name}"
 msgstr "Przełącz na {name}"
@@ -10104,8 +10089,8 @@ msgid "TCP ports in use: {ports}"
 msgstr "Używane porty TCP: {ports}"
 
 #: src/big_remote_play/ui/api_access_dialog.py
-msgid "Tags for new devices (for example tag:gaming)"
-msgstr "Tagi dla nowych urządzeń (na przykład tag:gaming)"
+msgid "Tags for new devices"
+msgstr "Tagi dla nowych urządzeń"
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid "Tags look like tag:name, using lowercase letters, digits and hyphens."
@@ -11447,12 +11432,6 @@ msgstr ""
 "Play."
 
 #: src/big_remote_play/ui/api_access_dialog.py
-msgid "The system keyring is locked or unavailable. Nothing was saved."
-msgstr ""
-"Systemowy magazyn kluczy jest zablokowany lub niedostępny. Nic nie zostało "
-"zapisane."
-
-#: src/big_remote_play/ui/api_access_dialog.py
 #: src/big_remote_play/ui/preferences.py
 msgid "The system keyring is locked or unavailable. Unlock it and try again."
 msgstr ""
@@ -11700,6 +11679,10 @@ msgstr ""
 "Górny limit tutaj ogranicza wyższe żądanie; wartość 0 oznacza brak limitu. "
 "Kodek i HDR także zależą od obu komputerów. Zmiany zaczną obowiązywać po "
 "ponownym rozpoczęciu udostępniania."
+
+#: src/big_remote_play/ui/dependency_installer.py
+msgid "This computer could not be checked."
+msgstr "Nie udało się sprawdzić tego komputera."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "This computer could not join."
@@ -12273,6 +12256,7 @@ msgstr "Zaufane źródła interfejsu webowego"
 
 #: src/big_remote_play/host/health_checks.py
 #: src/big_remote_play/ui/dependency_installer.py
+#: src/big_remote_play/ui/game_library_dialog.py
 #: src/big_remote_play/ui/guest_view.py
 #: src/big_remote_play/ui/network_common.py
 #: src/big_remote_play/ui/private_network_view.py
@@ -13523,10 +13507,6 @@ msgstr "nieznany typ sesji"
 #: build-aux/i18n/br.com.biglinux.remoteplay.desktop.in
 msgid "game;remote;play;stream;streaming;Sunshine;Moonlight;VPN;"
 msgstr "gra;zdalnie;grać;stream;strumieniowanie;streaming;Sunshine;Moonlight;VPN;"
-
-#: src/big_remote_play/ui/controls_help.py
-msgid "iPhone and iPad"
-msgstr "iPhone i iPad"
 
 #: src/big_remote_play/ui/provider_page.py
 msgid "journalctl -u headscale"

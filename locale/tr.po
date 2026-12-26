@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: big-remote-play\n"
 "Report-Msgid-Bugs-To: https://github.com/biglinux/big-remote-play/issues\n"
-"POT-Creation-Date: 2026-12-26 01:53+0000\n"
+"POT-Creation-Date: 2026-12-26 05:17+0000\n"
 "PO-Revision-Date: 2026-09-16 00:00-0300\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Turkish\n"
@@ -416,7 +416,6 @@ msgid "Actions for {name}"
 msgstr "{name} için eylemler"
 
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Active"
 msgstr "Etkin"
 
@@ -701,7 +700,6 @@ msgstr ""
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/remote_connection.py
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 #: src/big_remote_play/ui/zerotier_join.py
 msgid "Allow"
 msgstr "İzin ver"
@@ -756,7 +754,6 @@ msgstr ""
 "istenebilir."
 
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid ""
 "Allow it once. Your password is requested; afterwards Tailscale works "
 "without it."
@@ -1690,11 +1687,9 @@ msgstr "Yeni PIN olmadan bağlanabilir"
 #: src/big_remote_play/ui/headscale_wizard.py
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
 #: src/big_remote_play/ui/performance_monitor.py
-#: src/big_remote_play/ui/preferences.py
 #: src/big_remote_play/ui/private_network_view.py
 #: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/remote_connection.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Cancel"
 msgstr "İptal et"
 
@@ -2669,6 +2664,7 @@ msgstr ""
 # line: 720
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 365
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
+#: src/big_remote_play/ui/network_devices.py
 msgid "Copy"
 msgstr "Kopyala"
 
@@ -2818,10 +2814,8 @@ msgstr "Bağlantı ayarları sıfırlanamadı. Dosya izinlerini denetleyin."
 msgid "Could not restore the backup"
 msgstr "Yedek geri yüklenemedi"
 
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
 #: src/big_remote_play/ui/private_network_view.py
-#: src/big_remote_play/ui/provider_page.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Could not save the change."
 msgstr "Değişiklik kaydedilemedi."
 
@@ -2932,10 +2926,11 @@ msgstr "Kimlik Bilgileri Dosyası"
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid ""
-"Credentials are kept in the system keyring. They are never shown again after "
-"saving."
+"Credentials are kept in the system keyring, or in a file only your user can "
+"read when there is none. They are never shown again after saving."
 msgstr ""
-"Kimlik bilgileri sistem anahtarlığında tutulur. Kaydedildikten sonra bir "
+"Kimlik bilgileri sistem anahtarlığında, anahtarlık yoksa yalnızca "
+"kullanıcınızın okuyabildiği bir dosyada tutulur. Kaydedildikten sonra bir "
 "daha asla gösterilmezler."
 
 # #-#-#-#-#  big-remote-play.pot (big-remote-play)  #-#-#-#-#
@@ -4282,10 +4277,6 @@ msgstr ""
 "Daha yüksek görüntü kalitesi daha fazla işlem gücü, bellek ve bağlantı hızı "
 "gerektirir. Bilgisayarlardan biri veya ağ yetişemezse yayın takılabilir ya "
 "da gecikebilir."
-
-#: src/big_remote_play/ui/game_library_dialog.py
-msgid "Highest video bitrate of Desktop Low."
-msgstr "Desktop Low için en yüksek video bit hızı."
 
 #: src/big_remote_play/ui/history_dialog.py
 msgid "History"
@@ -5905,6 +5896,10 @@ msgstr "Ağdaki ad"
 msgid "Nameserver"
 msgstr "Ad sunucusu"
 
+#: src/big_remote_play/ui/headscale_wizard.py
+msgid "Nameservers (optional)"
+msgstr "Ad sunucuları (isteğe bağlı)"
+
 #: src/big_remote_play/ui/main_window.py
 msgid "Navigation"
 msgstr "Gezinme"
@@ -6433,7 +6428,7 @@ msgstr "Kurulu değil"
 msgid "Not known: the picture could not start."
 msgstr "Bilinmiyor: görüntü başlatılamadı."
 
-#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/pairing_prompt.py
+#: src/big_remote_play/ui/pairing_prompt.py
 #: src/big_remote_play/ui/private_network_view.py
 msgid "Not now"
 msgstr "Şimdi değil"
@@ -7342,10 +7337,6 @@ msgstr ""
 msgid "Paste the credential first."
 msgstr "Önce kimlik bilgisini yapıştırın."
 
-#: src/big_remote_play/ui/headscale_wizard.py
-msgid "Paste the two nameservers (optional)"
-msgstr "İki ad sunucusunu yapıştırın (isteğe bağlı)"
-
 #: src/big_remote_play/ui/network_devices.py
 msgid "Paste the whole sign-in link shown on the other computer."
 msgstr ""
@@ -7388,7 +7379,6 @@ msgid "Permission granted"
 msgstr "İzin verildi"
 
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Permission is needed to see your Tailscale accounts"
 msgstr "Tailscale hesaplarınızı görmek için izin gerekiyor"
 
@@ -9043,12 +9033,9 @@ msgid "Sign-in expired"
 msgstr "Oturum açma süresi doldu"
 
 #: src/big_remote_play/ui/headscale_wizard.py
+#: src/big_remote_play/ui/network_devices.py
 msgid "Sign-in link"
 msgstr "Oturum açma bağlantısı"
-
-#: src/big_remote_play/ui/network_devices.py
-msgid "Sign-in link shown on that computer"
-msgstr "O bilgisayarda gösterilen oturum açma bağlantısı"
 
 #: src/big_remote_play/ui/network_common.py
 msgid "Sign-in needed"
@@ -9985,7 +9972,6 @@ msgstr "Ekranın sol kenarından kaydırın"
 #: src/big_remote_play/ui/headscale_wizard.py
 #: src/big_remote_play/ui/remote_connection.py
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Switch"
 msgstr "Değiştir"
 
@@ -10014,7 +10000,6 @@ msgid "Switch the mouse between game mode and desktop mode"
 msgstr "Fareyi oyun modu ile masaüstü modu arasında değiştir"
 
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 #, python-brace-format
 msgid "Switch to {name}"
 msgstr "{name} hesabına geç"
@@ -10051,8 +10036,8 @@ msgid "TCP ports in use: {ports}"
 msgstr "Kullanımdaki TCP bağlantı noktaları: {ports}"
 
 #: src/big_remote_play/ui/api_access_dialog.py
-msgid "Tags for new devices (for example tag:gaming)"
-msgstr "Yeni cihazlar için etiketler (örneğin tag:gaming)"
+msgid "Tags for new devices"
+msgstr "Yeni cihazlar için etiketler"
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid "Tags look like tag:name, using lowercase letters, digits and hyphens."
@@ -11367,11 +11352,6 @@ msgstr ""
 "Sistem anahtarlığı onu kaydetmedi. Big Remote Play'i kapatana kadar çalışır."
 
 #: src/big_remote_play/ui/api_access_dialog.py
-msgid "The system keyring is locked or unavailable. Nothing was saved."
-msgstr ""
-"Sistem anahtarlığı kilitli veya kullanılamıyor. Hiçbir şey kaydedilmedi."
-
-#: src/big_remote_play/ui/api_access_dialog.py
 #: src/big_remote_play/ui/preferences.py
 msgid "The system keyring is locked or unavailable. Unlock it and try again."
 msgstr ""
@@ -11618,6 +11598,10 @@ msgstr ""
 "bilgisayar çözünürlük, kare hızı ve video bit hızı ister. Buradaki üst sınır "
 "daha yüksek isteği sınırlar; 0 sınır eklemez. Kodek ve HDR de her iki "
 "bilgisayara bağlıdır. Değişiklikler paylaşım yeniden başladığında uygulanır."
+
+#: src/big_remote_play/ui/dependency_installer.py
+msgid "This computer could not be checked."
+msgstr "Bu bilgisayar denetlenemedi."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "This computer could not join."
@@ -12183,6 +12167,7 @@ msgstr "Güvenilir Web Arayüzü Kökenleri"
 
 #: src/big_remote_play/host/health_checks.py
 #: src/big_remote_play/ui/dependency_installer.py
+#: src/big_remote_play/ui/game_library_dialog.py
 #: src/big_remote_play/ui/guest_view.py
 #: src/big_remote_play/ui/network_common.py
 #: src/big_remote_play/ui/private_network_view.py
@@ -13431,10 +13416,6 @@ msgstr "bilinmeyen bir oturum türü"
 #: build-aux/i18n/br.com.biglinux.remoteplay.desktop.in
 msgid "game;remote;play;stream;streaming;Sunshine;Moonlight;VPN;"
 msgstr "oyun;uzaktan;oynamak;yayın;akış;streaming;Sunshine;Moonlight;VPN;"
-
-#: src/big_remote_play/ui/controls_help.py
-msgid "iPhone and iPad"
-msgstr "iPhone ve iPad"
 
 #: src/big_remote_play/ui/provider_page.py
 msgid "journalctl -u headscale"

@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: big-remote-play\n"
 "Report-Msgid-Bugs-To: https://github.com/biglinux/big-remote-play/issues\n"
-"POT-Creation-Date: 2026-12-26 01:53+0000\n"
+"POT-Creation-Date: 2026-12-26 05:17+0000\n"
 "PO-Revision-Date: 2026-09-16 00:00-0300\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Russian\n"
@@ -419,7 +419,6 @@ msgid "Actions for {name}"
 msgstr "Действия для {name}"
 
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Active"
 msgstr "Активна"
 
@@ -706,7 +705,6 @@ msgstr ""
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/remote_connection.py
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 #: src/big_remote_play/ui/zerotier_join.py
 msgid "Allow"
 msgstr "Разрешить"
@@ -761,7 +759,6 @@ msgstr ""
 "потребоваться пароль."
 
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid ""
 "Allow it once. Your password is requested; afterwards Tailscale works "
 "without it."
@@ -1699,11 +1696,9 @@ msgstr "Может подключаться без нового PIN-кода"
 #: src/big_remote_play/ui/headscale_wizard.py
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
 #: src/big_remote_play/ui/performance_monitor.py
-#: src/big_remote_play/ui/preferences.py
 #: src/big_remote_play/ui/private_network_view.py
 #: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/remote_connection.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Cancel"
 msgstr "Отмена"
 
@@ -2691,6 +2686,7 @@ msgstr ""
 # line: 720
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 365
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
+#: src/big_remote_play/ui/network_devices.py
 msgid "Copy"
 msgstr "Копировать"
 
@@ -2843,10 +2839,8 @@ msgstr ""
 msgid "Could not restore the backup"
 msgstr "Не удалось восстановить резервную копию"
 
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
 #: src/big_remote_play/ui/private_network_view.py
-#: src/big_remote_play/ui/provider_page.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Could not save the change."
 msgstr "Не удалось сохранить изменение."
 
@@ -2955,11 +2949,12 @@ msgstr "Файл учётных данных"
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid ""
-"Credentials are kept in the system keyring. They are never shown again after "
-"saving."
+"Credentials are kept in the system keyring, or in a file only your user can "
+"read when there is none. They are never shown again after saving."
 msgstr ""
-"Учётные данные хранятся в системной связке ключей. После сохранения они "
-"больше не показываются."
+"Учётные данные хранятся в системной связке ключей, а если её нет — в файле, "
+"который может читать только ваш пользователь. После сохранения они больше не "
+"показываются."
 
 # #-#-#-#-#  big-remote-play.pot (big-remote-play)  #-#-#-#-#
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 601
@@ -4322,10 +4317,6 @@ msgstr ""
 "Более высокое качество изображения требует большей вычислительной мощности, "
 "памяти и скорости соединения. Если один из компьютеров или сеть не "
 "справляется, трансляция может прерываться или задерживаться."
-
-#: src/big_remote_play/ui/game_library_dialog.py
-msgid "Highest video bitrate of Desktop Low."
-msgstr "Наибольший битрейт видео для Desktop Low."
 
 #: src/big_remote_play/ui/history_dialog.py
 msgid "History"
@@ -5951,6 +5942,10 @@ msgstr "Имя в сети"
 msgid "Nameserver"
 msgstr "Сервер имён"
 
+#: src/big_remote_play/ui/headscale_wizard.py
+msgid "Nameservers (optional)"
+msgstr "Серверы имён (необязательно)"
+
 #: src/big_remote_play/ui/main_window.py
 msgid "Navigation"
 msgstr "Навигация"
@@ -6481,7 +6476,7 @@ msgstr "Не установлено"
 msgid "Not known: the picture could not start."
 msgstr "Неизвестно: не удалось запустить изображение."
 
-#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/pairing_prompt.py
+#: src/big_remote_play/ui/pairing_prompt.py
 #: src/big_remote_play/ui/private_network_view.py
 msgid "Not now"
 msgstr "Не сейчас"
@@ -7394,10 +7389,6 @@ msgstr ""
 msgid "Paste the credential first."
 msgstr "Сначала вставьте учётные данные."
 
-#: src/big_remote_play/ui/headscale_wizard.py
-msgid "Paste the two nameservers (optional)"
-msgstr "Вставьте два сервера имён (необязательно)"
-
 #: src/big_remote_play/ui/network_devices.py
 msgid "Paste the whole sign-in link shown on the other computer."
 msgstr "Вставьте полностью ссылку для входа, показанную на другом компьютере."
@@ -7439,7 +7430,6 @@ msgid "Permission granted"
 msgstr "Разрешение получено"
 
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Permission is needed to see your Tailscale accounts"
 msgstr "Нужно разрешение, чтобы увидеть ваши учётные записи Tailscale"
 
@@ -9105,12 +9095,9 @@ msgid "Sign-in expired"
 msgstr "Срок входа истёк"
 
 #: src/big_remote_play/ui/headscale_wizard.py
+#: src/big_remote_play/ui/network_devices.py
 msgid "Sign-in link"
 msgstr "Ссылка для входа"
-
-#: src/big_remote_play/ui/network_devices.py
-msgid "Sign-in link shown on that computer"
-msgstr "Ссылка для входа, показанная на том компьютере"
 
 #: src/big_remote_play/ui/network_common.py
 msgid "Sign-in needed"
@@ -10052,7 +10039,6 @@ msgstr "Проведите от левого края экрана"
 #: src/big_remote_play/ui/headscale_wizard.py
 #: src/big_remote_play/ui/remote_connection.py
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Switch"
 msgstr "Переключить"
 
@@ -10081,7 +10067,6 @@ msgid "Switch the mouse between game mode and desktop mode"
 msgstr "Переключить мышь между игровым режимом и режимом рабочего стола"
 
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 #, python-brace-format
 msgid "Switch to {name}"
 msgstr "Переключиться на {name}"
@@ -10118,8 +10103,8 @@ msgid "TCP ports in use: {ports}"
 msgstr "Занятые порты TCP: {ports}"
 
 #: src/big_remote_play/ui/api_access_dialog.py
-msgid "Tags for new devices (for example tag:gaming)"
-msgstr "Теги для новых устройств (например, tag:gaming)"
+msgid "Tags for new devices"
+msgstr "Теги для новых устройств"
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid "Tags look like tag:name, using lowercase letters, digits and hyphens."
@@ -11457,11 +11442,6 @@ msgstr ""
 "Remote Play."
 
 #: src/big_remote_play/ui/api_access_dialog.py
-msgid "The system keyring is locked or unavailable. Nothing was saved."
-msgstr ""
-"Системная связка ключей заблокирована или недоступна. Ничего не сохранено."
-
-#: src/big_remote_play/ui/api_access_dialog.py
 #: src/big_remote_play/ui/preferences.py
 msgid "The system keyring is locked or unavailable. Unlock it and try again."
 msgstr ""
@@ -11710,6 +11690,10 @@ msgstr ""
 "битрейт видео. Ограничение здесь снижает более высокий запрос; 0 означает "
 "отсутствие ограничения. Кодек и HDR также зависят от обоих компьютеров. "
 "Изменения применятся после повторного запуска трансляции."
+
+#: src/big_remote_play/ui/dependency_installer.py
+msgid "This computer could not be checked."
+msgstr "Не удалось проверить этот компьютер."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "This computer could not join."
@@ -12280,6 +12264,7 @@ msgstr "Доверенные источники веб-интерфейса"
 
 #: src/big_remote_play/host/health_checks.py
 #: src/big_remote_play/ui/dependency_installer.py
+#: src/big_remote_play/ui/game_library_dialog.py
 #: src/big_remote_play/ui/guest_view.py
 #: src/big_remote_play/ui/network_common.py
 #: src/big_remote_play/ui/private_network_view.py
@@ -13547,10 +13532,6 @@ msgstr "неизвестный тип сеанса"
 #: build-aux/i18n/br.com.biglinux.remoteplay.desktop.in
 msgid "game;remote;play;stream;streaming;Sunshine;Moonlight;VPN;"
 msgstr "игра;удалённо;играть;трансляция;стрим;streaming;Sunshine;Moonlight;VPN;"
-
-#: src/big_remote_play/ui/controls_help.py
-msgid "iPhone and iPad"
-msgstr "iPhone и iPad"
 
 #: src/big_remote_play/ui/provider_page.py
 msgid "journalctl -u headscale"

@@ -106,6 +106,17 @@ def test_native_launcher_reports_missing_private_installation(tmp_path: Path) ->
     assert "pkgbuild" in completed.stderr.lower()
 
 
+def test_native_launcher_names_a_missing_python_module(tmp_path: Path) -> None:
+    launcher, private_root = _stage_launcher(tmp_path)
+    _write_test_application(private_root, tmp_path / "unused")
+    (private_root / "big_remote_play/app.py").write_text("import brp_module_nobody_has\n", encoding="utf-8")
+
+    completed = subprocess.run([str(launcher)], env={"PATH": "/usr/bin:/bin"}, capture_output=True, text=True, timeout=15, check=False)
+
+    assert completed.returncode == 1
+    assert "brp_module_nobody_has" in completed.stderr and "Traceback" not in completed.stderr
+
+
 def test_native_launcher_never_hangs_when_the_display_cannot_be_opened(tmp_path: Path) -> None:
     """The window that explains a broken installation is optional, never a hang."""
     launcher, _private_root = _stage_launcher(tmp_path)

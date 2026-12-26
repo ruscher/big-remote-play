@@ -27,8 +27,8 @@ class BigRemotePlayApp(Adw.Application):
         super().__init__(application_id="br.com.biglinux.remoteplay", flags=Gio.ApplicationFlags.FLAGS_NONE)
         # Reconcile the pre-2.0 config dir BEFORE anything reads/writes config.
         left_behind = paths.migrate_legacy_config_dir()
+        self.logger = Logger()  # first, so that a problem with the settings is in the log
         self.config = Config()
-        self.logger = Logger()
         self.logger.set_verbose(bool(self.config.get("verbose_logging", False)))
         if left_behind:
             self.logger.error(left_behind)
@@ -228,16 +228,12 @@ class BigRemotePlayApp(Adw.Application):
 
         pref_win = PreferencesWindow(transient_for=window, config=self.config)
 
-        # Reload GuestView settings when preferences close
         def on_close(*_):
-            if hasattr(window, "guest_view") and hasattr(window.guest_view, "load_guest_settings"):
-                window.guest_view.load_guest_settings()
-
-            if hasattr(window, "host_view") and hasattr(window.host_view, "load_settings"):
-                # Reload config from file first if needed
-                if hasattr(window.host_view, "config") and hasattr(window.host_view.config, "load"):
-                    window.host_view.config.load()
-                window.host_view.load_settings()
+            # Each page has its own Config and would save its old values back.
+            window.guest_view.config.reload()
+            window.guest_view.load_guest_settings()
+            window.host_view.config.reload()
+            window.host_view.load_settings()
 
         pref_win.connect("close-request", on_close)
         pref_win.present()

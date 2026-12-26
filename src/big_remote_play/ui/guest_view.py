@@ -27,7 +27,7 @@ from big_remote_play.utils.icons import create_icon_widget
 from big_remote_play.utils.moonlight_config import MoonlightConfigManager
 
 from .components import action_row, content_dialog, icon_tile, name_icon_button, note, physical_size, preferences_dialog, set_row_icon
-from .network_common import RowGroup, Worker, path_summary
+from .network_common import RowGroup, Worker, confirm, path_summary
 
 PRIVATE_PROVIDER_NAMES = {"tailscale": "Tailscale", "headscale": "Headscale", "zerotier": "ZeroTier"}
 # Private peers are re-read at most this often while Connect is visible.
@@ -79,6 +79,8 @@ class GuestView(Gtk.Box):
         # same list as local discovery. Their readiness comes from a probe.
         self._lan_hosts: list[dict] = []
         self._private_hosts: list[dict] = []
+        self._discovery_running = False
+        self._search_asked = False  # by the person, and not answered yet
         self._private_refreshed_at = 0.0
         self._private_worker = Worker()
         self._zerotier_worker = Worker()
@@ -127,6 +129,10 @@ class GuestView(Gtk.Box):
         get_string = getattr(item, "get_string", None)
         return str(get_string()) if callable(get_string) else fallback
 
+    def _save_moonlight(self, key: str, value: str) -> None:
+        if not self.moonlight_config.set(key, value):
+            self.show_toast(_("Could not save the connection settings. Check file permissions."))
+
     def _moonlight_bool_row(
         self,
         key: str,
@@ -146,7 +152,7 @@ class GuestView(Gtk.Box):
             if self.loading_settings:
                 return
             value = not widget.get_active() if invert else widget.get_active()
-            self.moonlight_config.set(key, str(value).lower())
+            self._save_moonlight(key, str(value).lower())
 
         row.connect("notify::active", save)
         self._moonlight_boolean_rows[key] = (row, default, invert)
@@ -170,7 +176,7 @@ class GuestView(Gtk.Box):
         def save(widget: Adw.ComboRow, _pspec) -> None:
             if self.loading_settings:
                 return
-            self.moonlight_config.set(key, choices[widget.get_selected()][0])
+            self._save_moonlight(key, choices[widget.get_selected()][0])
 
         row.connect("notify::selected", save)
         self._moonlight_combo_rows[key] = (row, choices, default)
@@ -679,6 +685,8 @@ class GuestView(Gtk.Box):
         scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         scroll.set_vexpand(True)
         scroll.set_child(clamp)
+        # The tabs share this scroller: each one opens at its beginning.
+        self.view_stack.connect("notify::visible-child-name", lambda *_args: scroll.get_vadjustment().set_value(0))
         self.append(scroll)
         # Discovery is deliberately lazy, but the first render must already
         # explain how to make the other PC appear instead of showing a blank
@@ -1084,7 +1092,7 @@ class GuestView(Gtk.Box):
         header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
         for m in ["top", "bottom", "start", "end"]:
             getattr(header, f"set_margin_{m}")(12)
-        lbl = Gtk.Label(label=_("Choose a computer"), accessible_role=Gtk.AccessibleRole.HEADING)
+        lbl = Gtk.Label(label=_("Choose a computer"), wrap=True, xalign=0, accessible_role=Gtk.AccessibleRole.HEADING)
         lbl.add_css_class("title-2")
         lbl.set_halign(Gtk.Align.START)
         desc = Gtk.Label(label=_("Start sharing on the game PC. It will appear here."))
@@ -1234,37 +1242,38 @@ class GuestView(Gtk.Box):
     def discover_hosts(self, silent: bool = False):
         from big_remote_play.utils.network import NetworkDiscovery
 
-        if getattr(self, "_discovery_running", False) or self.is_connected or self.is_connecting or self._closed:
+        if self.is_connected or self.is_connecting or self._closed:
             return
-        self._discovery_running = True
-
-        if silent:
-            # A background refresh must not blank the list the person is reading.
-            def on_silent_result(hosts):
-                self._discovery_running = False
-                if not self._closed and not self.is_connected and not self.is_connecting:
-                    self.update_hosts_list(hosts)
-                return False
-
-            NetworkDiscovery().discover_hosts(callback=on_silent_result, allow_scan=False)
-            return
-
-        # Scanning shows the spinner in the list scroller, not the empty state.
-        if hasattr(self, "_empty_container"):
+        if not silent and not self._search_asked:
+            self._search_asked = True
+            # The spinner goes in the list, not in the empty state.
             self._empty_container.set_visible(False)
             self._host_scroll.set_visible(True)
-        self._clear_host_cards()
-        self._searching.set_visible(True)
+            self._clear_host_cards()
+            self._searching.set_visible(True)
+            self.refresh_private_hosts()
+            self.search_zerotier()
+        if self._discovery_running:
+            return
+        self._discovery_running = True
+        asked = self._search_asked
 
         def on_hosts_discovered(hosts):
             self._discovery_running = False
-            if not self._closed:
+            if self._closed:
+                return False
+            busy = self.is_connected or self.is_connecting
+            # A search asked for while a silent one ran starts now.
+            waiting = self._search_asked and not asked
+            if asked or busy:
+                self._search_asked = False
+            if asked or waiting or not busy:
                 self.update_hosts_list(hosts)
+            if waiting:
+                self.discover_hosts()
             return False
 
-        NetworkDiscovery().discover_hosts(callback=on_hosts_discovered)
-        self.refresh_private_hosts()
-        self.search_zerotier()
+        NetworkDiscovery().discover_hosts(callback=on_hosts_discovered, allow_scan=asked)
 
     def search_zerotier(self) -> None:
         """A search the person asked for: ZeroTier gives members no list of the others.
@@ -1372,6 +1381,7 @@ class GuestView(Gtk.Box):
     def update_hosts_list(self, hosts):
         self._lan_hosts = [host for host in hosts if host.get("source") not in ("provider", "found")]
         hosts = self._merge_private(self._lan_hosts)
+        self._searching.set_visible(self._search_asked)
         if (hosts or self._empty_container.get_visible()) and hosts == self.listed_hosts():
             return  # nothing changed; leave the cards and the keyboard focus alone
 
@@ -1379,9 +1389,10 @@ class GuestView(Gtk.Box):
         had_focus = focused is not None and focused.is_ancestor(self.hosts_list)
         focused_ip = next((host.get("ip") for card, host in self._host_cards if card is focused), None)
         self._clear_host_cards()
-        self._searching.set_visible(False)
         self._update_all_buttons_state()
 
+        if not hosts and self._search_asked:
+            return
         if not hosts:
             # Show the uncapped guidance card in place of the grid.
             while child := self._empty_container.get_first_child():
@@ -2506,17 +2517,7 @@ class GuestView(Gtk.Box):
             self._sync_audio_summary()
 
     def on_reset_clicked(self, _widget):
-        dialog = Adw.AlertDialog(
-            heading=_("Reset settings?"),
-            body=_("Image, audio, input, and connection settings will return to their recommended defaults."),
-        )
-        dialog.add_response("cancel", _("Cancel"))
-        dialog.add_response("reset", _("Reset"))
-        dialog.set_response_appearance("reset", Adw.ResponseAppearance.DESTRUCTIVE)
-        dialog.set_default_response("cancel")
-        dialog.set_close_response("cancel")
-        dialog.connect("response", lambda _dialog, response: self.reset_to_defaults() if response == "reset" else None)
-        dialog.present(self)
+        confirm(self, _("Reset settings?"), _("Image, audio, input, and connection settings will return to their recommended defaults."), _("Reset"), self.reset_to_defaults)
 
     def reset_to_defaults(self):
         defaults: dict[str, object] = {

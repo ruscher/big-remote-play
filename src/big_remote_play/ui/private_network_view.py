@@ -26,7 +26,7 @@ from big_remote_play.utils.uri import open_uri
 from big_remote_play.utils.vpn_accounts import APPROVAL_LINE, TailscaleConnection, VPNAccountManager, valid_zerotier_network_id
 
 from .components import action_row, boxed_rows, content_dialog, content_page, intro, name_icon_button, note, weakly
-from .network_common import Worker, administrator_sign_in_words, copy_row, in_stack, push_page, turn_on_again
+from .network_common import Worker, administrator_sign_in_words, confirm, copy_row, in_stack, push_page, take_lost_focus, turn_on_again
 
 
 def show_simple_instructions(parent, title_text, items, *, navigation: Adw.NavigationView | None = None):
@@ -712,6 +712,8 @@ class ConnectPage(Adw.Bin):
             turn_on_again(self._btn_connect)
         self._c_spinner.set_visible(running)
         self._btn_cancel.set_visible(running)
+        if running:
+            take_lost_focus(self._btn_cancel)
 
     def _join_zerotier(self, network_id: str) -> None:
         self._zt_panel.join(network_id)
@@ -916,8 +918,9 @@ class ConnectPage(Adw.Bin):
         self._fill_from_entry(entry)
         self.main_window.show_toast(_("Form filled for {name}").format(name=vpn_name))
 
-    def _edit_history_entry(self, entry):
-        """Open a dialog to edit the non-secret fields of a history entry."""
+    def _edit_history_entry(self, entry: dict, typed: dict | None = None, *, problem: str = "") -> None:
+        """Edit the non-secret fields of a history entry; ``typed`` keeps what was written when it could not be saved."""
+        shown = {**entry, **(typed or {})}
         vpn_id = str(entry.get("vpn") or "headscale")
         vpn_name = str(VPN_META.get(vpn_id, {}).get("name") or vpn_id)
 
@@ -928,21 +931,21 @@ class ConnectPage(Adw.Bin):
         edit_fields = {}
         if vpn_id == "headscale":
             e_domain = Adw.EntryRow(title=_("Domain"))
-            e_domain.set_text(entry.get("domain", ""))
+            e_domain.set_text(shown.get("domain", ""))
             grp.add(e_domain)
             edit_fields["domain"] = e_domain
         elif vpn_id == "zerotier":
             e_netid = Adw.EntryRow(title=_("Network ID"))
-            e_netid.set_text(entry.get("network_id", ""))
+            e_netid.set_text(shown.get("network_id", ""))
             grp.add(e_netid)
             edit_fields["network_id"] = e_netid
         if entry.get("web_ui"):
             e_webui = Adw.EntryRow(title=_("Web UI"))
-            e_webui.set_text(entry.get("web_ui", ""))
+            e_webui.set_text(shown.get("web_ui", ""))
             grp.add(e_webui)
             edit_fields["web_ui"] = e_webui
 
-        dialog = Adw.AlertDialog(heading=_("Edit – {name}").format(name=vpn_name))
+        dialog = Adw.AlertDialog(heading=_("Edit – {name}").format(name=vpn_name), body=problem)
         dialog.set_extra_child(grp)
         dialog.add_response("cancel", _("Cancel"))
         dialog.add_response("save", _("Save"))
@@ -972,33 +975,26 @@ class ConnectPage(Adw.Bin):
             try:
                 _update_history(entry.get("id"), updated)
             except OSError:
-                self.main_window.show_toast(_("Could not save the change."))
+                self._edit_history_entry(entry, updated, problem=_("Could not save the change."))
                 return
             self._refresh_history()
             self.main_window.show_toast(_("Entry updated"))
 
         dialog.connect("response", on_response)
+        if edit_fields:
+            dialog.set_focus(next(iter(edit_fields.values())))
         dialog.present(self.main_window)
 
     def _delete_history_entry(self, entry):
-        d = Adw.AlertDialog(heading=_("Delete entry?"), body=_("Remove this network from history?"))
-        d.add_response("cancel", _("Cancel"))
-        d.add_response("delete", _("Delete"))
-        d.set_response_appearance("delete", Adw.ResponseAppearance.DESTRUCTIVE)
-        d.set_default_response("cancel")
-        d.set_close_response("cancel")
+        def delete() -> None:
+            try:
+                _delete_history(entry.get("id"))
+            except OSError:
+                self.main_window.show_toast(_("Could not save the change."))
+                return
+            self._refresh_history()
 
-        def on_resp(_dlg, resp):
-            if resp == "delete":
-                try:
-                    _delete_history(entry.get("id"))
-                except OSError:
-                    self.main_window.show_toast(_("Could not save the change."))
-                    return
-                self._refresh_history()
-
-        d.connect("response", on_resp)
-        d.present(self.main_window)
+        confirm(self.main_window, _("Delete entry?"), _("Remove this network from history?"), _("Delete"), delete)
 
     def _show_connect_log(self):
         _show_log_window(self.main_window, self._c_log, _("Connection Log"))

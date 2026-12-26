@@ -19,7 +19,7 @@ from big_remote_play.ui.guest_view import GuestView
 from big_remote_play.utils import moonlight_config, network
 from big_remote_play.utils.config import Config
 from test_sunshine_settings_page import wait_for
-from test_ui_task_flows import drain
+from test_ui_task_flows import drain, labels, wait
 from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
@@ -137,6 +137,58 @@ def test_a_search_that_ends_while_connecting_stops_looking(guest, monkeypatch):
     guest.connect_to_host(dict(ROOM))
     answer[0]([ROOM, STUDY])
     assert not guest._searching.get_visible() and len(guest.listed_hosts()) == 2
+
+
+@pytest.fixture
+def searches(guest, monkeypatch):
+    """Every search of the local network: whether it scans, and how to answer it."""
+    started: list[tuple] = []
+    monkeypatch.setattr(network.NetworkDiscovery, "discover_hosts", lambda self, callback, allow_scan=True: started.append((allow_scan, callback)))
+    monkeypatch.setattr(guest, "refresh_private_hosts", lambda: None)
+    monkeypatch.setattr(guest, "search_zerotier", lambda: None)
+    guest._discovery_running = False
+    return started
+
+
+def test_a_search_goes_on_after_the_private_networks_answer(guest, searches):
+    guest.discover_hosts()
+    guest.update_hosts_list([])  # what the private networks' answer does
+    assert guest._searching.get_visible() and guest._host_scroll.get_visible() and not guest._empty_container.get_visible()
+    guest.update_hosts_list([ROOM])
+    assert guest._searching.get_visible() and guest.listed_hosts() == [ROOM]
+    searches[0][1]([ROOM])
+    assert not guest._searching.get_visible() and guest.listed_hosts() == [ROOM]
+    guest.discover_hosts()
+    searches[1][1]([])
+    assert guest._empty_container.get_visible() and not guest._host_scroll.get_visible()
+
+
+def test_a_search_asked_for_during_a_silent_one_is_not_lost(guest, searches):
+    guest.discover_hosts(silent=True)
+    guest.discover_hosts()
+    assert guest._searching.get_visible() and [scan for scan, _answer in searches] == [False]
+    searches[0][1]([])
+    assert guest._searching.get_visible() and [scan for scan, _answer in searches] == [False, True]
+    searches[1][1]([STUDY])
+    assert not guest._searching.get_visible() and guest.listed_hosts() == [STUDY]
+
+
+def test_a_search_asked_for_ends_when_a_connection_starts(guest, searches):
+    guest.discover_hosts(silent=True)
+    guest.discover_hosts()
+    guest.connect_to_host(dict(ROOM))
+    searches[0][1]([ROOM])
+    assert not guest._searching.get_visible() and len(searches) == 1
+
+
+def test_a_choice_moonlight_cannot_keep_is_told(guest, monkeypatch):
+    monkeypatch.setattr(guest.moonlight_config, "set_many", lambda values: False)
+    row, _default, _invert = guest._moonlight_boolean_rows["vsync"]
+    row.set_active(not row.get_active())
+    assert len(guest.toasts) == 1 and "Could not save" in guest.toasts[0]
+    combo, _choices, _default = guest._moonlight_combo_rows["videocfg"]
+    combo.set_selected(1 if combo.get_selected() == 0 else 0)
+    assert len(guest.toasts) == 2
 
 
 # ── ending and connecting again ──────────────────────────────────────────
@@ -316,6 +368,7 @@ def test_a_computer_chosen_while_stopping_is_connected_next(guest):
     guest.moonlight.closing.clear()
     guest.on_cancel_connection(None)
     guest.connect_to_host(dict(STUDY))
+    assert not wait(lambda: len(guest.moonlight.connections()) > 1, timeout=0.3)
     guest.moonlight.closing.set()
     wait_for(lambda: len(guest.moonlight.connections()) == 2)
     assert guest.moonlight.connections()[-1][0] == STUDY["ip"]
@@ -331,7 +384,103 @@ def test_a_stop_that_fails_does_not_lock_connect(guest, monkeypatch):
     assert guest.main_connect_btn.get_sensitive()
 
 
+def test_a_moonlight_that_does_not_open_is_not_a_pairing_problem(guest, monkeypatch):
+    told = []
+    monkeypatch.setattr(guest, "show_error_dialog", lambda title, _message: told.append(title))
+    monkeypatch.setattr(guest, "show_pair_again_dialog", lambda _host: told.append("pair again"))
+    monkeypatch.setattr(guest.moonlight, "connect", lambda _ip, **_options: False)
+    guest.connect_to_host(dict(ROOM))
+    wait_for(lambda: told)
+    assert told == ["Could not connect"] and not guest.is_connecting
+
+
+# ── pairing ──────────────────────────────────────────────────────────────
+
+
+@pytest.fixture
+def pairing(guest, monkeypatch):
+    """A computer never paired: ``code`` lets Moonlight show its code, ``answer`` ends the pairing."""
+    steps = SimpleNamespace(code=threading.Event(), answer=threading.Event(), success=True, asked=threading.Event())
+
+    def pair(_ip, on_pin_callback, **_options):
+        steps.asked.set()
+        assert steps.code.wait(5)
+        on_pin_callback("1234")
+        assert steps.answer.wait(5)
+        return steps.success
+
+    monkeypatch.setattr(moonlight_config, "paired_host_certificate", lambda address, paths=None, uuid="": "")
+    guest.moonlight.pair = pair
+    yield steps
+    steps.code.set()
+    steps.answer.set()
+
+
+def test_an_approved_pairing_goes_on_to_play(guest, ui, pairing):
+    guest.connect_to_host(dict(ROOM))
+    pairing.code.set()
+    wait_for(lambda: ui.get_visible_dialog() is not None)
+    pairing.answer.set()
+    guest.moonlight.video.set()
+    wait_for(lambda: guest.is_connected)
+    drain()
+    assert guest.is_connected and ui.get_visible_dialog() is None
+
+
+@pytest.mark.parametrize("known", ["code", "answer"])
+def test_a_pairing_answered_after_stop_shows_nothing(guest, ui, pairing, known):
+    pairing.success = False
+    guest.connect_to_host(dict(ROOM))
+    wait_for(pairing.asked.is_set)
+    if known == "answer":
+        pairing.code.set()
+        wait_for(lambda: ui.get_visible_dialog() is not None)
+    guest.on_cancel_connection(None)
+    drain()
+    assert ui.get_visible_dialog() is None
+    pairing.code.set()
+    pairing.answer.set()
+    guest._pair_thread.join(5)
+    wait_for(lambda: not guest._stopping)
+    drain()
+    assert ui.get_visible_dialog() is None
+
+
 # ── settings ─────────────────────────────────────────────────────────────
+
+
+def test_reading_the_settings_again_changes_none(ui, monkeypatch):
+    """Moonlight.conf can have been changed in Preferences or by Moonlight itself."""
+    kept = {"width": "1234", "height": "768", "fps": "75", "bitrate": "17000", "windowmode": "2", "videodec": "2", "hostaudio": "false", "vsync": "false"}
+    questions = []
+    monkeypatch.setattr(GuestView, "show_custom_input_dialog", lambda *args, **_options: questions.append(args))
+    Config().set("guest", {"auto_quality": False, "scale_native": False, "audio": False})
+    page = GuestView()
+    try:
+        page.moonlight_config.set_many(kept)
+        page.load_guest_settings()
+        drain()
+        page.moonlight_config.reload()
+        assert {key: page.moonlight_config.get(key) for key in kept} == kept
+        assert questions == []
+    finally:
+        page.cleanup()
+
+
+def test_a_session_without_screen_choice_keeps_the_one_chosen(guest):
+    guest.config.set("guest", {**guest._guest_settings(), "local_screen": "DP-1"})
+    guest.local_screen_row.set_sensitive(False)
+    guest.save_guest_settings()
+    assert guest._guest_settings()["local_screen"] == "DP-1"
+
+
+def test_names_of_other_computers_are_plain_text(guest, tmp_path, monkeypatch):
+    history = SessionHistory(tmp_path / "sessions.json")
+    history.start(host_name="<b>Tom & Jo", host_address=ROOM["ip"], port=ROOM["port"])
+    monkeypatch.setattr(guest, "_history", lambda: history)
+    guest.refresh_recent_hosts()
+    wait_for(guest.recent_group.get_visible)
+    assert "<b>Tom & Jo" in [label.get_text() for label in labels(guest.recent_group)]
 
 
 @pytest.mark.parametrize("prepare", [lambda: None, lambda: Config().set("theme", "dark"), lambda: Config().reset_defaults()], ids=["first run", "another setting saved", "defaults restored"])
@@ -371,6 +520,15 @@ def test_a_typed_frame_rate_is_one_moonlight_takes(guest, monkeypatch, typed, ke
     monkeypatch.setattr(guest, "show_custom_input_dialog", lambda _title, _text, answer, **_options: answer(typed))
     guest.fps_row.set_selected(guest._CUSTOM_FPS_INDEX)
     assert (guest.custom_fps_val or None) == kept and bool(errors) == (kept is None)
+
+
+@pytest.mark.parametrize("typed, kept", [(" 1366 x 768", "1366x768"), ("1366", None), ("12x34", None), ("1366x768; rm", None), ("", None)])
+def test_a_typed_resolution_is_a_width_and_a_height(guest, monkeypatch, typed, kept):
+    errors = []
+    monkeypatch.setattr(guest, "show_error_dialog", lambda title, _message: errors.append(title))
+    monkeypatch.setattr(guest, "show_custom_input_dialog", lambda _title, _text, answer, **_options: answer(typed))
+    guest.resolution_row.set_selected(guest._CUSTOM_RESOLUTION_INDEX)
+    assert (guest.custom_resolution_val or None) == kept and bool(errors) == (kept is None)
 
 
 def test_the_pairing_window_names_what_share_shows(guest, ui):

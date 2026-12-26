@@ -43,7 +43,7 @@ def choice_card(title: str, description: str, icon: str, on_click: Callable[[], 
     content = Gtk.Box(spacing=16)
     content.append(icon_tile(icon, large=True, tone=tone))
     texts = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, hexpand=True, valign=Gtk.Align.CENTER)
-    heading = Gtk.Box(spacing=8)
+    heading = Adw.WrapBox(child_spacing=8, line_spacing=4)  # the badge goes under a title it has no room beside
     label = Gtk.Label(label=title, xalign=0, wrap=True)
     label.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
     label.add_css_class("title-3")
@@ -110,7 +110,6 @@ class GuidedSetup:
         self.role: str | None = None
         self.plan: ConnectionPlan | None = None
         self._worker = Worker()
-        self._zerotier_panel = None
 
     # ── the questions ──────────────────────────────────────────────────────
     def start(self) -> None:
@@ -128,8 +127,6 @@ class GuidedSetup:
         )
 
     def _closed(self) -> None:
-        if self._zerotier_panel is not None:
-            self._zerotier_panel.close()
         release_widgets(self, keep=("window", "navigation"))
 
     def choose_role(self, role: str) -> None:
@@ -309,6 +306,7 @@ class GuidedSetup:
 
         check = self.window.system_check
         content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16)
+        on_closed = None
         if not _installed(check.has_zerotier):
             from .private_network_view import InstallSection
 
@@ -318,14 +316,15 @@ class GuidedSetup:
             self._continue.add_css_class("suggested-action")
             self._continue.add_css_class("pill")
             self._continue.connect("clicked", lambda _button: self.finish(internet=True))
-            self._zerotier_panel = ZeroTierJoinPanel(self.window, on_connected=self._zerotier_connected, on_change=self._zerotier_changed)
-            content.append(self._zerotier_panel)
+            panel = ZeroTierJoinPanel(self.window, on_connected=self._zerotier_connected, on_change=self._zerotier_changed)
+            on_closed = panel.close
+            content.append(panel)
             content.append(self._continue)
             no_code = Gtk.Button(label=_("I don't have a code"), halign=Gtk.Align.CENTER)
             no_code.add_css_class("flat")
             no_code.connect("clicked", lambda _button: self._explain_no_code())
             content.append(no_code)
-        self._push(question_page("guided-zerotier", _("Guided setup"), _("Did you receive a network code?"), _("The owner of the network sends it to you."), content))
+        self._push(question_page("guided-zerotier", _("Guided setup"), _("Did you receive a network code?"), _("The owner of the network sends it to you."), content), on_closed=on_closed)
 
     def _rebuild_zerotier(self) -> None:
         self.navigation.pop()

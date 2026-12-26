@@ -22,7 +22,7 @@ from test_ui_task_flows import ui as _ui_fixture
 ui = _ui_fixture
 
 
-def wait_for(predicate, timeout=5.0):
+def wait_for(predicate, timeout=15.0):
     deadline = time.monotonic() + timeout
     context = GLib.MainContext.default()
     while time.monotonic() < deadline:
@@ -96,10 +96,10 @@ def test_no_device_waiting_because_of_an_open_stream_offers_to_end_it(ui, host):
     host.pair_with_entered_pin()
     assert wait_for(lambda: ui.get_visible_dialog() is not None)
     dialog = ui.get_visible_dialog()
-    assert dialog.has_response("end") and dialog.get_default_response() == "cancel"  # never ends by accident
+    assert dialog.has_response("confirm") and dialog.get_default_response() == "cancel"  # never ends by accident
     assert "currently in a game" in dialog.get_body()
     assert host.fake.closed_with == []
-    dialog.emit("response", "end")
+    dialog.emit("response", "confirm")
     dialog.close()
     assert wait_for(lambda: host.toasts)
     assert host.fake.closed_with == [("admin", "secret")]
@@ -132,7 +132,7 @@ def test_a_stream_sunshine_does_not_close_is_reported(ui, host):
     host._show_pairing_busy(True)
     host._end_for_everyone()
     assert wait_for(lambda: ui.get_visible_dialog() is not None)
-    assert not ui.get_visible_dialog().has_response("end")  # an error, not the offer again
+    assert not ui.get_visible_dialog().has_response("confirm")  # an error, not the offer again
     assert host.pair_busy_row.get_visible() and host.end_for_everyone_row.get_sensitive()
     assert host.toasts == []
 

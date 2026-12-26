@@ -104,6 +104,24 @@ def weakly(method: MethodType, *args: object, **options: object) -> Callable[...
     return call
 
 
+def on_removed(widget: Gtk.Widget, action: Callable[[], object]) -> None:
+    """Call ``action`` once ``widget`` has left its window, or the window is gone.
+
+    Crossing a breakpoint also unrealizes a page, which libadwaita moves and
+    shows again: what the page started goes on then.
+    """
+    reference = widget.weak_ref()
+
+    def look() -> bool:
+        alive = reference()
+        root = alive.get_root() if alive is not None else None
+        if root is None or not root.get_realized():
+            action()
+        return GLib.SOURCE_REMOVE
+
+    widget.connect("unrealize", lambda _widget: GLib.idle_add(look))
+
+
 def release_widgets(owner: object, *, keep: tuple[str, ...] = ()) -> None:
     """Let the controller of a closed surface go of its widgets, except those named in ``keep``.
 
@@ -316,6 +334,7 @@ class WrapRow(Adw.PreferencesRow):
         header.append(prefix)
         texts = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True, valign=Gtk.Align.CENTER)
         texts.add_css_class("title")
+        self._lines = Adw.WrapBox(child_spacing=12, line_spacing=6, hexpand=True, margin_top=6, margin_bottom=6)
         self._subtitle = Gtk.Label(label=subtitle, visible=bool(subtitle))
         self._subtitle.add_css_class("subtitle")
         for label in (Gtk.Label(label=title), self._subtitle):
@@ -324,16 +343,18 @@ class WrapRow(Adw.PreferencesRow):
             label.set_xalign(0)
             label.set_max_width_chars(28)  # the room it asks for before the controls move under it
             texts.append(label)
-        lines = Adw.WrapBox(child_spacing=12, line_spacing=6, hexpand=True, margin_top=6, margin_bottom=6)
-        lines.append(texts)
+        self._lines.append(texts)
         for control in controls:
-            control.set_valign(Gtk.Align.CENTER)
-            lines.append(control)
-        header.append(lines)
+            self.add_control(control)
+        header.append(self._lines)
         if opens:
             header.append(Gtk.Image(icon_name="go-next-symbolic", accessible_role=Gtk.AccessibleRole.PRESENTATION))
         self.set_child(header)
         self.update_property([Gtk.AccessibleProperty.LABEL, Gtk.AccessibleProperty.DESCRIPTION], [title, subtitle])
+
+    def add_control(self, control: Gtk.Widget) -> None:
+        control.set_valign(Gtk.Align.CENTER)
+        self._lines.append(control)
 
     def get_subtitle(self) -> str:
         return self._subtitle.get_label()
@@ -342,6 +363,16 @@ class WrapRow(Adw.PreferencesRow):
         self._subtitle.set_label(subtitle)
         self._subtitle.set_visible(bool(subtitle))
         self.update_property([Gtk.AccessibleProperty.DESCRIPTION], [subtitle])
+
+
+def wrapping_button(text: str, **properties) -> Gtk.Button:
+    """A button whose text takes a second line where a translation has no room for one."""
+    button = Gtk.Button(label=text, **properties)
+    label = button.get_child()
+    label.set_wrap(True)
+    label.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
+    label.set_justify(Gtk.Justification.CENTER)
+    return button
 
 
 def content_page(title: str, content: Gtk.Widget, *, description: str = "", tag: str = "") -> Adw.NavigationPage:

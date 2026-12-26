@@ -32,6 +32,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from big_remote_play.host.cursor_check import latest_run
+from big_remote_play.utils.sunshine_conf import is_on, values
 
 INPUT_DEVICES = Path("/proc/bus/input/devices")
 VIRTUAL_INPUT_DEVICES = (Path("/dev/uinput"), Path("/dev/uhid"))
@@ -92,11 +93,7 @@ def connection_controllers(log_text: str) -> ConnectionControllers | None:
 
 def controllers_disabled(conf_text: str) -> bool:
     """Whether Sunshine's settings turn the other computer's controllers off."""
-    for line in conf_text.splitlines():
-        key, sep, value = line.partition("=")
-        if sep and key.strip() == "controller":
-            return value.strip().lower() in ("disabled", "false", "0", "off")
-    return False
+    return not is_on(values(conf_text).get("controller", "enabled"))
 
 
 def tail(path: Path) -> str:

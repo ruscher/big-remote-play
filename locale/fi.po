@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: big-remote-play\n"
 "Report-Msgid-Bugs-To: https://github.com/biglinux/big-remote-play/issues\n"
-"POT-Creation-Date: 2026-12-26 01:53+0000\n"
+"POT-Creation-Date: 2026-12-26 05:17+0000\n"
 "PO-Revision-Date: 2026-09-16 00:00-0300\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Finnish\n"
@@ -416,7 +416,6 @@ msgid "Actions for {name}"
 msgstr "{name}: toiminnot"
 
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Active"
 msgstr "Aktiivinen"
 
@@ -705,7 +704,6 @@ msgstr ""
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/remote_connection.py
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 #: src/big_remote_play/ui/zerotier_join.py
 msgid "Allow"
 msgstr "Salli"
@@ -760,7 +758,6 @@ msgstr ""
 "Salasanaasi voidaan kysyä."
 
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid ""
 "Allow it once. Your password is requested; afterwards Tailscale works "
 "without it."
@@ -1690,11 +1687,9 @@ msgstr "Voi yhdistää ilman uutta PIN-koodia"
 #: src/big_remote_play/ui/headscale_wizard.py
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
 #: src/big_remote_play/ui/performance_monitor.py
-#: src/big_remote_play/ui/preferences.py
 #: src/big_remote_play/ui/private_network_view.py
 #: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/remote_connection.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Cancel"
 msgstr "Peruuta"
 
@@ -2677,6 +2672,7 @@ msgstr ""
 
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 356
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
+#: src/big_remote_play/ui/network_devices.py
 msgid "Copy"
 msgstr "Kopioi"
 
@@ -2824,10 +2820,8 @@ msgstr ""
 msgid "Could not restore the backup"
 msgstr "Varmuuskopion palautus epäonnistui"
 
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
 #: src/big_remote_play/ui/private_network_view.py
-#: src/big_remote_play/ui/provider_page.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Could not save the change."
 msgstr "Muutosta ei voitu tallentaa."
 
@@ -2937,10 +2931,11 @@ msgstr "Tunnistetiedosto"
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid ""
-"Credentials are kept in the system keyring. They are never shown again after "
-"saving."
+"Credentials are kept in the system keyring, or in a file only your user can "
+"read when there is none. They are never shown again after saving."
 msgstr ""
-"Tunnistetiedot säilytetään järjestelmän avainnipussa. Niitä ei näytetä enää "
+"Tunnistetiedot säilytetään järjestelmän avainnipussa tai, jos sellaista ei "
+"ole, tiedostossa, jota vain käyttäjäsi voi lukea. Niitä ei näytetä enää "
 "tallentamisen jälkeen."
 
 # #-#-#-#-#  big-remote-play.pot (big-remote-play)  #-#-#-#-#
@@ -4303,10 +4298,6 @@ msgstr ""
 "Parempi kuvanlaatu vaatii enemmän laskentatehoa, muistia ja yhteysnopeutta. "
 "Jos kumpikaan tietokone tai verkko ei pysy mukana, suoratoisto voi nykiä tai "
 "viivästyä."
-
-#: src/big_remote_play/ui/game_library_dialog.py
-msgid "Highest video bitrate of Desktop Low."
-msgstr "Desktop Low -kohteen suurin videon bittinopeus."
 
 #: src/big_remote_play/ui/history_dialog.py
 msgid "History"
@@ -5927,6 +5918,10 @@ msgstr "Nimi verkossa"
 msgid "Nameserver"
 msgstr "Nimipalvelin"
 
+#: src/big_remote_play/ui/headscale_wizard.py
+msgid "Nameservers (optional)"
+msgstr "Nimipalvelimet (valinnainen)"
+
 #: src/big_remote_play/ui/main_window.py
 msgid "Navigation"
 msgstr "Navigointi"
@@ -6457,7 +6452,7 @@ msgstr "Ei asennettu"
 msgid "Not known: the picture could not start."
 msgstr "Ei tiedossa: kuvaa ei voitu käynnistää."
 
-#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/pairing_prompt.py
+#: src/big_remote_play/ui/pairing_prompt.py
 #: src/big_remote_play/ui/private_network_view.py
 msgid "Not now"
 msgstr "Ei nyt"
@@ -7363,10 +7358,6 @@ msgstr ""
 msgid "Paste the credential first."
 msgstr "Liitä ensin tunnistetieto."
 
-#: src/big_remote_play/ui/headscale_wizard.py
-msgid "Paste the two nameservers (optional)"
-msgstr "Liitä kaksi nimipalvelinta (valinnainen)"
-
 #: src/big_remote_play/ui/network_devices.py
 msgid "Paste the whole sign-in link shown on the other computer."
 msgstr "Liitä koko kirjautumislinkki, joka näkyy toisella tietokoneella."
@@ -7412,7 +7403,6 @@ msgid "Permission granted"
 msgstr "Lupa myönnetty"
 
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Permission is needed to see your Tailscale accounts"
 msgstr "Tailscale-tilien näyttämiseen tarvitaan lupa"
 
@@ -9068,12 +9058,9 @@ msgid "Sign-in expired"
 msgstr "Kirjautuminen vanheni"
 
 #: src/big_remote_play/ui/headscale_wizard.py
+#: src/big_remote_play/ui/network_devices.py
 msgid "Sign-in link"
 msgstr "Kirjautumislinkki"
-
-#: src/big_remote_play/ui/network_devices.py
-msgid "Sign-in link shown on that computer"
-msgstr "Kyseisellä tietokoneella näkyvä kirjautumislinkki"
 
 #: src/big_remote_play/ui/network_common.py
 msgid "Sign-in needed"
@@ -10009,7 +9996,6 @@ msgstr "Pyyhkäise näytön vasemmasta reunasta"
 #: src/big_remote_play/ui/headscale_wizard.py
 #: src/big_remote_play/ui/remote_connection.py
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Switch"
 msgstr "Vaihda"
 
@@ -10037,7 +10023,6 @@ msgid "Switch the mouse between game mode and desktop mode"
 msgstr "Vaihda hiiri pelitilan ja työpöytätilan välillä"
 
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 #, python-brace-format
 msgid "Switch to {name}"
 msgstr "Vaihda tiliin {name}"
@@ -10074,8 +10059,8 @@ msgid "TCP ports in use: {ports}"
 msgstr "Käytössä olevat TCP-portit: {ports}"
 
 #: src/big_remote_play/ui/api_access_dialog.py
-msgid "Tags for new devices (for example tag:gaming)"
-msgstr "Uusien laitteiden tunnisteet (esimerkiksi tag:gaming)"
+msgid "Tags for new devices"
+msgstr "Uusien laitteiden tunnisteet"
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid "Tags look like tag:name, using lowercase letters, digits and hyphens."
@@ -11403,12 +11388,6 @@ msgstr ""
 "Remote Playn."
 
 #: src/big_remote_play/ui/api_access_dialog.py
-msgid "The system keyring is locked or unavailable. Nothing was saved."
-msgstr ""
-"Järjestelmän avainnippu on lukittu tai ei käytettävissä. Mitään ei "
-"tallennettu."
-
-#: src/big_remote_play/ui/api_access_dialog.py
 #: src/big_remote_play/ui/preferences.py
 msgid "The system keyring is locked or unavailable. Unlock it and try again."
 msgstr ""
@@ -11661,6 +11640,10 @@ msgstr ""
 "asetettu yläraja rajoittaa suurempaa pyyntöä; 0 ei aseta rajaa. Koodekki ja "
 "HDR riippuvat myös molemmista tietokoneista. Muutokset tulevat voimaan, kun "
 "jakaminen käynnistetään uudelleen."
+
+#: src/big_remote_play/ui/dependency_installer.py
+msgid "This computer could not be checked."
+msgstr "Tätä tietokonetta ei voitu tarkistaa."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "This computer could not join."
@@ -12232,6 +12215,7 @@ msgstr "Luotetut verkkokäyttöliittymän lähteet"
 
 #: src/big_remote_play/host/health_checks.py
 #: src/big_remote_play/ui/dependency_installer.py
+#: src/big_remote_play/ui/game_library_dialog.py
 #: src/big_remote_play/ui/guest_view.py
 #: src/big_remote_play/ui/network_common.py
 #: src/big_remote_play/ui/private_network_view.py
@@ -13476,10 +13460,6 @@ msgstr "tuntematon istuntotyyppi"
 #: build-aux/i18n/br.com.biglinux.remoteplay.desktop.in
 msgid "game;remote;play;stream;streaming;Sunshine;Moonlight;VPN;"
 msgstr "peli;etä;pelata;suoratoisto;striimaus;streaming;Sunshine;Moonlight;VPN;"
-
-#: src/big_remote_play/ui/controls_help.py
-msgid "iPhone and iPad"
-msgstr "iPhone ja iPad"
 
 #: src/big_remote_play/ui/provider_page.py
 msgid "journalctl -u headscale"

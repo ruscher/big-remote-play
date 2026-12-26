@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: big-remote-play\n"
 "Report-Msgid-Bugs-To: https://github.com/biglinux/big-remote-play/issues\n"
-"POT-Creation-Date: 2026-12-26 01:53+0000\n"
+"POT-Creation-Date: 2026-12-26 05:17+0000\n"
 "PO-Revision-Date: 2026-09-16 00:00-0300\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Swedish\n"
@@ -416,7 +416,6 @@ msgid "Actions for {name}"
 msgstr "Åtgärder för {name}"
 
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Active"
 msgstr "Aktivt"
 
@@ -704,7 +703,6 @@ msgstr ""
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/remote_connection.py
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 #: src/big_remote_play/ui/zerotier_join.py
 msgid "Allow"
 msgstr "Tillåt"
@@ -758,7 +756,6 @@ msgstr ""
 "ange ditt lösenord."
 
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid ""
 "Allow it once. Your password is requested; afterwards Tailscale works "
 "without it."
@@ -1684,11 +1681,9 @@ msgstr "Kan ansluta utan ny PIN-kod"
 #: src/big_remote_play/ui/headscale_wizard.py
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
 #: src/big_remote_play/ui/performance_monitor.py
-#: src/big_remote_play/ui/preferences.py
 #: src/big_remote_play/ui/private_network_view.py
 #: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/remote_connection.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Cancel"
 msgstr "Avbryt"
 
@@ -2666,6 +2661,7 @@ msgstr ""
 # line: 720
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 365
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
+#: src/big_remote_play/ui/network_devices.py
 msgid "Copy"
 msgstr "Kopiera"
 
@@ -2819,10 +2815,8 @@ msgstr ""
 msgid "Could not restore the backup"
 msgstr "Kunde inte återställa säkerhetskopian"
 
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
 #: src/big_remote_play/ui/private_network_view.py
-#: src/big_remote_play/ui/provider_page.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Could not save the change."
 msgstr "Ändringen kunde inte sparas."
 
@@ -2929,10 +2923,11 @@ msgstr "Fil med autentiseringsuppgifter"
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid ""
-"Credentials are kept in the system keyring. They are never shown again after "
-"saving."
+"Credentials are kept in the system keyring, or in a file only your user can "
+"read when there is none. They are never shown again after saving."
 msgstr ""
-"Autentiseringsuppgifter sparas i systemets nyckelring. De visas aldrig igen "
+"Autentiseringsuppgifter sparas i systemets nyckelring eller, om det inte "
+"finns någon, i en fil som bara din användare kan läsa. De visas aldrig igen "
 "efter att de har sparats."
 
 # #-#-#-#-#  big-remote-play.pot (big-remote-play)  #-#-#-#-#
@@ -4287,10 +4282,6 @@ msgstr ""
 "Högre bildkvalitet kräver mer processorkraft, minne och "
 "anslutningshastighet. Om någon av datorerna eller nätverket inte hänger med "
 "kan strömmen hacka eller fördröjas."
-
-#: src/big_remote_play/ui/game_library_dialog.py
-msgid "Highest video bitrate of Desktop Low."
-msgstr "Högsta videobithastighet för Desktop Low."
 
 #: src/big_remote_play/ui/history_dialog.py
 msgid "History"
@@ -5907,6 +5898,10 @@ msgstr "Namn i nätverket"
 msgid "Nameserver"
 msgstr "Namnserver"
 
+#: src/big_remote_play/ui/headscale_wizard.py
+msgid "Nameservers (optional)"
+msgstr "Namnservrar (valfritt)"
+
 #: src/big_remote_play/ui/main_window.py
 msgid "Navigation"
 msgstr "Navigering"
@@ -6434,7 +6429,7 @@ msgstr "Inte installerad"
 msgid "Not known: the picture could not start."
 msgstr "Inte känt: bilden kunde inte starta."
 
-#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/pairing_prompt.py
+#: src/big_remote_play/ui/pairing_prompt.py
 #: src/big_remote_play/ui/private_network_view.py
 msgid "Not now"
 msgstr "Inte nu"
@@ -7343,10 +7338,6 @@ msgstr ""
 msgid "Paste the credential first."
 msgstr "Klistra in autentiseringsuppgifterna först."
 
-#: src/big_remote_play/ui/headscale_wizard.py
-msgid "Paste the two nameservers (optional)"
-msgstr "Klistra in de två namnservrarna (valfritt)"
-
 #: src/big_remote_play/ui/network_devices.py
 msgid "Paste the whole sign-in link shown on the other computer."
 msgstr "Klistra in hela inloggningslänken som visas på den andra datorn."
@@ -7379,7 +7370,6 @@ msgid "Permission granted"
 msgstr "Tillåtelse beviljad"
 
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Permission is needed to see your Tailscale accounts"
 msgstr "Behörighet krävs för att se dina Tailscale-konton"
 
@@ -9028,12 +9018,9 @@ msgid "Sign-in expired"
 msgstr "Inloggningen har gått ut"
 
 #: src/big_remote_play/ui/headscale_wizard.py
+#: src/big_remote_play/ui/network_devices.py
 msgid "Sign-in link"
 msgstr "Inloggningslänk"
-
-#: src/big_remote_play/ui/network_devices.py
-msgid "Sign-in link shown on that computer"
-msgstr "Inloggningslänk som visas på den datorn"
 
 #: src/big_remote_play/ui/network_common.py
 msgid "Sign-in needed"
@@ -9966,7 +9953,6 @@ msgstr "Svep från skärmens vänstra kant"
 #: src/big_remote_play/ui/headscale_wizard.py
 #: src/big_remote_play/ui/remote_connection.py
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Switch"
 msgstr "Byt"
 
@@ -9994,7 +9980,6 @@ msgid "Switch the mouse between game mode and desktop mode"
 msgstr "Växla musen mellan spelläge och skrivbordsläge"
 
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 #, python-brace-format
 msgid "Switch to {name}"
 msgstr "Byt till {name}"
@@ -10031,8 +10016,8 @@ msgid "TCP ports in use: {ports}"
 msgstr "TCP-portar som används: {ports}"
 
 #: src/big_remote_play/ui/api_access_dialog.py
-msgid "Tags for new devices (for example tag:gaming)"
-msgstr "Taggar för nya enheter (till exempel tag:gaming)"
+msgid "Tags for new devices"
+msgstr "Taggar för nya enheter"
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid "Tags look like tag:name, using lowercase letters, digits and hyphens."
@@ -11360,10 +11345,6 @@ msgstr ""
 "Remote Play."
 
 #: src/big_remote_play/ui/api_access_dialog.py
-msgid "The system keyring is locked or unavailable. Nothing was saved."
-msgstr "Systemets nyckelring är låst eller otillgänglig. Inget sparades."
-
-#: src/big_remote_play/ui/api_access_dialog.py
 #: src/big_remote_play/ui/preferences.py
 msgid "The system keyring is locked or unavailable. Unlock it and try again."
 msgstr ""
@@ -11607,6 +11588,10 @@ msgstr ""
 "andra datorn upplösning, bildfrekvens och videobithastighet. Taket här "
 "begränsar en högre begäran; 0 anger inget tak. Kodek och HDR beror också på "
 "båda datorerna. Ändringar börjar gälla när delningen startar igen."
+
+#: src/big_remote_play/ui/dependency_installer.py
+msgid "This computer could not be checked."
+msgstr "Den här datorn kunde inte kontrolleras."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "This computer could not join."
@@ -12176,6 +12161,7 @@ msgstr "Betrodda ursprung för webbgränssnittet"
 
 #: src/big_remote_play/host/health_checks.py
 #: src/big_remote_play/ui/dependency_installer.py
+#: src/big_remote_play/ui/game_library_dialog.py
 #: src/big_remote_play/ui/guest_view.py
 #: src/big_remote_play/ui/network_common.py
 #: src/big_remote_play/ui/private_network_view.py
@@ -13417,10 +13403,6 @@ msgstr "en okänd sessionstyp"
 #: build-aux/i18n/br.com.biglinux.remoteplay.desktop.in
 msgid "game;remote;play;stream;streaming;Sunshine;Moonlight;VPN;"
 msgstr "spel;fjärr;spela;strömma;strömning;streaming;Sunshine;Moonlight;VPN;"
-
-#: src/big_remote_play/ui/controls_help.py
-msgid "iPhone and iPad"
-msgstr "iPhone och iPad"
 
 #: src/big_remote_play/ui/provider_page.py
 msgid "journalctl -u headscale"

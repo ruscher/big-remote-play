@@ -169,11 +169,32 @@ def test_unreadable_file_refuses_keyring_save(tmp_path):
     assert KEY in secrets.read_text()
 
 
+def test_unreadable_folder_is_no_empty_one(tmp_path):
+    folder = _in_file(tmp_path).parent
+    folder.chmod(0)
+    try:
+        with pytest.raises(CredentialsUnreadable):
+            _store(tmp_path, NoKeyring()).secret(CredentialKind.HEADSCALE_API_KEY, "s")
+    finally:
+        folder.chmod(0o700)
+
+
+def test_unreadable_list_refuses_the_save_first(tmp_path):
+    """The keyring would have a secret that the list does not name."""
+    keyring = InMemorySecretBackend()
+    _store(tmp_path, keyring).save(CredentialKind.ZEROTIER_API_TOKEN, "FAKE-token-value")
+    before = dict(keyring._values)
+    (tmp_path / "pn" / "credentials.json").chmod(0)
+    with pytest.raises(CredentialsUnreadable):
+        _store(tmp_path, keyring).save(CredentialKind.HEADSCALE_API_KEY, "hskey-api-NEW", scope="s")
+    assert keyring._values == before
+
+
 def test_save_fails_while_older_copy_stays(tmp_path, monkeypatch):
     _in_file(tmp_path)
     _store(tmp_path, NoKeyring()).save(CredentialKind.ZEROTIER_API_TOKEN, "FAKE-token-value")
 
-    def full(*_args):
+    def full(*_args, **_kwargs):
         raise OSError("disk full")
 
     monkeypatch.setattr("big_remote_play.private_network.credentials.secure_write_text", full)

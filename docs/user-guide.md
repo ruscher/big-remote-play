@@ -64,12 +64,16 @@ Opening Share does not start the server, install software or change network/fire
 
 While sharing, keep the game as the active window: keyboard and mouse input from the other device goes to the active window of this computer, and many games stop their sound while another window is active (measured with *Shadow of the Tomb Raider*: its sound stops as soon as it loses focus). Big Remote Play brings the game to the front when sharing starts and every time a device starts playing. Only the game's sound is sent: other programs, notifications and voice calls stay on this computer, which still hears everything (calls are sent too when **Voice calls** is on, and the microphone when **Microphone** is on). To send all of this computer's sound instead, turn off **Preferences → Sound → Send only the game's sound**. Game Window needs KDE Plasma on Wayland, Big WindowMaker (X11 or Wayland) or another X11 desktop, and some GStreamer plugins; if anything is missing, the list says what to install. Details and limits are in [Game Window](game-window.md).
 
-While sharing, **Needs attention** appears under **Pair a new device** only when something needs you, before any device waits:
+While sharing, **Needs attention** appears under **Pair a new device** only when something needs you:
 
 - **Sunshine's password is needed to approve devices**, **Sunshine rejected the saved password**, **The system keyring did not answer** (with **Try the keyring again**) or **Choose a password for sharing**: normally Big Remote Play creates and keeps Sunshine's password by itself, so these appear only when that is impossible. The password is checked with Sunshine, then kept in the system keyring, or only until you close the app when the keyring cannot keep it;
 - **The other device may not see the mouse pointer**: Sunshine reported that its screen capture cannot draw the pointer; **Use it** restarts sharing with the capture of this desktop that does (see [mouse pointer compatibility](mouse-cursor-compatibility.md));
 - **The firewall blocks other computers**: this computer's firewall (ufw or firewalld) does not allow Sunshine's ports from the local network, ZeroTier, Tailscale or Headscale. **Allow in firewall** lists the ports and asks for your password;
-- **A stream is open on this computer**: new devices can pair only after **End for everyone**.
+- **A stream is open on this computer**: new devices can pair only after **End for everyone**;
+- **Sunshine's certificate changed**: devices cannot be approved here until you select **Trust the new certificate** (see [when to trust it](troubleshooting.md#share-says-sunshines-certificate-changed));
+- **The picture could not start**: a device connected and Sunshine could not capture or encode the screen (see [what to try](troubleshooting.md#share-says-the-picture-could-not-start));
+- **The game was closed**: the shared game ended; **Open the game again** brings it back;
+- **This computer's controller comes first** or **Controllers of the other computer cannot work**: what keeps the other device's controller from playing (see [controllers](troubleshooting.md#the-other-computers-controller-does-nothing-in-the-game)).
 
 Pairing requests that a device abandoned (cancelled, cut by the network or a firewall) are cleared automatically, so the device's next attempt is not refused.
 
@@ -92,7 +96,7 @@ When someone else plays on this computer, they control its mouse and keyboard to
 - keys and buttons the other person was holding are released first, so nothing stays pressed in the game;
 - controllers are never paused.
 
-While sharing, **Connected now** says who has them: **You're controlling this PC** or **Guests can use the mouse and keyboard**. With **Full Desktop** on KDE Plasma, a short message on the screen (which the other person also sees in their stream) says when the mouse and keyboard pause and when they come back. The setting is off by default and is kept for the next time. Details and limits are in [host input priority](host-input-priority.md).
+While sharing, **Connected now** says who has them: **You're controlling this PC** or **Guests can use the mouse and keyboard**; **Guests can still use the mouse and keyboard** means that another program here, such as a key remapper, holds them and they cannot be paused. With **Full Desktop** on KDE Plasma, a short message on the screen (which the other person also sees in their stream) says when the mouse and keyboard pause and when they come back. The setting is off by default and is kept for the next time. Details and limits are in [host input priority](host-input-priority.md).
 
 ### Approve a new device
 
@@ -108,6 +112,8 @@ On the other device, Moonlight chooses its own resolution, frame rate and bitrat
 See [video quality](video-quality.md) for what was measured.
 
 While sharing, **Connected now** lists every device playing on this computer at this moment, each with its quality, round trip in ms and how it is reached (see [how good the connection is](#see-how-good-the-connection-is)). **Paired devices**, below it, are the devices allowed to connect; a paired device is not connected until it starts playing.
+
+To end a game from this computer, open **Support** and select **Disconnect** beside the device in **Real-time Monitoring**. Sunshine ends the game for everyone who is playing, not only for that device, so it asks first. A paired device can connect again: choose its pairing in the same question to remove it.
 
 ## Connect to a shared game
 
@@ -193,7 +199,7 @@ Select the rest of a card to open that method's page in the same window; **Back*
 
 - **Connection**: one sentence and one button — **Start**, **Stop** (asks first), **Set up** (ZeroTier: **Join a network**), **Sign in**, **Allow** or **Try again**. When the program is missing, **Install and continue** installs it (your password may be requested) and goes on to the sign-in or the network code by itself; nothing opens a terminal.
 - **Ready** (once connected): *Your devices can now find each other in Big Remote Play.* with **Back to Share** or **Back to Connect** when you came from there, or **Go to Share** and **Go to Connect**.
-- **Devices**: the computers of this method only — never mixed with another method's. Each shows its name (*This device* for this computer), **Online**, **Offline** or **Waiting for approval**, its private address with **Copy IP**, and, for an offline device, when it was last seen. **⋮** offers **Play on this computer** (opens Connect and connects), **Check connection**, **Rename** (a name only this computer uses) and **Remove device**, which asks *Remove notebook?* first. **Remove device** appears only when the method's API is set up under **Advanced → API access**; without it, **Manage devices** opens the official website instead (Tailscale, ZeroTier). ZeroTier with several networks shows a **Network** choice; without a ZeroTier API token it lists only this computer and says that the others are on the ZeroTier website.
+- **Devices**: the computers of this method only — never mixed with another method's. Each shows its name (*This device* for this computer), **Online**, **Offline** or **Waiting for approval**, its private address with **Copy IP**, and, for an offline device, when it was last seen. **⋮** offers **Play on this computer** (opens Connect and connects), **Check connection**, **Rename** (a name only this computer uses) and **Remove device**, which asks *Remove notebook?* first. **Remove device** appears only when the method's API is set up under **Advanced → API access**; without it, **Manage devices** opens the official website instead (Tailscale, ZeroTier). ZeroTier with several networks shows a **Network** choice; without a ZeroTier API token it lists this computer and those that **Find computers to play on** found, and says that the others are on the ZeroTier website; with a token, a device says **Seen in the last few minutes** or **Not seen recently** instead of online or offline.
 - **Add device**: how to bring another computer in, step by step. For Tailscale it separates **Share this computer** (a friend gets access to this one computer only — recommended for playing together), **Add a person to my network** and **Add another computer of mine**. For ZeroTier it shows the **Network code** in groups of four (copied without spaces) with a **QR code** and — with an API token — lists new devices with **Approve** while the page is open. For Headscale it shows the server address with a QR code and **Approve a device**: paste the code the waiting phone or computer shows (`hskey-authreq-…`, the whole line or the link). With an API key it is approved at once; when the server runs on this computer, the system asks for the administrator password; otherwise it shows the exact command for the server owner, with your real user name. Keys never get a QR code.
 
 **Stop** for Tailscale and Headscale disconnects this computer and keeps you signed in, without a password; for ZeroTier it stops ZeroTier's service, which disconnects all its networks (your password may be requested). Headscale is not a separate program: it is the Tailscale app signed in to your server, and its page says when the app is in use by Tailscale.
@@ -273,7 +279,7 @@ Changes to the output and to **Also play sound on this computer** apply the next
 
 ## Direct public access without a VPN
 
-**Without a VPN (advanced)** provides a separate guide for public-IP/domain access. This path requires more network knowledge and exposes streaming ports directly to the internet.
+**Connect your devices → Advanced → Without a private network**, or **Share → Preferences → Network and access → Connect without a VPN**, opens a separate guide for public-IP/domain access. This path requires more network knowledge and exposes streaming ports directly to the internet.
 
 - A domain is optional; a reachable public IP can be used directly.
 - Cloudflare must be **DNS only**. Its HTTP proxy does not carry the game stream.

@@ -226,6 +226,24 @@ def test_undo_returns_each_service(computer, unit, before):
     assert computer.unit_states() == units
 
 
+def test_undo_returns_caddy_as_first_found(computer):
+    """A second setup finds Caddy as the first one left it, or as the person changed it since."""
+    assert computer.run(HELPER, "configure", HOST).returncode == 0
+    (computer.state / "active-caddy").unlink()
+    assert computer.run(HELPER, "configure", HOST).returncode == 0
+    assert computer.run(HELPER, "unconfigure").returncode == 0
+    assert computer.unit_states() == set()
+
+
+def test_setup_leaves_chosen_service_addresses(computer):
+    """Only their defaults move to a free port: someone may read the metrics from another computer."""
+    chosen = ("metrics_listen_addr: 0.0.0.0:9090\n", "grpc_listen_addr: 10.0.0.1:50443\n")
+    for default, mine in zip(("metrics_listen_addr: 127.0.0.1:9090\n", "grpc_listen_addr: 127.0.0.1:50443\n"), chosen, strict=True):
+        prepare_config(computer, default, mine)
+    assert computer.run(HELPER, "configure", HOST).returncode == 0
+    assert all(line in config(computer) for line in chosen)
+
+
 @pytest.mark.parametrize("marks", [(), (".brp-headscale-was-enabled",), (".brp-enabled-caddy",)])
 def test_setup_by_earlier_version_is_undone(computer, marks):
     """The marks were empty files, and no firewall rule was recorded."""
@@ -516,8 +534,10 @@ def ufw_rules(box):
     return set((box.state / "ufw").read_text().splitlines()) - {""}
 
 
-def test_refused_firewall_rule_fails(computer):
-    computer.fail("ufw allow 443/tcp")
+@pytest.mark.parametrize(("firewalld", "rule"), [("", "ufw allow 443/tcp"), ("active", "firewall-cmd --quiet --zone=public --permanent --add-service=https")])
+def test_refused_firewall_rule_fails(computer, firewalld, rule):
+    computer.units(firewalld=firewalld)
+    computer.fail(rule)
     result = computer.run(HELPER, "firewall")
     assert (result.returncode, markers(result)["RESULT"]) == (1, "error")
 

@@ -37,8 +37,24 @@ def _secure_dir(path: str) -> None:
             pass
 
 
-def secure_write_text(path: str, text: str) -> None:
-    """Atomically write text to a 0o600 file; a symbolic link stays one and its target is written."""
+def sync_directory(directory: str | os.PathLike[str]) -> None:
+    """Wait for the disk to hold the names in ``directory``: a file replaced there stays replaced after a power cut."""
+    try:
+        descriptor = os.open(directory, os.O_RDONLY | os.O_DIRECTORY)
+    except OSError:
+        return
+    try:
+        os.fsync(descriptor)
+    finally:
+        os.close(descriptor)
+
+
+def secure_write_text(path: str, text: str, *, durable: bool = False) -> None:
+    """Atomically write text to a 0o600 file; a symbolic link stays one and its target is written.
+
+    ``durable`` waits for the disk, which can take seconds: for what a power cut
+    would lose for good (passwords, pairings, another program's own file).
+    """
     _secure_dir(path)
     path = os.path.realpath(path)
     fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".tmp-")
@@ -46,9 +62,12 @@ def secure_write_text(path: str, text: str) -> None:
         os.fchmod(fd, 0o600)
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             f.write(text)
-            f.flush()
-            os.fsync(f.fileno())
+            if durable:
+                f.flush()
+                os.fsync(f.fileno())
         os.replace(tmp, path)
+        if durable:
+            sync_directory(os.path.dirname(path))
     except Exception:
         try:
             os.unlink(tmp)

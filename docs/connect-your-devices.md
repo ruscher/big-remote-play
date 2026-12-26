@@ -144,8 +144,9 @@ Removing asks first: **Remove notebook?** — *It will need to be added again
 before it can connect.* — **Cancel** / **Remove**. Then a toast reports
 *notebook was removed*, or the API's error in plain words.
 
-Credentials live in the Secret Service keyring and are entered on the **API
-access** page, never shown again, never logged
+Credentials live in the Secret Service keyring, or in a file only the user can
+read when there is none. They are entered on the **API access** page, never
+shown again, never logged
 ([private-network security](private-network-security.md)).
 
 ## Cards and switches
@@ -239,8 +240,8 @@ now* (and the reverse).
   `overview()` (three `status()` calls in parallel), the Headscale server, the
   saved-profile lookup, and, for ZeroTier with a token, Central's member list
   for the chosen network, cached for 60 s. A refusal of the token or of too
-  many requests is remembered as long; any other failure is asked again at
-  the next refresh.
+  many requests, or a network the account does not have, is remembered as
+  long; any other failure is asked again at the next refresh.
 - The page refreshes every 10 s while it is on screen and stops when hidden.
   A card whose switch is working is not redrawn by a refresh, so it never
   flickers back.
