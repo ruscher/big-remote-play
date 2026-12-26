@@ -11,9 +11,12 @@ the single source of truth for locating them, working in three layouts:
 3. Override: BIG_REMOTE_PLAY_DATADIR / BIG_REMOTE_PLAY_LOCALEDIR for tests/relocation.
 """
 
+import logging
 import os
 import shutil
 from pathlib import Path
+
+_log = logging.getLogger("big-remoteplay")
 
 _DATADIR_ENV = "BIG_REMOTE_PLAY_DATADIR"
 _LOCALEDIR_ENV = "BIG_REMOTE_PLAY_LOCALEDIR"
@@ -76,8 +79,8 @@ def migrate_legacy_config_dir() -> None:
     if not canonical.exists():
         try:
             legacy.rename(canonical)
-        except OSError:
-            pass
+        except OSError as error:
+            _log.error("The settings in %s could not be taken over: %s", legacy, error)
         return
 
     # Merge missing descendants only. Conflicting legacy files may hold newer
@@ -99,8 +102,8 @@ def migrate_legacy_config_dir() -> None:
     try:
         if not legacy.is_symlink() and not canonical.is_symlink():
             merge_missing(legacy, canonical)
-    except OSError:
-        pass
+    except OSError as error:
+        _log.error("The settings in %s could not all be taken over: %s", legacy, error)
 
 
 def _resolve_data_dir() -> Path:
