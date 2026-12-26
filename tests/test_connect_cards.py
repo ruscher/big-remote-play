@@ -109,6 +109,9 @@ def test_cards_say_checking_first_and_state_unknown_when_reading_fails(ui):
     assert "Checking…" in texts(page.cards[P.TAILSCALE]) and not page.cards[P.TAILSCALE].switch.get_sensitive()
     page.refresh()
     assert wait(lambda: "State unknown" in texts(page.cards[P.TAILSCALE]))
+    page.service_factory = lambda: CardService([TS_CONNECTED])
+    page.cards[P.TAILSCALE].switch.emit("state-set", True)
+    assert wait(lambda: "Connected" in texts(page.cards[P.TAILSCALE]))  # without waiting for the regular reading
 
 
 # ── the switch ─────────────────────────────────────────────────────────────

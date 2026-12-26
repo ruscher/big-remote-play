@@ -875,7 +875,7 @@ class MainWindow(Adw.ApplicationWindow):
 
         if isinstance(page, ProviderPage):
             self.provider_page = page
-            subtitle = state_text(page.state) if page.status is not None else _("Checking…")
+            subtitle = state_text(page.state) if page.status is not None or page.state.key == "attention" else _("Checking…")
             self.header_context_stacks["network"] = page.view_stack
             self.header_context_specs["network"] = (page.provider.display_name, subtitle, _("{name} sections").format(name=page.provider.display_name))
             self._set_header_context("network")

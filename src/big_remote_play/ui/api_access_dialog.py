@@ -70,6 +70,7 @@ class ApiAccessDialog:
         self.worker = Worker()
         self._headscale_scope = ""
         self._before: dict[CredentialKind, list[Gtk.Widget]] = {}  # what a section said before the request it is running
+        self._refusals: dict[CredentialKind, Gtk.Widget] = {}  # why the last request was refused, above the rest
 
         content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=20)
         content.append(
@@ -88,7 +89,7 @@ class ApiAccessDialog:
         first = sections.pop(focus, None)
         for group in ([first] if first is not None else []) + list(sections.values()):
             content.append(group)
-        description = _("Credentials are kept in the system keyring. They are never shown again after saving.")
+        description = _("Credentials are kept in the system keyring, or in a file only your user can read when there is none. They are never shown again after saving.")
         self.dialog: Adw.Dialog | None = None
         self.page: Adw.NavigationPage | None = None
         if navigation is None:
@@ -165,8 +166,9 @@ class ApiAccessDialog:
         self.ts_token = self._entry(_("API access token"), secret=True)
         self.ts_client_id = self._entry(_("OAuth client ID"), secret=False)
         self.ts_client_secret = self._entry(_("OAuth client secret"), secret=True)
-        self.ts_tags = self._entry(_("Tags for new devices (for example tag:gaming)"), secret=False)
-        for row in (self.ts_kind, self.ts_kind_help, self.ts_token, self.ts_client_id, self.ts_client_secret, self.ts_tags):
+        self.ts_tags = self._entry(_("Tags for new devices"), secret=False)
+        self.ts_tags_help = message_row(_("Tags look like tag:name, using lowercase letters, digits and hyphens."))
+        for row in (self.ts_kind, self.ts_kind_help, self.ts_token, self.ts_client_id, self.ts_client_secret, self.ts_tags, self.ts_tags_help):
             self.ts_form.add(row)
         links = message_row(_("Where to create it"), _("Tailscale admin console → Settings → Keys, or Trust credentials for OAuth clients."), "brp-help-browser-symbolic")
         open_keys = Gtk.Button(label=_("Open console"), valign=Gtk.Align.CENTER)
@@ -183,7 +185,7 @@ class ApiAccessDialog:
     def _sync_tailscale_kind(self) -> None:
         oauth = self.ts_kind.get_selected() == 1
         self.ts_token.set_visible(not oauth)
-        for row in (self.ts_client_id, self.ts_client_secret, self.ts_tags):
+        for row in (self.ts_client_id, self.ts_client_secret, self.ts_tags, self.ts_tags_help):
             row.set_visible(oauth)
         if oauth:
             self.ts_kind_help.set_title(_("Least privilege"))
@@ -249,7 +251,7 @@ class ApiAccessDialog:
     def _submit(self, kind: CredentialKind, waiting: str, work: Callable[[], object], done: Callable[..., object], failed: Callable[[BaseException], object]) -> None:
         """One request at a time in each section, whose buttons are off until :meth:`_end`."""
         status, _form, buttons = self._widgets(kind)
-        self._before[kind] = status.dynamic_rows
+        self._before[kind] = self._state_rows(kind)
         for button in buttons:
             button.set_sensitive(False)
         status.replace([loading_row(waiting)])
@@ -350,22 +352,31 @@ class ApiAccessDialog:
         self.refresh((kind,))
         self.on_changed()
 
+    def _state_rows(self, kind: CredentialKind) -> list[Gtk.Widget]:
+        return [row for row in self._widgets(kind)[0].dynamic_rows if row is not self._refusals.get(kind)]
+
+    def _refuse(self, kind: CredentialKind, title: str, reason: str = "") -> None:
+        """Say why above what the section said: a toast has one line, too short to say what to do."""
+        rows = self._before.get(kind) or self._state_rows(kind)
+        refusal = self._refusals[kind] = message_row(title, reason, "dialog-warning-symbolic")
+        self._widgets(kind)[0].replace([refusal, *rows])
+        refusal.announce(" ".join(part for part in (title, reason) if part), Gtk.AccessibleAnnouncementPriority.MEDIUM)
+
     def _show_problem(self, kind: CredentialKind, title: str, sentence: str, detail: str) -> None:
         text = sentence + ("\n" + _("Technical details: {detail}").format(detail=detail) if detail else "")
         self._widgets(kind)[0].replace([message_row(title, text, "dialog-warning-symbolic")])
 
-    def _failed(self, kind: CredentialKind, error: BaseException) -> None:
+    def _failed(self, kind: CredentialKind, error: BaseException, title: str) -> None:
         if isinstance(error, ReplacementRefused):
             self._show_problem(kind, _("The new credential was not saved. The one in use was kept."), api_error_message(error.result), technical_detail(error.result))
             self._end(kind)
             return
+        reason = ""
         if isinstance(error, CredentialError):
-            self.show_toast(credential_error_message(error))
+            reason = credential_error_message(error)
         elif _keyring_refused(error):
-            self.show_toast(_("The system keyring is locked or unavailable. Nothing was saved."))
-        else:
-            self.show_toast(_("The credential could not be saved."))
-        self._widgets(kind)[0].replace(self._before.get(kind, []))
+            reason = _("The system keyring is locked or unavailable. Unlock it and try again.")
+        self._refuse(kind, title, reason)
         self._end(kind)
 
     def _save(self, kind: CredentialKind, entry: Adw.EntryRow, *, scope: str = "default") -> None:
@@ -375,7 +386,7 @@ class ApiAccessDialog:
             _("Saving…"),
             lambda: self.service.save_credential(kind, value, scope=scope),
             lambda info: self._saved(kind, entry, info),
-            lambda error: self._failed(kind, error),
+            lambda error: self._failed(kind, error, _("The credential could not be saved.")),
         )
 
     def _save_tailscale(self) -> None:
@@ -386,7 +397,8 @@ class ApiAccessDialog:
         secret = self.ts_client_secret.get_text()
         tags = tuple(tag.strip() for tag in self.ts_tags.get_text().replace(",", " ").split() if tag.strip())
         if tags and not valid_tags(tags):
-            self.show_toast(_("Tags look like tag:name, using lowercase letters, digits and hyphens."))
+            self._refuse(CredentialKind.TAILSCALE_API_TOKEN, _("Tags look like tag:name, using lowercase letters, digits and hyphens."))
+            self.ts_tags.grab_focus()
             return
         section = CredentialKind.TAILSCALE_API_TOKEN
         self._submit(
@@ -394,14 +406,14 @@ class ApiAccessDialog:
             _("Saving…"),
             lambda: self.service.save_credential(CredentialKind.TAILSCALE_OAUTH_CLIENT, secret, client_id=client_id, tags=tags),
             lambda info: self._saved(section, self.ts_client_secret, info),
-            lambda error: self._failed(section, error),
+            lambda error: self._failed(section, error, _("The credential could not be saved.")),
         )
 
     def _save_headscale(self) -> None:
         try:
             scope = normalize_base_url(self.hs_server.get_text(), allow_http_loopback=True)
         except ValueError:
-            self.show_toast(_("Enter the full https address of the Headscale server."))
+            self._refuse(CredentialKind.HEADSCALE_API_KEY, _("Enter the full https address of the Headscale server."))
             self.hs_server.grab_focus()
             return
         self._save(CredentialKind.HEADSCALE_API_KEY, self.hs_key, scope=scope)
@@ -442,5 +454,5 @@ class ApiAccessDialog:
             _("Remove this credential?"),
             _("Big Remote Play will stop managing this network. The credential is not revoked at the provider; revoke it there if it may have leaked."),
             _("Remove credential"),
-            lambda: self._submit(kind, _("Removing…"), remove, lambda _value: self._changed(kind, _("Credential removed")), lambda error: self._failed(kind, error)),
+            lambda: self._submit(kind, _("Removing…"), remove, lambda _value: self._changed(kind, _("Credential removed")), lambda error: self._failed(kind, error, _("The operation failed."))),
         )

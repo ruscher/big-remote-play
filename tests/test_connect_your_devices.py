@@ -6,6 +6,7 @@ the offline service, and APIs are scripted objects.
 
 from __future__ import annotations
 
+import threading
 import time
 from types import SimpleNamespace
 
@@ -398,7 +399,7 @@ def test_remove_is_in_the_menu_and_asks_first_only_when_the_api_can_do_it(ui, mo
     monkeypatch.setattr(Adw.AlertDialog, "present", lambda self, parent: presented.append(self))
     page.confirm_remove(notebook._brp_device)
     assert presented and presented[0].get_heading() == "Remove notebook?" and api.calls == []
-    presented[0].emit("response", "remove")
+    presented[0].emit("response", "confirm")
     assert wait(lambda: api.calls == [("delete", "d-note")])
 
 
@@ -436,6 +437,20 @@ def test_zerotier_without_api_explains_the_website_instead_of_an_empty_list(ui):
     content = texts(page.devices)
     assert "listed on the ZeroTier website" in content and "No other device yet" not in content
     assert buttons(page.devices, "Manage devices")
+
+
+def test_the_search_keeps_the_keyboard_focus_from_start_to_end(ui):
+    go_on = threading.Event()
+    service = Service([ZT_CONNECTED])
+    service.find_zerotier_computers = lambda *_args, **_kwargs: go_on.wait(5) and None
+    page = open_page(ui, service, "zerotier")
+    ui.present()
+    assert wait(lambda: page._search_button.grab_focus() and page._search_button.has_focus())
+    page._search_button.emit("clicked")
+    assert page._search_button.get_label() == "Cancel" and page._search_button.has_focus()
+    go_on.set()
+    assert wait(lambda: page._search_button.get_label() == "Search")
+    assert page._search_button.has_focus()
 
 
 def test_off_starts_and_on_stops_after_a_confirmation(ui, monkeypatch):

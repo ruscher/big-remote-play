@@ -678,7 +678,7 @@ class HeadscaleWizard:
     def _cloudflare_page(self) -> Adw.NavigationPage:
         zone = self._zone_name()
         digitalplat = self.progress.registrar == "digitalplat"
-        self.ns_entry = Adw.EntryRow(title=_("Paste the two nameservers (optional)"), use_markup=False)
+        self.ns_entry = Adw.EntryRow(title=_("Nameservers (optional)"), use_markup=False)
         self.ns_entry.set_text(" ".join(self.progress.nameservers))
         self.ns_status = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         example = _group("", "", message_row("xxxx.ns.cloudflare.com", "yyyy.ns.cloudflare.com", "brp-network-server-symbolic"))

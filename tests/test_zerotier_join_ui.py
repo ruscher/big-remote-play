@@ -195,6 +195,7 @@ def test_an_incomplete_code_is_said_at_once_and_runs_nothing():
     assert phase(panel) is JoinPhase.INVALID_ID  # synchronously
     assert panel.entry.has_css_class("error")
     assert service.calls == []
+    assert not panel.details_list.get_visible()  # ZeroTier answered nothing
     window.destroy()
 
 
@@ -204,6 +205,7 @@ def test_every_state_has_words_and_one_action():
         icon, _tone, title, body = panel_module.join_words(snapshot)
         assert icon and title and body
         assert panel_module.action_for(value)
+    assert panel_module.action_for(JoinPhase.SIGN_IN_REQUIRED) == "Check again"  # as its sentence says
 
 
 def test_an_automatic_check_leaves_the_field_to_the_person(monkeypatch):

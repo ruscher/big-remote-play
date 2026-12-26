@@ -25,7 +25,7 @@ from big_remote_play.utils.i18n import _
 from big_remote_play.utils.uri import open_uri
 from big_remote_play.utils.vpn_accounts import valid_zerotier_network_id
 
-from .components import icon_tile, name_icon_button, weakly
+from .components import icon_tile, name_icon_button, weakly, wrapping_button
 from .network_common import Worker, copy_row, copy_to_clipboard, turn_on_again
 
 EXAMPLE_CODE = "8056c2e21c000001"
@@ -96,7 +96,7 @@ def join_words(snapshot: JoinSnapshot, *, slow: bool = False) -> tuple[str, str,
 
 def action_for(phase: JoinPhase) -> str:
     """The label of the one primary button for a state."""
-    if phase.waiting:
+    if phase.waiting or phase is JoinPhase.SIGN_IN_REQUIRED:
         return _("Check again")
     if phase is JoinPhase.SERVICE_STOPPED:
         return _("Start ZeroTier")
@@ -203,13 +203,13 @@ class ZeroTierJoinPanel(Gtk.Box):
         self.device_group = Adw.PreferencesGroup(title=_("Your device"), visible=False)
         self._device_rows: list[Gtk.Widget] = []
         self.card.append(self.device_group)
-        self.website = Gtk.Button(label=_("Approve on the ZeroTier website"), halign=Gtk.Align.START, visible=False)
+        self.website = wrapping_button(_("Approve on the ZeroTier website"), halign=Gtk.Align.START, visible=False)
         self.website.add_css_class("flat")
         self.website.update_property([Gtk.AccessibleProperty.DESCRIPTION], [_("For the network owner: opens ZeroTier Central in the browser.")])
         self.website.connect("clicked", weakly(self._open_website))
         self.card.append(self.website)
         # Undo a request that should not stay open (wrong code, changed mind).
-        self.leave = Gtk.Button(label=_("Cancel the request"), halign=Gtk.Align.START, visible=False)
+        self.leave = wrapping_button(_("Cancel the request"), halign=Gtk.Align.START, visible=False)
         self.leave.add_css_class("flat")
         self.leave.update_property([Gtk.AccessibleProperty.DESCRIPTION], [_("This computer leaves the network. You can join again later with the same code.")])
         self.leave.connect("clicked", weakly(self.cancel_request))
@@ -401,7 +401,7 @@ class ZeroTierJoinPanel(Gtk.Box):
         self.leave.set_visible(phase is JoinPhase.WAITING_AUTHORIZATION or (phase is JoinPhase.WAITING_CONFIGURATION and snapshot.network_id in self._slow))
         lines = snapshot.technical_lines()
         self.details_label.set_label("\n".join(lines))
-        self.details_list.set_visible(not phase.busy)
+        self.details_list.set_visible(not phase.busy and phase is not JoinPhase.INVALID_ID)  # an incomplete code is refused without asking ZeroTier
         if self._on_change is not None:
             self._on_change(snapshot)
 

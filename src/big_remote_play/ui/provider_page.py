@@ -35,7 +35,7 @@ from big_remote_play.utils.i18n import _, ngettext, pgettext
 from big_remote_play.utils.icons import create_icon_widget
 from big_remote_play.utils.uri import open_uri
 
-from .components import WrapRow, action_row, icon_tile, weakly
+from .components import WrapRow, action_row, icon_tile, on_removed, weakly
 from .network_common import PROVIDER_ICONS, RowGroup, Worker, copy_row, copy_to_clipboard, loading_row, message_row, push_page, turn_on_again
 
 if TYPE_CHECKING:
@@ -281,6 +281,7 @@ class ProviderPage(Adw.NavigationPage):
         self._search_cancel = None  # threading.Event of the running search
         self._search_text = ""  # what the last search found, kept across re-renders
         self._search_progress = ""
+        self._search_row_widget: WrapRow | None = None
         self.add_device_flow = None
         self._built_advanced_for: tuple | None = None
         self._ready_for: str | None = None
@@ -299,7 +300,7 @@ class ProviderPage(Adw.NavigationPage):
         self._render()
         self.connect("shown", lambda *_args: self._on_shown())
         self.connect("hidden", lambda *_args: (self._stop_timer(), self._stop_quality()))
-        self.connect("unrealize", lambda *_args: self._cancel())
+        on_removed(self, weakly(self._cancel))
 
     # ── layout ─────────────────────────────────────────────────────────────
     def _build_devices(self) -> Gtk.Widget:
@@ -533,11 +534,18 @@ class ProviderPage(Adw.NavigationPage):
 
     def _show_unknown_state(self) -> None:
         """Said where the state belongs: this comes back every few seconds while the reading fails."""
-        self._show_badge(state_badge(SimpleState("attention")))
+        self.state = SimpleState("attention")
+        self._show_badge(state_badge(self.state))
         self.ready.set_visible(False)
         self.connection_row.set_title(_("The state of {name} could not be read.").format(name=self.provider.display_name))
         self.connection_row.set_subtitle("")
         self._show_action("retry")
+        self._refresh_header()
+
+    def _refresh_header(self) -> None:
+        refresh_header = getattr(self.main_window, "_on_network_page_changed", None)
+        if callable(refresh_header):
+            refresh_header()
 
     def show_failed_action(self, wanted_on: bool) -> None:
         """The card's switch could not do what was asked: say so until it comes to be."""
@@ -555,9 +563,7 @@ class ProviderPage(Adw.NavigationPage):
         self._render()
         if status.connected != was_connected:
             self.refresh_devices()
-        refresh_header = getattr(self.main_window, "_on_network_page_changed", None)
-        if callable(refresh_header):
-            refresh_header()
+        self._refresh_header()
 
     def _apply_listing(self, listing: DeviceListing) -> None:
         self.listing = listing
@@ -687,6 +693,7 @@ class ProviderPage(Adw.NavigationPage):
 
     def _render_devices(self, listing: DeviceListing) -> None:
         rows: list[Gtk.Widget] = []
+        previous = self._search_row_widget
         if listing.problem:
             rows.append(message_row(_("The full device list could not be read"), _("Showing what this computer knows. Check API access in Advanced."), "dialog-warning-symbolic"))
         rows.extend(self.device_row(device, listing) for device in listing.devices)
@@ -715,7 +722,11 @@ class ProviderPage(Adw.NavigationPage):
             )
         elif connected and len(listing.devices) == 1:
             rows.append(message_row(_("No other device yet"), _("Use Add device to connect another computer."), "brp-computer-symbolic"))
+        focus = self.get_root().get_focus() if self.get_root() is not None else None
+        searching = previous is not None and focus is not None and focus.is_ancestor(previous)
         self.devices.replace(rows)
+        if searching and self._search_row_widget is not previous:
+            self._search_button.grab_focus()
 
     # ── ZeroTier: search the network for computers that share games ──────
     def _search_row(self, listing: DeviceListing) -> WrapRow:
@@ -727,7 +738,7 @@ class ProviderPage(Adw.NavigationPage):
             add = Gtk.Button(label=_("Add by Address"))
             add.connect("clicked", weakly(self.add_by_address))
             controls.append(add)
-        button = Gtk.Button(label=_("Cancel") if running else _("Search"))
+        button = self._search_button = Gtk.Button(label=_("Cancel") if running else _("Search"))
         if not running:
             button.add_css_class("suggested-action")
         button.update_property([Gtk.AccessibleProperty.DESCRIPTION], [_("Asks the computers of this ZeroTier network whether they share games")])
@@ -751,9 +762,8 @@ class ProviderPage(Adw.NavigationPage):
             def show() -> bool:
                 if self._search_worker.generation == generation and self._search_cancel is cancel:
                     self._search_progress = ngettext("Searching… {asked} of {total} address checked", "Searching… {asked} of {total} addresses checked", total).format(asked=asked, total=total)
-                    row = getattr(self, "_search_row_widget", None)
-                    if row is not None:
-                        row.set_subtitle(self._search_progress)
+                    if self._search_row_widget is not None:
+                        self._search_row_widget.set_subtitle(self._search_progress)
                 return False
 
             GLib.idle_add(show)
@@ -848,11 +858,7 @@ class ProviderPage(Adw.NavigationPage):
         from .network_common import ask_name
 
         def save(name: str) -> None:
-            try:
-                self.preferences.rename(device.address, name)
-            except (OSError, ValueError):
-                self.main_window.show_toast(_("Could not save the change."))
-                return
+            self.preferences.rename(device.address, name)
             if self.listing is not None:
                 self._render_devices(self.listing)
 
@@ -924,16 +930,9 @@ class ProviderPage(Adw.NavigationPage):
         )
 
     def confirm_remove(self, device: ProviderDevice) -> Adw.AlertDialog:
-        dialog = Adw.AlertDialog(heading=_("Remove {name}?").format(name=device.name), body=_("It will need to be added again before it can connect."))
-        dialog.set_body_use_markup(False)
-        dialog.add_response("cancel", _("Cancel"))
-        dialog.add_response("remove", _("Remove"))
-        dialog.set_response_appearance("remove", Adw.ResponseAppearance.DESTRUCTIVE)
-        dialog.set_default_response("cancel")
-        dialog.set_close_response("cancel")
-        dialog.connect("response", lambda _dialog, response: self.remove(device) if response == "remove" else None)
-        dialog.present(self)
-        return dialog
+        from .network_common import confirm
+
+        return confirm(self, _("Remove {name}?").format(name=device.name), _("It will need to be added again before it can connect."), _("Remove"), lambda: self.remove(device))
 
     def remove(self, device: ProviderDevice) -> None:
         provider, network_id = self.provider, self.network_id

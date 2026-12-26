@@ -24,11 +24,11 @@ Allow only what Headscale needs:
 | Port | Why |
 |---|---|
 | 443/TCP | HTTPS control API (clients and Big Remote Play) |
-| 80/TCP | Only if Let's Encrypt uses the HTTP-01 challenge |
+| 80/TCP | Let's Encrypt, to prove the domain is yours: Headscale's default challenge (HTTP-01) and Caddy use it |
 | 3478/UDP | Only if you enable the embedded DERP relay (STUN) |
 | 22/TCP | SSH, ideally limited to your address |
 
-Example with ufw: `sudo ufw allow 443/tcp`, `sudo ufw allow 3478/udp`. Keep 8080 (plain HTTP), 9090 (metrics) and 50443 (gRPC) closed to the internet.
+Example with ufw: `sudo ufw allow 443/tcp`, `sudo ufw allow 80/tcp`, `sudo ufw allow 3478/udp`. To keep port 80 closed with HTTPS directly in Headscale, set `tls_letsencrypt_challenge_type: TLS-ALPN-01`, which uses port 443. Keep 8080 (plain HTTP), 9090 (metrics) and 50443 (gRPC) closed to the internet.
 
 ## 3. Install Headscale
 
@@ -62,7 +62,7 @@ sudo headscale users list
 sudo headscale apikeys create --expiration 90d
 ```
 
-In Big Remote Play open **Connect your devices → Headscale → Advanced → API access**, enter `https://vpn.example.com` and paste the API key. **Test connection** should succeed. The API key manages the server; keep it nowhere else (Big Remote Play stores it in the keyring, or in a file only your user can read when there is no keyring) and expire it with `headscale apikeys expire --prefix <prefix>` if it leaks.
+In Big Remote Play open **Connect your devices → Headscale → Advanced → API access**, enter `https://vpn.example.com`, paste the API key and choose **Save**. **Test connection**, which appears then, should succeed. The API key manages the server; keep it nowhere else (Big Remote Play stores it in the keyring, or in a file only your user can read when there is no keyring) and expire it with `headscale apikeys expire --prefix <prefix>` if it leaks.
 
 ## 5. Add computers
 

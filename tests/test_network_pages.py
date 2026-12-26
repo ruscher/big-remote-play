@@ -24,7 +24,7 @@ from big_remote_play.private_network.http import ApiResult
 from big_remote_play.private_network.models import ConnectionState as S
 from big_remote_play.private_network.models import ProviderId as P
 from big_remote_play.private_network.models import ProviderStatus
-from big_remote_play.ui import main_window, vpn_accounts_dialog
+from big_remote_play.ui import main_window, network_common, vpn_accounts_dialog
 from big_remote_play.ui.components import WrapRow
 from big_remote_play.utils.vpn_accounts import CommandResult, TailscaleConnection, TailscaleProfile, TailscaleProfiles, ZeroTierNetworks
 from test_connect_cards import CardService, hub
@@ -141,6 +141,16 @@ def test_the_focus_returns_to_the_sign_in_button(sign_in):
     page.get_root().set_focus(None)
     sign_in.manager.go_on.set()
     assert wait(lambda: page._btn_connect.has_focus())
+
+
+def test_cancel_has_the_focus_while_signing_in(ui, sign_in):
+    page = sign_in.page
+    ui.present()
+    assert wait(page._btn_cancel.get_mapped)
+    page._show_signing_in(False)
+    assert page._btn_connect.grab_focus() and page._btn_connect.has_focus()
+    page._show_signing_in(True)
+    assert page._btn_cancel.has_focus()
 
 
 def test_a_refused_permission_is_the_reason_given(sign_in):
@@ -272,6 +282,7 @@ def test_an_unreadable_state_does_not_stay_connected(ui):
     page.refresh()
     assert wait(lambda: "could not be read" in page.connection_row.get_title())
     assert "Connected" not in texts(page.badge_slot) and not page.ready.get_visible()
+    assert ui.header_context_specs["network"][1] == "Needs attention"
 
 
 def test_the_regular_reading_leaves_the_focus_on_a_button(ui):
@@ -417,6 +428,27 @@ def _origin():
     return Graphene.Point.zero()
 
 
+@pytest.mark.parametrize("width", [360, 700])
+def test_enter_never_confirms_a_question_by_itself(width):
+    window = Adw.Window(content=Gtk.Box(), default_width=width, default_height=600)
+    window.present()
+    asked = []
+    dialog = network_common.confirm(window, "Remove this device?", "It must be added again.", "Remove", lambda: asked.append(True))
+    assert wait(lambda: dialog.get_mapped() and window.get_focus() is not None)
+    window.get_focus().activate()
+    assert wait(lambda: not dialog.get_mapped()) and not asked
+    window.destroy()
+
+
+def test_a_name_can_be_typed_at_once(ui):
+    ui.present()
+    dialog = network_common.ask_name(ui, "Rename", "", "PC", print)
+    entry = dialog.get_extra_child()
+    assert wait(lambda: ui.get_focus() is not None and ui.get_focus().is_ancestor(entry))
+    assert entry.get_selection_bounds() == (0, 2)
+    dialog.force_close()
+
+
 # ── the accounts ──────────────────────────────────────────────────────────
 
 PROFILES = TailscaleProfiles((TailscaleProfile("one", "me@example.com", "me.ts.net", selected=True), TailscaleProfile("two", "maria@example.com", "maria.ts.net")), switching_supported=True)
@@ -456,9 +488,9 @@ def accounts_group(manager, toasts, changed=lambda: None):
     return group
 
 
-def accounts_page(ui, manager, toasts):
+def accounts_page(ui, manager, toasts, navigation=None):
     nothing = lambda: None
-    page = vpn_accounts_dialog.VPNAccountsDialog(ui, manager, on_add_tailscale=nothing, on_add_headscale=nothing, on_join_zerotier=nothing, show_toast=toasts.append)
+    page = vpn_accounts_dialog.VPNAccountsDialog(ui, manager, on_add_tailscale=nothing, on_add_headscale=nothing, on_join_zerotier=nothing, show_toast=toasts.append, navigation=navigation)
     page.refresh()
     return page
 
@@ -513,6 +545,32 @@ def test_an_account_is_switched_once_per_request(ui, place):
     assert wait(lambda: buttons(shown, "Switch") and buttons(shown, "Switch")[0].is_sensitive())
 
 
+@pytest.mark.parametrize("place", ["set-up page", "accounts page"])
+def test_the_focus_stays_in_the_accounts_after_a_switch(place):
+    manager, navigation = Accounts(), Adw.NavigationView()
+    window = Gtk.Window(child=navigation)
+    if place == "set-up page":
+        shown = accounts_group(manager, [])
+        navigation.push(Adw.NavigationPage(title="Set up", child=shown))
+    else:
+        page = accounts_page(None, manager, [], navigation)
+        shown = page.content
+        page.present()
+    window.present()
+    assert wait(lambda: buttons(shown, "Switch") and buttons(shown, "Switch")[0].grab_focus())
+    buttons(shown, "Switch")[0].emit("clicked")
+    assert wait(lambda: manager.switched and buttons(shown, "Switch") and buttons(shown, "Switch")[0].is_sensitive())
+    assert wait(lambda: window.get_focus() is not None and window.get_focus().is_ancestor(shown))
+    window.destroy()
+
+
+def test_an_account_without_a_sign_in_is_named_so_everywhere(ui):
+    manager = Accounts(TailscaleProfiles((TailscaleProfile("71ee", "", ""),), switching_supported=True))
+    for shown in (accounts_group(manager, []), accounts_page(ui, manager, []).content):
+        assert wait(lambda shown=shown: "Not signed in" in texts(shown))
+        assert "71ee" not in texts(shown)
+
+
 def test_a_closed_account_list_is_not_read_again(ui):
     toasts, changed = [], []
     manager = Accounts()
@@ -556,8 +614,10 @@ def test_enter_saves_the_name_of_an_account(ui, monkeypatch):
 
     manager.set_tailscale_metadata = full
     page._rename_tailscale(PROFILES.profiles[1])
+    dialogs[1].get_extra_child().set_text("Ana")
     dialogs[1].emit("response", "save")
-    assert toasts == ["Could not save the change."]
+    again = dialogs[2]  # with what was typed
+    assert again.get_body() == "Could not save the change." and again.get_extra_child().get_text() == "Ana"
 
 
 def test_a_method_opens_when_its_choice_cannot_be_saved(ui, monkeypatch):
