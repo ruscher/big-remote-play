@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: big-remote-play\n"
 "Report-Msgid-Bugs-To: https://github.com/biglinux/big-remote-play/issues\n"
-"POT-Creation-Date: 2026-12-25 23:51+0000\n"
+"POT-Creation-Date: 2026-12-26 00:00+0000\n"
 "PO-Revision-Date: 2026-09-16 00:00-0300\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Czech\n"
@@ -29,7 +29,7 @@ msgstr[0] "+ {count} další síť"
 msgstr[1] "+ {count} další sítě"
 msgstr[2] "+ {count} dalších sítí"
 
-#: src/big_remote_play/ui/headscale_wizard.py:411
+#: src/big_remote_play/ui/headscale_wizard.py:412
 #, python-brace-format
 msgid "/etc/hosts still says that {server} runs on this computer."
 msgstr ""
@@ -50,19 +50,19 @@ msgstr "1. Účet"
 msgid "1. Check internet reachability"
 msgstr "1. Zkontrolujte dostupnost internetu"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1745
+#: src/big_remote_play/ui/headscale_wizard.py:1782
 msgid "1. Create the user (once)"
 msgstr "1. Vytvořit uživatele (jednou)"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1440
+#: src/big_remote_play/ui/headscale_wizard.py:1441
 msgid "1. I manage this server (recommended)"
 msgstr "1. Tento server spravuji (doporučeno)"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1759
+#: src/big_remote_play/ui/headscale_wizard.py:1796
 msgid "1. Install Big Remote Play"
 msgstr "1. Nainstalujte Big Remote Play"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1814
+#: src/big_remote_play/ui/headscale_wizard.py:1851
 msgid "1. Install the Tailscale app"
 msgstr "1. Nainstalujte aplikaci Tailscale"
 
@@ -82,7 +82,7 @@ msgstr "1440p · 60 FPS · 40 Mbps"
 msgid "1920 × 1080 — best for TVs"
 msgstr "1920 × 1080 — nejlepší pro televize"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1746
+#: src/big_remote_play/ui/headscale_wizard.py:1783
 msgid "2. Approve this computer"
 msgstr "2. Schválit tento počítač"
 
@@ -90,7 +90,7 @@ msgstr "2. Schválit tento počítač"
 msgid "2. Choose a domain you control"
 msgstr "2. Zvolte doménu, kterou spravujete"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1447
+#: src/big_remote_play/ui/headscale_wizard.py:1448
 msgid "2. I have a key from the server owner"
 msgstr "2. Mám klíč od vlastníka serveru"
 
@@ -98,19 +98,19 @@ msgstr "2. Mám klíč od vlastníka serveru"
 msgid "2. Network"
 msgstr "2. Síť"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1760
+#: src/big_remote_play/ui/headscale_wizard.py:1797
 msgid "2. Open Connect your devices"
 msgstr "2. Otevřete „Propojte svá zařízení“"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1816
+#: src/big_remote_play/ui/headscale_wizard.py:1853
 msgid "2. Use this server"
 msgstr "2. Použijte tento server"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1453
+#: src/big_remote_play/ui/headscale_wizard.py:1454
 msgid "3. Ask the server owner to approve"
 msgstr "3. Požádat vlastníka serveru o schválení"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1761
+#: src/big_remote_play/ui/headscale_wizard.py:1798
 msgid "3. Choose Headscale"
 msgstr "3. Zvolte Headscale"
 
@@ -122,7 +122,7 @@ msgstr "3. Připojení"
 msgid "3. Point the name to the game computer"
 msgstr "3. Nasměrujte název na herní počítač"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1821
+#: src/big_remote_play/ui/headscale_wizard.py:1858
 msgid "3. Sign in"
 msgstr "3. Přihlaste se"
 
@@ -138,11 +138,11 @@ msgstr "4. Povolte pouze porty pro streamování"
 msgid "4. Approve"
 msgstr "4. Schválení"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1810
+#: src/big_remote_play/ui/headscale_wizard.py:1847
 msgid "4. In Moonlight, add this computer"
 msgstr "4. V Moonlight přidejte tento počítač"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1762
+#: src/big_remote_play/ui/headscale_wizard.py:1799
 msgid "4. Use this server"
 msgstr "4. Použijte tento server"
 
@@ -171,8 +171,8 @@ msgid ""
 "A Caddy site file with the same name already exists. Nothing was changed."
 msgstr "Soubor webu Caddy se stejným názvem už existuje. Nic nebylo změněno."
 
-#: src/big_remote_play/ui/headscale_wizard.py:933
-#: src/big_remote_play/ui/headscale_wizard.py:941
+#: src/big_remote_play/ui/headscale_wizard.py:934
+#: src/big_remote_play/ui/headscale_wizard.py:942
 msgid "A Headscale server already answers at this address."
 msgstr "Na této adrese už odpovídá server Headscale."
 
@@ -220,7 +220,7 @@ msgstr "Zařízení přehrává zvuk, ale Sunshine ho zatím nenahrává."
 msgid "A device started playing on this computer."
 msgstr "Zařízení začalo hrát na tomto počítači."
 
-#: src/big_remote_play/ui/headscale_wizard.py:529
+#: src/big_remote_play/ui/headscale_wizard.py:530
 msgid ""
 "A domain is a name like example.com. Your server gets a name inside it, like "
 "headscale.example.com."
@@ -228,11 +228,11 @@ msgstr ""
 "Doména je název jako example.com. Váš server v ní dostane vlastní název, "
 "například headscale.example.com."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1771
+#: src/big_remote_play/ui/headscale_wizard.py:1808
 msgid "A key for the other computer"
 msgstr "Klíč pro druhý počítač"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1447
+#: src/big_remote_play/ui/headscale_wizard.py:1448
 msgid ""
 "A key that adds one computer, starting with hskey-auth-. It is used once and "
 "not saved."
@@ -249,7 +249,7 @@ msgstr "Aplikace klávesnice s klávesami Ctrl a Alt"
 msgid "A network code has 16 letters and numbers, like {example}."
 msgstr "Kód sítě má 16 písmen a číslic, například {example}."
 
-#: src/big_remote_play/ui/network_devices.py:689
+#: src/big_remote_play/ui/network_devices.py:691
 msgid "A new device cannot use the network until it is approved."
 msgstr "Nové zařízení nemůže síť používat, dokud nebude schváleno."
 
@@ -284,7 +284,7 @@ msgstr ""
 msgid "A secure connection could not be made."
 msgstr "Zabezpečené připojení se nepodařilo navázat."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1337
+#: src/big_remote_play/ui/headscale_wizard.py:1338
 msgid "A small VPS is enough. Debian, Ubuntu and Arch are fine."
 msgstr "Stačí malý VPS. Debian, Ubuntu i Arch jsou v pořádku."
 
@@ -363,7 +363,7 @@ msgid "API error: {status}"
 msgstr "Chyba API: {status}"
 
 #: src/big_remote_play/ui/api_access_dialog.py:320
-#: src/big_remote_play/ui/headscale_wizard.py:1414
+#: src/big_remote_play/ui/headscale_wizard.py:1415
 msgid "API key"
 msgstr "Klíč API"
 
@@ -471,7 +471,7 @@ msgstr "Přidat účet Tailscale"
 msgid "Add a Game Manually"
 msgstr "Přidat hru ručně"
 
-#: src/big_remote_play/ui/provider_page.py:1345
+#: src/big_remote_play/ui/provider_page.py:1352
 msgid "Add a ZeroTier API token first."
 msgstr "Nejprve přidejte token API ZeroTier."
 
@@ -483,8 +483,8 @@ msgstr "Přidejte token API ZeroTier, abyste mohli zobrazit a schvalovat členy"
 msgid "Add a device or invite a player"
 msgstr "Přidejte zařízení nebo pozvěte hráče"
 
-#: src/big_remote_play/ui/network_devices.py:810
-#: src/big_remote_play/ui/network_devices.py:913
+#: src/big_remote_play/ui/network_devices.py:812
+#: src/big_remote_play/ui/network_devices.py:915
 msgid "Add a person to my network"
 msgstr "Přidat osobu do mé sítě"
 
@@ -492,14 +492,14 @@ msgstr "Přidat osobu do mé sítě"
 msgid "Add an account or network"
 msgstr "Přidat účet nebo síť"
 
-#: src/big_remote_play/ui/network_devices.py:816
-#: src/big_remote_play/ui/network_devices.py:927
+#: src/big_remote_play/ui/network_devices.py:818
+#: src/big_remote_play/ui/network_devices.py:929
 msgid "Add another computer of mine"
 msgstr "Přidat další svůj počítač"
 
 #: src/big_remote_play/ui/headscale_wizard.py:84
-#: src/big_remote_play/ui/headscale_wizard.py:1799
-#: src/big_remote_play/ui/network_devices.py:629
+#: src/big_remote_play/ui/headscale_wizard.py:1836
+#: src/big_remote_play/ui/network_devices.py:631
 msgid "Add another device"
 msgstr "Přidat další zařízení"
 
@@ -512,16 +512,16 @@ msgstr "Přidat podle adresy"
 msgid "Add device"
 msgstr "Přidat zařízení"
 
-#: src/big_remote_play/ui/headscale_wizard.py:761
+#: src/big_remote_play/ui/headscale_wizard.py:762
 msgid "Add it where you manage your domain's DNS."
 msgstr "Přidejte jej tam, kde spravujete DNS své domény."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1436
-#: src/big_remote_play/ui/headscale_wizard.py:1460
+#: src/big_remote_play/ui/headscale_wizard.py:1437
+#: src/big_remote_play/ui/headscale_wizard.py:1461
 msgid "Add this computer"
 msgstr "Přidat tento počítač"
 
-#: src/big_remote_play/ui/headscale_wizard.py:779
+#: src/big_remote_play/ui/headscale_wizard.py:780
 msgid ""
 "Add this only if your router lets connections in over IPv6. A wrong IPv6 "
 "record can break the connection."
@@ -529,15 +529,15 @@ msgstr ""
 "Přidejte jej, jen pokud váš směrovač propouští příchozí připojení přes IPv6. "
 "Chybný záznam IPv6 může připojení narušit."
 
-#: src/big_remote_play/ui/headscale_wizard.py:762
+#: src/big_remote_play/ui/headscale_wizard.py:763
 msgid "Add this record."
 msgstr "Přidejte tento záznam."
 
-#: src/big_remote_play/ui/headscale_wizard.py:762
+#: src/big_remote_play/ui/headscale_wizard.py:763
 msgid "Add this to Cloudflare."
 msgstr "Přidejte toto do Cloudflare."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1093
+#: src/big_remote_play/ui/headscale_wizard.py:1094
 msgid "Add two rules"
 msgstr "Přidejte dvě pravidla"
 
@@ -555,7 +555,7 @@ msgstr ""
 "(šedý obláček), nikoli oranžový proxy server HTTP. Při změně adresy záznam "
 "aktualizujte. Nejde o Cloudflare Tunnel ani VPN."
 
-#: src/big_remote_play/ui/headscale_wizard.py:679
+#: src/big_remote_play/ui/headscale_wizard.py:680
 msgid "Add your domain to Cloudflare."
 msgstr "Přidejte svou doménu do Cloudflare."
 
@@ -567,7 +567,7 @@ msgstr[0] "Přidat {count} hru"
 msgstr[1] "Přidat {count} hry"
 msgstr[2] "Přidat {count} her"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1477
+#: src/big_remote_play/ui/headscale_wizard.py:1484
 msgid "Adding this computer…"
 msgstr "Přidávání tohoto počítače…"
 
@@ -589,7 +589,7 @@ msgstr "Adresa, kolísání a ztracené odpovědi"
 msgid "Address: {address}"
 msgstr "Adresa: {address}"
 
-#: src/big_remote_play/ui/headscale_wizard.py:800
+#: src/big_remote_play/ui/headscale_wizard.py:801
 msgid "Addresses like 192.168.x.x only work inside a home network."
 msgstr "Adresy jako 192.168.x.x fungují jen uvnitř domácí sítě."
 
@@ -649,7 +649,7 @@ msgstr ""
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 78
 #: src/big_remote_play/ui/guest_view.py:669
-#: src/big_remote_play/ui/guided_setup.py:291
+#: src/big_remote_play/ui/guided_setup.py:290
 #: src/big_remote_play/ui/sunshine_preferences.py:176
 msgid "Advanced options"
 msgstr "Pokročilé volby"
@@ -667,7 +667,7 @@ msgstr "Pokročilá nastavení serveru"
 msgid "Advanced settings in your browser (Sunshine)"
 msgstr "Pokročilá nastavení v prohlížeči (Sunshine)"
 
-#: src/big_remote_play/ui/headscale_wizard.py:510
+#: src/big_remote_play/ui/headscale_wizard.py:511
 msgid ""
 "Advanced. HTTPS certificates can be harder to configure with an IP address."
 msgstr ""
@@ -779,7 +779,7 @@ msgid ""
 msgstr ""
 "Povolte to jednou. Bude vyžádáno heslo; potom Tailscale funguje bez něj."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1359
+#: src/big_remote_play/ui/headscale_wizard.py:1360
 #, python-brace-format
 msgid ""
 "Allow ports 80 and {port} (TCP) in the server's firewall and in your VPS "
@@ -792,7 +792,7 @@ msgid ""
 "forward stops here."
 msgstr ""
 
-#: src/big_remote_play/ui/headscale_wizard.py:859
+#: src/big_remote_play/ui/headscale_wizard.py:860
 msgid "Allow web connections in the firewall"
 msgstr "Povolit webová připojení ve firewallu"
 
@@ -847,7 +847,7 @@ msgstr ""
 msgid "Almost there"
 msgstr "Už to skoro bude"
 
-#: src/big_remote_play/ui/private_network_view.py:534
+#: src/big_remote_play/ui/private_network_view.py:535
 msgid "Already connected"
 msgstr "Již připojeno"
 
@@ -930,8 +930,8 @@ msgstr ""
 msgid "Another network sits in front of the router"
 msgstr "Před směrovačem je ještě jiná síť"
 
-#: src/big_remote_play/ui/headscale_wizard.py:951
-#: src/big_remote_play/ui/headscale_wizard.py:1044
+#: src/big_remote_play/ui/headscale_wizard.py:952
+#: src/big_remote_play/ui/headscale_wizard.py:1045
 msgid ""
 "Another program already uses the web ports (80 and 443) on this computer."
 msgstr "Webové porty (80 a 443) na tomto počítači už používá jiný program."
@@ -949,8 +949,8 @@ msgid ""
 "needs. Close it, then start sharing again."
 msgstr ""
 
-#: src/big_remote_play/ui/headscale_wizard.py:333
-#: src/big_remote_play/ui/headscale_wizard.py:1152
+#: src/big_remote_play/ui/headscale_wizard.py:334
+#: src/big_remote_play/ui/headscale_wizard.py:1153
 msgid "Another server"
 msgstr "Jiný server"
 
@@ -1032,8 +1032,8 @@ msgstr "Používání nastavení…"
 #: src/big_remote_play/ui/network_devices.py:312
 #: src/big_remote_play/ui/network_devices.py:364
 #: src/big_remote_play/ui/network_devices.py:470
-#: src/big_remote_play/ui/network_devices.py:759
-#: src/big_remote_play/ui/network_devices.py:1017
+#: src/big_remote_play/ui/network_devices.py:761
+#: src/big_remote_play/ui/network_devices.py:1019
 #: src/big_remote_play/ui/pairing_prompt.py:63
 #: src/big_remote_play/ui/pairing_prompt.py:159
 msgid "Approve"
@@ -1051,7 +1051,7 @@ msgstr ""
 "Schvalte nové zařízení zadáním PINu, který zobrazí Moonlight; hrát mohou až "
 "čtyři lidé najednou"
 
-#: src/big_remote_play/ui/network_devices.py:1015
+#: src/big_remote_play/ui/network_devices.py:1017
 msgid "Approve a waiting computer"
 msgstr "Schválit čekající počítač"
 
@@ -1059,11 +1059,11 @@ msgstr "Schválit čekající počítač"
 msgid "Approve each computer"
 msgstr "Schvalte každý počítač"
 
-#: src/big_remote_play/ui/network_devices.py:546
+#: src/big_remote_play/ui/network_devices.py:548
 msgid "Approve it on the server"
 msgstr "Schvalte to na serveru"
 
-#: src/big_remote_play/ui/network_devices.py:713
+#: src/big_remote_play/ui/network_devices.py:715
 #: src/big_remote_play/ui/zerotier_join.py:206
 msgid "Approve on the ZeroTier website"
 msgstr "Schválit na webu ZeroTier"
@@ -1076,19 +1076,19 @@ msgstr "Schválit na herním počítači"
 msgid "Approve routes"
 msgstr "Schválit trasy"
 
-#: src/big_remote_play/ui/network_devices.py:689
 #: src/big_remote_play/ui/network_devices.py:691
+#: src/big_remote_play/ui/network_devices.py:693
 msgid "Approve the device"
 msgstr "Schválit zařízení"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1821
+#: src/big_remote_play/ui/headscale_wizard.py:1858
 msgid ""
 "Approve the phone below when it asks to join, or give it a one-time key."
 msgstr ""
 "Až telefon požádá o připojení, schvalte ho níže, nebo mu dejte jednorázový "
 "klíč."
 
-#: src/big_remote_play/ui/network_devices.py:977
+#: src/big_remote_play/ui/network_devices.py:979
 msgid "Approve the sign-in"
 msgstr "Schválit přihlášení"
 
@@ -1096,7 +1096,7 @@ msgstr "Schválit přihlášení"
 msgid "Approve this device"
 msgstr "Schválit toto zařízení"
 
-#: src/big_remote_play/ui/network_devices.py:540
+#: src/big_remote_play/ui/network_devices.py:542
 msgid ""
 "Approving on this computer needs the administrator password. Press Approve "
 "to try again."
@@ -1122,7 +1122,7 @@ msgstr "Jste si naprosto jisti?"
 msgid "Ask the game PC to optimize the game for streaming"
 msgstr "Požádat herní počítač, aby optimalizoval hru pro streamování"
 
-#: src/big_remote_play/ui/guided_setup.py:349
+#: src/big_remote_play/ui/guided_setup.py:348
 msgid ""
 "Ask the person who created the ZeroTier network to send it. If nobody has a "
 "network yet, one of you creates it for free in ZeroTier Central, or you use "
@@ -1132,11 +1132,11 @@ msgstr ""
 "jeden z vás ji zdarma vytvoří v ZeroTier Central – nebo použijte Tailscale, "
 "nejjednodušší způsob, jak začít."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1458
+#: src/big_remote_play/ui/headscale_wizard.py:1459
 msgid "Ask to join"
 msgstr "Požádat o připojení"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1087
+#: src/big_remote_play/ui/headscale_wizard.py:1088
 msgid "Ask your router to send web connections to this computer:"
 msgstr "Nastavte směrovač tak, aby posílal webová připojení na tento počítač:"
 
@@ -1319,7 +1319,7 @@ msgstr "Průměrná délka"
 msgid "BW (target)"
 msgstr "Přenos (cíl)"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1926
+#: src/big_remote_play/ui/headscale_wizard.py:1963
 #: src/big_remote_play/ui/main_window.py:706
 #: src/big_remote_play/ui/main_window.py:712
 msgid "Back"
@@ -1386,7 +1386,7 @@ msgid "Balanced (Default)"
 msgstr "Vyvážený (Výchozí)"
 
 #. TRANSLATORS: Tailscale app menu names; they can vary with the app version.
-#: src/big_remote_play/ui/headscale_wizard.py:1818
+#: src/big_remote_play/ui/headscale_wizard.py:1855
 #, python-brace-format
 msgid ""
 "Before signing in, open the app's menu (⋮ or Settings → Accounts), choose "
@@ -1410,8 +1410,8 @@ msgid "Big Remote Play can start it for you. Your password may be requested."
 msgstr ""
 "Big Remote Play ji může spustit za vás. Může být vyžadováno vaše heslo."
 
-#: src/big_remote_play/ui/headscale_wizard.py:952
-#: src/big_remote_play/ui/headscale_wizard.py:1045
+#: src/big_remote_play/ui/headscale_wizard.py:953
+#: src/big_remote_play/ui/headscale_wizard.py:1046
 msgid ""
 "Big Remote Play cannot add a secure address next to it. Use another server, "
 "or stop that program first."
@@ -1428,7 +1428,7 @@ msgstr ""
 "Big Remote Play v tomto systému nemůže instalovat programy. Nainstalujte "
 "tyto balíčky ve správci softwaru: {packages}"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1380
+#: src/big_remote_play/ui/headscale_wizard.py:1381
 msgid ""
 "Big Remote Play cannot reach into another computer. Follow these steps "
 "there; each one can be copied."
@@ -1440,11 +1440,11 @@ msgstr ""
 msgid "Big Remote Play cannot start"
 msgstr "Big Remote Play nelze spustit"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1094
+#: src/big_remote_play/ui/headscale_wizard.py:1095
 msgid "Big Remote Play checks it for you."
 msgstr "Big Remote Play to zkontroluje za vás."
 
-#: src/big_remote_play/ui/guided_setup.py:186
+#: src/big_remote_play/ui/guided_setup.py:185
 msgid ""
 "Big Remote Play checks what this computer needs and installs what is "
 "missing. You may be asked for your password once."
@@ -1452,7 +1452,7 @@ msgstr ""
 "Big Remote Play zjistí, co tento počítač potřebuje, a doinstaluje, co chybí. "
 "Možná budete jednou požádáni o heslo."
 
-#: src/big_remote_play/ui/headscale_wizard.py:684
+#: src/big_remote_play/ui/headscale_wizard.py:685
 msgid "Big Remote Play checks your domain."
 msgstr "Big Remote Play zkontroluje vaši doménu."
 
@@ -1464,7 +1464,7 @@ msgstr ""
 "Big Remote Play vytvoří a uloží heslo Sunshine při prvním spuštění sdílení."
 
 #. TRANSLATORS: {user} is the Headscale user name, such as "ruscher".
-#: src/big_remote_play/ui/headscale_wizard.py:1431
+#: src/big_remote_play/ui/headscale_wizard.py:1432
 #, python-brace-format
 msgid ""
 "Big Remote Play creates your network user “{user}” and a key for this "
@@ -1483,7 +1483,7 @@ msgstr ""
 "se Sunshine a Moonlight. Pomáhá také propojit vzdálené počítače přes již "
 "používanou VPN nebo průvodcem nastavení Tailscale, ZeroTier či Headscale."
 
-#: src/big_remote_play/ui/network_devices.py:547
+#: src/big_remote_play/ui/network_devices.py:549
 msgid ""
 "Big Remote Play has no administrator key for this server. Send this command "
 "to the server's owner, or add a Headscale API key under API access."
@@ -1496,7 +1496,7 @@ msgstr ""
 msgid "Big Remote Play installs it for you. Your password may be requested."
 msgstr "Big Remote Play ji nainstaluje za vás. Může být vyžadováno vaše heslo."
 
-#: src/big_remote_play/ui/headscale_wizard.py:891
+#: src/big_remote_play/ui/headscale_wizard.py:892
 msgid ""
 "Big Remote Play installs the server, gives it a secure address and starts "
 "it. Your password will be requested."
@@ -1516,7 +1516,7 @@ msgstr ""
 msgid "Big Remote Play is not installed completely"
 msgstr "Big Remote Play není nainstalován celý"
 
-#: src/big_remote_play/ui/headscale_wizard.py:431
+#: src/big_remote_play/ui/headscale_wizard.py:432
 msgid ""
 "Big Remote Play looks for the address the internet sees for this computer."
 msgstr "Big Remote Play hledá adresu, pod kterou tento počítač vidí internet."
@@ -1540,7 +1540,7 @@ msgid ""
 "here. This happens after Sunshine was reinstalled or reset."
 msgstr ""
 
-#: src/big_remote_play/ui/headscale_wizard.py:875
+#: src/big_remote_play/ui/headscale_wizard.py:876
 msgid "Big Remote Play will configure HTTPS for you."
 msgstr "Big Remote Play za vás nastaví HTTPS."
 
@@ -1610,11 +1610,11 @@ msgstr ""
 "Oba počítače musí být ve stejné síti nebo ve stejné soukromé síti "
 "(Tailscale, Headscale nebo ZeroTier)."
 
-#: src/big_remote_play/ui/guided_setup.py:288
+#: src/big_remote_play/ui/guided_setup.py:287
 msgid "Both computers must use the same option."
 msgstr "Oba počítače musí používat stejnou možnost."
 
-#: src/big_remote_play/ui/guided_setup.py:148
+#: src/big_remote_play/ui/guided_setup.py:147
 msgid "Both devices are connected to the same Wi-Fi or router."
 msgstr "Obě zařízení jsou připojena ke stejné Wi-Fi nebo routeru."
 
@@ -1665,11 +1665,11 @@ msgstr "CGNAT, IPv6, UPnP a kdy je soukromá síť lepší volbou."
 msgid "CPU Encoding"
 msgstr "Kódování CPU"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1040
+#: src/big_remote_play/ui/headscale_wizard.py:1041
 msgid "Caddy already has a site with the same file name."
 msgstr "Caddy už má web se stejným názvem souboru."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1056
+#: src/big_remote_play/ui/headscale_wizard.py:1057
 msgid "Caddy did not start."
 msgstr ""
 
@@ -1699,8 +1699,8 @@ msgstr "Může se připojit bez nového PIN"
 #: src/big_remote_play/ui/guest_view.py:1843
 #: src/big_remote_play/ui/guest_view.py:2208
 #: src/big_remote_play/ui/guest_view.py:2493
-#: src/big_remote_play/ui/headscale_wizard.py:1490
-#: src/big_remote_play/ui/headscale_wizard.py:1673
+#: src/big_remote_play/ui/headscale_wizard.py:1516
+#: src/big_remote_play/ui/headscale_wizard.py:1705
 #: src/big_remote_play/ui/host_view.py:2531
 #: src/big_remote_play/ui/host_view.py:3072
 #: src/big_remote_play/ui/host_view.py:3589
@@ -1712,12 +1712,12 @@ msgstr "Může se připojit bez nového PIN"
 #: src/big_remote_play/ui/preferences.py:235
 #: src/big_remote_play/ui/preferences.py:280
 #: src/big_remote_play/ui/preferences.py:290
-#: src/big_remote_play/ui/private_network_view.py:609
-#: src/big_remote_play/ui/private_network_view.py:932
-#: src/big_remote_play/ui/private_network_view.py:962
+#: src/big_remote_play/ui/private_network_view.py:610
+#: src/big_remote_play/ui/private_network_view.py:938
+#: src/big_remote_play/ui/private_network_view.py:968
 #: src/big_remote_play/ui/provider_page.py:723
 #: src/big_remote_play/ui/provider_page.py:922
-#: src/big_remote_play/ui/provider_page.py:1305
+#: src/big_remote_play/ui/provider_page.py:1312
 #: src/big_remote_play/ui/remote_connection.py:252
 #: src/big_remote_play/ui/vpn_accounts_dialog.py:274
 #: src/big_remote_play/ui/vpn_accounts_dialog.py:290
@@ -1763,7 +1763,7 @@ msgid ""
 msgstr ""
 "Změny zde ovlivní pouze příští připojení. Nezmění obrazovku herního počítače."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1077
+#: src/big_remote_play/ui/headscale_wizard.py:1078
 msgid "Changing the router will probably not help. A VPS is the reliable way."
 msgstr ""
 "Změna nastavení směrovače pravděpodobně nepomůže. Spolehlivým řešením je VPS."
@@ -1773,15 +1773,15 @@ msgctxt "check state"
 msgid "Check"
 msgstr "Pozor"
 
-#: src/big_remote_play/ui/headscale_wizard.py:454
-#: src/big_remote_play/ui/headscale_wizard.py:684
-#: src/big_remote_play/ui/headscale_wizard.py:827
-#: src/big_remote_play/ui/headscale_wizard.py:934
-#: src/big_remote_play/ui/headscale_wizard.py:954
-#: src/big_remote_play/ui/headscale_wizard.py:1081
-#: src/big_remote_play/ui/headscale_wizard.py:1097
-#: src/big_remote_play/ui/headscale_wizard.py:1258
-#: src/big_remote_play/ui/headscale_wizard.py:1292
+#: src/big_remote_play/ui/headscale_wizard.py:455
+#: src/big_remote_play/ui/headscale_wizard.py:685
+#: src/big_remote_play/ui/headscale_wizard.py:828
+#: src/big_remote_play/ui/headscale_wizard.py:935
+#: src/big_remote_play/ui/headscale_wizard.py:955
+#: src/big_remote_play/ui/headscale_wizard.py:1082
+#: src/big_remote_play/ui/headscale_wizard.py:1098
+#: src/big_remote_play/ui/headscale_wizard.py:1259
+#: src/big_remote_play/ui/headscale_wizard.py:1293
 #: src/big_remote_play/ui/remote_connection.py:51
 #: src/big_remote_play/ui/remote_connection.py:57
 #: src/big_remote_play/ui/support_center.py:173
@@ -1801,7 +1801,7 @@ msgstr "Zkontrolovat připojení"
 msgid "Check for blocked connections automatically"
 msgstr "Automaticky kontrolovat zablokovaná připojení"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1798
+#: src/big_remote_play/ui/headscale_wizard.py:1835
 msgid "Check for the other device"
 msgstr "Zkontrolovat druhé zařízení"
 
@@ -1810,8 +1810,8 @@ msgstr "Zkontrolovat druhé zařízení"
 msgid "Check logs for details."
 msgstr "Zkontrolujte protokoly pro podrobnosti."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1157
-#: src/big_remote_play/ui/headscale_wizard.py:1375
+#: src/big_remote_play/ui/headscale_wizard.py:1158
+#: src/big_remote_play/ui/headscale_wizard.py:1376
 msgid "Check server"
 msgstr "Zkontrolovat server"
 
@@ -1828,23 +1828,23 @@ msgstr ""
 "Ověřte, že na herním počítači běží sdílení a že jsou oba počítače navzájem "
 "dosažitelné."
 
-#: src/big_remote_play/ui/headscale_wizard.py:453
+#: src/big_remote_play/ui/headscale_wizard.py:454
 msgid "Check that this computer is connected to the internet."
 msgstr "Zkontrolujte, že je tento počítač připojen k internetu."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1883
+#: src/big_remote_play/ui/headscale_wizard.py:1920
 msgid ""
 "Check that this computer is connected to your Headscale network, then try "
 "again."
 msgstr ""
 
-#: src/big_remote_play/ui/headscale_wizard.py:1529
-#: src/big_remote_play/ui/headscale_wizard.py:1549
+#: src/big_remote_play/ui/headscale_wizard.py:1560
+#: src/big_remote_play/ui/headscale_wizard.py:1581
 msgid "Check that you copied all of it."
 msgstr "Zkontrolujte, že jste zkopírovali všechno."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1633
-#: src/big_remote_play/ui/headscale_wizard.py:1873
+#: src/big_remote_play/ui/headscale_wizard.py:1665
+#: src/big_remote_play/ui/headscale_wizard.py:1910
 msgid "Check the API key in Advanced."
 msgstr "Zkontrolujte klíč API v části Pokročilé."
 
@@ -1859,15 +1859,15 @@ msgstr ""
 msgid "Check the internet connection of this computer."
 msgstr "Zkontrolujte připojení tohoto počítače k internetu."
 
-#: src/big_remote_play/ui/headscale_wizard.py:726
+#: src/big_remote_play/ui/headscale_wizard.py:727
 msgid "Check the name you registered."
 msgstr "Zkontrolujte název, který jste zaregistrovali."
 
-#: src/big_remote_play/ui/headscale_wizard.py:587
+#: src/big_remote_play/ui/headscale_wizard.py:588
 msgid "Check the name, or register it first."
 msgstr "Zkontrolujte název, nebo jej nejprve zaregistrujte."
 
-#: src/big_remote_play/ui/headscale_wizard.py:860
+#: src/big_remote_play/ui/headscale_wizard.py:861
 msgid "Check the secure connection (HTTPS)"
 msgstr "Zkontrolovat zabezpečené připojení (HTTPS)"
 
@@ -1879,9 +1879,9 @@ msgstr "Zkontrolovat tento počítač"
 msgid "Check this computer, or choose a problem to see what to try."
 msgstr "Zkontrolujte tento počítač nebo vyberte problém a zjistěte, co zkusit."
 
-#: src/big_remote_play/ui/headscale_wizard.py:590
-#: src/big_remote_play/ui/headscale_wizard.py:728
-#: src/big_remote_play/ui/headscale_wizard.py:845
+#: src/big_remote_play/ui/headscale_wizard.py:591
+#: src/big_remote_play/ui/headscale_wizard.py:729
+#: src/big_remote_play/ui/headscale_wizard.py:846
 msgid "Check your internet connection and try again."
 msgstr "Zkontrolujte připojení k internetu a zkuste to znovu."
 
@@ -1906,7 +1906,7 @@ msgstr ""
 msgid "Checking ZeroTier…"
 msgstr "Kontroluje se ZeroTier…"
 
-#: src/big_remote_play/ui/headscale_wizard.py:714
+#: src/big_remote_play/ui/headscale_wizard.py:715
 msgid "Checking nameservers…"
 msgstr "Kontrola jmenných serverů…"
 
@@ -1931,23 +1931,23 @@ msgstr "Kontrola sítě, počítače a Sunshine…"
 msgid "Checking the path…"
 msgstr "Zjišťuje se cesta…"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1175
+#: src/big_remote_play/ui/headscale_wizard.py:1176
 msgid "Checking the server…"
 msgstr "Kontrola serveru…"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1810
+#: src/big_remote_play/ui/headscale_wizard.py:1847
 msgid "Checking this computer's private address…"
 msgstr "Zjišťuje se soukromá adresa tohoto počítače…"
 
 #: src/big_remote_play/ui/dependency_installer.py:198
-#: src/big_remote_play/ui/headscale_wizard.py:920
+#: src/big_remote_play/ui/headscale_wizard.py:921
 #: src/big_remote_play/ui/provider_page.py:574
 #: src/big_remote_play/ui/remote_connection.py:49
 #: src/big_remote_play/ui/support_center.py:186
 msgid "Checking this computer…"
 msgstr "Kontrola tohoto počítače…"
 
-#: src/big_remote_play/ui/network_devices.py:636
+#: src/big_remote_play/ui/network_devices.py:638
 msgid "Checking what this network allows…"
 msgstr "Zjišťuje se, co tato síť povoluje…"
 
@@ -1959,16 +1959,16 @@ msgstr "Zjišťuje se, která zařízení jsou už povolená."
 msgid "Checking with Sunshine…"
 msgstr "Ověřování u Sunshine…"
 
-#: src/big_remote_play/ui/headscale_wizard.py:574
-#: src/big_remote_play/ui/headscale_wizard.py:807
+#: src/big_remote_play/ui/headscale_wizard.py:575
+#: src/big_remote_play/ui/headscale_wizard.py:808
 msgid "Checking your domain…"
 msgstr "Kontrola vaší domény…"
 
-#: src/big_remote_play/ui/headscale_wizard.py:430
+#: src/big_remote_play/ui/headscale_wizard.py:431
 msgid "Checking your internet connection"
 msgstr "Kontrola připojení k internetu"
 
-#: src/big_remote_play/ui/headscale_wizard.py:439
+#: src/big_remote_play/ui/headscale_wizard.py:440
 msgid "Checking your internet connection…"
 msgstr "Kontrola připojení k internetu…"
 
@@ -1999,7 +1999,7 @@ msgstr "Kontroluje se…"
 msgid "Checks the name, the port, HTTPS and Headscale itself."
 msgstr "Kontroluje název, port, HTTPS i samotný Headscale."
 
-#: src/big_remote_play/ui/headscale_wizard.py:609
+#: src/big_remote_play/ui/headscale_wizard.py:610
 msgid ""
 "Choose Register, check the domain name you want, and read the current "
 "availability and rules shown by DigitalPlat."
@@ -2007,7 +2007,7 @@ msgstr ""
 "Zvolte Register, ověřte požadovaný název domény a přečtěte si aktuální "
 "dostupnost a pravidla, která DigitalPlat zobrazuje."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1129
+#: src/big_remote_play/ui/headscale_wizard.py:1130
 msgid "Choose Set up the server to try again."
 msgstr ""
 
@@ -2030,7 +2030,7 @@ msgstr "Zvolte heslo pro sdílení"
 msgid "Choose a source, then start sharing."
 msgstr "Vyberte zdroj a spusťte sdílení."
 
-#: src/big_remote_play/ui/guided_setup.py:251
+#: src/big_remote_play/ui/guided_setup.py:250
 msgid "Choose another option"
 msgstr "Zvolit jinou možnost"
 
@@ -2055,7 +2055,7 @@ msgstr "Vyberte hardware pro video kódování"
 msgid "Choose installed games below."
 msgstr "Níže vyberte nainstalované hry."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1627
+#: src/big_remote_play/ui/headscale_wizard.py:1659
 msgid "Choose one of the options above."
 msgstr "Zvolte jednu z výše uvedených možností."
 
@@ -2147,8 +2147,8 @@ msgstr "Vymazat historii připojení?"
 msgid "Click and drag, for example to move a window"
 msgstr "Kliknutí a tažení, například pro přesun okna"
 
-#: src/big_remote_play/ui/headscale_wizard.py:835
-#: src/big_remote_play/ui/headscale_wizard.py:1213
+#: src/big_remote_play/ui/headscale_wizard.py:836
+#: src/big_remote_play/ui/headscale_wizard.py:1214
 msgid "Click the orange cloud in Cloudflare so it turns gray (DNS only)."
 msgstr "Klikněte v Cloudflare na oranžový mráček, aby zešedl (DNS only)."
 
@@ -2161,7 +2161,7 @@ msgstr "Klikněte v Cloudflare na oranžový mráček, aby zešedl (DNS only)."
 #: src/big_remote_play/ui/guest_view.py:2031
 #: src/big_remote_play/ui/guest_view.py:2095
 #: src/big_remote_play/ui/guest_view.py:2110
-#: src/big_remote_play/ui/guided_setup.py:352
+#: src/big_remote_play/ui/guided_setup.py:351
 #: src/big_remote_play/ui/host_view.py:3379
 #: src/big_remote_play/ui/host_view.py:5322
 #: src/big_remote_play/ui/network_common.py:336
@@ -2177,8 +2177,8 @@ msgstr "Po ukončení streamování zavřít hru na herním počítači"
 msgid "Close the stream on every device so a new device can pair"
 msgstr "Zavřít stream na všech zařízeních, aby se mohlo spárovat nové zařízení"
 
-#: src/big_remote_play/ui/headscale_wizard.py:544
-#: src/big_remote_play/ui/headscale_wizard.py:688
+#: src/big_remote_play/ui/headscale_wizard.py:545
+#: src/big_remote_play/ui/headscale_wizard.py:689
 msgid "Cloudflare"
 msgstr "Cloudflare"
 
@@ -2186,19 +2186,19 @@ msgstr "Cloudflare"
 msgid "Cloudflare DNS-only documentation"
 msgstr "Dokumentace k režimu Cloudflare DNS-only"
 
-#: src/big_remote_play/ui/headscale_wizard.py:721
+#: src/big_remote_play/ui/headscale_wizard.py:722
 msgid "Cloudflare is now managing your domain"
 msgstr "Cloudflare nyní spravuje vaši doménu"
 
-#: src/big_remote_play/ui/headscale_wizard.py:688
+#: src/big_remote_play/ui/headscale_wizard.py:689
 msgid "Cloudflare will manage your domain's records. Its free plan is enough."
 msgstr "Cloudflare bude spravovat záznamy vaší domény. Stačí bezplatný tarif."
 
-#: src/big_remote_play/ui/headscale_wizard.py:682
+#: src/big_remote_play/ui/headscale_wizard.py:683
 msgid "Cloudflare will show two nameservers."
 msgstr "Cloudflare zobrazí dva jmenné servery."
 
-#: src/big_remote_play/ui/headscale_wizard.py:769
+#: src/big_remote_play/ui/headscale_wizard.py:770
 msgid ""
 "Cloudflare's proxy (the orange cloud) only passes ordinary web requests. "
 "Tailscale clients keep a long-lived, upgraded HTTP connection to Headscale, "
@@ -2210,8 +2210,8 @@ msgstr ""
 "HTTP, které proxy ani Cloudflare Tunnel spolehlivě nepřenášejí. S DNS only "
 "název jednoduše ukazuje na váš server."
 
-#: src/big_remote_play/ui/headscale_wizard.py:835
-#: src/big_remote_play/ui/headscale_wizard.py:1214
+#: src/big_remote_play/ui/headscale_wizard.py:836
+#: src/big_remote_play/ui/headscale_wizard.py:1215
 msgid "Cloudflare's proxy is on for this record."
 msgstr "Proxy Cloudflare je u tohoto záznamu zapnutá."
 
@@ -2227,7 +2227,7 @@ msgstr "Kodek, HDR, datový limit a upozornění na připojení"
 msgid "Codecs, network, capture and recovery tools"
 msgstr "Kodeky, síť, snímání a nástroje pro obnovení"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1094
+#: src/big_remote_play/ui/headscale_wizard.py:1095
 msgid "Come back and check again"
 msgstr "Vraťte se a zkontrolujte to znovu"
 
@@ -2243,19 +2243,19 @@ msgstr ""
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 154
 #: src/big_remote_play/ui/game_library_dialog.py:394
-#: src/big_remote_play/ui/headscale_wizard.py:1342
-#: src/big_remote_play/ui/headscale_wizard.py:1349
-#: src/big_remote_play/ui/headscale_wizard.py:1351
-#: src/big_remote_play/ui/headscale_wizard.py:1355
-#: src/big_remote_play/ui/headscale_wizard.py:1360
-#: src/big_remote_play/ui/headscale_wizard.py:1365
+#: src/big_remote_play/ui/headscale_wizard.py:1343
+#: src/big_remote_play/ui/headscale_wizard.py:1350
+#: src/big_remote_play/ui/headscale_wizard.py:1352
+#: src/big_remote_play/ui/headscale_wizard.py:1356
+#: src/big_remote_play/ui/headscale_wizard.py:1361
+#: src/big_remote_play/ui/headscale_wizard.py:1366
 #: src/big_remote_play/ui/host_view.py:664
-#: src/big_remote_play/ui/network_devices.py:953
+#: src/big_remote_play/ui/network_devices.py:955
 msgid "Command"
 msgstr "Příkaz"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1443
-#: src/big_remote_play/ui/network_devices.py:554
+#: src/big_remote_play/ui/headscale_wizard.py:1444
+#: src/big_remote_play/ui/network_devices.py:556
 msgid "Command for the server"
 msgstr "Příkaz pro server"
 
@@ -2267,7 +2267,7 @@ msgstr "Časté problémy"
 msgid "Compatibility"
 msgstr "Kompatibilita"
 
-#: src/big_remote_play/ui/private_network_view.py:751
+#: src/big_remote_play/ui/private_network_view.py:754
 msgid "Complete the sign-in in your browser."
 msgstr "Dokončete přihlášení v prohlížeči."
 
@@ -2359,7 +2359,7 @@ msgstr "Nastavit"
 msgid "Configure Firewall (IPv6)"
 msgstr "Nastavit firewall (IPv6)"
 
-#: src/big_remote_play/ui/headscale_wizard.py:858
+#: src/big_remote_play/ui/headscale_wizard.py:859
 msgid "Configure and start the server"
 msgstr "Nastavit a spustit server"
 
@@ -2474,8 +2474,8 @@ msgstr ""
 "Před spuštěním připojte ovladač k druhému zařízení a ponechte okno Moonlight "
 "v popředí."
 
-#: src/big_remote_play/ui/private_network_view.py:534
-#: src/big_remote_play/ui/private_network_view.py:542
+#: src/big_remote_play/ui/private_network_view.py:535
+#: src/big_remote_play/ui/private_network_view.py:543
 msgid "Connect this computer"
 msgstr "Připojit tento počítač"
 
@@ -2491,7 +2491,7 @@ msgstr "Připojit k jinému serveru Headscale"
 msgid "Connect to another computer"
 msgstr "Připojit se k jinému počítači"
 
-#: src/big_remote_play/ui/network_devices.py:976
+#: src/big_remote_play/ui/network_devices.py:978
 msgid "Connect to this server"
 msgstr "Připojit k tomuto serveru"
 
@@ -2547,9 +2547,9 @@ msgstr "Právě připojená"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1907
-#: src/big_remote_play/ui/private_network_view.py:712
-#: src/big_remote_play/ui/private_network_view.py:767
-#: src/big_remote_play/ui/private_network_view.py:774
+#: src/big_remote_play/ui/private_network_view.py:713
+#: src/big_remote_play/ui/private_network_view.py:770
+#: src/big_remote_play/ui/private_network_view.py:777
 msgid "Connected successfully!"
 msgstr "Připojení proběhlo úspěšně!"
 
@@ -2568,7 +2568,7 @@ msgid "Connecting to {name}…"
 msgstr "Připojování k {name}…"
 
 #: src/big_remote_play/ui/guest_view.py:1006
-#: src/big_remote_play/ui/private_network_view.py:697
+#: src/big_remote_play/ui/private_network_view.py:698
 #: src/big_remote_play/ui/provider_page.py:84
 #: src/big_remote_play/ui/task_activity.py:84
 msgid "Connecting…"
@@ -2580,14 +2580,14 @@ msgstr "Připojení"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 863
-#: src/big_remote_play/ui/private_network_view.py:910
+#: src/big_remote_play/ui/private_network_view.py:916
 msgid "Connection Details"
 msgstr "Podrobnosti připojení"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1498
-#: src/big_remote_play/ui/private_network_view.py:593
-#: src/big_remote_play/ui/private_network_view.py:981
+#: src/big_remote_play/ui/private_network_view.py:594
+#: src/big_remote_play/ui/private_network_view.py:987
 msgid "Connection Log"
 msgstr "Protokol připojení"
 
@@ -2607,8 +2607,8 @@ msgstr "Chyba připojení: Sunshine je nedostupný nebo certifikát nesouhlasí"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1913
-#: src/big_remote_play/ui/private_network_view.py:798
-#: src/big_remote_play/ui/private_network_view.py:812
+#: src/big_remote_play/ui/private_network_view.py:804
+#: src/big_remote_play/ui/private_network_view.py:818
 msgid "Connection failed"
 msgstr "Připojení selhalo"
 
@@ -2690,18 +2690,18 @@ msgstr "Propojí vzdálené počítače, jako by byly ve stejném domě."
 msgid "Contacting the service…"
 msgstr "Kontaktování služby…"
 
-#: src/big_remote_play/ui/guided_setup.py:176
-#: src/big_remote_play/ui/guided_setup.py:266
-#: src/big_remote_play/ui/guided_setup.py:318
-#: src/big_remote_play/ui/headscale_wizard.py:559
+#: src/big_remote_play/ui/guided_setup.py:175
+#: src/big_remote_play/ui/guided_setup.py:265
+#: src/big_remote_play/ui/guided_setup.py:317
+#: src/big_remote_play/ui/headscale_wizard.py:560
 msgid "Continue"
 msgstr "Pokračovat"
 
-#: src/big_remote_play/ui/headscale_wizard.py:463
+#: src/big_remote_play/ui/headscale_wizard.py:464
 msgid "Continue anyway"
 msgstr "Přesto pokračovat"
 
-#: src/big_remote_play/ui/headscale_wizard.py:329
+#: src/big_remote_play/ui/headscale_wizard.py:330
 #: src/big_remote_play/ui/provider_page.py:1172
 #: src/big_remote_play/ui/remote_connection.py:532
 msgid "Continue setup"
@@ -2794,7 +2794,7 @@ msgstr "Kopírovat IP"
 msgid "Copy Path"
 msgstr "Kopírovat cestu"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1764
+#: src/big_remote_play/ui/headscale_wizard.py:1801
 #: src/big_remote_play/ui/network_devices.py:297
 msgid "Copy address"
 msgstr "Kopírovat adresu"
@@ -2832,11 +2832,11 @@ msgstr "Kopírovat soukromou adresu zařízení {name}"
 msgid "Copy the {field} value to the clipboard"
 msgstr "Zkopírovat hodnotu {field} do schránky"
 
-#: src/big_remote_play/ui/headscale_wizard.py:673
+#: src/big_remote_play/ui/headscale_wizard.py:674
 msgid "Copy these two Cloudflare nameservers to DigitalPlat."
 msgstr "Zkopírujte tyto dva jmenné servery Cloudflare do DigitalPlat."
 
-#: src/big_remote_play/ui/headscale_wizard.py:673
+#: src/big_remote_play/ui/headscale_wizard.py:674
 msgid ""
 "Copy these two Cloudflare nameservers to the company where you registered "
 "your domain."
@@ -2927,8 +2927,8 @@ msgid "Could not restore the backup"
 msgstr "Zálohu se nepodařilo obnovit"
 
 #: src/big_remote_play/ui/host_view.py:6211
-#: src/big_remote_play/ui/private_network_view.py:952
-#: src/big_remote_play/ui/private_network_view.py:973
+#: src/big_remote_play/ui/private_network_view.py:958
+#: src/big_remote_play/ui/private_network_view.py:979
 #: src/big_remote_play/ui/provider_page.py:847
 #: src/big_remote_play/ui/vpn_accounts_dialog.py:327
 msgid "Could not save the change."
@@ -2964,9 +2964,9 @@ msgstr "Počítá se od posledního použití myši nebo klávesnice tohoto poč
 msgid "Create"
 msgstr "Vytvořit"
 
-#: src/big_remote_play/ui/guided_setup.py:353
+#: src/big_remote_play/ui/guided_setup.py:352
 #: src/big_remote_play/ui/private_network_view.py:96
-#: src/big_remote_play/ui/provider_page.py:1303
+#: src/big_remote_play/ui/provider_page.py:1310
 msgid "Create a ZeroTier network"
 msgstr "Vytvořit síť ZeroTier"
 
@@ -2988,28 +2988,28 @@ msgstr ""
 msgid "Create a network"
 msgstr "Vytvořit síť"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1775
+#: src/big_remote_play/ui/headscale_wizard.py:1812
 msgid "Create a one-time key"
 msgstr "Vytvořit jednorázový klíč"
 
-#: src/big_remote_play/ui/network_devices.py:936
+#: src/big_remote_play/ui/network_devices.py:938
 msgid "Create a one-time sign-in key that expires in one hour."
 msgstr ""
 "Vytvořit jednorázový přihlašovací klíč, jehož platnost vyprší za hodinu."
 
-#: src/big_remote_play/ui/network_devices.py:889
+#: src/big_remote_play/ui/network_devices.py:891
 msgid "Create invitation"
 msgstr "Vytvořit pozvánku"
 
-#: src/big_remote_play/ui/provider_page.py:1306
+#: src/big_remote_play/ui/provider_page.py:1313
 msgid "Create network"
 msgstr "Vytvořit síť"
 
-#: src/big_remote_play/ui/network_devices.py:959
+#: src/big_remote_play/ui/network_devices.py:961
 msgid "Create one-time key"
 msgstr "Vytvořit jednorázový klíč"
 
-#: src/big_remote_play/ui/headscale_wizard.py:607
+#: src/big_remote_play/ui/headscale_wizard.py:608
 msgid "Create or sign in to your DigitalPlat account."
 msgstr "Vytvořte si účet DigitalPlat nebo se přihlaste."
 
@@ -3017,11 +3017,11 @@ msgstr "Vytvořte si účet DigitalPlat nebo se přihlaste."
 msgid "Create the API key on the server"
 msgstr "Vytvořte klíč API na serveru"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1363
+#: src/big_remote_play/ui/headscale_wizard.py:1364
 msgid "Create your network and an API key"
 msgstr "Vytvořit síť a klíč API"
 
-#: src/big_remote_play/ui/headscale_wizard.py:861
+#: src/big_remote_play/ui/headscale_wizard.py:862
 msgid "Create your private network"
 msgstr "Vytvořit soukromou síť"
 
@@ -3125,15 +3125,15 @@ msgid "Custom image settings"
 msgstr "Vlastní nastavení obrazu"
 
 #: src/big_remote_play/ui/headscale_wizard.py:80
-#: src/big_remote_play/ui/headscale_wizard.py:791
+#: src/big_remote_play/ui/headscale_wizard.py:792
 msgid "DNS"
 msgstr "DNS"
 
-#: src/big_remote_play/ui/headscale_wizard.py:543
+#: src/big_remote_play/ui/headscale_wizard.py:544
 msgid "DNS is where your domain's records live."
 msgstr "V DNS jsou uloženy záznamy vaší domény."
 
-#: src/big_remote_play/ui/headscale_wizard.py:758
+#: src/big_remote_play/ui/headscale_wizard.py:759
 msgid "DNS only — the cloud must be gray."
 msgstr "DNS only — mráček musí být šedý."
 
@@ -3145,7 +3145,7 @@ msgstr "Tmavý"
 msgid "Database"
 msgstr "Databáze"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1348
+#: src/big_remote_play/ui/headscale_wizard.py:1349
 msgid ""
 "Debian 12, Ubuntu 24.04 and newer have Caddy. On an older system, add "
 "Caddy's own repository first (caddyserver.com)."
@@ -3157,8 +3157,8 @@ msgstr "Výchozí mikrofon"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 815
-#: src/big_remote_play/ui/private_network_view.py:869
-#: src/big_remote_play/ui/private_network_view.py:963
+#: src/big_remote_play/ui/private_network_view.py:875
+#: src/big_remote_play/ui/private_network_view.py:969
 msgid "Delete"
 msgstr "Smazat"
 
@@ -3170,11 +3170,11 @@ msgstr "Smazat vše"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1701
-#: src/big_remote_play/ui/private_network_view.py:961
+#: src/big_remote_play/ui/private_network_view.py:967
 msgid "Delete entry?"
 msgstr "Smazat položku?"
 
-#: src/big_remote_play/ui/private_network_view.py:869
+#: src/big_remote_play/ui/private_network_view.py:875
 msgid "Delete this saved network"
 msgstr "Odstranit tuto uloženou síť"
 
@@ -3217,15 +3217,15 @@ msgstr "Podrobnosti"
 msgid "Details and a sound test are in Preferences."
 msgstr "Podrobnosti a test zvuku najdete v Nastavení."
 
-#: src/big_remote_play/ui/headscale_wizard.py:456
-#: src/big_remote_play/ui/headscale_wizard.py:458
+#: src/big_remote_play/ui/headscale_wizard.py:457
+#: src/big_remote_play/ui/headscale_wizard.py:459
 msgid "Detected automatically"
 msgstr "Zjištěno automaticky"
 
 #: src/big_remote_play/ui/network_devices.py:314
 #: src/big_remote_play/ui/network_devices.py:366
-#: src/big_remote_play/ui/network_devices.py:789
-#: src/big_remote_play/ui/network_devices.py:1038
+#: src/big_remote_play/ui/network_devices.py:791
+#: src/big_remote_play/ui/network_devices.py:1040
 msgid "Device approved"
 msgstr "Zařízení schváleno"
 
@@ -3290,7 +3290,7 @@ msgstr "Zařízení, která na tomto počítači hrála. Uloženo jen zde."
 msgid "Devices updated"
 msgstr "Zařízení aktualizována"
 
-#: src/big_remote_play/ui/private_network_view.py:562
+#: src/big_remote_play/ui/private_network_view.py:563
 msgid "Devices, private address and how to add another computer."
 msgstr "Zařízení, soukromá adresa a jak přidat další počítač."
 
@@ -3302,21 +3302,21 @@ msgstr "Diagnostikovat"
 msgid "Diagnosis"
 msgstr "Diagnostika"
 
-#: src/big_remote_play/ui/headscale_wizard.py:973
+#: src/big_remote_play/ui/headscale_wizard.py:974
 msgid "Did not work"
 msgstr "Nepovedlo se"
 
-#: src/big_remote_play/ui/guided_setup.py:329
+#: src/big_remote_play/ui/guided_setup.py:328
 msgid "Did you receive a network code?"
 msgstr "Dostali jste kód sítě?"
 
-#: src/big_remote_play/ui/headscale_wizard.py:619
+#: src/big_remote_play/ui/headscale_wizard.py:620
 msgid ""
 "DigitalPlat can provide domains that can be delegated to a DNS provider."
 msgstr ""
 "DigitalPlat může poskytnout domény, které lze delegovat na poskytovatele DNS."
 
-#: src/big_remote_play/ui/headscale_wizard.py:613
+#: src/big_remote_play/ui/headscale_wizard.py:614
 msgid ""
 "DigitalPlat needs the nameservers from your DNS provider. Cloudflare is "
 "free; Big Remote Play guides you."
@@ -3397,26 +3397,26 @@ msgid "Displays latency, frame rate, and decoding information over the stream."
 msgstr ""
 "Zobrazuje přes stream informace o latenci, snímkové frekvenci a dekódování."
 
-#: src/big_remote_play/ui/headscale_wizard.py:528
+#: src/big_remote_play/ui/headscale_wizard.py:529
 msgid "Do you already have a domain?"
 msgstr "Máte už doménu?"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 714
 #: src/big_remote_play/ui/headscale_wizard.py:79
-#: src/big_remote_play/ui/headscale_wizard.py:527
-#: src/big_remote_play/ui/headscale_wizard.py:552
-#: src/big_remote_play/ui/headscale_wizard.py:748
-#: src/big_remote_play/ui/private_network_view.py:876
-#: src/big_remote_play/ui/private_network_view.py:915
+#: src/big_remote_play/ui/headscale_wizard.py:528
+#: src/big_remote_play/ui/headscale_wizard.py:553
+#: src/big_remote_play/ui/headscale_wizard.py:749
+#: src/big_remote_play/ui/private_network_view.py:882
+#: src/big_remote_play/ui/private_network_view.py:921
 msgid "Domain"
 msgstr "Doména"
 
-#: src/big_remote_play/ui/headscale_wizard.py:823
+#: src/big_remote_play/ui/headscale_wizard.py:824
 msgid "Domain is ready"
 msgstr "Doména je připravena"
 
-#: src/big_remote_play/ui/headscale_wizard.py:536
+#: src/big_remote_play/ui/headscale_wizard.py:537
 msgid "Domain or subdomain"
 msgstr "Doména nebo subdoména"
 
@@ -3424,20 +3424,20 @@ msgstr "Doména nebo subdoména"
 msgid "Domain, router ports and security precautions."
 msgstr "Doména, porty směrovače a bezpečnostní opatření."
 
-#: src/big_remote_play/ui/headscale_wizard.py:308
-#: src/big_remote_play/ui/headscale_wizard.py:973
-#: src/big_remote_play/ui/network_devices.py:921
+#: src/big_remote_play/ui/headscale_wizard.py:309
+#: src/big_remote_play/ui/headscale_wizard.py:974
+#: src/big_remote_play/ui/network_devices.py:923
 msgid "Done"
 msgstr "Hotovo"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1012
+#: src/big_remote_play/ui/headscale_wizard.py:1013
 #, python-brace-format
 msgid ""
 "Done. The network name changed from {old} to {new}, because the server's own "
 "address ends with {old}."
 msgstr ""
 
-#: src/big_remote_play/ui/network_devices.py:686
+#: src/big_remote_play/ui/network_devices.py:688
 msgid ""
 "Download it from the official website, or use Big Remote Play on that "
 "computer."
@@ -3445,7 +3445,7 @@ msgstr ""
 "Stáhněte jej z oficiálního webu, nebo na tom počítači použijte Big Remote "
 "Play."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1346
+#: src/big_remote_play/ui/headscale_wizard.py:1347
 msgid ""
 "Download the .deb for your server from Headscale's releases page, then "
 "install it and Caddy."
@@ -3475,7 +3475,7 @@ msgid ""
 msgstr ""
 "Každý prst se dotýká obrazovky tohoto počítače, kde plocha podporuje dotyk."
 
-#: src/big_remote_play/ui/headscale_wizard.py:509
+#: src/big_remote_play/ui/headscale_wizard.py:510
 msgid "Easier and safer. Example: headscale.example.com"
 msgstr "Snazší a bezpečnější. Příklad: headscale.example.com"
 
@@ -3485,7 +3485,7 @@ msgstr "Snadný způsob, jak propojit zařízení odkudkoli."
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1704
-#: src/big_remote_play/ui/private_network_view.py:861
+#: src/big_remote_play/ui/private_network_view.py:867
 msgid "Edit"
 msgstr "Upravit"
 
@@ -3501,11 +3501,11 @@ msgstr "Upravit vlastní rozlišení"
 msgid "Edit layout"
 msgstr "Upravit rozložení"
 
-#: src/big_remote_play/ui/private_network_view.py:861
+#: src/big_remote_play/ui/private_network_view.py:867
 msgid "Edit this saved network"
 msgstr "Upravit tuto uloženou síť"
 
-#: src/big_remote_play/ui/private_network_view.py:930
+#: src/big_remote_play/ui/private_network_view.py:936
 #, python-brace-format
 msgid "Edit – {name}"
 msgstr "Upravit – {name}"
@@ -3514,11 +3514,11 @@ msgstr "Upravit – {name}"
 msgid "Efficient video compression"
 msgstr "Účinná komprese videa"
 
-#: src/big_remote_play/ui/network_devices.py:581
+#: src/big_remote_play/ui/network_devices.py:583
 msgid "Email"
 msgstr "E-mail"
 
-#: src/big_remote_play/ui/network_devices.py:581
+#: src/big_remote_play/ui/network_devices.py:583
 msgid "Email (optional)"
 msgstr "E-mail (volitelné)"
 
@@ -3623,7 +3623,7 @@ msgstr "Zadat heslo Sunshine"
 msgid "Enter WIDTHxHEIGHT (e.g. 1920x1080):"
 msgstr "Zadejte ŠÍŘKAxVÝŠKA (například 1920x1080):"
 
-#: src/big_remote_play/ui/private_network_view.py:945
+#: src/big_remote_play/ui/private_network_view.py:951
 msgid "Enter a 16-character hexadecimal Network ID."
 msgstr "Zadejte šestnáctimístné hexadecimální ID sítě."
 
@@ -3631,7 +3631,7 @@ msgstr "Zadejte šestnáctimístné hexadecimální ID sítě."
 msgid "Enter a hostname or IP address, without a URL or spaces."
 msgstr "Zadejte název počítače nebo IP adresu, bez URL a mezer."
 
-#: src/big_remote_play/ui/network_devices.py:594
+#: src/big_remote_play/ui/network_devices.py:596
 msgid "Enter a valid email address."
 msgstr "Zadejte platnou e-mailovou adresu."
 
@@ -3700,7 +3700,7 @@ msgstr "Režim kódování entropie"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1878
-#: src/big_remote_play/ui/private_network_view.py:955
+#: src/big_remote_play/ui/private_network_view.py:961
 msgid "Entry updated"
 msgstr "Položka aktualizována"
 
@@ -3806,17 +3806,17 @@ msgstr "Vše ostatní funguje i bez toho."
 msgid "Everything is ready"
 msgstr "Vše je připraveno"
 
-#: src/big_remote_play/ui/headscale_wizard.py:539
-#: src/big_remote_play/ui/headscale_wizard.py:568
+#: src/big_remote_play/ui/headscale_wizard.py:540
+#: src/big_remote_play/ui/headscale_wizard.py:569
 msgid "Example: headscale.example.com"
 msgstr "Příklad: headscale.example.com"
 
 #: src/big_remote_play/ui/headscale_wizard.py:92
-#: src/big_remote_play/ui/headscale_wizard.py:1156
+#: src/big_remote_play/ui/headscale_wizard.py:1157
 msgid "Example: headscale.example.com or 203.0.113.10"
 msgstr "Příklad: headscale.example.com nebo 203.0.113.10"
 
-#: src/big_remote_play/ui/headscale_wizard.py:610
+#: src/big_remote_play/ui/headscale_wizard.py:611
 msgid "Example: mydomain.dpdns.org"
 msgstr "Příklad: mydomain.dpdns.org"
 
@@ -3921,7 +3921,7 @@ msgstr ""
 "Prsty mačkají tlačítka ovladače na obrazovce, několik najednou. Nic se "
 "nestane kliknutím myši."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1798
+#: src/big_remote_play/ui/headscale_wizard.py:1835
 msgid "Finish"
 msgstr "Dokončit"
 
@@ -3953,7 +3953,7 @@ msgstr "Služba firewallu"
 msgid "Fix"
 msgstr "Opravit"
 
-#: src/big_remote_play/ui/headscale_wizard.py:847
+#: src/big_remote_play/ui/headscale_wizard.py:848
 #, python-brace-format
 msgid "Fix it or delete it: {found}"
 msgstr "Opravte jej, nebo jej smažte: {found}"
@@ -4002,7 +4002,7 @@ msgstr ""
 "Pro ovladač na obrazovce nainstaluje Big Remote Play ještě jeden program "
 "poté, co se jednou zeptá na vaše heslo."
 
-#: src/big_remote_play/ui/private_network_view.py:902
+#: src/big_remote_play/ui/private_network_view.py:908
 #, python-brace-format
 msgid "Form filled for {name}"
 msgstr "Formulář vyplněn pro {name}"
@@ -4028,7 +4028,7 @@ msgstr "Snímková frekvence"
 msgid "Frames per second"
 msgstr "Snímků za sekundu"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1814
+#: src/big_remote_play/ui/headscale_wizard.py:1851
 msgid "From Google Play or the App Store."
 msgstr "Z Google Play nebo App Storu."
 
@@ -4143,7 +4143,7 @@ msgstr "Hry jej vidí"
 msgid "Games the other device can start from Moonlight"
 msgstr "Hry, které může druhé zařízení spustit z Moonlight"
 
-#: src/big_remote_play/ui/provider_page.py:1300
+#: src/big_remote_play/ui/provider_page.py:1307
 msgid "Gaming network"
 msgstr "Herní síť"
 
@@ -4153,8 +4153,8 @@ msgstr "Herní síť"
 msgid "General"
 msgstr "Obecné"
 
-#: src/big_remote_play/ui/headscale_wizard.py:623
 #: src/big_remote_play/ui/headscale_wizard.py:624
+#: src/big_remote_play/ui/headscale_wizard.py:625
 msgid "Get a domain"
 msgstr "Získat doménu"
 
@@ -4166,7 +4166,7 @@ msgstr "Poskytne telefonu tyto klávesy, když nemá fyzickou klávesnici"
 msgid "Gives the server a secure HTTPS address."
 msgstr "Dá serveru zabezpečenou adresu HTTPS."
 
-#: src/big_remote_play/ui/network_devices.py:769
+#: src/big_remote_play/ui/network_devices.py:771
 msgid "Go back and choose Add device again to keep looking."
 msgstr "Pro další hledání se vraťte a znovu zvolte Přidat zařízení."
 
@@ -4232,16 +4232,16 @@ msgstr[2] ""
 "Hosté dostanou myš a klávesnici zpět {count} sekund poté, co je přestanete "
 "používat."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1291
+#: src/big_remote_play/ui/headscale_wizard.py:1292
 msgid "Guided server setup"
 msgstr "Nastavení serveru s průvodcem"
 
 #: src/big_remote_play/ui/guided_setup.py:121
-#: src/big_remote_play/ui/guided_setup.py:143
-#: src/big_remote_play/ui/guided_setup.py:184
-#: src/big_remote_play/ui/guided_setup.py:207
-#: src/big_remote_play/ui/guided_setup.py:286
-#: src/big_remote_play/ui/guided_setup.py:329
+#: src/big_remote_play/ui/guided_setup.py:142
+#: src/big_remote_play/ui/guided_setup.py:183
+#: src/big_remote_play/ui/guided_setup.py:206
+#: src/big_remote_play/ui/guided_setup.py:285
+#: src/big_remote_play/ui/guided_setup.py:328
 msgid "Guided setup"
 msgstr "Průvodce nastavením"
 
@@ -4291,23 +4291,23 @@ msgstr "Klíč API Headscale"
 msgid "Headscale and Caddy must be installed first."
 msgstr "Nejprve je třeba nainstalovat Headscale a Caddy."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1232
+#: src/big_remote_play/ui/headscale_wizard.py:1233
 msgid "Headscale answers"
 msgstr "Headscale odpovídá"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1048
+#: src/big_remote_play/ui/headscale_wizard.py:1049
 msgid "Headscale did not start."
 msgstr "Headscale se nespustil."
 
-#: src/big_remote_play/ui/headscale_wizard.py:335
+#: src/big_remote_play/ui/headscale_wizard.py:336
 msgid "Headscale gives you your own private network server."
 msgstr "Headscale vám dá vlastní server soukromé sítě."
 
-#: src/big_remote_play/ui/headscale_wizard.py:461
+#: src/big_remote_play/ui/headscale_wizard.py:462
 msgid "Headscale may work better on a VPS."
 msgstr "Headscale může na VPS fungovat lépe."
 
-#: src/big_remote_play/ui/headscale_wizard.py:764
+#: src/big_remote_play/ui/headscale_wizard.py:765
 msgid ""
 "Headscale needs a direct connection to your server. Do not use Cloudflare "
 "Tunnel for it either."
@@ -4315,7 +4315,7 @@ msgstr ""
 "Headscale potřebuje přímé připojení k vašemu serveru. Nepoužívejte pro něj "
 "ani Cloudflare Tunnel."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1039
+#: src/big_remote_play/ui/headscale_wizard.py:1040
 msgid "Headscale on this computer has its own settings."
 msgstr "Headscale na tomto počítači má vlastní nastavení."
 
@@ -4328,7 +4328,7 @@ msgstr ""
 "Headscale na tomto počítači je už nastaven pro ${current}. Nic nebylo "
 "změněno."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1038
+#: src/big_remote_play/ui/headscale_wizard.py:1039
 msgid "Headscale on this computer is already set up for another address."
 msgstr "Headscale na tomto počítači je už nastaven pro jinou adresu."
 
@@ -4339,7 +4339,7 @@ msgstr ""
 "Headscale na tomto počítači používá vlastní adresu pro naslouchání. Nic "
 "nebylo změněno."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1037
+#: src/big_remote_play/ui/headscale_wizard.py:1038
 msgid "Headscale or Caddy is not installed."
 msgstr "Headscale nebo Caddy není nainstalován."
 
@@ -4347,21 +4347,21 @@ msgstr "Headscale nebo Caddy není nainstalován."
 msgid "Headscale server"
 msgstr "Server Headscale"
 
-#: src/big_remote_play/ui/headscale_wizard.py:304
+#: src/big_remote_play/ui/headscale_wizard.py:305
 msgid "Headscale setup"
 msgstr "Nastavení Headscale"
 
-#: src/big_remote_play/ui/network_devices.py:975
+#: src/big_remote_play/ui/network_devices.py:977
 msgid "Headscale uses the regular Tailscale client."
 msgstr "Headscale používá běžného klienta Tailscale."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1253
+#: src/big_remote_play/ui/headscale_wizard.py:1254
 #: src/big_remote_play/ui/provider_page.py:1222
 #, python-brace-format
 msgid "Headscale {version}"
 msgstr "Headscale {version}"
 
-#: src/big_remote_play/ui/provider_page.py:1289
+#: src/big_remote_play/ui/provider_page.py:1296
 msgid ""
 "Headscale's original settings come back and it stops. Devices on this server "
 "will no longer connect."
@@ -4377,12 +4377,12 @@ msgstr "Nápověda"
 msgid "Help and diagnostics"
 msgstr "Nápověda a diagnostika"
 
-#: src/big_remote_play/ui/headscale_wizard.py:531
+#: src/big_remote_play/ui/headscale_wizard.py:532
 msgid "Help me get one"
 msgstr "Pomozte mi nějakou získat"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1875
-#: src/big_remote_play/ui/network_devices.py:952
+#: src/big_remote_play/ui/headscale_wizard.py:1912
+#: src/big_remote_play/ui/network_devices.py:954
 msgid "Hidden. Use Copy."
 msgstr "Skryto. Použijte Kopírovat."
 
@@ -4494,11 +4494,11 @@ msgstr "Přednost hostitele"
 msgid "Host input priority is not working"
 msgstr "Přednost hostitele nefunguje"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1438
+#: src/big_remote_play/ui/headscale_wizard.py:1439
 msgid "How do you want to add this computer?"
 msgstr "Jak chcete tento počítač přidat?"
 
-#: src/big_remote_play/ui/guided_setup.py:287
+#: src/big_remote_play/ui/guided_setup.py:286
 msgid "How do you want to connect?"
 msgstr "Jak se chcete připojit?"
 
@@ -4519,7 +4519,7 @@ msgid ""
 msgstr ""
 "Jak dlouho v milisekundách čekat na data z Moonlightu před ukončením streamu"
 
-#: src/big_remote_play/ui/headscale_wizard.py:507
+#: src/big_remote_play/ui/headscale_wizard.py:508
 msgid "How should your Headscale server be reached?"
 msgstr "Jak má být váš server Headscale dostupný?"
 
@@ -4527,19 +4527,19 @@ msgstr "Jak má být váš server Headscale dostupný?"
 msgid "How this computer shares"
 msgstr "Jak tento počítač sdílí"
 
-#: src/big_remote_play/ui/private_network_view.py:628
+#: src/big_remote_play/ui/private_network_view.py:629
 msgid "How to create a free network, step by step."
 msgstr "Jak vytvořit bezplatnou síť, krok za krokem."
 
-#: src/big_remote_play/ui/headscale_wizard.py:787
+#: src/big_remote_play/ui/headscale_wizard.py:788
 msgid "I added the record"
 msgstr "Záznam je přidán"
 
-#: src/big_remote_play/ui/headscale_wizard.py:530
+#: src/big_remote_play/ui/headscale_wizard.py:531
 msgid "I already own a domain"
 msgstr "Doménu už vlastním"
 
-#: src/big_remote_play/ui/guided_setup.py:290
+#: src/big_remote_play/ui/guided_setup.py:289
 msgid "I already use ZeroTier"
 msgstr "ZeroTier už používám"
 
@@ -4547,8 +4547,8 @@ msgstr "ZeroTier už používám"
 msgid "I cannot connect"
 msgstr "Nemohu se připojit"
 
-#: src/big_remote_play/ui/guided_setup.py:325
-#: src/big_remote_play/ui/private_network_view.py:627
+#: src/big_remote_play/ui/guided_setup.py:324
+#: src/big_remote_play/ui/private_network_view.py:628
 msgid "I don't have a code"
 msgstr "Nemám kód"
 
@@ -4584,7 +4584,7 @@ msgstr "IP adresa, na které bude služba naslouchat"
 msgid "IP address: {address}"
 msgstr "IP adresa: {address}"
 
-#: src/big_remote_play/ui/headscale_wizard.py:755
+#: src/big_remote_play/ui/headscale_wizard.py:756
 msgid "IPv4 address"
 msgstr "Adresa IPv4"
 
@@ -4600,7 +4600,7 @@ msgstr "Pouze IPv4"
 msgid "IPv6"
 msgstr "IPv6"
 
-#: src/big_remote_play/ui/headscale_wizard.py:782
+#: src/big_remote_play/ui/headscale_wizard.py:783
 msgid "IPv6 address"
 msgstr "Adresa IPv6"
 
@@ -4761,7 +4761,7 @@ msgstr ""
 "V Big Remote Play na druhém počítači vyberte Najít pomocí kódu. Nejde o "
 "párovací kód."
 
-#: src/big_remote_play/ui/network_devices.py:976
+#: src/big_remote_play/ui/network_devices.py:978
 msgid ""
 "In Big Remote Play, open Connect your devices → Headscale and enter this "
 "server address."
@@ -4769,14 +4769,14 @@ msgstr ""
 "V Big Remote Play otevřete Propojte svá zařízení → Headscale a zadejte "
 "adresu tohoto serveru."
 
-#: src/big_remote_play/ui/network_devices.py:687
+#: src/big_remote_play/ui/network_devices.py:689
 msgid ""
 "In Big Remote Play, open Connect your devices → ZeroTier and type this code."
 msgstr ""
 "V Big Remote Play otevřete Propojte svá zařízení → ZeroTier a zadejte tento "
 "kód."
 
-#: src/big_remote_play/ui/headscale_wizard.py:761
+#: src/big_remote_play/ui/headscale_wizard.py:762
 msgid "In Cloudflare: DNS → Records → Add record."
 msgstr "V Cloudflare: DNS → Records → Add record."
 
@@ -4824,14 +4824,14 @@ msgstr ""
 "V ZeroTier Central otevřete síť a povolte každý počítač v části Members. Do "
 "té doby čeká na schválení."
 
-#: src/big_remote_play/ui/network_devices.py:893
+#: src/big_remote_play/ui/network_devices.py:895
 msgid ""
 "In the admin console, open Machines, choose this computer, then “Share…”."
 msgstr ""
 "V administrátorské konzoli otevřete Machines, vyberte tento počítač a pak "
 "„Share…“."
 
-#: src/big_remote_play/ui/network_devices.py:911
+#: src/big_remote_play/ui/network_devices.py:913
 msgid "In the admin console, open Users and choose “Invite users”."
 msgstr "V administrátorské konzoli otevřete Users a vyberte „Invite users“."
 
@@ -4856,7 +4856,7 @@ msgstr ""
 "přibližujete a posouváte."
 
 #. TRANSLATORS: {programs} is one program name, or several separated by commas, such as "nginx".
-#: src/big_remote_play/ui/headscale_wizard.py:1054
+#: src/big_remote_play/ui/headscale_wizard.py:1055
 #, python-brace-format
 msgid "In use by: {programs}"
 msgstr ""
@@ -4914,27 +4914,27 @@ msgstr "Nainstalovat"
 msgid "Install Big WM Virtual Keyboard (package {package})"
 msgstr "Nainstalujte Big WM Virtual Keyboard (balíček {package})"
 
-#: src/big_remote_play/ui/headscale_wizard.py:889
 #: src/big_remote_play/ui/headscale_wizard.py:890
+#: src/big_remote_play/ui/headscale_wizard.py:891
 msgid "Install Headscale"
 msgstr "Nainstalovat Headscale"
 
-#: src/big_remote_play/ui/headscale_wizard.py:857
-#: src/big_remote_play/ui/headscale_wizard.py:1340
+#: src/big_remote_play/ui/headscale_wizard.py:858
+#: src/big_remote_play/ui/headscale_wizard.py:1341
 msgid "Install Headscale and Caddy"
 msgstr "Nainstalovat Headscale a Caddy"
 
-#: src/big_remote_play/ui/network_devices.py:919
-#: src/big_remote_play/ui/network_devices.py:975
+#: src/big_remote_play/ui/network_devices.py:921
+#: src/big_remote_play/ui/network_devices.py:977
 msgid "Install Tailscale"
 msgstr "Nainstalovat Tailscale"
 
-#: src/big_remote_play/ui/network_devices.py:686
+#: src/big_remote_play/ui/network_devices.py:688
 msgid "Install ZeroTier"
 msgstr "Nainstalovat ZeroTier"
 
-#: src/big_remote_play/ui/headscale_wizard.py:867
-#: src/big_remote_play/ui/private_network_view.py:499
+#: src/big_remote_play/ui/headscale_wizard.py:868
+#: src/big_remote_play/ui/private_network_view.py:500
 #: src/big_remote_play/ui/provider_page.py:618
 msgid "Install and continue"
 msgstr "Nainstalovat a pokračovat"
@@ -4947,7 +4947,7 @@ msgstr "Nejdřív ho nainstalujte a pak se připojte k síti."
 msgid "Install the miniupnpc package, then start sharing again."
 msgstr "Nainstalujte balíček miniupnpc a pak znovu spusťte sdílení."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1037
+#: src/big_remote_play/ui/headscale_wizard.py:1038
 msgid "Install them above first."
 msgstr "Nejprve je nainstalujte výše."
 
@@ -5069,18 +5069,18 @@ msgstr "Neplatný spouštěcí příkaz"
 msgid "Invalid port"
 msgstr "Neplatný port"
 
-#: src/big_remote_play/ui/network_devices.py:889
-#: src/big_remote_play/ui/network_devices.py:907
+#: src/big_remote_play/ui/network_devices.py:891
+#: src/big_remote_play/ui/network_devices.py:909
 msgid "Invitation"
 msgstr "Pozvánka"
 
-#: src/big_remote_play/ui/network_devices.py:859
-#: src/big_remote_play/ui/network_devices.py:864
+#: src/big_remote_play/ui/network_devices.py:861
+#: src/big_remote_play/ui/network_devices.py:866
 msgid "Invitation created"
 msgstr "Pozvánka vytvořena"
 
-#: src/big_remote_play/ui/network_devices.py:860
-#: src/big_remote_play/ui/network_devices.py:861
+#: src/big_remote_play/ui/network_devices.py:862
+#: src/big_remote_play/ui/network_devices.py:863
 msgid "Invitation link"
 msgstr "Odkaz s pozvánkou"
 
@@ -5090,14 +5090,14 @@ msgid ""
 "Test it from another network, such as the phone on mobile data."
 msgstr ""
 
-#: src/big_remote_play/ui/headscale_wizard.py:1772
+#: src/big_remote_play/ui/headscale_wizard.py:1809
 msgid ""
 "It adds one computer and stops working after one hour. It is not an "
 "administrator key."
 msgstr ""
 "Přidá jeden počítač a po hodině přestane fungovat. Není to klíč správce."
 
-#: src/big_remote_play/ui/headscale_wizard.py:876
+#: src/big_remote_play/ui/headscale_wizard.py:877
 msgid ""
 "It also allows ports 80 and 443 in this computer's firewall, when a firewall "
 "is active."
@@ -5113,7 +5113,7 @@ msgstr ""
 "V síti odpovídá, ale ne na portu Sunshine. Na herním PC otevřete Sdílet a "
 "zvolte Povolit ve firewallu."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1890
+#: src/big_remote_play/ui/headscale_wizard.py:1927
 msgid "It appears here once it joins."
 msgstr "Zobrazí se zde, jakmile se připojí."
 
@@ -5129,11 +5129,11 @@ msgstr ""
 msgid "It could not start. Stop and start sharing again."
 msgstr "Nepodařilo se spustit. Zastavte sdílení a spusťte ho znovu."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1876
+#: src/big_remote_play/ui/headscale_wizard.py:1913
 msgid "It is shown only now and is not stored."
 msgstr "Zobrazuje se jen nyní a neukládá se."
 
-#: src/big_remote_play/ui/network_devices.py:950
+#: src/big_remote_play/ui/network_devices.py:952
 msgid ""
 "It is shown only now and is not stored. Save it in a file named in the "
 "command, run the command, then delete the file."
@@ -5146,7 +5146,7 @@ msgid ""
 "It is stored encrypted in the system keyring and unlocked with your session."
 msgstr "Je uloženo šifrovaně v systémové klíčence a odemyká se s vaší relací."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1888
+#: src/big_remote_play/ui/headscale_wizard.py:1925
 msgid ""
 "It joined this network before. Turn on Tailscale on it, then check again."
 msgstr ""
@@ -5164,7 +5164,7 @@ msgid "It may be locked. Unlock it, then try again. Sharing still works."
 msgstr ""
 "Může být zamčená. Odemkněte ji a pak to zkuste znovu. Sdílení stále funguje."
 
-#: src/big_remote_play/ui/network_devices.py:562
+#: src/big_remote_play/ui/network_devices.py:564
 msgid ""
 "It may have expired: start the sign-in again on the other device and use the "
 "new code."
@@ -5189,7 +5189,7 @@ msgstr ""
 "Vyžaduje Sunshine {version} nebo novější, které umí zachytávat soukromou "
 "obrazovku hry. Aktualizujte Sunshine a pak Big Remote Play znovu otevřete."
 
-#: src/big_remote_play/ui/headscale_wizard.py:839
+#: src/big_remote_play/ui/headscale_wizard.py:840
 #, python-brace-format
 msgid "It points to {found}, not {expected}."
 msgstr "Ukazuje na {found}, ne na {expected}."
@@ -5199,7 +5199,7 @@ msgstr "Ukazuje na {found}, ne na {expected}."
 msgid "It reached this computer as {controllers}."
 msgstr "Do tohoto počítače dorazil jako {controllers}."
 
-#: src/big_remote_play/ui/network_devices.py:689
+#: src/big_remote_play/ui/network_devices.py:691
 msgid "It shows up in the list below within a minute."
 msgstr "Do minuty se objeví v seznamu níže."
 
@@ -5225,12 +5225,12 @@ msgstr ""
 msgid "It will need to be added again before it can connect."
 msgstr "Než se bude moci připojit, bude ho nutné přidat znovu."
 
-#: src/big_remote_play/ui/provider_page.py:1350
+#: src/big_remote_play/ui/provider_page.py:1357
 #, python-brace-format
 msgid "Its code is {code}. Join it now, or later with this code."
 msgstr ""
 
-#: src/big_remote_play/ui/headscale_wizard.py:1057
+#: src/big_remote_play/ui/headscale_wizard.py:1058
 #, python-brace-format
 msgid "Its log says why: {command}"
 msgstr ""
@@ -5275,21 +5275,21 @@ msgstr "Připojte se k existující síti pomocí jejího ID."
 msgid "Join another network"
 msgstr "Připojit se k jiné síti"
 
-#: src/big_remote_play/ui/provider_page.py:1351
+#: src/big_remote_play/ui/provider_page.py:1358
 #: src/big_remote_play/ui/zerotier_join.py:107
 #: src/big_remote_play/ui/zerotier_join.py:177
 msgid "Join network"
 msgstr "Připojit se k síti"
 
-#: src/big_remote_play/ui/network_devices.py:679
+#: src/big_remote_play/ui/network_devices.py:681
 msgid "Join or create a network first"
 msgstr "Nejprve se připojte k síti nebo ji vytvořte"
 
-#: src/big_remote_play/ui/network_devices.py:687
+#: src/big_remote_play/ui/network_devices.py:689
 msgid "Join this network"
 msgstr "Připojit se k této síti"
 
-#: src/big_remote_play/ui/guided_setup.py:290
+#: src/big_remote_play/ui/guided_setup.py:289
 msgid "Join using the code of your network."
 msgstr "Připojte se pomocí kódu vaší sítě."
 
@@ -5310,7 +5310,7 @@ msgstr "Zachytávání obrazovky KDE (KWin)"
 msgid "KMS (Direct)"
 msgstr "KMS (přímo)"
 
-#: src/big_remote_play/ui/headscale_wizard.py:764
+#: src/big_remote_play/ui/headscale_wizard.py:765
 msgid "Keep Proxy status = DNS only"
 msgstr "Ponechte Proxy status = DNS only"
 
@@ -5336,7 +5336,7 @@ msgstr ""
 "Při používání VPN ponechte přesměrování portů na směrovači vypnuté. Změny se "
 "použijí po opětovném zahájení sdílení."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1364
+#: src/big_remote_play/ui/headscale_wizard.py:1365
 msgid ""
 "Keep the API key: Big Remote Play asks for it in the next step. It manages "
 "the server; never give it to a guest."
@@ -5380,12 +5380,12 @@ msgid ""
 msgstr ""
 "Uchováno jen do zavření Big Remote Play: systémová klíčenka ho neuložila."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1876
-#: src/big_remote_play/ui/network_devices.py:950
+#: src/big_remote_play/ui/headscale_wizard.py:1913
+#: src/big_remote_play/ui/network_devices.py:952
 msgid "Key created"
 msgstr "Klíč vytvořen"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1415
+#: src/big_remote_play/ui/headscale_wizard.py:1416
 msgid "Key for this computer"
 msgstr "Klíč pro tento počítač"
 
@@ -5530,11 +5530,11 @@ msgstr "Méně než minuta"
 msgid "Let Sunshine choose the screen capture again"
 msgstr "Nechat Sunshine znovu zvolit zachytávání obrazovky"
 
-#: src/big_remote_play/ui/guided_setup.py:208
+#: src/big_remote_play/ui/guided_setup.py:207
 msgid "Let's create a secure connection"
 msgstr "Vytvořme zabezpečené připojení"
 
-#: src/big_remote_play/ui/guided_setup.py:185
+#: src/big_remote_play/ui/guided_setup.py:184
 #: src/big_remote_play/ui/host_view.py:2685
 #: src/big_remote_play/ui/main_window.py:1260
 #: src/big_remote_play/ui/touch_controls.py:285
@@ -5647,7 +5647,7 @@ msgstr ""
 "Vyhledejte okno KWallet nebo klíčenky, možná skryté za tímto oknem, a "
 "odemkněte ho svým přihlašovacím heslem."
 
-#: src/big_remote_play/ui/guided_setup.py:203
+#: src/big_remote_play/ui/guided_setup.py:202
 msgid "Looking for a connection on this computer…"
 msgstr "Hledá se připojení na tomto počítači…"
 
@@ -5659,7 +5659,7 @@ msgstr "Hledá se připojení, které už funguje."
 msgid "Looking for devices…"
 msgstr "Hledání zařízení…"
 
-#: src/big_remote_play/ui/network_devices.py:707
+#: src/big_remote_play/ui/network_devices.py:709
 msgid "Looking for new devices…"
 msgstr "Hledání nových zařízení…"
 
@@ -5981,7 +5981,7 @@ msgstr "Další akce"
 msgid "More exposed than a private VPN"
 msgstr "Více vystaveno internetu než soukromá VPN"
 
-#: src/big_remote_play/ui/private_network_view.py:583
+#: src/big_remote_play/ui/private_network_view.py:584
 msgid "More options"
 msgstr "Další možnosti"
 
@@ -6042,7 +6042,7 @@ msgstr "Ztlumeno"
 msgid "My controller does not work"
 msgstr "Můj ovladač nefunguje"
 
-#: src/big_remote_play/ui/private_network_view.py:562
+#: src/big_remote_play/ui/private_network_view.py:563
 msgid "My network"
 msgstr "Moje síť"
 
@@ -6059,13 +6059,13 @@ msgid "NVIDIA NVENC"
 msgstr "NVIDIA NVENC"
 
 #: src/big_remote_play/ui/game_library_dialog.py:393
-#: src/big_remote_play/ui/headscale_wizard.py:754
-#: src/big_remote_play/ui/headscale_wizard.py:781
+#: src/big_remote_play/ui/headscale_wizard.py:755
+#: src/big_remote_play/ui/headscale_wizard.py:782
 #: src/big_remote_play/ui/network_common.py:321
 msgid "Name"
 msgstr "Název"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1229
+#: src/big_remote_play/ui/headscale_wizard.py:1230
 msgid "Name found"
 msgstr "Název nalezen"
 
@@ -6073,7 +6073,7 @@ msgstr "Název nalezen"
 msgid "Name on the network"
 msgstr "Název v síti"
 
-#: src/big_remote_play/ui/headscale_wizard.py:696
+#: src/big_remote_play/ui/headscale_wizard.py:697
 msgid "Nameserver"
 msgstr "Jmenný server"
 
@@ -6128,8 +6128,8 @@ msgstr "Síť"
 # line: 1069
 # line: 1666
 #: src/big_remote_play/ui/network_devices.py:266
-#: src/big_remote_play/ui/private_network_view.py:877
-#: src/big_remote_play/ui/private_network_view.py:920
+#: src/big_remote_play/ui/private_network_view.py:883
+#: src/big_remote_play/ui/private_network_view.py:926
 #: src/big_remote_play/ui/provider_page.py:1070
 msgid "Network ID"
 msgstr "ID sítě"
@@ -6138,7 +6138,7 @@ msgstr "ID sítě"
 msgid "Network and access"
 msgstr "Síť a přístup"
 
-#: src/big_remote_play/ui/network_devices.py:696
+#: src/big_remote_play/ui/network_devices.py:698
 #: src/big_remote_play/ui/zerotier_join.py:150
 msgid "Network code"
 msgstr "Kód sítě"
@@ -6149,11 +6149,11 @@ msgstr "Kód sítě nebyl nalezen"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 505
-#: src/big_remote_play/ui/provider_page.py:1356
+#: src/big_remote_play/ui/provider_page.py:1363
 msgid "Network created"
 msgstr "Síť vytvořena"
 
-#: src/big_remote_play/ui/provider_page.py:1356
+#: src/big_remote_play/ui/provider_page.py:1363
 msgid ""
 "Network created. This computer still needs approval: open Manage network to "
 "approve it."
@@ -6164,7 +6164,7 @@ msgid "Network left"
 msgstr "Síť opuštěna"
 
 #: src/big_remote_play/ui/provider_page.py:1063
-#: src/big_remote_play/ui/provider_page.py:1299
+#: src/big_remote_play/ui/provider_page.py:1306
 msgid "Network name"
 msgstr "Název sítě"
 
@@ -6177,7 +6177,7 @@ msgstr "Síť nebyla nalezena"
 msgid "Network: {name}"
 msgstr "Síť: {name}"
 
-#: src/big_remote_play/ui/private_network_view.py:658
+#: src/big_remote_play/ui/private_network_view.py:659
 msgid "Networks this PC joined before."
 msgstr "Sítě, ke kterým se tento počítač dříve připojil."
 
@@ -6200,7 +6200,7 @@ msgstr "Nové heslo"
 msgid "New Username"
 msgstr "Nový uživatel"
 
-#: src/big_remote_play/ui/network_devices.py:986
+#: src/big_remote_play/ui/network_devices.py:988
 msgid "New computers belong to"
 msgstr "Vlastník nových počítačů"
 
@@ -6208,7 +6208,7 @@ msgstr "Vlastník nových počítačů"
 msgid "New connection request"
 msgstr "Nová žádost o připojení"
 
-#: src/big_remote_play/ui/network_devices.py:706
+#: src/big_remote_play/ui/network_devices.py:708
 msgid "New devices appear here while this page is open."
 msgstr "Nová zařízení se zde zobrazují, dokud je tato stránka otevřená."
 
@@ -6227,24 +6227,24 @@ msgstr ""
 msgid "New passwords do not match."
 msgstr "Nová hesla se neshodují."
 
-#: src/big_remote_play/ui/headscale_wizard.py:308
-#: src/big_remote_play/ui/headscale_wizard.py:465
-#: src/big_remote_play/ui/headscale_wizard.py:722
-#: src/big_remote_play/ui/headscale_wizard.py:824
-#: src/big_remote_play/ui/headscale_wizard.py:1139
-#: src/big_remote_play/ui/headscale_wizard.py:1283
-#: src/big_remote_play/ui/headscale_wizard.py:1710
-#: src/big_remote_play/ui/headscale_wizard.py:1928
+#: src/big_remote_play/ui/headscale_wizard.py:309
+#: src/big_remote_play/ui/headscale_wizard.py:466
+#: src/big_remote_play/ui/headscale_wizard.py:723
+#: src/big_remote_play/ui/headscale_wizard.py:825
+#: src/big_remote_play/ui/headscale_wizard.py:1140
+#: src/big_remote_play/ui/headscale_wizard.py:1284
+#: src/big_remote_play/ui/headscale_wizard.py:1742
+#: src/big_remote_play/ui/headscale_wizard.py:1965
 msgid "Next"
 msgstr "Další"
 
-#: src/big_remote_play/ui/headscale_wizard.py:531
-#: src/big_remote_play/ui/headscale_wizard.py:1236
+#: src/big_remote_play/ui/headscale_wizard.py:532
+#: src/big_remote_play/ui/headscale_wizard.py:1237
 #: src/big_remote_play/ui/host_view.py:4655
 msgid "No"
 msgstr "Ne"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1627
+#: src/big_remote_play/ui/headscale_wizard.py:1659
 msgid "No API key for this server yet."
 msgstr "Pro tento server zatím není klíč API."
 
@@ -6268,7 +6268,7 @@ msgstr "Nebyl nalezen žádný účet"
 msgid "No active connection found"
 msgstr "Nenalezeno žádné aktivní připojení"
 
-#: src/big_remote_play/ui/headscale_wizard.py:472
+#: src/big_remote_play/ui/headscale_wizard.py:473
 msgid "No answer from the address services."
 msgstr "Služby pro zjištění adresy neodpověděly."
 
@@ -6332,7 +6332,7 @@ msgid "No controller has arrived from the other computer"
 msgstr "Z druhého počítače nedorazil žádný ovladač"
 
 #: src/big_remote_play/ui/guest_view.py:2076
-#: src/big_remote_play/ui/headscale_wizard.py:486
+#: src/big_remote_play/ui/headscale_wizard.py:487
 #: src/big_remote_play/ui/network_common.py:245
 #: src/big_remote_play/ui/provider_page.py:1078
 #: src/big_remote_play/ui/provider_page.py:1228
@@ -6355,7 +6355,7 @@ msgstr ""
 "Ukončete stream pro všechny, na novém zařízení spusťte párování znovu a "
 "zadejte sem jeho nový kód."
 
-#: src/big_remote_play/ui/network_devices.py:770
+#: src/big_remote_play/ui/network_devices.py:772
 msgid "No device is waiting yet…"
 msgstr "Zatím nečeká žádné zařízení…"
 
@@ -6431,7 +6431,7 @@ msgstr ""
 "Nejsou dostupné žádné protokoly (Sunshine neběží nebo chybí přihlašovací "
 "údaje)."
 
-#: src/big_remote_play/ui/guided_setup.py:347
+#: src/big_remote_play/ui/guided_setup.py:346
 msgid "No network code?"
 msgstr "Nemáte kód sítě?"
 
@@ -6447,7 +6447,7 @@ msgstr "Zatím nikdo nehraje"
 msgid "No other device online to measure"
 msgstr "Žádné jiné zařízení není online k měření"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1890
+#: src/big_remote_play/ui/headscale_wizard.py:1927
 #: src/big_remote_play/ui/network_devices.py:251
 #: src/big_remote_play/ui/provider_page.py:689
 #: src/big_remote_play/ui/provider_page.py:710
@@ -6470,7 +6470,7 @@ msgstr "Bez ukazatele, ale klepnutí stále klikají"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1629
-#: src/big_remote_play/ui/private_network_view.py:827
+#: src/big_remote_play/ui/private_network_view.py:833
 msgid "No previous networks"
 msgstr "Žádné předchozí sítě"
 
@@ -6545,7 +6545,7 @@ msgid "Nobody is playing now. The line starts when a device plays."
 msgstr "Nikdo teď nehraje. Graf začne, až nějaké zařízení začne hrát."
 
 #: src/big_remote_play/ui/network_devices.py:264
-#: src/big_remote_play/ui/network_devices.py:758
+#: src/big_remote_play/ui/network_devices.py:760
 #: src/big_remote_play/ui/provider_page.py:1061
 #: src/big_remote_play/ui/zerotier_join.py:418
 msgid "Node ID"
@@ -6570,7 +6570,7 @@ msgid "None: voice calls are sent (Voice calls is on)"
 msgstr ""
 "Žádné: hlasové hovory se odesílají (přepínač Hlasové hovory je zapnutý)"
 
-#: src/big_remote_play/ui/network_devices.py:540
+#: src/big_remote_play/ui/network_devices.py:542
 msgid "Not approved"
 msgstr "Neschváleno"
 
@@ -6581,7 +6581,7 @@ msgid "Not available"
 msgstr "Není k dispozici"
 
 #: src/big_remote_play/ui/guest_view.py:2054
-#: src/big_remote_play/ui/headscale_wizard.py:1236
+#: src/big_remote_play/ui/headscale_wizard.py:1237
 msgid "Not checked"
 msgstr "Nezkontrolováno"
 
@@ -6704,9 +6704,9 @@ msgstr ""
 msgid "Not signed in"
 msgstr "Nepřihlášeno"
 
-#: src/big_remote_play/ui/headscale_wizard.py:308
-#: src/big_remote_play/ui/headscale_wizard.py:863
-#: src/big_remote_play/ui/headscale_wizard.py:973
+#: src/big_remote_play/ui/headscale_wizard.py:309
+#: src/big_remote_play/ui/headscale_wizard.py:864
+#: src/big_remote_play/ui/headscale_wizard.py:974
 msgid "Not yet"
 msgstr "Zatím ne"
 
@@ -6758,18 +6758,18 @@ msgstr "Není co dělat: schvalování zařízení funguje."
 msgid "Nothing to install."
 msgstr "Není co instalovat."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1040
 #: src/big_remote_play/ui/headscale_wizard.py:1041
-#: src/big_remote_play/ui/headscale_wizard.py:1650
+#: src/big_remote_play/ui/headscale_wizard.py:1042
+#: src/big_remote_play/ui/headscale_wizard.py:1682
 msgid "Nothing was changed."
 msgstr "Nic nebylo změněno."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1036
+#: src/big_remote_play/ui/headscale_wizard.py:1037
 msgid "Nothing was changed. Choose Set up the server to try again."
 msgstr "Nic nebylo změněno. Zvolte „Nastavit server“ a zkuste to znovu."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1038
 #: src/big_remote_play/ui/headscale_wizard.py:1039
+#: src/big_remote_play/ui/headscale_wizard.py:1040
 msgid "Nothing was changed. See Advanced on the Headscale page."
 msgstr "Nic nebylo změněno. Viz Pokročilé na stránce Headscale."
 
@@ -6777,7 +6777,7 @@ msgstr "Nic nebylo změněno. Viz Pokročilé na stránce Headscale."
 msgid "Nothing was changed. Wait a minute and try again."
 msgstr ""
 
-#: src/big_remote_play/ui/headscale_wizard.py:1047
+#: src/big_remote_play/ui/headscale_wizard.py:1048
 msgid "Nothing was enabled. See the technical details."
 msgstr "Nic nebylo zapnuto. Viz technické podrobnosti."
 
@@ -6846,7 +6846,7 @@ msgstr "Offline"
 msgid "Old log files have been removed."
 msgstr "Staré soubory protokolů byly odebrány."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1341
+#: src/big_remote_play/ui/headscale_wizard.py:1342
 msgid "On Arch Linux:"
 msgstr "V systému Arch Linux:"
 
@@ -6860,11 +6860,11 @@ msgstr "V KDE Plasma sdílejte jen okno hry a zbytek plochy zůstane soukromý"
 msgid "On a computer, a phone or a controller"
 msgstr "Na počítači, telefonu nebo ovladači"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1354
+#: src/big_remote_play/ui/headscale_wizard.py:1355
 msgid "On a new server this replaces Caddy's example page."
 msgstr "Na novém serveru tím nahradíte ukázkovou stránku Caddy."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1812
+#: src/big_remote_play/ui/headscale_wizard.py:1849
 msgid "On a phone or tablet"
 msgstr "Na telefonu nebo tabletu"
 
@@ -6892,10 +6892,10 @@ msgid ""
 "Keep this window open. Connection continues after approval."
 msgstr ""
 
-#: src/big_remote_play/ui/headscale_wizard.py:1757
-#: src/big_remote_play/ui/network_devices.py:684
-#: src/big_remote_play/ui/network_devices.py:917
-#: src/big_remote_play/ui/network_devices.py:973
+#: src/big_remote_play/ui/headscale_wizard.py:1794
+#: src/big_remote_play/ui/network_devices.py:686
+#: src/big_remote_play/ui/network_devices.py:919
+#: src/big_remote_play/ui/network_devices.py:975
 msgid "On the other computer"
 msgstr "Na druhém počítači"
 
@@ -6927,11 +6927,11 @@ msgstr ""
 "Na druhém zařízení otevřete Moonlight a vyberte tento počítač: Moonlight "
 "zobrazí PIN tam, nikdy ne zde."
 
-#: src/big_remote_play/ui/guided_setup.py:147
+#: src/big_remote_play/ui/guided_setup.py:146
 msgid "On the same network"
 msgstr "Ve stejné síti"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1441
+#: src/big_remote_play/ui/headscale_wizard.py:1442
 msgid ""
 "On the server, run this command and paste the key it prints. Big Remote Play "
 "then does the rest and remembers the key."
@@ -7019,8 +7019,8 @@ msgstr "Jeden ovladač najednou"
 msgid "One entry per screen"
 msgstr "Jedna položka pro každou obrazovku"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1875
-#: src/big_remote_play/ui/network_devices.py:952
+#: src/big_remote_play/ui/headscale_wizard.py:1912
+#: src/big_remote_play/ui/network_devices.py:954
 msgid "One-time key"
 msgstr "Jednorázový klíč"
 
@@ -7068,7 +7068,7 @@ msgstr ""
 "Pouze v tomto počítači. Nic se nikam neodesílá a neukládá se žádné heslo, "
 "klíč ani kód."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1670
+#: src/big_remote_play/ui/headscale_wizard.py:1702
 msgid ""
 "Only one Tailscale-based network can be active on this computer at a time. "
 "Tailscale stays saved and can be turned on again later. ZeroTier is not "
@@ -7154,17 +7154,17 @@ msgstr ""
 "Nejprve otevřete „Zkontrolovat tento počítač“, abyste viděli aktuální stav "
 "zde."
 
-#: src/big_remote_play/ui/headscale_wizard.py:680
-#: src/big_remote_play/ui/headscale_wizard.py:789
+#: src/big_remote_play/ui/headscale_wizard.py:681
+#: src/big_remote_play/ui/headscale_wizard.py:790
 msgid "Open Cloudflare"
 msgstr "Otevřít Cloudflare"
 
-#: src/big_remote_play/ui/headscale_wizard.py:607
-#: src/big_remote_play/ui/headscale_wizard.py:676
+#: src/big_remote_play/ui/headscale_wizard.py:608
+#: src/big_remote_play/ui/headscale_wizard.py:677
 msgid "Open DigitalPlat"
 msgstr "Otevřít DigitalPlat"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1374
+#: src/big_remote_play/ui/headscale_wizard.py:1375
 msgid "Open Headscale releases"
 msgstr "Otevřít vydání Headscale"
 
@@ -7185,7 +7185,7 @@ msgstr ""
 msgid "Open TCP/UDP ports required for external connection"
 msgstr "Otevřete porty TCP/UDP potřebné pro externí připojení"
 
-#: src/big_remote_play/ui/network_devices.py:869
+#: src/big_remote_play/ui/network_devices.py:871
 msgid "Open Tailscale admin console"
 msgstr "Otevřít administrátorskou konzoli Tailscale"
 
@@ -7224,7 +7224,7 @@ msgstr "Otevřít správu spárovaných zařízení"
 msgid "Open server log"
 msgstr "Otevřít protokol serveru"
 
-#: src/big_remote_play/ui/network_devices.py:691
+#: src/big_remote_play/ui/network_devices.py:693
 msgid ""
 "Open the ZeroTier website below and allow the new device. It cannot use the "
 "network before that."
@@ -7264,7 +7264,7 @@ msgstr "Otevřít klávesnici telefonu a psát na herním počítači"
 msgid "Open when a device starts playing"
 msgstr "Otevřít, když zařízení začne hrát"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1089
+#: src/big_remote_play/ui/headscale_wizard.py:1090
 msgid "Open your router's settings page"
 msgstr "Otevřete stránku nastavení směrovače"
 
@@ -7304,7 +7304,7 @@ msgstr "Operace se nezdařila: {error}"
 msgid "Optimize the mouse for remote desktop"
 msgstr "Optimalizovat myš pro vzdálenou plochu"
 
-#: src/big_remote_play/ui/headscale_wizard.py:778
+#: src/big_remote_play/ui/headscale_wizard.py:779
 msgid "Optional: IPv6"
 msgstr "Volitelně: IPv6"
 
@@ -7326,7 +7326,7 @@ msgstr "Nebo podle názvu"
 msgid "Or choose what you want to do"
 msgstr "Nebo vyberte, co chcete dělat"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1345
+#: src/big_remote_play/ui/headscale_wizard.py:1346
 msgid "Or on Debian and Ubuntu"
 msgstr "Nebo v systémech Debian a Ubuntu"
 
@@ -7334,11 +7334,11 @@ msgstr "Nebo v systémech Debian a Ubuntu"
 msgid "Or reset it if it was forgotten"
 msgstr "Nebo ho obnovte, pokud jste ho zapomněli"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1759
+#: src/big_remote_play/ui/headscale_wizard.py:1796
 msgid "Or the Tailscale app on a phone."
 msgstr "Nebo aplikace Tailscale v telefonu."
 
-#: src/big_remote_play/ui/headscale_wizard.py:544
+#: src/big_remote_play/ui/headscale_wizard.py:545
 msgid "Other"
 msgstr "Jiné"
 
@@ -7536,15 +7536,15 @@ msgstr ""
 msgid "Paste the credential first."
 msgstr "Nejprve vložte přihlašovací údaje."
 
-#: src/big_remote_play/ui/headscale_wizard.py:669
+#: src/big_remote_play/ui/headscale_wizard.py:670
 msgid "Paste the two nameservers (optional)"
 msgstr "Vložte oba jmenné servery (volitelné)"
 
-#: src/big_remote_play/ui/network_devices.py:1031
+#: src/big_remote_play/ui/network_devices.py:1033
 msgid "Paste the whole sign-in link shown on the other computer."
 msgstr "Vložte celý přihlašovací odkaz zobrazený na druhém počítači."
 
-#: src/big_remote_play/ui/headscale_wizard.py:682
+#: src/big_remote_play/ui/headscale_wizard.py:683
 msgid "Pasting them lets Big Remote Play follow your progress."
 msgstr "Když je vložíte, Big Remote Play může sledovat váš postup."
 
@@ -7661,7 +7661,7 @@ msgstr "Hraní na {name}"
 msgid "Plays a short tone and checks that it reaches the shared sound."
 msgstr "Přehraje krátký tón a ověří, že se dostane do sdíleného zvuku."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1338
+#: src/big_remote_play/ui/headscale_wizard.py:1339
 msgid "Point a domain to it"
 msgstr "Nasměrujte na něj doménu"
 
@@ -7673,11 +7673,11 @@ msgstr ""
 "Namiřte fotoaparát telefonu na kód a otevřete si tohoto průvodce přímo v "
 "telefonu, zatímco hrajete."
 
-#: src/big_remote_play/ui/headscale_wizard.py:791
+#: src/big_remote_play/ui/headscale_wizard.py:792
 msgid "Point your domain to the server"
 msgstr "Nasměrujte doménu na server"
 
-#: src/big_remote_play/ui/headscale_wizard.py:749
+#: src/big_remote_play/ui/headscale_wizard.py:750
 msgid "Points to"
 msgstr "Ukazuje na"
 
@@ -7698,7 +7698,7 @@ msgstr "Přesměrování portů (pokročilé)"
 msgid "Portal (screen picker)"
 msgstr "Portál (výběr obrazovky)"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1093
+#: src/big_remote_play/ui/headscale_wizard.py:1094
 #, python-brace-format
 msgid "Ports 80 and 443 (TCP) → {address}"
 msgstr "Porty 80 a 443 (TCP) → {address}"
@@ -7819,8 +7819,8 @@ msgstr "Zabraňuje vypnutí obrazovky tohoto počítače během relace."
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 618
-#: src/big_remote_play/ui/private_network_view.py:586
-#: src/big_remote_play/ui/private_network_view.py:658
+#: src/big_remote_play/ui/private_network_view.py:587
+#: src/big_remote_play/ui/private_network_view.py:659
 msgid "Previous Networks"
 msgstr "Předchozí sítě"
 
@@ -7866,11 +7866,11 @@ msgstr "Příběh projektu"
 msgid "Project story on YouTube"
 msgstr "Příběh projektu na YouTube"
 
-#: src/big_remote_play/ui/headscale_wizard.py:758
+#: src/big_remote_play/ui/headscale_wizard.py:759
 msgid "Proxy status"
 msgstr "Proxy status"
 
-#: src/big_remote_play/ui/headscale_wizard.py:458
+#: src/big_remote_play/ui/headscale_wizard.py:459
 msgid "Public IPv6"
 msgstr "Veřejná IPv6"
 
@@ -7890,7 +7890,7 @@ msgstr "QR kód"
 msgid "QR code for {name}"
 msgstr "QR kód: {name}"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1827
+#: src/big_remote_play/ui/headscale_wizard.py:1864
 msgid "QR code of the server address for the Tailscale app"
 msgstr "QR kód adresy serveru pro aplikaci Tailscale"
 
@@ -8003,7 +8003,7 @@ msgstr "Připraveno ke hraní na jiných počítačích"
 msgid "Ready to play over the internet"
 msgstr "Připraveno ke hraní přes internet"
 
-#: src/big_remote_play/ui/private_network_view.py:559
+#: src/big_remote_play/ui/private_network_view.py:560
 msgid "Ready to play?"
 msgstr "Připraveni hrát?"
 
@@ -8041,9 +8041,9 @@ msgid "Receives the game from the other computer."
 msgstr "Přijímá hru z druhého počítače."
 
 #. TRANSLATORS: shown next to Tailscale: the method suggested for most people.
-#: src/big_remote_play/ui/guided_setup.py:289
-#: src/big_remote_play/ui/headscale_wizard.py:333
-#: src/big_remote_play/ui/headscale_wizard.py:509
+#: src/big_remote_play/ui/guided_setup.py:288
+#: src/big_remote_play/ui/headscale_wizard.py:334
+#: src/big_remote_play/ui/headscale_wizard.py:510
 #: src/big_remote_play/ui/provider_page.py:63
 msgid "Recommended"
 msgstr "Doporučeno"
@@ -8060,7 +8060,7 @@ msgstr ""
 msgid "Recommended for most people. Sign in with your browser."
 msgstr "Doporučeno pro většinu uživatelů. Přihlaste se v prohlížeči."
 
-#: src/big_remote_play/ui/network_devices.py:804
+#: src/big_remote_play/ui/network_devices.py:806
 msgid ""
 "Recommended for playing with a friend. Your friend gets access to this "
 "computer only."
@@ -8068,7 +8068,7 @@ msgstr ""
 "Doporučeno pro hraní s přítelem. Váš přítel získá přístup pouze k tomuto "
 "počítači."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1338
+#: src/big_remote_play/ui/headscale_wizard.py:1339
 msgid "Recommended. Big Remote Play can guide you."
 msgstr "Doporučeno. Big Remote Play vás provede."
 
@@ -8086,12 +8086,12 @@ msgstr ""
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 688
-#: src/big_remote_play/ui/private_network_view.py:853
+#: src/big_remote_play/ui/private_network_view.py:859
 msgid "Reconnect"
 msgstr "Znovu se připojit"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/main_window.py, line: 40
-#: src/big_remote_play/ui/private_network_view.py:853
+#: src/big_remote_play/ui/private_network_view.py:859
 msgid "Reconnect using this saved network"
 msgstr "Znovu připojit pomocí této uložené sítě"
 
@@ -8164,7 +8164,7 @@ msgstr "Vzdálená myš, klávesnice a ovladače nemohou fungovat"
 #: src/big_remote_play/ui/api_access_dialog.py:130
 #: src/big_remote_play/ui/host_view.py:5469
 #: src/big_remote_play/ui/provider_page.py:923
-#: src/big_remote_play/ui/provider_page.py:1289
+#: src/big_remote_play/ui/provider_page.py:1296
 #: src/big_remote_play/ui/vpn_accounts_dialog.py:275
 msgid "Remove"
 msgstr "Odebrat"
@@ -8215,7 +8215,7 @@ msgstr ""
 msgid "Remove the server setup"
 msgstr "Odebrat nastavení serveru"
 
-#: src/big_remote_play/ui/provider_page.py:1289
+#: src/big_remote_play/ui/provider_page.py:1296
 msgid "Remove the server setup?"
 msgstr "Odebrat nastavení serveru?"
 
@@ -8231,14 +8231,14 @@ msgstr "Odebrat tyto přihlašovací údaje?"
 msgid "Remove this device?"
 msgstr "Odebrat toto zařízení?"
 
-#: src/big_remote_play/ui/headscale_wizard.py:377
+#: src/big_remote_play/ui/headscale_wizard.py:378
 #, python-brace-format
 msgid "Remove this file yourself, then try again: {path}"
 msgstr ""
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1702
-#: src/big_remote_play/ui/private_network_view.py:961
+#: src/big_remote_play/ui/private_network_view.py:967
 msgid "Remove this network from history?"
 msgstr "Odebrat tuto síť z historie?"
 
@@ -8460,7 +8460,7 @@ msgstr ""
 "Obnoví původní nastavení Headscale a zastaví jej. Vaše zařízení zůstanou na "
 "serveru uvedena."
 
-#: src/big_remote_play/ui/private_network_view.py:586
+#: src/big_remote_play/ui/private_network_view.py:587
 msgid "Reuse connection details saved by Big Remote Play"
 msgstr "Znovu použít údaje o připojení uložené aplikací Big Remote Play"
 
@@ -8546,7 +8546,7 @@ msgstr "Stejné jako první připojené zařízení"
 #: src/big_remote_play/ui/host_view.py:3074
 #: src/big_remote_play/ui/host_view.py:5723
 #: src/big_remote_play/ui/network_common.py:324
-#: src/big_remote_play/ui/private_network_view.py:933
+#: src/big_remote_play/ui/private_network_view.py:939
 msgid "Save"
 msgstr "Uložit"
 
@@ -8589,7 +8589,7 @@ msgstr ""
 msgid "Scan it with the camera of the other device."
 msgstr "Naskenujte ho fotoaparátem druhého zařízení."
 
-#: src/big_remote_play/ui/network_devices.py:861
+#: src/big_remote_play/ui/network_devices.py:863
 msgid "Scan it with the phone of the person you are inviting."
 msgstr "Naskenujte ho telefonem osoby, kterou zvete."
 
@@ -8687,7 +8687,7 @@ msgid "Secure connection"
 msgstr "Zabezpečené připojení"
 
 #: src/big_remote_play/ui/headscale_wizard.py:81
-#: src/big_remote_play/ui/headscale_wizard.py:1231
+#: src/big_remote_play/ui/headscale_wizard.py:1232
 msgid "Secure connection (HTTPS)"
 msgstr "Zabezpečené připojení (HTTPS)"
 
@@ -8699,11 +8699,11 @@ msgstr "Zabezpečení a přístup"
 msgid "See details"
 msgstr "Zobrazit podrobnosti"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1048
+#: src/big_remote_play/ui/headscale_wizard.py:1049
 msgid "See its log in Advanced on the Headscale page."
 msgstr "Jeho protokol najdete v části Pokročilé na stránce Headscale."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1050
+#: src/big_remote_play/ui/headscale_wizard.py:1051
 msgid "See the technical details."
 msgstr "Viz technické podrobnosti."
 
@@ -8748,7 +8748,7 @@ msgstr "Vyberte displej k zachycení"
 msgid "Select, on controllers without that button"
 msgstr "Select, na ovladačích bez tohoto tlačítka"
 
-#: src/big_remote_play/ui/network_devices.py:907
+#: src/big_remote_play/ui/network_devices.py:909
 msgid "Send invitation"
 msgstr "Odeslat pozvánku"
 
@@ -8764,7 +8764,7 @@ msgstr "Odesílat systémové klávesové zkratky vzdálenému počítači"
 msgid "Send the PIN shown on the other device to finish pairing"
 msgstr "Odešlete PIN zobrazený na druhém zařízení a dokončete párování"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1742
+#: src/big_remote_play/ui/headscale_wizard.py:1779
 msgid ""
 "Send them these commands; the first is needed only once. This page continues "
 "by itself once they run them."
@@ -8772,7 +8772,7 @@ msgstr ""
 "Pošlete vlastníkovi tyto příkazy; první je potřeba jen jednou. Jakmile je "
 "spustí, tato stránka bude pokračovat sama."
 
-#: src/big_remote_play/ui/network_devices.py:859
+#: src/big_remote_play/ui/network_devices.py:861
 msgid ""
 "Send this link to the person. It works only for them and can be revoked in "
 "the Tailscale console."
@@ -8830,7 +8830,7 @@ msgstr ""
 "aplikacích pro hovory. Kdo je v hovoru také, uslyší zpátky vlastní hlas."
 
 #: src/big_remote_play/ui/headscale_wizard.py:78
-#: src/big_remote_play/ui/headscale_wizard.py:1413
+#: src/big_remote_play/ui/headscale_wizard.py:1414
 msgid "Server"
 msgstr "Server"
 
@@ -8839,20 +8839,20 @@ msgstr "Server"
 msgid "Server Failed to Start"
 msgstr "Server se nepodařilo spustit"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1146
+#: src/big_remote_play/ui/headscale_wizard.py:1147
 msgid "Server IP or domain"
 msgstr "IP adresa nebo doména serveru"
 
 #: src/big_remote_play/ui/api_access_dialog.py:199
-#: src/big_remote_play/ui/headscale_wizard.py:506
-#: src/big_remote_play/ui/headscale_wizard.py:877
-#: src/big_remote_play/ui/network_devices.py:981
-#: src/big_remote_play/ui/network_devices.py:982
+#: src/big_remote_play/ui/headscale_wizard.py:507
+#: src/big_remote_play/ui/headscale_wizard.py:878
+#: src/big_remote_play/ui/network_devices.py:983
+#: src/big_remote_play/ui/network_devices.py:984
 #: src/big_remote_play/ui/provider_page.py:1167
 msgid "Server address"
 msgstr "Adresa serveru"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1230
+#: src/big_remote_play/ui/headscale_wizard.py:1231
 msgid "Server answers"
 msgstr "Server odpovídá"
 
@@ -8860,8 +8860,8 @@ msgstr "Server odpovídá"
 msgid "Server control panel"
 msgstr "Panel serveru"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1257
-#: src/big_remote_play/ui/headscale_wizard.py:1265
+#: src/big_remote_play/ui/headscale_wizard.py:1258
+#: src/big_remote_play/ui/headscale_wizard.py:1266
 msgid "Server found"
 msgstr "Server nalezen"
 
@@ -8907,7 +8907,7 @@ msgstr "Služby"
 msgid "Sessions"
 msgstr "Relace"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1351
+#: src/big_remote_play/ui/headscale_wizard.py:1352
 msgid "Set the server address"
 msgstr "Nastavit adresu serveru"
 
@@ -8927,25 +8927,25 @@ msgstr ""
 msgid "Set up"
 msgstr "Nastavit"
 
-#: src/big_remote_play/ui/headscale_wizard.py:614
+#: src/big_remote_play/ui/headscale_wizard.py:615
 msgid "Set up Cloudflare"
 msgstr "Nastavit Cloudflare"
 
-#: src/big_remote_play/ui/headscale_wizard.py:688
+#: src/big_remote_play/ui/headscale_wizard.py:689
 msgid "Set up DNS with Cloudflare"
 msgstr "Nastavení DNS v Cloudflare"
 
-#: src/big_remote_play/ui/headscale_wizard.py:335
+#: src/big_remote_play/ui/headscale_wizard.py:336
 #: src/big_remote_play/ui/provider_page.py:1112
 #: src/big_remote_play/ui/provider_page.py:1194
 msgid "Set up Headscale"
 msgstr "Nastavit Headscale"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1373
+#: src/big_remote_play/ui/headscale_wizard.py:1374
 msgid "Set up a domain"
 msgstr "Nastavit doménu"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1290
+#: src/big_remote_play/ui/headscale_wizard.py:1291
 msgid "Set up a domain for it"
 msgstr "Nastavit pro něj doménu"
 
@@ -8953,9 +8953,9 @@ msgstr "Nastavit pro něj doménu"
 msgid "Set up a secure connection"
 msgstr "Nastavte zabezpečené připojení"
 
-#: src/big_remote_play/ui/headscale_wizard.py:868
-#: src/big_remote_play/ui/headscale_wizard.py:1378
+#: src/big_remote_play/ui/headscale_wizard.py:869
 #: src/big_remote_play/ui/headscale_wizard.py:1379
+#: src/big_remote_play/ui/headscale_wizard.py:1380
 msgid "Set up the server"
 msgstr "Nastavit server"
 
@@ -9025,8 +9025,8 @@ msgstr "Sdílet mou hru"
 msgid "Share the desktop or a single game from this computer with Sunshine"
 msgstr "Sdílejte plochu nebo jedinou hru z tohoto počítače pomocí Sunshine"
 
-#: src/big_remote_play/ui/network_devices.py:803
-#: src/big_remote_play/ui/network_devices.py:895
+#: src/big_remote_play/ui/network_devices.py:805
+#: src/big_remote_play/ui/network_devices.py:897
 msgid "Share this computer"
 msgstr "Sdílet tento počítač"
 
@@ -9228,8 +9228,8 @@ msgstr "Přihlásit se"
 msgid "Sign in again with another account or server."
 msgstr "Přihlaste se znovu jiným účtem nebo k jinému serveru."
 
-#: src/big_remote_play/ui/network_devices.py:817
-#: src/big_remote_play/ui/network_devices.py:920
+#: src/big_remote_play/ui/network_devices.py:819
+#: src/big_remote_play/ui/network_devices.py:922
 msgid "Sign in on that computer with your own account."
 msgstr "Přihlaste se na tom počítači vlastním účtem."
 
@@ -9249,26 +9249,27 @@ msgstr "Pro dokončení se přihlaste"
 msgid "Sign in with another Tailscale account"
 msgstr "Přihlásit se pomocí jiného účtu Tailscale"
 
-#: src/big_remote_play/ui/private_network_view.py:599
-#: src/big_remote_play/ui/private_network_view.py:697
+#: src/big_remote_play/ui/private_network_view.py:600
+#: src/big_remote_play/ui/private_network_view.py:698
 msgid "Sign in with browser"
 msgstr "Přihlásit se prohlížečem"
 
-#: src/big_remote_play/ui/network_devices.py:920
+#: src/big_remote_play/ui/network_devices.py:922
 msgid "Sign in with the same account"
 msgstr "Přihlaste se stejným účtem"
 
-#: src/big_remote_play/ui/guided_setup.py:289
+#: src/big_remote_play/ui/guided_setup.py:288
 msgid "Sign in with your account and connect your devices."
 msgstr "Přihlaste se ke svému účtu a připojte svá zařízení."
 
-#: src/big_remote_play/ui/private_network_view.py:540
+#: src/big_remote_play/ui/private_network_view.py:541
 msgid "Sign in with your browser. Use the same account on all your devices."
 msgstr ""
 "Přihlaste se v prohlížeči. Na všech svých zařízeních použijte stejný účet."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1493
-#: src/big_remote_play/ui/private_network_view.py:745
+#: src/big_remote_play/ui/headscale_wizard.py:1526
+#: src/big_remote_play/ui/private_network_view.py:748
+#: src/big_remote_play/ui/private_network_view.py:781
 msgid "Sign-in cancelled."
 msgstr ""
 
@@ -9276,11 +9277,11 @@ msgstr ""
 msgid "Sign-in expired"
 msgstr "Přihlášení vypršelo"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1747
+#: src/big_remote_play/ui/headscale_wizard.py:1784
 msgid "Sign-in link"
 msgstr "Přihlašovací odkaz"
 
-#: src/big_remote_play/ui/network_devices.py:1016
+#: src/big_remote_play/ui/network_devices.py:1018
 msgid "Sign-in link shown on that computer"
 msgstr "Přihlašovací odkaz zobrazený na tom počítači"
 
@@ -9288,7 +9289,7 @@ msgstr "Přihlašovací odkaz zobrazený na tom počítači"
 msgid "Sign-in needed"
 msgstr "Je nutné přihlášení"
 
-#: src/big_remote_play/ui/private_network_view.py:802
+#: src/big_remote_play/ui/private_network_view.py:808
 msgid "Sign-in was not completed in the browser."
 msgstr "Přihlášení v prohlížeči nebylo dokončeno."
 
@@ -9306,11 +9307,11 @@ msgstr ""
 "Jednodušší forma entropického kódování. CAVLC potřebuje přibližně 10% vyšší "
 "datový tok při stejné kvalitě. Má význam jen u velmi starých dekodérů."
 
-#: src/big_remote_play/ui/guided_setup.py:151
+#: src/big_remote_play/ui/guided_setup.py:150
 msgid "Simplest"
 msgstr "Nejjednodušší"
 
-#: src/big_remote_play/ui/network_devices.py:961
+#: src/big_remote_play/ui/network_devices.py:963
 msgid "Single use, pre-approved, expires in one hour"
 msgstr "Jednorázový, předem schválený, platnost vyprší za hodinu"
 
@@ -9377,7 +9378,7 @@ msgstr ""
 msgid "Something answers there, but it is not a Headscale server."
 msgstr "Něco tam odpovídá, ale není to server Headscale."
 
-#: src/big_remote_play/ui/guided_setup.py:153
+#: src/big_remote_play/ui/guided_setup.py:152
 msgid "Somewhere else"
 msgstr "Někde jinde"
 
@@ -9426,7 +9427,7 @@ msgstr "Start + Select"
 msgid "Start ZeroTier"
 msgstr "Spustit ZeroTier"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1358
+#: src/big_remote_play/ui/headscale_wizard.py:1359
 msgid "Start both and open the ports"
 msgstr "Spustit obojí a otevřít porty"
 
@@ -9434,13 +9435,13 @@ msgstr "Spustit obojí a otevřít porty"
 msgid "Start it to play with your other devices."
 msgstr "Zapněte ho, abyste mohli hrát s dalšími zařízeními."
 
-#: src/big_remote_play/ui/headscale_wizard.py:329
-#: src/big_remote_play/ui/headscale_wizard.py:398
-#: src/big_remote_play/ui/headscale_wizard.py:1294
+#: src/big_remote_play/ui/headscale_wizard.py:330
+#: src/big_remote_play/ui/headscale_wizard.py:399
+#: src/big_remote_play/ui/headscale_wizard.py:1295
 msgid "Start over"
 msgstr "Začít znovu"
 
-#: src/big_remote_play/ui/headscale_wizard.py:398
+#: src/big_remote_play/ui/headscale_wizard.py:399
 msgid "Start over?"
 msgstr "Začít znovu?"
 
@@ -9534,7 +9535,7 @@ msgstr ""
 #: src/big_remote_play/ui/host_view.py:332
 #: src/big_remote_play/ui/host_view.py:334
 #: src/big_remote_play/ui/input_priority.py:277
-#: src/big_remote_play/ui/private_network_view.py:692
+#: src/big_remote_play/ui/private_network_view.py:693
 #: src/big_remote_play/ui/remote_connection.py:270
 #: src/big_remote_play/ui/streaming_service_dialog.py:148
 #: src/big_remote_play/ui/task_activity.py:83
@@ -9587,12 +9588,12 @@ msgid ""
 "Step by step: where the server runs, its address, HTTPS and this computer."
 msgstr "Krok za krokem: kde server běží, jeho adresa, HTTPS a tento počítač."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1948
+#: src/big_remote_play/ui/headscale_wizard.py:1985
 #, python-brace-format
 msgid "Step {number} of {total}"
 msgstr "Krok {number} z {total}"
 
-#: src/big_remote_play/ui/headscale_wizard.py:294
+#: src/big_remote_play/ui/headscale_wizard.py:295
 #, python-brace-format
 msgid "Step {number} of {total} · {name}"
 msgstr "Krok {number} z {total} · {name}"
@@ -9675,7 +9676,7 @@ msgstr "Zastavit {name}?"
 msgid "Stopped"
 msgstr "Zastaveno"
 
-#: src/big_remote_play/ui/network_devices.py:769
+#: src/big_remote_play/ui/network_devices.py:771
 msgid "Stopped looking for new devices"
 msgstr "Hledání nových zařízení ukončeno"
 
@@ -10210,7 +10211,7 @@ msgstr "Prohodit levé a pravé tlačítko myši"
 msgid "Swipe from the left edge of the screen"
 msgstr "Přejet od levého okraje obrazovky"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1674
+#: src/big_remote_play/ui/headscale_wizard.py:1706
 #: src/big_remote_play/ui/remote_connection.py:253
 #: src/big_remote_play/ui/tailscale_accounts.py:116
 #: src/big_remote_play/ui/vpn_accounts_dialog.py:190
@@ -10221,7 +10222,7 @@ msgstr "Přepnout"
 msgid "Switch between full screen and a window"
 msgstr "Přepnout mezi celou obrazovkou a oknem"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1669
+#: src/big_remote_play/ui/headscale_wizard.py:1701
 msgid "Switch from Tailscale to Headscale?"
 msgstr "Přepnout z Tailscale na Headscale?"
 
@@ -10283,7 +10284,7 @@ msgid "Tags look like tag:name, using lowercase letters, digits and hyphens."
 msgstr "Štítky mají tvar tag:name a obsahují malá písmena, číslice a pomlčky."
 
 # File: big-remote-play/usr/share/big-remote-play/ui/main_window.py, line: 74
-#: src/big_remote_play/ui/guided_setup.py:289
+#: src/big_remote_play/ui/guided_setup.py:288
 #: src/big_remote_play/ui/main_window.py:77
 msgid "Tailscale"
 msgstr "Tailscale"
@@ -10312,11 +10313,11 @@ msgstr "Tailscale a Headscale sdílejí aplikaci Tailscale"
 msgid "Tailscale did not accept the change. Try again."
 msgstr "Tailscale změnu nepřijal. Zkuste to znovu."
 
-#: src/big_remote_play/ui/private_network_view.py:812
+#: src/big_remote_play/ui/private_network_view.py:818
 msgid "Tailscale did not get your permission to connect this computer."
 msgstr ""
 
-#: src/big_remote_play/ui/network_devices.py:924
+#: src/big_remote_play/ui/network_devices.py:926
 msgid "Tailscale download page"
 msgstr "Stránka ke stažení Tailscale"
 
@@ -10357,7 +10358,7 @@ msgstr "Technické podrobnosti zvuku"
 
 #: src/big_remote_play/ui/dependency_installer.py:171
 #: src/big_remote_play/ui/guest_view.py:2075
-#: src/big_remote_play/ui/headscale_wizard.py:485
+#: src/big_remote_play/ui/headscale_wizard.py:486
 #: src/big_remote_play/ui/network_common.py:244
 #: src/big_remote_play/ui/provider_page.py:1227
 #: src/big_remote_play/ui/zerotier_join.py:219
@@ -10395,7 +10396,7 @@ msgstr "Otestovat zvuk"
 msgid "Testing the connection…"
 msgstr "Testování připojení…"
 
-#: src/big_remote_play/ui/network_devices.py:977
+#: src/big_remote_play/ui/network_devices.py:979
 msgid ""
 "That computer shows a sign-in link. Paste it here to approve it, or approve "
 "it on the server."
@@ -10403,11 +10404,11 @@ msgstr ""
 "Ten počítač zobrazuje přihlašovací odkaz. Vložte jej sem a schvalte jej, "
 "nebo jej schvalte na serveru."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1554
+#: src/big_remote_play/ui/headscale_wizard.py:1586
 msgid "The API key could not be saved."
 msgstr "Klíč API se nepodařilo uložit."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1047
+#: src/big_remote_play/ui/headscale_wizard.py:1048
 msgid "The HTTPS configuration was not accepted."
 msgstr "Konfigurace HTTPS nebyla přijata."
 
@@ -10422,11 +10423,11 @@ msgstr "Konfigurační soubor Headscale chybí."
 #: src/big_remote_play/ui/headscale_wizard.py:94
 #: src/big_remote_play/ui/headscale_wizard.py:95
 #: src/big_remote_play/ui/headscale_wizard.py:96
-#: src/big_remote_play/ui/headscale_wizard.py:1128
+#: src/big_remote_play/ui/headscale_wizard.py:1129
 msgid "The Headscale server is not reachable."
 msgstr "Server Headscale není dostupný."
 
-#: src/big_remote_play/ui/headscale_wizard.py:332
+#: src/big_remote_play/ui/headscale_wizard.py:333
 msgid ""
 "The Headscale server needs to stay available so your devices can find each "
 "other."
@@ -10441,7 +10442,7 @@ msgstr "Server Headscale funguje."
 msgid "The Headscale setup is not finished."
 msgstr "Nastavení Headscale není dokončeno."
 
-#: src/big_remote_play/ui/headscale_wizard.py:847
+#: src/big_remote_play/ui/headscale_wizard.py:848
 msgid "The IPv6 record points somewhere else."
 msgstr "Záznam IPv6 ukazuje jinam."
 
@@ -10564,11 +10565,11 @@ msgstr ""
 "Aktivní připojení VPN bude zastaveno. Uložené účty zůstanou zachovány, "
 "abyste se mohli později znovu připojit."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1154
+#: src/big_remote_play/ui/headscale_wizard.py:1155
 msgid "The address of the computer or VPS that runs Headscale."
 msgstr "Adresa počítače nebo VPS, na kterém běží Headscale."
 
-#: src/big_remote_play/ui/network_devices.py:970
+#: src/big_remote_play/ui/network_devices.py:972
 msgid "The address of your Headscale server could not be read."
 msgstr ""
 
@@ -10619,7 +10620,7 @@ msgstr ""
 "Zvolené zařízení přehrává zvuk i zde. Chcete-li sdílet bez přehrávání zde, "
 "zvolte Automaticky."
 
-#: src/big_remote_play/ui/network_devices.py:561
+#: src/big_remote_play/ui/network_devices.py:563
 msgid "The code was not accepted."
 msgstr "Kód nebyl přijat."
 
@@ -10627,7 +10628,7 @@ msgstr "Kód nebyl přijat."
 msgid "The command is not valid. Check its quotation marks."
 msgstr "Příkaz není platný. Zkontrolujte v něm uvozovky."
 
-#: src/big_remote_play/ui/network_devices.py:921
+#: src/big_remote_play/ui/network_devices.py:923
 msgid "The computer appears in this network's device list."
 msgstr "Počítač se objeví v seznamu zařízení této sítě."
 
@@ -10700,24 +10701,24 @@ msgid "The desktop asks once which screen to share; choose the same screen."
 msgstr ""
 "Plocha se jednou zeptá, kterou obrazovku sdílet; vyberte stejnou obrazovku."
 
-#: src/big_remote_play/ui/network_devices.py:536
+#: src/big_remote_play/ui/network_devices.py:538
 msgid "The device"
 msgstr "Zařízení"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1883
+#: src/big_remote_play/ui/headscale_wizard.py:1920
 #: src/big_remote_play/ui/network_devices.py:232
-#: src/big_remote_play/ui/network_devices.py:742
+#: src/big_remote_play/ui/network_devices.py:744
 #: src/big_remote_play/ui/provider_page.py:524
 msgid "The device list could not be read."
 msgstr "Seznam zařízení se nepodařilo načíst."
 
-#: src/big_remote_play/ui/headscale_wizard.py:590
-#: src/big_remote_play/ui/headscale_wizard.py:728
-#: src/big_remote_play/ui/headscale_wizard.py:845
+#: src/big_remote_play/ui/headscale_wizard.py:591
+#: src/big_remote_play/ui/headscale_wizard.py:729
+#: src/big_remote_play/ui/headscale_wizard.py:846
 msgid "The domain could not be checked."
 msgstr "Doménu se nepodařilo zkontrolovat."
 
-#: src/big_remote_play/ui/headscale_wizard.py:603
+#: src/big_remote_play/ui/headscale_wizard.py:604
 msgid "The domain you registered"
 msgstr "Doména, kterou jste zaregistrovali"
 
@@ -10747,11 +10748,12 @@ msgstr "Soubor, ve kterém jsou uloženy aktuální protokoly Sunshine."
 msgid "The file that stores Sunshine's current state."
 msgstr "Soubor, ve kterém je uložen aktuální stav Sunshine."
 
-#: src/big_remote_play/ui/headscale_wizard.py:393
+#: src/big_remote_play/ui/headscale_wizard.py:394
 msgid "The finished steps are forgotten. Nothing on the server is removed."
 msgstr "Dokončené kroky budou zapomenuty. Na serveru se nic neodstraní."
 
-#: src/big_remote_play/ui/headscale_wizard.py:377
+#: src/big_remote_play/ui/headscale_wizard.py:378
+#: src/big_remote_play/ui/provider_page.py:1283
 msgid "The finished steps could not be forgotten."
 msgstr ""
 
@@ -10778,7 +10780,7 @@ msgid "The firewall helper was not found: {path}"
 msgstr "Pomocný program firewallu nebyl nalezen: {path}"
 
 #. TRANSLATORS: {rules} is a rule as the firewall program ufw writes it, such as "deny 80/tcp".
-#: src/big_remote_play/ui/headscale_wizard.py:996
+#: src/big_remote_play/ui/headscale_wizard.py:997
 #, python-brace-format
 msgid "The firewall keeps its own rule: {rules}"
 msgstr ""
@@ -10969,11 +10971,11 @@ msgstr ""
 msgid "The installation was cancelled. Nothing was changed."
 msgstr "Instalace byla zrušena. Nic se nezměnilo."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1078
+#: src/big_remote_play/ui/headscale_wizard.py:1079
 msgid "The internet could not reach this computer."
 msgstr "Internet se k tomuto počítači nedostal."
 
-#: src/big_remote_play/ui/network_devices.py:857
+#: src/big_remote_play/ui/network_devices.py:859
 msgid ""
 "The invitation was created after you left the page. Its link is in the "
 "Tailscale console."
@@ -11046,7 +11048,7 @@ msgstr ""
 msgid "The network cannot reach it on port {port}."
 msgstr "Síť se k němu na portu {port} nedostane."
 
-#: src/big_remote_play/ui/provider_page.py:1359
+#: src/big_remote_play/ui/provider_page.py:1366
 msgid "The network could not be created."
 msgstr "Síť se nepodařilo vytvořit."
 
@@ -11054,7 +11056,7 @@ msgstr "Síť se nepodařilo vytvořit."
 msgid "The network has not answered yet"
 msgstr "Síť zatím neodpověděla"
 
-#: src/big_remote_play/ui/provider_page.py:1301
+#: src/big_remote_play/ui/provider_page.py:1308
 msgid ""
 "The network is private: every new device must be approved. This computer "
 "joins and is approved automatically."
@@ -11062,12 +11064,12 @@ msgstr ""
 "Síť je soukromá: každé nové zařízení musí být schváleno. Tento počítač se "
 "připojí a bude schválen automaticky."
 
-#: src/big_remote_play/ui/private_network_view.py:759
-#: src/big_remote_play/ui/private_network_view.py:800
+#: src/big_remote_play/ui/private_network_view.py:762
+#: src/big_remote_play/ui/private_network_view.py:806
 msgid "The network owner still needs to approve this computer."
 msgstr "Vlastník sítě ještě musí tento počítač schválit."
 
-#: src/big_remote_play/ui/provider_page.py:1349
+#: src/big_remote_play/ui/provider_page.py:1356
 msgid "The network was created, but this computer did not join it"
 msgstr ""
 
@@ -11080,7 +11082,7 @@ msgstr ""
 msgid "The new credential was not saved. The one in use was kept."
 msgstr ""
 
-#: src/big_remote_play/ui/network_devices.py:947
+#: src/big_remote_play/ui/network_devices.py:949
 msgid ""
 "The one-time key was created after you left the page and cannot be shown "
 "again. It expires in one hour."
@@ -11094,8 +11096,8 @@ msgstr "Online účet se neodstraní. Můžete jej znovu přidat přihlášením
 #: src/big_remote_play/ui/network_common.py:133
 #: src/big_remote_play/ui/network_devices.py:411
 #: src/big_remote_play/ui/network_devices.py:414
-#: src/big_remote_play/ui/network_devices.py:796
-#: src/big_remote_play/ui/network_devices.py:841
+#: src/big_remote_play/ui/network_devices.py:798
+#: src/big_remote_play/ui/network_devices.py:843
 #: src/big_remote_play/ui/provider_page.py:941
 msgid "The operation failed."
 msgstr "Operace se nezdařila."
@@ -11127,11 +11129,11 @@ msgstr ""
 "nepodařilo vytvořit. Po instalaci nebo aktualizaci Sunshine tento počítač "
 "jednou restartujte a pak se znovu připojte."
 
-#: src/big_remote_play/ui/guided_setup.py:153
+#: src/big_remote_play/ui/guided_setup.py:152
 msgid "The other device is in another house, city or network."
 msgstr "Druhé zařízení je v jiném domě, městě nebo síti."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1888
+#: src/big_remote_play/ui/headscale_wizard.py:1925
 msgid "The other device is offline"
 msgstr ""
 
@@ -11171,7 +11173,7 @@ msgid ""
 "itself."
 msgstr "Vlastník sítě musí tento počítač povolit. Potom se připojí sám."
 
-#: src/big_remote_play/ui/guided_setup.py:329
+#: src/big_remote_play/ui/guided_setup.py:328
 msgid "The owner of the network sends it to you."
 msgstr "Kód vám pošle vlastník sítě."
 
@@ -11198,7 +11200,7 @@ msgstr ""
 "když bylo změněno na vlastní webové stránce Sunshine nebo byl Sunshine "
 "přeinstalován. Dokud se neshodují, zadání PIN zařízení nic neudělá."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1036
+#: src/big_remote_play/ui/headscale_wizard.py:1037
 msgid "The password was not given."
 msgstr "Heslo nebylo zadáno."
 
@@ -11206,7 +11208,7 @@ msgstr "Heslo nebylo zadáno."
 msgid "The passwords do not match."
 msgstr "Hesla se neshodují."
 
-#: src/big_remote_play/ui/network_devices.py:899
+#: src/big_remote_play/ui/network_devices.py:901
 msgid ""
 "The person becomes a member of your tailnet. Use this for your own family or "
 "team; to play with a friend, sharing one computer is usually enough."
@@ -11214,17 +11216,17 @@ msgstr ""
 "Osoba se stane členem vašeho tailnetu. Použijte to pro vlastní rodinu nebo "
 "tým; pro hraní s přítelem obvykle stačí sdílet jeden počítač."
 
-#: src/big_remote_play/ui/network_devices.py:811
+#: src/big_remote_play/ui/network_devices.py:813
 msgid ""
 "The person joins your private network and can see the devices you allow."
 msgstr ""
 "Osoba se připojí k vaší soukromé síti a uvidí zařízení, která povolíte."
 
-#: src/big_remote_play/ui/private_network_view.py:621
+#: src/big_remote_play/ui/private_network_view.py:622
 msgid "The person who created the network gives you this code."
 msgstr "Tento kód vám dá ten, kdo síť vytvořil."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1813
+#: src/big_remote_play/ui/headscale_wizard.py:1850
 msgid ""
 "The phone joins the same private network with the Tailscale app, then "
 "Moonlight uses this computer's private address."
@@ -11271,7 +11273,7 @@ msgstr ""
 "Ukazatel, který vidíte, vykresluje do obrazu herní počítač. Pokud chybí, "
 "otevřete Sdílet → Podpora → Chybí ukazatel myši."
 
-#: src/big_remote_play/ui/private_network_view.py:824
+#: src/big_remote_play/ui/private_network_view.py:830
 msgid "The previous networks could not be read"
 msgstr "Předchozí sítě se nepodařilo načíst"
 
@@ -11365,8 +11367,8 @@ msgstr ""
 "připojení."
 
 #: src/big_remote_play/ui/api_access_dialog.py:289
-#: src/big_remote_play/ui/network_devices.py:518
-#: src/big_remote_play/ui/network_devices.py:648
+#: src/big_remote_play/ui/network_devices.py:520
+#: src/big_remote_play/ui/network_devices.py:650
 msgid "The saved credentials could not be read."
 msgstr "Uložené přihlašovací údaje se nepodařilo načíst."
 
@@ -11405,7 +11407,7 @@ msgstr "Hledání se zastavilo dřív, než zkontrolovalo všechny adresy."
 msgid "The search was cancelled."
 msgstr "Hledání bylo zrušeno."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1078
+#: src/big_remote_play/ui/headscale_wizard.py:1079
 msgid "The secure certificate could not be obtained."
 msgstr "Zabezpečený certifikát se nepodařilo získat."
 
@@ -11426,7 +11428,7 @@ msgstr ""
 msgid "The server could not be checked."
 msgstr "Server se nepodařilo zkontrolovat."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1050
+#: src/big_remote_play/ui/headscale_wizard.py:1051
 msgid "The server could not be set up."
 msgstr "Server se nepodařilo nastavit."
 
@@ -11438,7 +11440,7 @@ msgstr ""
 msgid "The server details could not be read."
 msgstr "Údaje o serveru se nepodařilo načíst."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1549
+#: src/big_remote_play/ui/headscale_wizard.py:1581
 msgid "The server did not accept this API key."
 msgstr "Server tento klíč API nepřijal."
 
@@ -11446,11 +11448,11 @@ msgstr "Server tento klíč API nepřijal."
 msgid "The server did not find what was requested."
 msgstr "Server nenašel požadovaný obsah."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1633
+#: src/big_remote_play/ui/headscale_wizard.py:1665
 msgid "The server did not give a key for this computer."
 msgstr "Server nevydal klíč pro tento počítač."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1873
+#: src/big_remote_play/ui/headscale_wizard.py:1910
 msgid "The server did not give a key."
 msgstr "Server nevydal klíč."
 
@@ -11459,16 +11461,16 @@ msgstr "Server nevydal klíč."
 msgid "The server log says why a capture could not open."
 msgstr "Protokol serveru uvádí, proč se zachytávání nepodařilo otevřít."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1429
+#: src/big_remote_play/ui/headscale_wizard.py:1430
 msgid "The server runs on this computer"
 msgstr "Server běží na tomto počítači"
 
-#: src/big_remote_play/ui/provider_page.py:1280
-#: src/big_remote_play/ui/provider_page.py:1284
+#: src/big_remote_play/ui/provider_page.py:1287
+#: src/big_remote_play/ui/provider_page.py:1291
 msgid "The server setup could not be removed."
 msgstr "Nastavení serveru se nepodařilo odebrat."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1035
+#: src/big_remote_play/ui/headscale_wizard.py:1036
 msgid ""
 "The server setup is not available when Big Remote Play runs from its source "
 "folder."
@@ -11476,7 +11478,8 @@ msgstr ""
 "Nastavení serveru není k dispozici, když Big Remote Play běží ze složky se "
 "zdrojovým kódem."
 
-#: src/big_remote_play/ui/provider_page.py:1280
+#: src/big_remote_play/ui/provider_page.py:1283
+#: src/big_remote_play/ui/provider_page.py:1287
 msgid "The server setup was removed."
 msgstr "Nastavení serveru bylo odebráno."
 
@@ -11486,7 +11489,7 @@ msgstr ""
 "Server se pokusil požadavek přesměrovat, což je z bezpečnostních důvodů "
 "odmítnuto."
 
-#: src/big_remote_play/ui/headscale_wizard.py:743
+#: src/big_remote_play/ui/headscale_wizard.py:744
 msgid "The server's public IP address"
 msgstr "Veřejná IP adresa serveru"
 
@@ -11536,7 +11539,7 @@ msgstr ""
 "zálohu, kterou jste vytvořili sami: cizí záloha může na tomto počítači "
 "spouštět programy."
 
-#: src/big_remote_play/ui/headscale_wizard.py:252
+#: src/big_remote_play/ui/headscale_wizard.py:253
 msgid "The setup progress could not be saved."
 msgstr "Průběh nastavení se nepodařilo uložit."
 
@@ -11546,7 +11549,7 @@ msgid ""
 msgstr ""
 "Sdílená obrazovka v kvalitě zvolené na druhém zařízení. Nabízí se vždy."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1649
+#: src/big_remote_play/ui/headscale_wizard.py:1681
 #: src/big_remote_play/ui/provider_page.py:531
 #, python-brace-format
 msgid "The state of {name} could not be read."
@@ -11693,11 +11696,11 @@ msgstr ""
 msgid "The {platform} games could not be read"
 msgstr ""
 
-#: src/big_remote_play/ui/headscale_wizard.py:1761
+#: src/big_remote_play/ui/headscale_wizard.py:1798
 msgid "Then Set up → Another server."
 msgstr "Pak Nastavit → Jiný server."
 
-#: src/big_remote_play/ui/network_devices.py:679
+#: src/big_remote_play/ui/network_devices.py:681
 msgid "Then come back to add the other computer."
 msgstr "Pak se vraťte a přidejte druhý počítač."
 
@@ -11715,7 +11718,7 @@ msgstr "Není obraz"
 msgid "There is no sound"
 msgstr "Není zvuk"
 
-#: src/big_remote_play/ui/headscale_wizard.py:704
+#: src/big_remote_play/ui/headscale_wizard.py:705
 msgid "These are not Cloudflare nameservers. They end in .ns.cloudflare.com."
 msgstr "Toto nejsou jmenné servery Cloudflare. Ty končí na .ns.cloudflare.com."
 
@@ -11728,7 +11731,7 @@ msgid "These choices control how sound is played during this connection."
 msgstr "Tyto možnosti určují, jak se během tohoto připojení přehrává zvuk."
 
 #. TRANSLATORS: {items} is a list of files and services; "copy → file" says where the copy of a file is.
-#: src/big_remote_play/ui/headscale_wizard.py:1060
+#: src/big_remote_play/ui/headscale_wizard.py:1061
 #, python-brace-format
 msgid "These could not be put back: {items}"
 msgstr ""
@@ -11749,7 +11752,7 @@ msgstr ""
 msgid "This PC did not appear in the list?"
 msgstr "Neobjevil se tento počítač v seznamu?"
 
-#: src/big_remote_play/ui/private_network_view.py:535
+#: src/big_remote_play/ui/private_network_view.py:536
 #, python-brace-format
 msgid "This PC is on the {name} private network."
 msgstr "Tento počítač je v soukromé síti {name}."
@@ -11780,9 +11783,9 @@ msgstr ""
 "To může umožnit HEVC kódování na starších GPU Intel, na úkor vyššího využití "
 "GPU a horšího výkonu."
 
-#: src/big_remote_play/ui/headscale_wizard.py:730
-#: src/big_remote_play/ui/headscale_wizard.py:843
-#: src/big_remote_play/ui/headscale_wizard.py:1213
+#: src/big_remote_play/ui/headscale_wizard.py:731
+#: src/big_remote_play/ui/headscale_wizard.py:844
+#: src/big_remote_play/ui/headscale_wizard.py:1214
 msgid "This can take a little while."
 msgstr "Může to chvíli trvat."
 
@@ -11800,8 +11803,8 @@ msgid "This code is not complete"
 msgstr "Tento kód není úplný"
 
 #: src/big_remote_play/ui/headscale_wizard.py:83
-#: src/big_remote_play/ui/headscale_wizard.py:334
-#: src/big_remote_play/ui/headscale_wizard.py:1460
+#: src/big_remote_play/ui/headscale_wizard.py:335
+#: src/big_remote_play/ui/headscale_wizard.py:1461
 #: src/big_remote_play/ui/host_view.py:113
 #: src/big_remote_play/ui/host_view.py:3901
 #: src/big_remote_play/ui/network_devices.py:192
@@ -11811,7 +11814,7 @@ msgid "This computer"
 msgstr "Tento počítač"
 
 #. TRANSLATORS: {servers} is one server name, or several separated by commas.
-#: src/big_remote_play/ui/headscale_wizard.py:396
+#: src/big_remote_play/ui/headscale_wizard.py:397
 #, python-brace-format
 msgid ""
 "This computer also forgets that {servers} runs here (a line in /etc/hosts). "
@@ -11819,7 +11822,7 @@ msgid ""
 msgstr ""
 
 #. TRANSLATORS: {user} is the Headscale user name, such as "ruscher".
-#: src/big_remote_play/ui/headscale_wizard.py:1455
+#: src/big_remote_play/ui/headscale_wizard.py:1456
 #, python-brace-format
 msgid ""
 "This computer asks to join; Big Remote Play shows the exact commands for the "
@@ -11845,7 +11848,7 @@ msgstr ""
 "Kodek a HDR také závisí na obou počítačích. Změny se použijí po opětovném "
 "zahájení sdílení."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1716
+#: src/big_remote_play/ui/headscale_wizard.py:1751
 msgid "This computer could not join."
 msgstr "Tento počítač se nemohl připojit."
 
@@ -11863,7 +11866,7 @@ msgstr ""
 msgid "This computer has not joined a ZeroTier network yet."
 msgstr "Tento počítač se zatím nepřipojil k žádné síti ZeroTier."
 
-#: src/big_remote_play/ui/private_network_view.py:528
+#: src/big_remote_play/ui/private_network_view.py:529
 msgid ""
 "This computer is already on a ZeroTier network. To join another one, type "
 "its code."
@@ -11884,7 +11887,7 @@ msgstr ""
 "Tento počítač je autorizovaný, ale síť mu zatím nepřidělila adresu. Vlastník "
 "sítě ji může přiřadit."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1709
+#: src/big_remote_play/ui/headscale_wizard.py:1741
 msgid "This computer is connected"
 msgstr "Tento počítač je připojen"
 
@@ -11908,7 +11911,7 @@ msgstr "Tento počítač zatím není připojen k této síti."
 msgid "This computer is not connected to this network."
 msgstr "Tento počítač není k této síti připojen."
 
-#: src/big_remote_play/ui/network_devices.py:883
+#: src/big_remote_play/ui/network_devices.py:885
 msgid "This computer is not in the Tailscale device list yet."
 msgstr "Tento počítač zatím není v seznamu zařízení Tailscale."
 
@@ -11921,11 +11924,11 @@ msgstr "Tento počítač není v síti"
 msgid "This computer is on the network {name}."
 msgstr "Tento počítač je v síti {name}."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1460
+#: src/big_remote_play/ui/headscale_wizard.py:1461
 msgid "This computer joins your Headscale network."
 msgstr "Tento počítač se připojí k vaší síti Headscale."
 
-#: src/big_remote_play/ui/private_network_view.py:809
+#: src/big_remote_play/ui/private_network_view.py:815
 #, python-brace-format
 msgid ""
 "This computer keeps settings of the network it was on. To join this one, "
@@ -11952,7 +11955,7 @@ msgid "This computer runs the game. Share a game or your whole desktop."
 msgstr "Hra běží na tomto počítači. Sdílejte hru nebo celou plochu."
 
 #. TRANSLATORS: {servers} is one server name, or several separated by commas.
-#: src/big_remote_play/ui/headscale_wizard.py:1280
+#: src/big_remote_play/ui/headscale_wizard.py:1281
 #, python-brace-format
 msgid ""
 "This computer still keeps {servers} as a server that runs here (a line in /"
@@ -12075,12 +12078,12 @@ msgstr ""
 msgid "This device · {state}"
 msgstr "Toto zařízení · {state}"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1565
+#: src/big_remote_play/ui/headscale_wizard.py:1597
 msgid "This does not look like a key that adds a computer."
 msgstr "Toto nevypadá jako klíč, který přidává počítač."
 
-#: src/big_remote_play/ui/headscale_wizard.py:587
-#: src/big_remote_play/ui/headscale_wizard.py:726
+#: src/big_remote_play/ui/headscale_wizard.py:588
+#: src/big_remote_play/ui/headscale_wizard.py:727
 msgid "This domain does not exist yet."
 msgstr "Tato doména zatím neexistuje."
 
@@ -12111,7 +12114,7 @@ msgid "This is a request. It only works when the game PC supports it."
 msgstr ""
 "Jde o požadavek. Funguje pouze tehdy, když jej herní počítač podporuje."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1562
+#: src/big_remote_play/ui/headscale_wizard.py:1594
 msgid "This is an administrator key."
 msgstr "Toto je klíč správce."
 
@@ -12127,11 +12130,11 @@ msgstr ""
 msgid "This is not a code from the other device."
 msgstr "Toto není kód z druhého zařízení."
 
-#: src/big_remote_play/ui/headscale_wizard.py:568
+#: src/big_remote_play/ui/headscale_wizard.py:569
 msgid "This is not a domain."
 msgstr "Toto není doména."
 
-#: src/big_remote_play/ui/headscale_wizard.py:800
+#: src/big_remote_play/ui/headscale_wizard.py:801
 msgid "This is not a public IP address."
 msgstr "Toto není veřejná IP adresa."
 
@@ -12139,7 +12142,7 @@ msgstr "Toto není veřejná IP adresa."
 msgid "This is not a server address."
 msgstr "Toto není adresa serveru."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1529
+#: src/big_remote_play/ui/headscale_wizard.py:1560
 msgid "This is not an API key."
 msgstr "Toto není klíč API."
 
@@ -12159,7 +12162,7 @@ msgstr ""
 msgid "This is the computer that will run the game."
 msgstr "Toto je počítač, na kterém poběží hra."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1524
+#: src/big_remote_play/ui/headscale_wizard.py:1555
 msgid "This key adds one computer; it is not an API key."
 msgstr "Tento klíč přidává jeden počítač; není to klíč API."
 
@@ -12167,7 +12170,7 @@ msgstr "Tento klíč přidává jeden počítač; není to klíč API."
 msgid "This name does not lead to a server yet."
 msgstr "Tento název zatím nevede na žádný server."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1041
+#: src/big_remote_play/ui/headscale_wizard.py:1042
 msgid "This name is already set in /etc/hosts."
 msgstr "Tento název je už nastavený v /etc/hosts."
 
@@ -12180,7 +12183,7 @@ msgstr "Tento název je už nastavený v /etc/hosts. Nic nebylo změněno."
 msgid "This name is not valid."
 msgstr "Tento název není platný."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1035
+#: src/big_remote_play/ui/headscale_wizard.py:1036
 msgid "This needs the installed Big Remote Play package."
 msgstr "Vyžaduje nainstalovaný balíček Big Remote Play."
 
@@ -12257,7 +12260,7 @@ msgstr "Rozlišení této obrazovky"
 msgid "This server address is not valid."
 msgstr "Tato adresa serveru není platná."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1270
+#: src/big_remote_play/ui/headscale_wizard.py:1271
 msgid ""
 "This server runs on this computer. Your router does not send this computer's "
 "own traffic back to it, so Big Remote Play checked it directly and will "
@@ -12306,7 +12309,7 @@ msgstr "Odehraný čas"
 msgid "To also play from other computers here, press Install."
 msgstr "Chcete-li zde hrát i z jiných počítačů, stiskněte „Nainstalovat“."
 
-#: src/big_remote_play/ui/network_devices.py:870
+#: src/big_remote_play/ui/network_devices.py:872
 msgid ""
 "To do this from Big Remote Play, add a Tailscale API access token under API "
 "access."
@@ -12323,7 +12326,7 @@ msgstr ""
 "Aby bylo možné hrát z tohoto počítače, potřebuje Big Remote Play ještě jeden "
 "program. Nainstaluje ho za vás, jen jednou požádá o heslo."
 
-#: src/big_remote_play/ui/guided_setup.py:209
+#: src/big_remote_play/ui/guided_setup.py:208
 msgid ""
 "To play over the internet, the two computers need to be able to find each "
 "other. Big Remote Play can set this up for you."
@@ -12408,14 +12411,14 @@ msgstr "Důvěryhodné zdroje webového rozhraní"
 #: src/big_remote_play/ui/dependency_installer.py:356
 #: src/big_remote_play/ui/guest_view.py:2096
 #: src/big_remote_play/ui/network_common.py:241
-#: src/big_remote_play/ui/private_network_view.py:780
+#: src/big_remote_play/ui/private_network_view.py:786
 #: src/big_remote_play/ui/provider_page.py:196
 #: src/big_remote_play/ui/zerotier_join.py:106
 msgid "Try again"
 msgstr "Zkusit znovu"
 
 #. TRANSLATORS: {line} is a line of the file /etc/hosts.
-#: src/big_remote_play/ui/headscale_wizard.py:413
+#: src/big_remote_play/ui/headscale_wizard.py:414
 #, python-brace-format
 msgid ""
 "Try again and give the administrator password, or remove this line yourself: "
@@ -12431,7 +12434,7 @@ msgstr ""
 msgid "Try again later."
 msgstr "Zkuste to později znovu."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1716
+#: src/big_remote_play/ui/headscale_wizard.py:1751
 msgid "Try again, or choose another option."
 msgstr "Zkuste to znovu, nebo zvolte jinou možnost."
 
@@ -12469,7 +12472,7 @@ msgstr "Vypnout ZeroTier?"
 msgid "Turn on"
 msgstr "Zapnout"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1353
+#: src/big_remote_play/ui/headscale_wizard.py:1354
 msgid "Turn on HTTPS with Caddy"
 msgstr "Zapnout HTTPS pomocí Caddy"
 
@@ -12491,8 +12494,8 @@ msgid "Turned on"
 msgstr "Zapnuto"
 
 #: src/big_remote_play/ui/api_access_dialog.py:162
-#: src/big_remote_play/ui/headscale_wizard.py:753
-#: src/big_remote_play/ui/headscale_wizard.py:780
+#: src/big_remote_play/ui/headscale_wizard.py:754
+#: src/big_remote_play/ui/headscale_wizard.py:781
 msgid "Type"
 msgstr "Typ"
 
@@ -12510,8 +12513,8 @@ msgstr "Zadejte 4místný PIN, který Moonlight zobrazuje na druhém zařízení
 msgid "Type the PIN shown on {name}"
 msgstr "Zadejte PIN zobrazený na {name}"
 
-#: src/big_remote_play/ui/headscale_wizard.py:643
-#: src/big_remote_play/ui/headscale_wizard.py:652
+#: src/big_remote_play/ui/headscale_wizard.py:644
+#: src/big_remote_play/ui/headscale_wizard.py:653
 msgid "Type the domain you registered, for example mydomain.dpdns.org."
 msgstr ""
 "Zadejte doménu, kterou jste zaregistrovali, například mydomain.dpdns.org."
@@ -12535,7 +12538,7 @@ msgstr "Zadejte IP adresu nebo název herního počítače"
 msgid "Type the name shown in Moonlight and the command that starts the game."
 msgstr "Zadejte název zobrazený v Moonlight a příkaz, který hru spustí."
 
-#: src/big_remote_play/ui/private_network_view.py:541
+#: src/big_remote_play/ui/private_network_view.py:542
 msgid "Type the network code you received."
 msgstr "Zadejte kód sítě, který jste dostali."
 
@@ -12544,7 +12547,7 @@ msgid "Type the text copied on this computer into the game PC"
 msgstr "Vepsat text zkopírovaný na tomto počítači do herního počítače"
 
 #. TRANSLATORS: {address} is this computer's private address, such as 100.64.0.1.
-#: src/big_remote_play/ui/headscale_wizard.py:1840
+#: src/big_remote_play/ui/headscale_wizard.py:1877
 #, python-brace-format
 msgid ""
 "Type {address}, not the server's address. It works while the phone is "
@@ -12663,7 +12666,7 @@ msgstr "Další počítač připojte pomocí Přidat zařízení."
 msgid "Use Back button for touchpad click on DS4"
 msgstr "Použijte tlačítko Zpět pro kliknutí touchpadem na DS4"
 
-#: src/big_remote_play/ui/network_devices.py:919
+#: src/big_remote_play/ui/network_devices.py:921
 msgid "Use Big Remote Play on that computer, or the official download page."
 msgstr ""
 "Na tom počítači použijte Big Remote Play nebo oficiální stránku ke stažení."
@@ -12682,19 +12685,19 @@ msgstr ""
 "že přístup funguje. Nevystavujte panel pro správu Sunshine (ve výchozím "
 "nastavení port 47990) a nevypínejte bránu firewall."
 
-#: src/big_remote_play/ui/guided_setup.py:354
+#: src/big_remote_play/ui/guided_setup.py:353
 msgid "Use Tailscale"
 msgstr "Použít Tailscale"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1337
+#: src/big_remote_play/ui/headscale_wizard.py:1338
 msgid "Use a Linux server that stays on"
 msgstr "Použijte linuxový server, který stále běží"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1081
+#: src/big_remote_play/ui/headscale_wizard.py:1082
 msgid "Use a VPS instead"
 msgstr "Použít raději VPS"
 
-#: src/big_remote_play/ui/headscale_wizard.py:333
+#: src/big_remote_play/ui/headscale_wizard.py:334
 msgid "Use a VPS or another computer that stays online."
 msgstr "Použijte VPS nebo jiný počítač, který je stále online."
 
@@ -12703,12 +12706,12 @@ msgid "Use a cable or 5 GHz Wi-Fi on both computers when possible."
 msgstr ""
 "Pokud je to možné, používejte na obou počítačích kabel nebo Wi-Fi 5 GHz."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1258
-#: src/big_remote_play/ui/headscale_wizard.py:1293
+#: src/big_remote_play/ui/headscale_wizard.py:1259
+#: src/big_remote_play/ui/headscale_wizard.py:1294
 msgid "Use a different address"
 msgstr "Použít jinou adresu"
 
-#: src/big_remote_play/ui/headscale_wizard.py:509
+#: src/big_remote_play/ui/headscale_wizard.py:510
 msgid "Use a domain"
 msgstr "Použít doménu"
 
@@ -12727,15 +12730,15 @@ msgstr ""
 "pravidel obnovení a podmínek. Je to volitelné: dostupná veřejná IP adresa "
 "funguje i bez domény."
 
-#: src/big_remote_play/ui/private_network_view.py:804
+#: src/big_remote_play/ui/private_network_view.py:810
 #: src/big_remote_play/ui/provider_page.py:1092
 msgid "Use another account"
 msgstr "Použít jiný účet"
 
-#: src/big_remote_play/ui/headscale_wizard.py:454
-#: src/big_remote_play/ui/headscale_wizard.py:463
-#: src/big_remote_play/ui/headscale_wizard.py:954
-#: src/big_remote_play/ui/headscale_wizard.py:1097
+#: src/big_remote_play/ui/headscale_wizard.py:455
+#: src/big_remote_play/ui/headscale_wizard.py:464
+#: src/big_remote_play/ui/headscale_wizard.py:955
+#: src/big_remote_play/ui/headscale_wizard.py:1098
 msgid "Use another server"
 msgstr "Použít jiný server"
 
@@ -12756,13 +12759,13 @@ msgstr "Používat hardwarové dekódování, je-li dostupné"
 msgid "Use it"
 msgstr "Použít"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1562
+#: src/big_remote_play/ui/headscale_wizard.py:1594
 msgid "Use it in the first option, or ask for a key that adds one computer."
 msgstr ""
 "Použijte jej v první možnosti, nebo požádejte o klíč, který přidá jeden "
 "počítač."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1524
+#: src/big_remote_play/ui/headscale_wizard.py:1555
 msgid "Use it in the second option instead."
 msgstr "Použijte jej raději ve druhé možnosti."
 
@@ -12774,7 +12777,7 @@ msgstr "Používat více ovladačů"
 msgid "Use only when both computers and the screen support HDR."
 msgstr "Používejte pouze tehdy, když HDR podporují oba počítače i obrazovka."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1446
+#: src/big_remote_play/ui/headscale_wizard.py:1447
 msgid "Use the API key"
 msgstr "Použít klíč API"
 
@@ -12790,7 +12793,7 @@ msgstr ""
 msgid "Use the controller to move the mouse"
 msgstr "Používat ovladač k pohybu myši"
 
-#: src/big_remote_play/ui/headscale_wizard.py:510
+#: src/big_remote_play/ui/headscale_wizard.py:511
 msgid "Use the detected address"
 msgstr "Použít zjištěnou adresu"
 
@@ -12806,22 +12809,22 @@ msgstr "Použijte vyhledávací kód z Big Remote Play na herním počítači."
 msgid "Use the touchscreen as a virtual trackpad"
 msgstr "Používat dotykovou obrazovku jako virtuální touchpad"
 
-#: src/big_remote_play/ui/headscale_wizard.py:334
+#: src/big_remote_play/ui/headscale_wizard.py:335
 msgid "Use this PC as the Headscale server."
 msgstr "Použít tento počítač jako server Headscale."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1843
+#: src/big_remote_play/ui/headscale_wizard.py:1880
 msgid ""
 "Use this computer's private address shown in Share, not the server's address."
 msgstr ""
 "Použijte soukromou adresu tohoto počítače zobrazenou v části Sdílet, ne "
 "adresu serveru."
 
-#: src/big_remote_play/ui/guided_setup.py:257
+#: src/big_remote_play/ui/guided_setup.py:256
 msgid "Use this connection"
 msgstr "Použít toto připojení"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1450
+#: src/big_remote_play/ui/headscale_wizard.py:1451
 msgid "Use this key"
 msgstr "Použít tento klíč"
 
@@ -12833,7 +12836,7 @@ msgstr "Použijte pouze tehdy, když automatické vyhledávání počítač nena
 msgid "Use this screen's resolution"
 msgstr "Používat rozlišení této obrazovky"
 
-#: src/big_remote_play/ui/headscale_wizard.py:942
+#: src/big_remote_play/ui/headscale_wizard.py:943
 msgid "Use this server"
 msgstr "Použít tento server"
 
@@ -12865,7 +12868,7 @@ msgid "Useful on a dedicated game PC. Leave it off for normal use."
 msgstr ""
 "Užitečné na vyhrazeném herním počítači. Pro běžné používání ponechte vypnuté."
 
-#: src/big_remote_play/ui/network_devices.py:1010
+#: src/big_remote_play/ui/network_devices.py:1012
 msgid "User"
 msgstr "Uživatel"
 
@@ -12889,7 +12892,7 @@ msgstr "Použití vlastní myši nebo klávesnice tohoto počítače je pozastav
 msgid "Using this screen's resolution"
 msgstr "Používá se rozlišení této obrazovky"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1090
+#: src/big_remote_play/ui/headscale_wizard.py:1091
 msgid ""
 "Usually its address is written under the router. Look for “Port forwarding”, "
 "“Virtual server” or “NAT”."
@@ -13010,7 +13013,7 @@ msgstr ""
 "servery a ze systémové klíčenky se odstraní uložená hesla (Sunshine, "
 "ZeroTier, ověřovací klíče sítě). Aplikace se zavře."
 
-#: src/big_remote_play/ui/network_devices.py:689
+#: src/big_remote_play/ui/network_devices.py:691
 msgid "Wait for it to appear"
 msgstr "Počkejte, až se objeví"
 
@@ -13033,7 +13036,7 @@ msgstr "Čeká se na telefon, který posílá dotyky"
 #: src/big_remote_play/ui/network_common.py:95
 #: src/big_remote_play/ui/network_devices.py:151
 #: src/big_remote_play/ui/network_devices.py:163
-#: src/big_remote_play/ui/network_devices.py:706
+#: src/big_remote_play/ui/network_devices.py:708
 #: src/big_remote_play/ui/provider_page.py:108
 #: src/big_remote_play/ui/remote_connection.py:57
 msgid "Waiting for approval"
@@ -13052,7 +13055,7 @@ msgstr "Čeká se na data…"
 msgid "Waiting for the game to open again…"
 msgstr "Čeká se na opětovné otevření hry…"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1742
+#: src/big_remote_play/ui/headscale_wizard.py:1779
 msgid "Waiting for the server owner"
 msgstr "Čeká se na vlastníka serveru"
 
@@ -13069,11 +13072,11 @@ msgstr ""
 msgid "Washed out on devices without HDR"
 msgstr "Vybledlé barvy na zařízeních bez HDR"
 
-#: src/big_remote_play/ui/headscale_wizard.py:843
+#: src/big_remote_play/ui/headscale_wizard.py:844
 msgid "We are still waiting for DNS"
 msgstr "Stále čekáme na DNS"
 
-#: src/big_remote_play/ui/headscale_wizard.py:453
+#: src/big_remote_play/ui/headscale_wizard.py:454
 msgid "We could not find your public address"
 msgstr "Vaši veřejnou adresu se nepodařilo zjistit"
 
@@ -13081,7 +13084,7 @@ msgstr "Vaši veřejnou adresu se nepodařilo zjistit"
 msgid "We could not join this network"
 msgstr "Do této sítě se nepodařilo připojit"
 
-#: src/big_remote_play/ui/guided_setup.py:255
+#: src/big_remote_play/ui/guided_setup.py:254
 msgid "We found a connection that is ready"
 msgstr "Našli jsme připravené připojení"
 
@@ -13091,8 +13094,8 @@ msgstr "Je potřeba opravit nastavení"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1668
-#: src/big_remote_play/ui/private_network_view.py:878
-#: src/big_remote_play/ui/private_network_view.py:925
+#: src/big_remote_play/ui/private_network_view.py:884
+#: src/big_remote_play/ui/private_network_view.py:931
 msgid "Web UI"
 msgstr "Webové rozhraní"
 
@@ -13108,7 +13111,7 @@ msgstr "Odpověď ZeroTier, kterou můžete sdílet s tím, kdo vám pomáhá."
 msgid "What do you want to do?"
 msgstr "Co chcete dělat?"
 
-#: src/big_remote_play/ui/headscale_wizard.py:855
+#: src/big_remote_play/ui/headscale_wizard.py:856
 msgid "What happens"
 msgstr "Co se stane"
 
@@ -13128,7 +13131,7 @@ msgstr "Co je otevřené"
 msgid "What is the network code?"
 msgstr "Jaký je kód sítě?"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1153
+#: src/big_remote_play/ui/headscale_wizard.py:1154
 msgid "What is the server address?"
 msgstr "Jaká je adresa serveru?"
 
@@ -13226,15 +13229,15 @@ msgstr ""
 "Když používáte myš nebo klávesnici tohoto počítače, hosté je dočasně nemohou "
 "ovládat."
 
-#: src/big_remote_play/ui/headscale_wizard.py:543
+#: src/big_remote_play/ui/headscale_wizard.py:544
 msgid "Where do you manage DNS?"
 msgstr "Kde spravujete DNS?"
 
-#: src/big_remote_play/ui/guided_setup.py:144
+#: src/big_remote_play/ui/guided_setup.py:143
 msgid "Where is the other device?"
 msgstr "Kde je druhé zařízení?"
 
-#: src/big_remote_play/ui/headscale_wizard.py:744
+#: src/big_remote_play/ui/headscale_wizard.py:745
 msgid "Where is the server?"
 msgstr "Kde je server?"
 
@@ -13246,7 +13249,7 @@ msgstr "Kde vytvořit token"
 msgid "Where to create it"
 msgstr "Kde jej vytvořit"
 
-#: src/big_remote_play/ui/headscale_wizard.py:331
+#: src/big_remote_play/ui/headscale_wizard.py:332
 msgid "Where will your Headscale server run?"
 msgstr "Kde poběží váš server Headscale?"
 
@@ -13283,7 +13286,7 @@ msgstr ""
 "každé zařízení vidí správné barvy; zařízení, která žádají HDR, dostanou SDR. "
 "Bez toho vidí zařízení bez HDR šedé, vybledlé barvy."
 
-#: src/big_remote_play/ui/network_devices.py:821
+#: src/big_remote_play/ui/network_devices.py:823
 msgid "Who is the other computer for?"
 msgstr "Pro koho je druhý počítač?"
 
@@ -13295,7 +13298,7 @@ msgstr ""
 "Proč může připojení přes internet selhat a nejbezpečnější způsob, jak každý "
 "problém obejít."
 
-#: src/big_remote_play/ui/headscale_wizard.py:772
+#: src/big_remote_play/ui/headscale_wizard.py:773
 msgid "Why?"
 msgstr "Proč?"
 
@@ -13356,7 +13359,7 @@ msgid ""
 "With both, the game sees two controllers. Close the one you are not using."
 msgstr "S oběma hra vidí dva ovladače. Zavřete ten, který nepoužíváte."
 
-#: src/big_remote_play/ui/network_devices.py:936
+#: src/big_remote_play/ui/network_devices.py:938
 msgid "Without a browser (advanced)"
 msgstr "Bez prohlížeče (pokročilé)"
 
@@ -13376,9 +13379,9 @@ msgstr ""
 msgid "Without it, members are approved on the ZeroTier website."
 msgstr "Bez něj se členové schvalují na webu ZeroTier."
 
-#: src/big_remote_play/ui/headscale_wizard.py:973
-#: src/big_remote_play/ui/headscale_wizard.py:1857
-#: src/big_remote_play/ui/network_devices.py:845
+#: src/big_remote_play/ui/headscale_wizard.py:974
+#: src/big_remote_play/ui/headscale_wizard.py:1894
+#: src/big_remote_play/ui/network_devices.py:847
 msgid "Working…"
 msgstr "Probíhá…"
 
@@ -13398,8 +13401,8 @@ msgstr "Zachytávání obrazovky X11"
 msgid "Xbox 360 (works with the most games)"
 msgstr "Xbox 360 (funguje s většinou her)"
 
-#: src/big_remote_play/ui/headscale_wizard.py:530
-#: src/big_remote_play/ui/headscale_wizard.py:1236
+#: src/big_remote_play/ui/headscale_wizard.py:531
+#: src/big_remote_play/ui/headscale_wizard.py:1237
 #: src/big_remote_play/ui/touch_controls.py:81
 msgid "Yes"
 msgstr "Ano"
@@ -13433,7 +13436,7 @@ msgstr "Včera v {time}"
 msgid "You can control the mouse and keyboard again"
 msgstr "Myš a klávesnici můžete znovu ovládat"
 
-#: src/big_remote_play/ui/headscale_wizard.py:625
+#: src/big_remote_play/ui/headscale_wizard.py:626
 msgid ""
 "You can use a domain you already own or register one with a domain provider."
 msgstr ""
@@ -13460,7 +13463,7 @@ msgstr "Ovládáte tento počítač"
 msgid "Your Headscale server"
 msgstr "Váš server Headscale"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1138
+#: src/big_remote_play/ui/headscale_wizard.py:1139
 msgid "Your Headscale server is ready"
 msgstr "Váš server Headscale je připraven"
 
@@ -13468,7 +13471,7 @@ msgstr "Váš server Headscale je připraven"
 msgid "Your Tailscale network (tailnet)"
 msgstr "Vaše síť Tailscale (tailnet)"
 
-#: src/big_remote_play/ui/headscale_wizard.py:744
+#: src/big_remote_play/ui/headscale_wizard.py:745
 msgid "Your VPS provider shows it in its control panel."
 msgstr "Poskytovatel VPS ji zobrazuje ve svém ovládacím panelu."
 
@@ -13479,7 +13482,7 @@ msgstr "Otevře se prohlížeč. Na všech svých zařízeních použijte stejn�
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1631
-#: src/big_remote_play/ui/private_network_view.py:827
+#: src/big_remote_play/ui/private_network_view.py:833
 msgid "Your created/connected networks will appear here."
 msgstr "Vaše vytvořené/připojené sítě se zde zobrazí."
 
@@ -13491,20 +13494,20 @@ msgstr "Vaše zařízení"
 msgid "Your devices can now find each other in Big Remote Play."
 msgstr "Vaše zařízení se teď v Big Remote Play navzájem najdou."
 
-#: src/big_remote_play/ui/headscale_wizard.py:553
-#: src/big_remote_play/ui/headscale_wizard.py:680
+#: src/big_remote_play/ui/headscale_wizard.py:554
+#: src/big_remote_play/ui/headscale_wizard.py:681
 msgid "Your domain"
 msgstr "Vaše doména"
 
-#: src/big_remote_play/ui/headscale_wizard.py:839
+#: src/big_remote_play/ui/headscale_wizard.py:840
 msgid "Your domain is not pointing to this server yet."
 msgstr "Vaše doména zatím neukazuje na tento server."
 
-#: src/big_remote_play/ui/headscale_wizard.py:730
+#: src/big_remote_play/ui/headscale_wizard.py:731
 msgid "Your domain still uses other nameservers."
 msgstr "Vaše doména stále používá jiné jmenné servery."
 
-#: src/big_remote_play/ui/network_devices.py:874
+#: src/big_remote_play/ui/network_devices.py:876
 msgid ""
 "Your friend installs Tailscale, opens the link and signs in with their own "
 "account. They will see only this computer."
@@ -13516,19 +13519,19 @@ msgstr ""
 msgid "Your games. Any screen. Anywhere."
 msgstr "Vaše hry. Jakákoli obrazovka. Kdekoli."
 
-#: src/big_remote_play/ui/headscale_wizard.py:429
+#: src/big_remote_play/ui/headscale_wizard.py:430
 msgid "Your internet connection"
 msgstr "Vaše připojení k internetu"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1076
+#: src/big_remote_play/ui/headscale_wizard.py:1077
 msgid "Your internet provider blocks incoming connections."
 msgstr "Váš poskytovatel internetu blokuje příchozí připojení."
 
-#: src/big_remote_play/ui/headscale_wizard.py:461
+#: src/big_remote_play/ui/headscale_wizard.py:462
 msgid "Your internet provider may block incoming connections."
 msgstr "Váš poskytovatel internetu může blokovat příchozí připojení."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1886
+#: src/big_remote_play/ui/headscale_wizard.py:1923
 msgid "Your other device is connected"
 msgstr "Vaše druhé zařízení je připojeno"
 
@@ -13536,7 +13539,7 @@ msgstr "Vaše druhé zařízení je připojeno"
 msgid "Your other devices can now connect to this computer."
 msgstr "Vaše další zařízení se nyní mohou připojit k tomuto počítači."
 
-#: src/big_remote_play/ui/guided_setup.py:291
+#: src/big_remote_play/ui/guided_setup.py:290
 msgid "Your own Headscale server and settings for experienced users."
 msgstr "Vlastní server Headscale a nastavení pro zkušené uživatele."
 
@@ -13554,7 +13557,7 @@ msgstr "Vaše vlastní verze {names} zůstala beze změny."
 msgid "Your password may be requested."
 msgstr "Může být vyžadováno heslo."
 
-#: src/big_remote_play/ui/headscale_wizard.py:456
+#: src/big_remote_play/ui/headscale_wizard.py:457
 msgid "Your public IP"
 msgstr "Vaše veřejná IP"
 
@@ -13562,7 +13565,7 @@ msgstr "Vaše veřejná IP"
 msgid "Your recent sessions will appear here."
 msgstr "Zde se zobrazí vaše nedávné relace."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1086
+#: src/big_remote_play/ui/headscale_wizard.py:1087
 msgid "Your router needs one more step"
 msgstr "Váš směrovač potřebuje ještě jeden krok"
 
@@ -13608,7 +13611,7 @@ msgstr "ZeroTier se nemůže připojit k internetu"
 msgid "ZeroTier could not create its network adapter"
 msgstr "ZeroTier nemohl vytvořit síťový adaptér"
 
-#: src/big_remote_play/ui/network_devices.py:702
+#: src/big_remote_play/ui/network_devices.py:704
 msgid "ZeroTier download page"
 msgstr "Stránka ke stažení ZeroTier"
 
@@ -13678,7 +13681,7 @@ msgstr "neurčeno"
 msgid "the local network"
 msgstr "místní sítě"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1083
+#: src/big_remote_play/ui/headscale_wizard.py:1084
 msgid "this computer"
 msgstr "tento počítač"
 
@@ -14045,7 +14048,7 @@ msgid ""
 msgstr ""
 "{name} chce hrát na tomto počítači. Otevřete Big Remote Play a schvalte to."
 
-#: src/big_remote_play/ui/network_devices.py:537
+#: src/big_remote_play/ui/network_devices.py:539
 #, python-brace-format
 msgid "{name} was added to your network."
 msgstr "{name} bylo přidáno do vaší sítě."

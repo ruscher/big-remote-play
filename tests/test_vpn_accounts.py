@@ -168,10 +168,10 @@ def test_zerotier_permission_failure_can_retry_through_pkexec(tmp_path, monkeypa
     assert runner.calls[1][0] == ["pkexec", "/usr/bin/zerotier-cli", "-j", "listnetworks"]
 
 
-@pytest.mark.parametrize("code", [126, 127], ids=["dismissed", "no agent"])
-def test_a_refused_password_is_not_a_missing_program(tmp_path, monkeypatch, code):
+@pytest.mark.parametrize("code, words", [(126, "Request dismissed"), (127, "Not authorized")], ids=["dismissed", "no agent"])
+def test_a_refused_password_is_not_a_missing_program(tmp_path, monkeypatch, code, words):
     monkeypatch.setattr(vpn_accounts, "system_zerotier_cli", lambda: "/usr/bin/zerotier-cli")
-    denied, refused = (1, "", "401 access denied"), (code, "", "Error executing command as another user: Not authorized")
+    denied, refused = (1, "", "401 access denied"), (code, "", f"Error executing command as another user: {words}")
     mgr, _runner = manager(tmp_path, [denied, refused, denied, refused])
     networks = mgr.list_zerotier_networks(allow_privileged=True)
     assert networks.needs_privilege and networks.error

@@ -1158,7 +1158,7 @@ OFFLINE = ConnectionRefusedError()
 WORKS = (200, {"user": {"id": "u"}})
 
 
-@pytest.mark.parametrize("answer, kept", [((401, {}), True), (OFFLINE, True), ((403, {}), False), (WORKS, False)], ids=["refused", "offline", "fewer permissions", "works"])
+@pytest.mark.parametrize("answer, kept", [((401, {}), "all"), (OFFLINE, "all"), ((403, {}), "without scopes"), (WORKS, "none")], ids=["refused", "offline", "forbidden", "works"])
 def test_a_credential_is_replaced_only_by_one_that_works(tmp_path, answer, kept):
     routes = {("GET", "/status"): answer, ("GET", "/org"): answer, ("GET", "/user"): answer, ("GET", "/devices"): answer, ("POST", "/oauth/token"): answer}
     service = credential_service(tmp_path, Transport(routes))
@@ -1168,12 +1168,13 @@ def test_a_credential_is_replaced_only_by_one_that_works(tmp_path, answer, kept)
         scope = server if kind is CredentialKind.HEADSCALE_API_KEY else "default"
         value, new = prefix + "a" * 32, prefix + "b" * 32
         service.credentials.save(kind, value, scope=scope)
-        if kept:
+        stays = kept == "all" or (kept == "without scopes" and kind is not CredentialKind.TAILSCALE_API_TOKEN)
+        if stays:
             with pytest.raises(ReplacementRefused):
                 service.save_credential(kind, new, scope=scope)
         else:
             service.save_credential(kind, new, scope=scope)
-        assert service.credentials.secret(kind, scope) == (value if kept else new)
+        assert service.credentials.secret(kind, scope) == (value if stays else new)
 
 
 def test_an_oauth_client_that_fails_keeps_the_token(tmp_path):

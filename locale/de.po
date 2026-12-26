@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: big-remote-play\n"
 "Report-Msgid-Bugs-To: https://github.com/biglinux/big-remote-play/issues\n"
-"POT-Creation-Date: 2026-12-25 23:51+0000\n"
+"POT-Creation-Date: 2026-12-26 00:00+0000\n"
 "PO-Revision-Date: 2026-09-16 00:00-0300\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: German\n"
@@ -28,7 +28,7 @@ msgid_plural "+ {count} more networks"
 msgstr[0] "+ {count} weiteres Netzwerk"
 msgstr[1] "+ {count} weitere Netzwerke"
 
-#: src/big_remote_play/ui/headscale_wizard.py:411
+#: src/big_remote_play/ui/headscale_wizard.py:412
 #, python-brace-format
 msgid "/etc/hosts still says that {server} runs on this computer."
 msgstr ""
@@ -49,19 +49,19 @@ msgstr "1. Konto"
 msgid "1. Check internet reachability"
 msgstr "1. Erreichbarkeit des Internets prüfen"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1745
+#: src/big_remote_play/ui/headscale_wizard.py:1782
 msgid "1. Create the user (once)"
 msgstr "1. Benutzer anlegen (einmalig)"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1440
+#: src/big_remote_play/ui/headscale_wizard.py:1441
 msgid "1. I manage this server (recommended)"
 msgstr "1. Ich verwalte diesen Server (empfohlen)"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1759
+#: src/big_remote_play/ui/headscale_wizard.py:1796
 msgid "1. Install Big Remote Play"
 msgstr "1. Big Remote Play installieren"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1814
+#: src/big_remote_play/ui/headscale_wizard.py:1851
 msgid "1. Install the Tailscale app"
 msgstr "1. Die Tailscale-App installieren"
 
@@ -81,7 +81,7 @@ msgstr "1440p · 60 FPS · 40 Mbps"
 msgid "1920 × 1080 — best for TVs"
 msgstr "1920 × 1080 — ideal für Fernseher"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1746
+#: src/big_remote_play/ui/headscale_wizard.py:1783
 msgid "2. Approve this computer"
 msgstr "2. Diesen Computer genehmigen"
 
@@ -89,7 +89,7 @@ msgstr "2. Diesen Computer genehmigen"
 msgid "2. Choose a domain you control"
 msgstr "2. Eine Domain auswählen, die Sie verwalten"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1447
+#: src/big_remote_play/ui/headscale_wizard.py:1448
 msgid "2. I have a key from the server owner"
 msgstr "2. Ich habe einen Schlüssel vom Serverbesitzer"
 
@@ -97,19 +97,19 @@ msgstr "2. Ich habe einen Schlüssel vom Serverbesitzer"
 msgid "2. Network"
 msgstr "2. Netzwerk"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1760
+#: src/big_remote_play/ui/headscale_wizard.py:1797
 msgid "2. Open Connect your devices"
 msgstr "2. „Ihre Geräte verbinden“ öffnen"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1816
+#: src/big_remote_play/ui/headscale_wizard.py:1853
 msgid "2. Use this server"
 msgstr "2. Diesen Server verwenden"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1453
+#: src/big_remote_play/ui/headscale_wizard.py:1454
 msgid "3. Ask the server owner to approve"
 msgstr "3. Serverbesitzer um Genehmigung bitten"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1761
+#: src/big_remote_play/ui/headscale_wizard.py:1798
 msgid "3. Choose Headscale"
 msgstr "3. Headscale wählen"
 
@@ -121,7 +121,7 @@ msgstr "3. Beitreten"
 msgid "3. Point the name to the game computer"
 msgstr "3. Den Namen auf den Spiele-PC verweisen lassen"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1821
+#: src/big_remote_play/ui/headscale_wizard.py:1858
 msgid "3. Sign in"
 msgstr "3. Anmelden"
 
@@ -137,11 +137,11 @@ msgstr "4. Nur die Streaming-Ports freigeben"
 msgid "4. Approve"
 msgstr "4. Freigeben"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1810
+#: src/big_remote_play/ui/headscale_wizard.py:1847
 msgid "4. In Moonlight, add this computer"
 msgstr "4. In Moonlight diesen Computer hinzufügen"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1762
+#: src/big_remote_play/ui/headscale_wizard.py:1799
 msgid "4. Use this server"
 msgstr "4. Diesen Server verwenden"
 
@@ -172,8 +172,8 @@ msgstr ""
 "Eine Caddy-Site-Datei mit demselben Namen existiert bereits. Es wurde nichts "
 "geändert."
 
-#: src/big_remote_play/ui/headscale_wizard.py:933
-#: src/big_remote_play/ui/headscale_wizard.py:941
+#: src/big_remote_play/ui/headscale_wizard.py:934
+#: src/big_remote_play/ui/headscale_wizard.py:942
 msgid "A Headscale server already answers at this address."
 msgstr "Unter dieser Adresse antwortet bereits ein Headscale-Server."
 
@@ -222,7 +222,7 @@ msgstr "Ein Gerät spielt ab, aber Sunshine nimmt noch keinen Ton auf."
 msgid "A device started playing on this computer."
 msgstr "Ein Gerät hat begonnen, auf diesem Computer zu spielen."
 
-#: src/big_remote_play/ui/headscale_wizard.py:529
+#: src/big_remote_play/ui/headscale_wizard.py:530
 msgid ""
 "A domain is a name like example.com. Your server gets a name inside it, like "
 "headscale.example.com."
@@ -230,11 +230,11 @@ msgstr ""
 "Eine Domain ist ein Name wie example.com. Ihr Server erhält darin einen "
 "Namen, etwa headscale.example.com."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1771
+#: src/big_remote_play/ui/headscale_wizard.py:1808
 msgid "A key for the other computer"
 msgstr "Ein Schlüssel für den anderen Computer"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1447
+#: src/big_remote_play/ui/headscale_wizard.py:1448
 msgid ""
 "A key that adds one computer, starting with hskey-auth-. It is used once and "
 "not saved."
@@ -251,7 +251,7 @@ msgstr "Eine Tastatur-App mit Ctrl und Alt"
 msgid "A network code has 16 letters and numbers, like {example}."
 msgstr "Ein Netzwerkcode hat 16 Buchstaben und Zahlen, zum Beispiel {example}."
 
-#: src/big_remote_play/ui/network_devices.py:689
+#: src/big_remote_play/ui/network_devices.py:691
 msgid "A new device cannot use the network until it is approved."
 msgstr ""
 "Ein neues Gerät kann das Netzwerk erst nutzen, wenn es genehmigt wurde."
@@ -289,7 +289,7 @@ msgstr ""
 msgid "A secure connection could not be made."
 msgstr "Es konnte keine sichere Verbindung hergestellt werden."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1337
+#: src/big_remote_play/ui/headscale_wizard.py:1338
 msgid "A small VPS is enough. Debian, Ubuntu and Arch are fine."
 msgstr "Ein kleiner VPS genügt. Debian, Ubuntu und Arch sind geeignet."
 
@@ -368,7 +368,7 @@ msgid "API error: {status}"
 msgstr "API-Fehler: {status}"
 
 #: src/big_remote_play/ui/api_access_dialog.py:320
-#: src/big_remote_play/ui/headscale_wizard.py:1414
+#: src/big_remote_play/ui/headscale_wizard.py:1415
 msgid "API key"
 msgstr "API-Schlüssel"
 
@@ -476,7 +476,7 @@ msgstr "Tailscale-Konto hinzufügen"
 msgid "Add a Game Manually"
 msgstr "Spiel manuell hinzufügen"
 
-#: src/big_remote_play/ui/provider_page.py:1345
+#: src/big_remote_play/ui/provider_page.py:1352
 msgid "Add a ZeroTier API token first."
 msgstr "Fügen Sie zuerst ein ZeroTier-API-Token hinzu."
 
@@ -490,8 +490,8 @@ msgstr ""
 msgid "Add a device or invite a player"
 msgstr "Gerät hinzufügen oder Mitspieler einladen"
 
-#: src/big_remote_play/ui/network_devices.py:810
-#: src/big_remote_play/ui/network_devices.py:913
+#: src/big_remote_play/ui/network_devices.py:812
+#: src/big_remote_play/ui/network_devices.py:915
 msgid "Add a person to my network"
 msgstr "Eine Person zu meinem Netzwerk hinzufügen"
 
@@ -499,14 +499,14 @@ msgstr "Eine Person zu meinem Netzwerk hinzufügen"
 msgid "Add an account or network"
 msgstr "Konto oder Netzwerk hinzufügen"
 
-#: src/big_remote_play/ui/network_devices.py:816
-#: src/big_remote_play/ui/network_devices.py:927
+#: src/big_remote_play/ui/network_devices.py:818
+#: src/big_remote_play/ui/network_devices.py:929
 msgid "Add another computer of mine"
 msgstr "Einen weiteren eigenen Computer hinzufügen"
 
 #: src/big_remote_play/ui/headscale_wizard.py:84
-#: src/big_remote_play/ui/headscale_wizard.py:1799
-#: src/big_remote_play/ui/network_devices.py:629
+#: src/big_remote_play/ui/headscale_wizard.py:1836
+#: src/big_remote_play/ui/network_devices.py:631
 msgid "Add another device"
 msgstr "Weiteres Gerät hinzufügen"
 
@@ -519,16 +519,16 @@ msgstr "Über Adresse hinzufügen"
 msgid "Add device"
 msgstr "Gerät hinzufügen"
 
-#: src/big_remote_play/ui/headscale_wizard.py:761
+#: src/big_remote_play/ui/headscale_wizard.py:762
 msgid "Add it where you manage your domain's DNS."
 msgstr "Fügen Sie ihn dort hinzu, wo Sie das DNS Ihrer Domain verwalten."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1436
-#: src/big_remote_play/ui/headscale_wizard.py:1460
+#: src/big_remote_play/ui/headscale_wizard.py:1437
+#: src/big_remote_play/ui/headscale_wizard.py:1461
 msgid "Add this computer"
 msgstr "Diesen Computer hinzufügen"
 
-#: src/big_remote_play/ui/headscale_wizard.py:779
+#: src/big_remote_play/ui/headscale_wizard.py:780
 msgid ""
 "Add this only if your router lets connections in over IPv6. A wrong IPv6 "
 "record can break the connection."
@@ -536,15 +536,15 @@ msgstr ""
 "Fügen Sie ihn nur hinzu, wenn Ihr Router eingehende Verbindungen über IPv6 "
 "zulässt. Ein falscher IPv6-Eintrag kann die Verbindung stören."
 
-#: src/big_remote_play/ui/headscale_wizard.py:762
+#: src/big_remote_play/ui/headscale_wizard.py:763
 msgid "Add this record."
 msgstr "Fügen Sie diesen Eintrag hinzu."
 
-#: src/big_remote_play/ui/headscale_wizard.py:762
+#: src/big_remote_play/ui/headscale_wizard.py:763
 msgid "Add this to Cloudflare."
 msgstr "Fügen Sie dies in Cloudflare hinzu."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1093
+#: src/big_remote_play/ui/headscale_wizard.py:1094
 msgid "Add two rules"
 msgstr "Zwei Regeln hinzufügen"
 
@@ -563,7 +563,7 @@ msgstr ""
 "nicht den orangefarbenen HTTP-Proxy. Aktualisieren Sie den Eintrag, wenn "
 "sich die Adresse ändert. Dies ist weder Cloudflare Tunnel noch ein VPN."
 
-#: src/big_remote_play/ui/headscale_wizard.py:679
+#: src/big_remote_play/ui/headscale_wizard.py:680
 msgid "Add your domain to Cloudflare."
 msgstr "Fügen Sie Ihre Domain zu Cloudflare hinzu."
 
@@ -574,7 +574,7 @@ msgid_plural "Add {count} Games"
 msgstr[0] "{count} Spiel hinzufügen"
 msgstr[1] "{count} Spiele hinzufügen"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1477
+#: src/big_remote_play/ui/headscale_wizard.py:1484
 msgid "Adding this computer…"
 msgstr "Dieser Computer wird hinzugefügt…"
 
@@ -596,7 +596,7 @@ msgstr "Adresse, Schwankung und verlorene Antworten"
 msgid "Address: {address}"
 msgstr "Adresse: {address}"
 
-#: src/big_remote_play/ui/headscale_wizard.py:800
+#: src/big_remote_play/ui/headscale_wizard.py:801
 msgid "Addresses like 192.168.x.x only work inside a home network."
 msgstr ""
 "Adressen wie 192.168.x.x funktionieren nur innerhalb eines Heimnetzwerks."
@@ -658,7 +658,7 @@ msgstr ""
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 78
 #: src/big_remote_play/ui/guest_view.py:669
-#: src/big_remote_play/ui/guided_setup.py:291
+#: src/big_remote_play/ui/guided_setup.py:290
 #: src/big_remote_play/ui/sunshine_preferences.py:176
 msgid "Advanced options"
 msgstr "Erweiterte Optionen"
@@ -676,7 +676,7 @@ msgstr "Erweiterte Servereinstellungen"
 msgid "Advanced settings in your browser (Sunshine)"
 msgstr "Erweiterte Einstellungen im Browser (Sunshine)"
 
-#: src/big_remote_play/ui/headscale_wizard.py:510
+#: src/big_remote_play/ui/headscale_wizard.py:511
 msgid ""
 "Advanced. HTTPS certificates can be harder to configure with an IP address."
 msgstr ""
@@ -791,7 +791,7 @@ msgstr ""
 "Einmal erlauben. Ihr Passwort wird abgefragt; danach funktioniert Tailscale "
 "ohne."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1359
+#: src/big_remote_play/ui/headscale_wizard.py:1360
 #, python-brace-format
 msgid ""
 "Allow ports 80 and {port} (TCP) in the server's firewall and in your VPS "
@@ -804,7 +804,7 @@ msgid ""
 "forward stops here."
 msgstr ""
 
-#: src/big_remote_play/ui/headscale_wizard.py:859
+#: src/big_remote_play/ui/headscale_wizard.py:860
 msgid "Allow web connections in the firewall"
 msgstr "Webverbindungen in der Firewall erlauben"
 
@@ -861,7 +861,7 @@ msgstr ""
 msgid "Almost there"
 msgstr "Fast geschafft"
 
-#: src/big_remote_play/ui/private_network_view.py:534
+#: src/big_remote_play/ui/private_network_view.py:535
 msgid "Already connected"
 msgstr "Bereits verbunden"
 
@@ -944,8 +944,8 @@ msgstr ""
 msgid "Another network sits in front of the router"
 msgstr "Vor dem Router liegt ein weiteres Netzwerk"
 
-#: src/big_remote_play/ui/headscale_wizard.py:951
-#: src/big_remote_play/ui/headscale_wizard.py:1044
+#: src/big_remote_play/ui/headscale_wizard.py:952
+#: src/big_remote_play/ui/headscale_wizard.py:1045
 msgid ""
 "Another program already uses the web ports (80 and 443) on this computer."
 msgstr ""
@@ -965,8 +965,8 @@ msgid ""
 "needs. Close it, then start sharing again."
 msgstr ""
 
-#: src/big_remote_play/ui/headscale_wizard.py:333
-#: src/big_remote_play/ui/headscale_wizard.py:1152
+#: src/big_remote_play/ui/headscale_wizard.py:334
+#: src/big_remote_play/ui/headscale_wizard.py:1153
 msgid "Another server"
 msgstr "Anderer Server"
 
@@ -1048,8 +1048,8 @@ msgstr "Einstellungen werden angewendet…"
 #: src/big_remote_play/ui/network_devices.py:312
 #: src/big_remote_play/ui/network_devices.py:364
 #: src/big_remote_play/ui/network_devices.py:470
-#: src/big_remote_play/ui/network_devices.py:759
-#: src/big_remote_play/ui/network_devices.py:1017
+#: src/big_remote_play/ui/network_devices.py:761
+#: src/big_remote_play/ui/network_devices.py:1019
 #: src/big_remote_play/ui/pairing_prompt.py:63
 #: src/big_remote_play/ui/pairing_prompt.py:159
 msgid "Approve"
@@ -1067,7 +1067,7 @@ msgstr ""
 "Ein neues Gerät mit der PIN freigeben, die Moonlight anzeigt; bis zu vier "
 "Personen können gleichzeitig spielen"
 
-#: src/big_remote_play/ui/network_devices.py:1015
+#: src/big_remote_play/ui/network_devices.py:1017
 msgid "Approve a waiting computer"
 msgstr "Einen wartenden Computer genehmigen"
 
@@ -1075,11 +1075,11 @@ msgstr "Einen wartenden Computer genehmigen"
 msgid "Approve each computer"
 msgstr "Jeden Computer freigeben"
 
-#: src/big_remote_play/ui/network_devices.py:546
+#: src/big_remote_play/ui/network_devices.py:548
 msgid "Approve it on the server"
 msgstr "Auf dem Server bestätigen"
 
-#: src/big_remote_play/ui/network_devices.py:713
+#: src/big_remote_play/ui/network_devices.py:715
 #: src/big_remote_play/ui/zerotier_join.py:206
 msgid "Approve on the ZeroTier website"
 msgstr "Auf der ZeroTier-Website genehmigen"
@@ -1092,19 +1092,19 @@ msgstr "Auf dem Spiele-PC bestätigen"
 msgid "Approve routes"
 msgstr "Routen genehmigen"
 
-#: src/big_remote_play/ui/network_devices.py:689
 #: src/big_remote_play/ui/network_devices.py:691
+#: src/big_remote_play/ui/network_devices.py:693
 msgid "Approve the device"
 msgstr "Gerät genehmigen"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1821
+#: src/big_remote_play/ui/headscale_wizard.py:1858
 msgid ""
 "Approve the phone below when it asks to join, or give it a one-time key."
 msgstr ""
 "Genehmigen Sie das Telefon unten, wenn es beitreten möchte, oder geben Sie "
 "ihm einen Einmalschlüssel."
 
-#: src/big_remote_play/ui/network_devices.py:977
+#: src/big_remote_play/ui/network_devices.py:979
 msgid "Approve the sign-in"
 msgstr "Anmeldung genehmigen"
 
@@ -1112,7 +1112,7 @@ msgstr "Anmeldung genehmigen"
 msgid "Approve this device"
 msgstr "Dieses Gerät genehmigen"
 
-#: src/big_remote_play/ui/network_devices.py:540
+#: src/big_remote_play/ui/network_devices.py:542
 msgid ""
 "Approving on this computer needs the administrator password. Press Approve "
 "to try again."
@@ -1138,7 +1138,7 @@ msgstr "Sind Sie ganz sicher?"
 msgid "Ask the game PC to optimize the game for streaming"
 msgstr "Spiele-PC bitten, das Spiel für das Streaming zu optimieren"
 
-#: src/big_remote_play/ui/guided_setup.py:349
+#: src/big_remote_play/ui/guided_setup.py:348
 msgid ""
 "Ask the person who created the ZeroTier network to send it. If nobody has a "
 "network yet, one of you creates it for free in ZeroTier Central, or you use "
@@ -1148,11 +1148,11 @@ msgstr ""
 "Hat noch niemand ein Netzwerk, erstellt einer von Ihnen es kostenlos in "
 "ZeroTier Central – oder Sie verwenden Tailscale, den einfachsten Einstieg."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1458
+#: src/big_remote_play/ui/headscale_wizard.py:1459
 msgid "Ask to join"
 msgstr "Beitritt anfragen"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1087
+#: src/big_remote_play/ui/headscale_wizard.py:1088
 msgid "Ask your router to send web connections to this computer:"
 msgstr ""
 "Lassen Sie Ihren Router Webverbindungen an diesen Computer weiterleiten:"
@@ -1342,7 +1342,7 @@ msgstr "Durchschnittliche Dauer"
 msgid "BW (target)"
 msgstr "Bandbreite (Ziel)"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1926
+#: src/big_remote_play/ui/headscale_wizard.py:1963
 #: src/big_remote_play/ui/main_window.py:706
 #: src/big_remote_play/ui/main_window.py:712
 msgid "Back"
@@ -1410,7 +1410,7 @@ msgid "Balanced (Default)"
 msgstr "Ausgewogen (Standard)"
 
 #. TRANSLATORS: Tailscale app menu names; they can vary with the app version.
-#: src/big_remote_play/ui/headscale_wizard.py:1818
+#: src/big_remote_play/ui/headscale_wizard.py:1855
 #, python-brace-format
 msgid ""
 "Before signing in, open the app's menu (⋮ or Settings → Accounts), choose "
@@ -1435,8 +1435,8 @@ msgstr ""
 "Big Remote Play kann ihn für Sie starten. Eventuell wird Ihr Passwort "
 "abgefragt."
 
-#: src/big_remote_play/ui/headscale_wizard.py:952
-#: src/big_remote_play/ui/headscale_wizard.py:1045
+#: src/big_remote_play/ui/headscale_wizard.py:953
+#: src/big_remote_play/ui/headscale_wizard.py:1046
 msgid ""
 "Big Remote Play cannot add a secure address next to it. Use another server, "
 "or stop that program first."
@@ -1453,7 +1453,7 @@ msgstr ""
 "Big Remote Play kann auf diesem System keine Programme installieren. "
 "Installieren Sie diese Pakete mit Ihrer Softwareverwaltung: {packages}"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1380
+#: src/big_remote_play/ui/headscale_wizard.py:1381
 msgid ""
 "Big Remote Play cannot reach into another computer. Follow these steps "
 "there; each one can be copied."
@@ -1465,11 +1465,11 @@ msgstr ""
 msgid "Big Remote Play cannot start"
 msgstr "Big Remote Play kann nicht starten"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1094
+#: src/big_remote_play/ui/headscale_wizard.py:1095
 msgid "Big Remote Play checks it for you."
 msgstr "Big Remote Play prüft das für Sie."
 
-#: src/big_remote_play/ui/guided_setup.py:186
+#: src/big_remote_play/ui/guided_setup.py:185
 msgid ""
 "Big Remote Play checks what this computer needs and installs what is "
 "missing. You may be asked for your password once."
@@ -1477,7 +1477,7 @@ msgstr ""
 "Big Remote Play prüft, was dieser Computer braucht, und installiert, was "
 "fehlt. Eventuell werden Sie einmal nach Ihrem Passwort gefragt."
 
-#: src/big_remote_play/ui/headscale_wizard.py:684
+#: src/big_remote_play/ui/headscale_wizard.py:685
 msgid "Big Remote Play checks your domain."
 msgstr "Big Remote Play prüft Ihre Domain."
 
@@ -1490,7 +1490,7 @@ msgstr ""
 "Start der Freigabe."
 
 #. TRANSLATORS: {user} is the Headscale user name, such as "ruscher".
-#: src/big_remote_play/ui/headscale_wizard.py:1431
+#: src/big_remote_play/ui/headscale_wizard.py:1432
 #, python-brace-format
 msgid ""
 "Big Remote Play creates your network user “{user}” and a key for this "
@@ -1510,7 +1510,7 @@ msgstr ""
 "Rechner über ein vorhandenes VPN oder eine geführte Einrichtung von "
 "Tailscale, ZeroTier oder Headscale zu verbinden."
 
-#: src/big_remote_play/ui/network_devices.py:547
+#: src/big_remote_play/ui/network_devices.py:549
 msgid ""
 "Big Remote Play has no administrator key for this server. Send this command "
 "to the server's owner, or add a Headscale API key under API access."
@@ -1526,7 +1526,7 @@ msgstr ""
 "Big Remote Play installiert sie für Sie. Eventuell wird Ihr Passwort "
 "abgefragt."
 
-#: src/big_remote_play/ui/headscale_wizard.py:891
+#: src/big_remote_play/ui/headscale_wizard.py:892
 msgid ""
 "Big Remote Play installs the server, gives it a secure address and starts "
 "it. Your password will be requested."
@@ -1547,7 +1547,7 @@ msgstr ""
 msgid "Big Remote Play is not installed completely"
 msgstr "Big Remote Play ist nicht vollständig installiert"
 
-#: src/big_remote_play/ui/headscale_wizard.py:431
+#: src/big_remote_play/ui/headscale_wizard.py:432
 msgid ""
 "Big Remote Play looks for the address the internet sees for this computer."
 msgstr ""
@@ -1573,7 +1573,7 @@ msgid ""
 "here. This happens after Sunshine was reinstalled or reset."
 msgstr ""
 
-#: src/big_remote_play/ui/headscale_wizard.py:875
+#: src/big_remote_play/ui/headscale_wizard.py:876
 msgid "Big Remote Play will configure HTTPS for you."
 msgstr "Big Remote Play richtet HTTPS für Sie ein."
 
@@ -1644,11 +1644,11 @@ msgstr ""
 "Beide Computer müssen im selben Netzwerk oder im selben privaten Netzwerk "
 "sein (Tailscale, Headscale oder ZeroTier)."
 
-#: src/big_remote_play/ui/guided_setup.py:288
+#: src/big_remote_play/ui/guided_setup.py:287
 msgid "Both computers must use the same option."
 msgstr "Beide Computer müssen dieselbe Option verwenden."
 
-#: src/big_remote_play/ui/guided_setup.py:148
+#: src/big_remote_play/ui/guided_setup.py:147
 msgid "Both devices are connected to the same Wi-Fi or router."
 msgstr "Beide Geräte sind mit demselben Wi-Fi oder Router verbunden."
 
@@ -1701,11 +1701,11 @@ msgstr "CGNAT, IPv6, UPnP und wann ein privates Netzwerk die bessere Wahl ist."
 msgid "CPU Encoding"
 msgstr "CPU-Codierung"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1040
+#: src/big_remote_play/ui/headscale_wizard.py:1041
 msgid "Caddy already has a site with the same file name."
 msgstr "Caddy hat bereits eine Site mit demselben Dateinamen."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1056
+#: src/big_remote_play/ui/headscale_wizard.py:1057
 msgid "Caddy did not start."
 msgstr ""
 
@@ -1735,8 +1735,8 @@ msgstr "Kann sich ohne neue PIN verbinden"
 #: src/big_remote_play/ui/guest_view.py:1843
 #: src/big_remote_play/ui/guest_view.py:2208
 #: src/big_remote_play/ui/guest_view.py:2493
-#: src/big_remote_play/ui/headscale_wizard.py:1490
-#: src/big_remote_play/ui/headscale_wizard.py:1673
+#: src/big_remote_play/ui/headscale_wizard.py:1516
+#: src/big_remote_play/ui/headscale_wizard.py:1705
 #: src/big_remote_play/ui/host_view.py:2531
 #: src/big_remote_play/ui/host_view.py:3072
 #: src/big_remote_play/ui/host_view.py:3589
@@ -1748,12 +1748,12 @@ msgstr "Kann sich ohne neue PIN verbinden"
 #: src/big_remote_play/ui/preferences.py:235
 #: src/big_remote_play/ui/preferences.py:280
 #: src/big_remote_play/ui/preferences.py:290
-#: src/big_remote_play/ui/private_network_view.py:609
-#: src/big_remote_play/ui/private_network_view.py:932
-#: src/big_remote_play/ui/private_network_view.py:962
+#: src/big_remote_play/ui/private_network_view.py:610
+#: src/big_remote_play/ui/private_network_view.py:938
+#: src/big_remote_play/ui/private_network_view.py:968
 #: src/big_remote_play/ui/provider_page.py:723
 #: src/big_remote_play/ui/provider_page.py:922
-#: src/big_remote_play/ui/provider_page.py:1305
+#: src/big_remote_play/ui/provider_page.py:1312
 #: src/big_remote_play/ui/remote_connection.py:252
 #: src/big_remote_play/ui/vpn_accounts_dialog.py:274
 #: src/big_remote_play/ui/vpn_accounts_dialog.py:290
@@ -1800,7 +1800,7 @@ msgstr ""
 "Änderungen hier gelten nur für die nächste Verbindung. Sie ändern die "
 "Anzeige des Spiele-PCs nicht."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1077
+#: src/big_remote_play/ui/headscale_wizard.py:1078
 msgid "Changing the router will probably not help. A VPS is the reliable way."
 msgstr ""
 "Am Router etwas zu ändern hilft wahrscheinlich nicht. Ein VPS ist der "
@@ -1811,15 +1811,15 @@ msgctxt "check state"
 msgid "Check"
 msgstr "Hinweis"
 
-#: src/big_remote_play/ui/headscale_wizard.py:454
-#: src/big_remote_play/ui/headscale_wizard.py:684
-#: src/big_remote_play/ui/headscale_wizard.py:827
-#: src/big_remote_play/ui/headscale_wizard.py:934
-#: src/big_remote_play/ui/headscale_wizard.py:954
-#: src/big_remote_play/ui/headscale_wizard.py:1081
-#: src/big_remote_play/ui/headscale_wizard.py:1097
-#: src/big_remote_play/ui/headscale_wizard.py:1258
-#: src/big_remote_play/ui/headscale_wizard.py:1292
+#: src/big_remote_play/ui/headscale_wizard.py:455
+#: src/big_remote_play/ui/headscale_wizard.py:685
+#: src/big_remote_play/ui/headscale_wizard.py:828
+#: src/big_remote_play/ui/headscale_wizard.py:935
+#: src/big_remote_play/ui/headscale_wizard.py:955
+#: src/big_remote_play/ui/headscale_wizard.py:1082
+#: src/big_remote_play/ui/headscale_wizard.py:1098
+#: src/big_remote_play/ui/headscale_wizard.py:1259
+#: src/big_remote_play/ui/headscale_wizard.py:1293
 #: src/big_remote_play/ui/remote_connection.py:51
 #: src/big_remote_play/ui/remote_connection.py:57
 #: src/big_remote_play/ui/support_center.py:173
@@ -1839,7 +1839,7 @@ msgstr "Verbindung prüfen"
 msgid "Check for blocked connections automatically"
 msgstr "Automatisch auf blockierte Verbindungen prüfen"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1798
+#: src/big_remote_play/ui/headscale_wizard.py:1835
 msgid "Check for the other device"
 msgstr "Nach dem anderen Gerät suchen"
 
@@ -1848,8 +1848,8 @@ msgstr "Nach dem anderen Gerät suchen"
 msgid "Check logs for details."
 msgstr "Überprüfen Sie die Protokolle auf Details."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1157
-#: src/big_remote_play/ui/headscale_wizard.py:1375
+#: src/big_remote_play/ui/headscale_wizard.py:1158
+#: src/big_remote_play/ui/headscale_wizard.py:1376
 msgid "Check server"
 msgstr "Server prüfen"
 
@@ -1866,23 +1866,23 @@ msgstr ""
 "Prüfen Sie, ob die Freigabe auf dem Spiele-PC läuft und beide Computer "
 "einander erreichen können."
 
-#: src/big_remote_play/ui/headscale_wizard.py:453
+#: src/big_remote_play/ui/headscale_wizard.py:454
 msgid "Check that this computer is connected to the internet."
 msgstr "Prüfen Sie, ob dieser Computer mit dem Internet verbunden ist."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1883
+#: src/big_remote_play/ui/headscale_wizard.py:1920
 msgid ""
 "Check that this computer is connected to your Headscale network, then try "
 "again."
 msgstr ""
 
-#: src/big_remote_play/ui/headscale_wizard.py:1529
-#: src/big_remote_play/ui/headscale_wizard.py:1549
+#: src/big_remote_play/ui/headscale_wizard.py:1560
+#: src/big_remote_play/ui/headscale_wizard.py:1581
 msgid "Check that you copied all of it."
 msgstr "Prüfen Sie, ob Sie alles kopiert haben."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1633
-#: src/big_remote_play/ui/headscale_wizard.py:1873
+#: src/big_remote_play/ui/headscale_wizard.py:1665
+#: src/big_remote_play/ui/headscale_wizard.py:1910
 msgid "Check the API key in Advanced."
 msgstr "Prüfen Sie den API-Schlüssel unter Erweitert."
 
@@ -1898,15 +1898,15 @@ msgstr ""
 msgid "Check the internet connection of this computer."
 msgstr "Prüfen Sie die Internetverbindung dieses Computers."
 
-#: src/big_remote_play/ui/headscale_wizard.py:726
+#: src/big_remote_play/ui/headscale_wizard.py:727
 msgid "Check the name you registered."
 msgstr "Prüfen Sie den Namen, den Sie registriert haben."
 
-#: src/big_remote_play/ui/headscale_wizard.py:587
+#: src/big_remote_play/ui/headscale_wizard.py:588
 msgid "Check the name, or register it first."
 msgstr "Prüfen Sie den Namen oder registrieren Sie ihn zuerst."
 
-#: src/big_remote_play/ui/headscale_wizard.py:860
+#: src/big_remote_play/ui/headscale_wizard.py:861
 msgid "Check the secure connection (HTTPS)"
 msgstr "Sichere Verbindung (HTTPS) prüfen"
 
@@ -1920,9 +1920,9 @@ msgstr ""
 "Prüfen Sie diesen Computer oder wählen Sie ein Problem, um zu sehen, was Sie "
 "versuchen können."
 
-#: src/big_remote_play/ui/headscale_wizard.py:590
-#: src/big_remote_play/ui/headscale_wizard.py:728
-#: src/big_remote_play/ui/headscale_wizard.py:845
+#: src/big_remote_play/ui/headscale_wizard.py:591
+#: src/big_remote_play/ui/headscale_wizard.py:729
+#: src/big_remote_play/ui/headscale_wizard.py:846
 msgid "Check your internet connection and try again."
 msgstr "Prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut."
 
@@ -1947,7 +1947,7 @@ msgstr ""
 msgid "Checking ZeroTier…"
 msgstr "ZeroTier wird geprüft…"
 
-#: src/big_remote_play/ui/headscale_wizard.py:714
+#: src/big_remote_play/ui/headscale_wizard.py:715
 msgid "Checking nameservers…"
 msgstr "Nameserver werden geprüft…"
 
@@ -1973,23 +1973,23 @@ msgstr "Netzwerk, Computer und Sunshine werden geprüft…"
 msgid "Checking the path…"
 msgstr "Weg wird geprüft…"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1175
+#: src/big_remote_play/ui/headscale_wizard.py:1176
 msgid "Checking the server…"
 msgstr "Server wird geprüft…"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1810
+#: src/big_remote_play/ui/headscale_wizard.py:1847
 msgid "Checking this computer's private address…"
 msgstr "Private Adresse dieses Computers wird geprüft…"
 
 #: src/big_remote_play/ui/dependency_installer.py:198
-#: src/big_remote_play/ui/headscale_wizard.py:920
+#: src/big_remote_play/ui/headscale_wizard.py:921
 #: src/big_remote_play/ui/provider_page.py:574
 #: src/big_remote_play/ui/remote_connection.py:49
 #: src/big_remote_play/ui/support_center.py:186
 msgid "Checking this computer…"
 msgstr "Dieser Computer wird geprüft…"
 
-#: src/big_remote_play/ui/network_devices.py:636
+#: src/big_remote_play/ui/network_devices.py:638
 msgid "Checking what this network allows…"
 msgstr "Es wird geprüft, was dieses Netzwerk erlaubt…"
 
@@ -2001,16 +2001,16 @@ msgstr "Es wird geprüft, welche Geräte bereits zugelassen sind."
 msgid "Checking with Sunshine…"
 msgstr "Rückfrage bei Sunshine…"
 
-#: src/big_remote_play/ui/headscale_wizard.py:574
-#: src/big_remote_play/ui/headscale_wizard.py:807
+#: src/big_remote_play/ui/headscale_wizard.py:575
+#: src/big_remote_play/ui/headscale_wizard.py:808
 msgid "Checking your domain…"
 msgstr "Ihre Domain wird geprüft…"
 
-#: src/big_remote_play/ui/headscale_wizard.py:430
+#: src/big_remote_play/ui/headscale_wizard.py:431
 msgid "Checking your internet connection"
 msgstr "Ihre Internetverbindung wird geprüft"
 
-#: src/big_remote_play/ui/headscale_wizard.py:439
+#: src/big_remote_play/ui/headscale_wizard.py:440
 msgid "Checking your internet connection…"
 msgstr "Ihre Internetverbindung wird geprüft…"
 
@@ -2041,7 +2041,7 @@ msgstr "Wird geprüft…"
 msgid "Checks the name, the port, HTTPS and Headscale itself."
 msgstr "Prüft den Namen, den Port, HTTPS und Headscale selbst."
 
-#: src/big_remote_play/ui/headscale_wizard.py:609
+#: src/big_remote_play/ui/headscale_wizard.py:610
 msgid ""
 "Choose Register, check the domain name you want, and read the current "
 "availability and rules shown by DigitalPlat."
@@ -2049,7 +2049,7 @@ msgstr ""
 "Wählen Sie Register, prüfen Sie den gewünschten Domainnamen und lesen Sie "
 "die aktuelle Verfügbarkeit und die Regeln, die DigitalPlat anzeigt."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1129
+#: src/big_remote_play/ui/headscale_wizard.py:1130
 msgid "Choose Set up the server to try again."
 msgstr ""
 
@@ -2072,7 +2072,7 @@ msgstr "Wählen Sie ein Passwort für die Freigabe"
 msgid "Choose a source, then start sharing."
 msgstr "Wählen Sie eine Quelle und starten Sie die Freigabe."
 
-#: src/big_remote_play/ui/guided_setup.py:251
+#: src/big_remote_play/ui/guided_setup.py:250
 msgid "Choose another option"
 msgstr "Andere Option wählen"
 
@@ -2098,7 +2098,7 @@ msgstr "Wählen Sie Hardware für die Videoencodierung"
 msgid "Choose installed games below."
 msgstr "Wählen Sie unten installierte Spiele aus."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1627
+#: src/big_remote_play/ui/headscale_wizard.py:1659
 msgid "Choose one of the options above."
 msgstr "Wählen Sie eine der Optionen oben."
 
@@ -2190,8 +2190,8 @@ msgstr "Verbindungsverlauf löschen?"
 msgid "Click and drag, for example to move a window"
 msgstr "Klicken und ziehen, zum Beispiel um ein Fenster zu verschieben"
 
-#: src/big_remote_play/ui/headscale_wizard.py:835
-#: src/big_remote_play/ui/headscale_wizard.py:1213
+#: src/big_remote_play/ui/headscale_wizard.py:836
+#: src/big_remote_play/ui/headscale_wizard.py:1214
 msgid "Click the orange cloud in Cloudflare so it turns gray (DNS only)."
 msgstr ""
 "Klicken Sie in Cloudflare auf die orangefarbene Wolke, damit sie grau wird "
@@ -2206,7 +2206,7 @@ msgstr ""
 #: src/big_remote_play/ui/guest_view.py:2031
 #: src/big_remote_play/ui/guest_view.py:2095
 #: src/big_remote_play/ui/guest_view.py:2110
-#: src/big_remote_play/ui/guided_setup.py:352
+#: src/big_remote_play/ui/guided_setup.py:351
 #: src/big_remote_play/ui/host_view.py:3379
 #: src/big_remote_play/ui/host_view.py:5322
 #: src/big_remote_play/ui/network_common.py:336
@@ -2224,8 +2224,8 @@ msgstr ""
 "Den Stream auf allen Geräten schließen, damit ein neues Gerät gekoppelt "
 "werden kann"
 
-#: src/big_remote_play/ui/headscale_wizard.py:544
-#: src/big_remote_play/ui/headscale_wizard.py:688
+#: src/big_remote_play/ui/headscale_wizard.py:545
+#: src/big_remote_play/ui/headscale_wizard.py:689
 msgid "Cloudflare"
 msgstr "Cloudflare"
 
@@ -2233,20 +2233,20 @@ msgstr "Cloudflare"
 msgid "Cloudflare DNS-only documentation"
 msgstr "Dokumentation zu Cloudflare „Nur DNS“"
 
-#: src/big_remote_play/ui/headscale_wizard.py:721
+#: src/big_remote_play/ui/headscale_wizard.py:722
 msgid "Cloudflare is now managing your domain"
 msgstr "Cloudflare verwaltet jetzt Ihre Domain"
 
-#: src/big_remote_play/ui/headscale_wizard.py:688
+#: src/big_remote_play/ui/headscale_wizard.py:689
 msgid "Cloudflare will manage your domain's records. Its free plan is enough."
 msgstr ""
 "Cloudflare verwaltet die Einträge Ihrer Domain. Der kostenlose Tarif genügt."
 
-#: src/big_remote_play/ui/headscale_wizard.py:682
+#: src/big_remote_play/ui/headscale_wizard.py:683
 msgid "Cloudflare will show two nameservers."
 msgstr "Cloudflare zeigt zwei Nameserver an."
 
-#: src/big_remote_play/ui/headscale_wizard.py:769
+#: src/big_remote_play/ui/headscale_wizard.py:770
 msgid ""
 "Cloudflare's proxy (the orange cloud) only passes ordinary web requests. "
 "Tailscale clients keep a long-lived, upgraded HTTP connection to Headscale, "
@@ -2259,8 +2259,8 @@ msgstr ""
 "nicht zuverlässig übertragen. Mit DNS only zeigt der Name einfach auf Ihren "
 "Server."
 
-#: src/big_remote_play/ui/headscale_wizard.py:835
-#: src/big_remote_play/ui/headscale_wizard.py:1214
+#: src/big_remote_play/ui/headscale_wizard.py:836
+#: src/big_remote_play/ui/headscale_wizard.py:1215
 msgid "Cloudflare's proxy is on for this record."
 msgstr "Der Proxy von Cloudflare ist für diesen Eintrag aktiv."
 
@@ -2276,7 +2276,7 @@ msgstr "Codec, HDR, Datenlimit und Verbindungswarnungen"
 msgid "Codecs, network, capture and recovery tools"
 msgstr "Codecs, Netzwerk, Aufnahme und Wiederherstellungswerkzeuge"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1094
+#: src/big_remote_play/ui/headscale_wizard.py:1095
 msgid "Come back and check again"
 msgstr "Kommen Sie zurück und prüfen Sie erneut"
 
@@ -2292,19 +2292,19 @@ msgstr ""
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 154
 #: src/big_remote_play/ui/game_library_dialog.py:394
-#: src/big_remote_play/ui/headscale_wizard.py:1342
-#: src/big_remote_play/ui/headscale_wizard.py:1349
-#: src/big_remote_play/ui/headscale_wizard.py:1351
-#: src/big_remote_play/ui/headscale_wizard.py:1355
-#: src/big_remote_play/ui/headscale_wizard.py:1360
-#: src/big_remote_play/ui/headscale_wizard.py:1365
+#: src/big_remote_play/ui/headscale_wizard.py:1343
+#: src/big_remote_play/ui/headscale_wizard.py:1350
+#: src/big_remote_play/ui/headscale_wizard.py:1352
+#: src/big_remote_play/ui/headscale_wizard.py:1356
+#: src/big_remote_play/ui/headscale_wizard.py:1361
+#: src/big_remote_play/ui/headscale_wizard.py:1366
 #: src/big_remote_play/ui/host_view.py:664
-#: src/big_remote_play/ui/network_devices.py:953
+#: src/big_remote_play/ui/network_devices.py:955
 msgid "Command"
 msgstr "Befehl"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1443
-#: src/big_remote_play/ui/network_devices.py:554
+#: src/big_remote_play/ui/headscale_wizard.py:1444
+#: src/big_remote_play/ui/network_devices.py:556
 msgid "Command for the server"
 msgstr "Befehl für den Server"
 
@@ -2316,7 +2316,7 @@ msgstr "Häufige Probleme"
 msgid "Compatibility"
 msgstr "Kompatibilität"
 
-#: src/big_remote_play/ui/private_network_view.py:751
+#: src/big_remote_play/ui/private_network_view.py:754
 msgid "Complete the sign-in in your browser."
 msgstr "Schließen Sie die Anmeldung im Browser ab."
 
@@ -2409,7 +2409,7 @@ msgstr "Konfigurieren"
 msgid "Configure Firewall (IPv6)"
 msgstr "Firewall konfigurieren (IPv6)"
 
-#: src/big_remote_play/ui/headscale_wizard.py:858
+#: src/big_remote_play/ui/headscale_wizard.py:859
 msgid "Configure and start the server"
 msgstr "Server konfigurieren und starten"
 
@@ -2526,8 +2526,8 @@ msgstr ""
 "Schließen Sie den Controller vor dem Start an das andere Gerät an und lassen "
 "Sie das Moonlight-Fenster im Vordergrund."
 
-#: src/big_remote_play/ui/private_network_view.py:534
-#: src/big_remote_play/ui/private_network_view.py:542
+#: src/big_remote_play/ui/private_network_view.py:535
+#: src/big_remote_play/ui/private_network_view.py:543
 msgid "Connect this computer"
 msgstr "Diesen Computer verbinden"
 
@@ -2545,7 +2545,7 @@ msgstr "Mit einem anderen Headscale-Server verbinden"
 msgid "Connect to another computer"
 msgstr "Mit einem anderen Computer verbinden"
 
-#: src/big_remote_play/ui/network_devices.py:976
+#: src/big_remote_play/ui/network_devices.py:978
 msgid "Connect to this server"
 msgstr "Mit diesem Server verbinden"
 
@@ -2601,9 +2601,9 @@ msgstr "Jetzt verbunden"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1907
-#: src/big_remote_play/ui/private_network_view.py:712
-#: src/big_remote_play/ui/private_network_view.py:767
-#: src/big_remote_play/ui/private_network_view.py:774
+#: src/big_remote_play/ui/private_network_view.py:713
+#: src/big_remote_play/ui/private_network_view.py:770
+#: src/big_remote_play/ui/private_network_view.py:777
 msgid "Connected successfully!"
 msgstr "Erfolgreich verbunden!"
 
@@ -2622,7 +2622,7 @@ msgid "Connecting to {name}…"
 msgstr "Verbindung mit {name} wird hergestellt…"
 
 #: src/big_remote_play/ui/guest_view.py:1006
-#: src/big_remote_play/ui/private_network_view.py:697
+#: src/big_remote_play/ui/private_network_view.py:698
 #: src/big_remote_play/ui/provider_page.py:84
 #: src/big_remote_play/ui/task_activity.py:84
 msgid "Connecting…"
@@ -2634,14 +2634,14 @@ msgstr "Verbindung"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 863
-#: src/big_remote_play/ui/private_network_view.py:910
+#: src/big_remote_play/ui/private_network_view.py:916
 msgid "Connection Details"
 msgstr "Verbindungsdetails"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1498
-#: src/big_remote_play/ui/private_network_view.py:593
-#: src/big_remote_play/ui/private_network_view.py:981
+#: src/big_remote_play/ui/private_network_view.py:594
+#: src/big_remote_play/ui/private_network_view.py:987
 msgid "Connection Log"
 msgstr "Verbindungsprotokoll"
 
@@ -2663,8 +2663,8 @@ msgstr ""
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1913
-#: src/big_remote_play/ui/private_network_view.py:798
-#: src/big_remote_play/ui/private_network_view.py:812
+#: src/big_remote_play/ui/private_network_view.py:804
+#: src/big_remote_play/ui/private_network_view.py:818
 msgid "Connection failed"
 msgstr "Verbindung fehlgeschlagen"
 
@@ -2749,18 +2749,18 @@ msgstr "Verbindet entfernte PCs, als stünden sie im selben Haus."
 msgid "Contacting the service…"
 msgstr "Dienst wird kontaktiert…"
 
-#: src/big_remote_play/ui/guided_setup.py:176
-#: src/big_remote_play/ui/guided_setup.py:266
-#: src/big_remote_play/ui/guided_setup.py:318
-#: src/big_remote_play/ui/headscale_wizard.py:559
+#: src/big_remote_play/ui/guided_setup.py:175
+#: src/big_remote_play/ui/guided_setup.py:265
+#: src/big_remote_play/ui/guided_setup.py:317
+#: src/big_remote_play/ui/headscale_wizard.py:560
 msgid "Continue"
 msgstr "Weiter"
 
-#: src/big_remote_play/ui/headscale_wizard.py:463
+#: src/big_remote_play/ui/headscale_wizard.py:464
 msgid "Continue anyway"
 msgstr "Trotzdem fortfahren"
 
-#: src/big_remote_play/ui/headscale_wizard.py:329
+#: src/big_remote_play/ui/headscale_wizard.py:330
 #: src/big_remote_play/ui/provider_page.py:1172
 #: src/big_remote_play/ui/remote_connection.py:532
 msgid "Continue setup"
@@ -2853,7 +2853,7 @@ msgstr "IP kopieren"
 msgid "Copy Path"
 msgstr "Pfad kopieren"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1764
+#: src/big_remote_play/ui/headscale_wizard.py:1801
 #: src/big_remote_play/ui/network_devices.py:297
 msgid "Copy address"
 msgstr "Adresse kopieren"
@@ -2891,11 +2891,11 @@ msgstr "Private Adresse von {name} kopieren"
 msgid "Copy the {field} value to the clipboard"
 msgstr "Den Wert {field} in die Zwischenablage kopieren"
 
-#: src/big_remote_play/ui/headscale_wizard.py:673
+#: src/big_remote_play/ui/headscale_wizard.py:674
 msgid "Copy these two Cloudflare nameservers to DigitalPlat."
 msgstr "Kopieren Sie diese beiden Cloudflare-Nameserver zu DigitalPlat."
 
-#: src/big_remote_play/ui/headscale_wizard.py:673
+#: src/big_remote_play/ui/headscale_wizard.py:674
 msgid ""
 "Copy these two Cloudflare nameservers to the company where you registered "
 "your domain."
@@ -2987,8 +2987,8 @@ msgid "Could not restore the backup"
 msgstr "Sicherung konnte nicht wiederhergestellt werden"
 
 #: src/big_remote_play/ui/host_view.py:6211
-#: src/big_remote_play/ui/private_network_view.py:952
-#: src/big_remote_play/ui/private_network_view.py:973
+#: src/big_remote_play/ui/private_network_view.py:958
+#: src/big_remote_play/ui/private_network_view.py:979
 #: src/big_remote_play/ui/provider_page.py:847
 #: src/big_remote_play/ui/vpn_accounts_dialog.py:327
 msgid "Could not save the change."
@@ -3028,9 +3028,9 @@ msgstr ""
 msgid "Create"
 msgstr "Erstellen"
 
-#: src/big_remote_play/ui/guided_setup.py:353
+#: src/big_remote_play/ui/guided_setup.py:352
 #: src/big_remote_play/ui/private_network_view.py:96
-#: src/big_remote_play/ui/provider_page.py:1303
+#: src/big_remote_play/ui/provider_page.py:1310
 msgid "Create a ZeroTier network"
 msgstr "Ein ZeroTier-Netzwerk erstellen"
 
@@ -3053,28 +3053,28 @@ msgstr ""
 msgid "Create a network"
 msgstr "Ein Netzwerk erstellen"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1775
+#: src/big_remote_play/ui/headscale_wizard.py:1812
 msgid "Create a one-time key"
 msgstr "Einmalschlüssel erstellen"
 
-#: src/big_remote_play/ui/network_devices.py:936
+#: src/big_remote_play/ui/network_devices.py:938
 msgid "Create a one-time sign-in key that expires in one hour."
 msgstr ""
 "Einen einmaligen Anmeldeschlüssel erstellen, der nach einer Stunde abläuft."
 
-#: src/big_remote_play/ui/network_devices.py:889
+#: src/big_remote_play/ui/network_devices.py:891
 msgid "Create invitation"
 msgstr "Einladung erstellen"
 
-#: src/big_remote_play/ui/provider_page.py:1306
+#: src/big_remote_play/ui/provider_page.py:1313
 msgid "Create network"
 msgstr "Netzwerk erstellen"
 
-#: src/big_remote_play/ui/network_devices.py:959
+#: src/big_remote_play/ui/network_devices.py:961
 msgid "Create one-time key"
 msgstr "Einmalschlüssel erstellen"
 
-#: src/big_remote_play/ui/headscale_wizard.py:607
+#: src/big_remote_play/ui/headscale_wizard.py:608
 msgid "Create or sign in to your DigitalPlat account."
 msgstr "Erstellen Sie Ihr DigitalPlat-Konto oder melden Sie sich an."
 
@@ -3082,11 +3082,11 @@ msgstr "Erstellen Sie Ihr DigitalPlat-Konto oder melden Sie sich an."
 msgid "Create the API key on the server"
 msgstr "Den API-Schlüssel auf dem Server erstellen"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1363
+#: src/big_remote_play/ui/headscale_wizard.py:1364
 msgid "Create your network and an API key"
 msgstr "Erstellen Sie Ihr Netzwerk und einen API-Schlüssel"
 
-#: src/big_remote_play/ui/headscale_wizard.py:861
+#: src/big_remote_play/ui/headscale_wizard.py:862
 msgid "Create your private network"
 msgstr "Erstellen Sie Ihr privates Netzwerk"
 
@@ -3190,15 +3190,15 @@ msgid "Custom image settings"
 msgstr "Benutzerdefinierte Bildeinstellungen"
 
 #: src/big_remote_play/ui/headscale_wizard.py:80
-#: src/big_remote_play/ui/headscale_wizard.py:791
+#: src/big_remote_play/ui/headscale_wizard.py:792
 msgid "DNS"
 msgstr "DNS"
 
-#: src/big_remote_play/ui/headscale_wizard.py:543
+#: src/big_remote_play/ui/headscale_wizard.py:544
 msgid "DNS is where your domain's records live."
 msgstr "Im DNS befinden sich die Einträge Ihrer Domain."
 
-#: src/big_remote_play/ui/headscale_wizard.py:758
+#: src/big_remote_play/ui/headscale_wizard.py:759
 msgid "DNS only — the cloud must be gray."
 msgstr "DNS only — die Wolke muss grau sein."
 
@@ -3210,7 +3210,7 @@ msgstr "Dunkel"
 msgid "Database"
 msgstr "Datenbank"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1348
+#: src/big_remote_play/ui/headscale_wizard.py:1349
 msgid ""
 "Debian 12, Ubuntu 24.04 and newer have Caddy. On an older system, add "
 "Caddy's own repository first (caddyserver.com)."
@@ -3222,8 +3222,8 @@ msgstr "Standardmikrofon"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 815
-#: src/big_remote_play/ui/private_network_view.py:869
-#: src/big_remote_play/ui/private_network_view.py:963
+#: src/big_remote_play/ui/private_network_view.py:875
+#: src/big_remote_play/ui/private_network_view.py:969
 msgid "Delete"
 msgstr "Löschen"
 
@@ -3235,11 +3235,11 @@ msgstr "Alles löschen"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1701
-#: src/big_remote_play/ui/private_network_view.py:961
+#: src/big_remote_play/ui/private_network_view.py:967
 msgid "Delete entry?"
 msgstr "Eintrag löschen?"
 
-#: src/big_remote_play/ui/private_network_view.py:869
+#: src/big_remote_play/ui/private_network_view.py:875
 msgid "Delete this saved network"
 msgstr "Dieses gespeicherte Netzwerk löschen"
 
@@ -3283,15 +3283,15 @@ msgstr "Details"
 msgid "Details and a sound test are in Preferences."
 msgstr "Details und einen Tontest finden Sie in den Einstellungen."
 
-#: src/big_remote_play/ui/headscale_wizard.py:456
-#: src/big_remote_play/ui/headscale_wizard.py:458
+#: src/big_remote_play/ui/headscale_wizard.py:457
+#: src/big_remote_play/ui/headscale_wizard.py:459
 msgid "Detected automatically"
 msgstr "Automatisch erkannt"
 
 #: src/big_remote_play/ui/network_devices.py:314
 #: src/big_remote_play/ui/network_devices.py:366
-#: src/big_remote_play/ui/network_devices.py:789
-#: src/big_remote_play/ui/network_devices.py:1038
+#: src/big_remote_play/ui/network_devices.py:791
+#: src/big_remote_play/ui/network_devices.py:1040
 msgid "Device approved"
 msgstr "Gerät genehmigt"
 
@@ -3358,7 +3358,7 @@ msgstr "Geräte, die auf diesem Computer gespielt haben. Nur hier gespeichert."
 msgid "Devices updated"
 msgstr "Geräte aktualisiert"
 
-#: src/big_remote_play/ui/private_network_view.py:562
+#: src/big_remote_play/ui/private_network_view.py:563
 msgid "Devices, private address and how to add another computer."
 msgstr ""
 "Geräte, private Adresse und wie Sie einen weiteren Computer hinzufügen."
@@ -3371,22 +3371,22 @@ msgstr "Diagnose starten"
 msgid "Diagnosis"
 msgstr "Diagnose"
 
-#: src/big_remote_play/ui/headscale_wizard.py:973
+#: src/big_remote_play/ui/headscale_wizard.py:974
 msgid "Did not work"
 msgstr "Hat nicht funktioniert"
 
-#: src/big_remote_play/ui/guided_setup.py:329
+#: src/big_remote_play/ui/guided_setup.py:328
 msgid "Did you receive a network code?"
 msgstr "Haben Sie einen Netzwerkcode erhalten?"
 
-#: src/big_remote_play/ui/headscale_wizard.py:619
+#: src/big_remote_play/ui/headscale_wizard.py:620
 msgid ""
 "DigitalPlat can provide domains that can be delegated to a DNS provider."
 msgstr ""
 "DigitalPlat kann Domains bereitstellen, die an einen DNS-Anbieter delegiert "
 "werden können."
 
-#: src/big_remote_play/ui/headscale_wizard.py:613
+#: src/big_remote_play/ui/headscale_wizard.py:614
 msgid ""
 "DigitalPlat needs the nameservers from your DNS provider. Cloudflare is "
 "free; Big Remote Play guides you."
@@ -3469,26 +3469,26 @@ msgid "Displays latency, frame rate, and decoding information over the stream."
 msgstr ""
 "Zeigt Latenz, Bildrate und Dekodierungsinformationen über dem Stream an."
 
-#: src/big_remote_play/ui/headscale_wizard.py:528
+#: src/big_remote_play/ui/headscale_wizard.py:529
 msgid "Do you already have a domain?"
 msgstr "Haben Sie bereits eine Domain?"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 714
 #: src/big_remote_play/ui/headscale_wizard.py:79
-#: src/big_remote_play/ui/headscale_wizard.py:527
-#: src/big_remote_play/ui/headscale_wizard.py:552
-#: src/big_remote_play/ui/headscale_wizard.py:748
-#: src/big_remote_play/ui/private_network_view.py:876
-#: src/big_remote_play/ui/private_network_view.py:915
+#: src/big_remote_play/ui/headscale_wizard.py:528
+#: src/big_remote_play/ui/headscale_wizard.py:553
+#: src/big_remote_play/ui/headscale_wizard.py:749
+#: src/big_remote_play/ui/private_network_view.py:882
+#: src/big_remote_play/ui/private_network_view.py:921
 msgid "Domain"
 msgstr "Domain"
 
-#: src/big_remote_play/ui/headscale_wizard.py:823
+#: src/big_remote_play/ui/headscale_wizard.py:824
 msgid "Domain is ready"
 msgstr "Domain ist bereit"
 
-#: src/big_remote_play/ui/headscale_wizard.py:536
+#: src/big_remote_play/ui/headscale_wizard.py:537
 msgid "Domain or subdomain"
 msgstr "Domain oder Subdomain"
 
@@ -3496,20 +3496,20 @@ msgstr "Domain oder Subdomain"
 msgid "Domain, router ports and security precautions."
 msgstr "Domain, Router-Ports und Sicherheitsvorkehrungen."
 
-#: src/big_remote_play/ui/headscale_wizard.py:308
-#: src/big_remote_play/ui/headscale_wizard.py:973
-#: src/big_remote_play/ui/network_devices.py:921
+#: src/big_remote_play/ui/headscale_wizard.py:309
+#: src/big_remote_play/ui/headscale_wizard.py:974
+#: src/big_remote_play/ui/network_devices.py:923
 msgid "Done"
 msgstr "Fertig"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1012
+#: src/big_remote_play/ui/headscale_wizard.py:1013
 #, python-brace-format
 msgid ""
 "Done. The network name changed from {old} to {new}, because the server's own "
 "address ends with {old}."
 msgstr ""
 
-#: src/big_remote_play/ui/network_devices.py:686
+#: src/big_remote_play/ui/network_devices.py:688
 msgid ""
 "Download it from the official website, or use Big Remote Play on that "
 "computer."
@@ -3517,7 +3517,7 @@ msgstr ""
 "Laden Sie es von der offiziellen Website herunter oder verwenden Sie Big "
 "Remote Play auf diesem Computer."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1346
+#: src/big_remote_play/ui/headscale_wizard.py:1347
 msgid ""
 "Download the .deb for your server from Headscale's releases page, then "
 "install it and Caddy."
@@ -3550,7 +3550,7 @@ msgstr ""
 "Jeder Finger berührt den Bildschirm dieses Computers, wo der Desktop "
 "Berührung akzeptiert."
 
-#: src/big_remote_play/ui/headscale_wizard.py:509
+#: src/big_remote_play/ui/headscale_wizard.py:510
 msgid "Easier and safer. Example: headscale.example.com"
 msgstr "Einfacher und sicherer. Beispiel: headscale.example.com"
 
@@ -3560,7 +3560,7 @@ msgstr "Der einfache Weg, Ihre Geräte von überall zu verbinden."
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1704
-#: src/big_remote_play/ui/private_network_view.py:861
+#: src/big_remote_play/ui/private_network_view.py:867
 msgid "Edit"
 msgstr "Bearbeiten"
 
@@ -3576,11 +3576,11 @@ msgstr "Benutzerdefinierte Auflösung bearbeiten"
 msgid "Edit layout"
 msgstr "Anordnung bearbeiten"
 
-#: src/big_remote_play/ui/private_network_view.py:861
+#: src/big_remote_play/ui/private_network_view.py:867
 msgid "Edit this saved network"
 msgstr "Dieses gespeicherte Netzwerk bearbeiten"
 
-#: src/big_remote_play/ui/private_network_view.py:930
+#: src/big_remote_play/ui/private_network_view.py:936
 #, python-brace-format
 msgid "Edit – {name}"
 msgstr "Bearbeiten – {name}"
@@ -3589,11 +3589,11 @@ msgstr "Bearbeiten – {name}"
 msgid "Efficient video compression"
 msgstr "Effiziente Videokompression"
 
-#: src/big_remote_play/ui/network_devices.py:581
+#: src/big_remote_play/ui/network_devices.py:583
 msgid "Email"
 msgstr "E-Mail"
 
-#: src/big_remote_play/ui/network_devices.py:581
+#: src/big_remote_play/ui/network_devices.py:583
 msgid "Email (optional)"
 msgstr "E-Mail (optional)"
 
@@ -3701,7 +3701,7 @@ msgstr "Sunshine-Passwort eingeben"
 msgid "Enter WIDTHxHEIGHT (e.g. 1920x1080):"
 msgstr "Geben Sie BREITExHÖHE ein (zum Beispiel 1920x1080):"
 
-#: src/big_remote_play/ui/private_network_view.py:945
+#: src/big_remote_play/ui/private_network_view.py:951
 msgid "Enter a 16-character hexadecimal Network ID."
 msgstr "Geben Sie eine 16-stellige hexadezimale Netzwerk-ID ein."
 
@@ -3711,7 +3711,7 @@ msgstr ""
 "Geben Sie einen Hostnamen oder eine IP-Adresse ein, ohne URL oder "
 "Leerzeichen."
 
-#: src/big_remote_play/ui/network_devices.py:594
+#: src/big_remote_play/ui/network_devices.py:596
 msgid "Enter a valid email address."
 msgstr "Geben Sie eine gültige E-Mail-Adresse ein."
 
@@ -3783,7 +3783,7 @@ msgstr "Entropie-Codierungsmodus"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1878
-#: src/big_remote_play/ui/private_network_view.py:955
+#: src/big_remote_play/ui/private_network_view.py:961
 msgid "Entry updated"
 msgstr "Eintrag aktualisiert"
 
@@ -3891,17 +3891,17 @@ msgstr "Alles andere funktioniert auch ohne."
 msgid "Everything is ready"
 msgstr "Alles ist bereit"
 
-#: src/big_remote_play/ui/headscale_wizard.py:539
-#: src/big_remote_play/ui/headscale_wizard.py:568
+#: src/big_remote_play/ui/headscale_wizard.py:540
+#: src/big_remote_play/ui/headscale_wizard.py:569
 msgid "Example: headscale.example.com"
 msgstr "Beispiel: headscale.example.com"
 
 #: src/big_remote_play/ui/headscale_wizard.py:92
-#: src/big_remote_play/ui/headscale_wizard.py:1156
+#: src/big_remote_play/ui/headscale_wizard.py:1157
 msgid "Example: headscale.example.com or 203.0.113.10"
 msgstr "Beispiel: headscale.example.com oder 203.0.113.10"
 
-#: src/big_remote_play/ui/headscale_wizard.py:610
+#: src/big_remote_play/ui/headscale_wizard.py:611
 msgid "Example: mydomain.dpdns.org"
 msgstr "Beispiel: mydomain.dpdns.org"
 
@@ -4010,7 +4010,7 @@ msgstr ""
 "Finger drücken die Tasten des Bildschirm-Controllers, mehrere gleichzeitig. "
 "Nichts wird zu einem Mausklick."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1798
+#: src/big_remote_play/ui/headscale_wizard.py:1835
 msgid "Finish"
 msgstr "Abschließen"
 
@@ -4042,7 +4042,7 @@ msgstr "Firewall-Dienst"
 msgid "Fix"
 msgstr "Beheben"
 
-#: src/big_remote_play/ui/headscale_wizard.py:847
+#: src/big_remote_play/ui/headscale_wizard.py:848
 #, python-brace-format
 msgid "Fix it or delete it: {found}"
 msgstr "Korrigieren oder löschen Sie ihn: {found}"
@@ -4092,7 +4092,7 @@ msgstr ""
 "Für den Bildschirm-Controller installiert Big Remote Play ein weiteres "
 "Programm, nachdem es einmal nach Ihrem Passwort gefragt hat."
 
-#: src/big_remote_play/ui/private_network_view.py:902
+#: src/big_remote_play/ui/private_network_view.py:908
 #, python-brace-format
 msgid "Form filled for {name}"
 msgstr "Formular ausgefüllt für {name}"
@@ -4118,7 +4118,7 @@ msgstr "Bildrate"
 msgid "Frames per second"
 msgstr "Bilder pro Sekunde"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1814
+#: src/big_remote_play/ui/headscale_wizard.py:1851
 msgid "From Google Play or the App Store."
 msgstr "Aus Google Play oder dem App Store."
 
@@ -4235,7 +4235,7 @@ msgstr "Spiele erkennen ihn"
 msgid "Games the other device can start from Moonlight"
 msgstr "Spiele, die das andere Gerät aus Moonlight starten kann"
 
-#: src/big_remote_play/ui/provider_page.py:1300
+#: src/big_remote_play/ui/provider_page.py:1307
 msgid "Gaming network"
 msgstr "Spielenetzwerk"
 
@@ -4245,8 +4245,8 @@ msgstr "Spielenetzwerk"
 msgid "General"
 msgstr "Allgemein"
 
-#: src/big_remote_play/ui/headscale_wizard.py:623
 #: src/big_remote_play/ui/headscale_wizard.py:624
+#: src/big_remote_play/ui/headscale_wizard.py:625
 msgid "Get a domain"
 msgstr "Domain besorgen"
 
@@ -4259,7 +4259,7 @@ msgstr ""
 msgid "Gives the server a secure HTTPS address."
 msgstr "Gibt dem Server eine sichere HTTPS-Adresse."
 
-#: src/big_remote_play/ui/network_devices.py:769
+#: src/big_remote_play/ui/network_devices.py:771
 msgid "Go back and choose Add device again to keep looking."
 msgstr ""
 "Gehen Sie zurück und wählen Sie erneut „Gerät hinzufügen“, um weiterzusuchen."
@@ -4325,16 +4325,16 @@ msgstr[1] ""
 "Gäste erhalten Maus und Tastatur {count} Sekunden, nachdem Sie sie nicht "
 "mehr benutzen, zurück."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1291
+#: src/big_remote_play/ui/headscale_wizard.py:1292
 msgid "Guided server setup"
 msgstr "Geführte Servereinrichtung"
 
 #: src/big_remote_play/ui/guided_setup.py:121
-#: src/big_remote_play/ui/guided_setup.py:143
-#: src/big_remote_play/ui/guided_setup.py:184
-#: src/big_remote_play/ui/guided_setup.py:207
-#: src/big_remote_play/ui/guided_setup.py:286
-#: src/big_remote_play/ui/guided_setup.py:329
+#: src/big_remote_play/ui/guided_setup.py:142
+#: src/big_remote_play/ui/guided_setup.py:183
+#: src/big_remote_play/ui/guided_setup.py:206
+#: src/big_remote_play/ui/guided_setup.py:285
+#: src/big_remote_play/ui/guided_setup.py:328
 msgid "Guided setup"
 msgstr "Geführte Einrichtung"
 
@@ -4384,24 +4384,24 @@ msgstr "Headscale-API-Schlüssel"
 msgid "Headscale and Caddy must be installed first."
 msgstr "Headscale und Caddy müssen zuerst installiert werden."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1232
+#: src/big_remote_play/ui/headscale_wizard.py:1233
 msgid "Headscale answers"
 msgstr "Headscale antwortet"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1048
+#: src/big_remote_play/ui/headscale_wizard.py:1049
 msgid "Headscale did not start."
 msgstr "Headscale ist nicht gestartet."
 
-#: src/big_remote_play/ui/headscale_wizard.py:335
+#: src/big_remote_play/ui/headscale_wizard.py:336
 msgid "Headscale gives you your own private network server."
 msgstr ""
 "Mit Headscale erhalten Sie Ihren eigenen Server für ein privates Netzwerk."
 
-#: src/big_remote_play/ui/headscale_wizard.py:461
+#: src/big_remote_play/ui/headscale_wizard.py:462
 msgid "Headscale may work better on a VPS."
 msgstr "Headscale funktioniert auf einem VPS möglicherweise besser."
 
-#: src/big_remote_play/ui/headscale_wizard.py:764
+#: src/big_remote_play/ui/headscale_wizard.py:765
 msgid ""
 "Headscale needs a direct connection to your server. Do not use Cloudflare "
 "Tunnel for it either."
@@ -4409,7 +4409,7 @@ msgstr ""
 "Headscale braucht eine direkte Verbindung zu Ihrem Server. Verwenden Sie "
 "dafür auch nicht Cloudflare Tunnel."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1039
+#: src/big_remote_play/ui/headscale_wizard.py:1040
 msgid "Headscale on this computer has its own settings."
 msgstr "Headscale auf diesem Computer hat eigene Einstellungen."
 
@@ -4422,7 +4422,7 @@ msgstr ""
 "Headscale auf diesem Computer ist bereits für ${current} eingerichtet. Es "
 "wurde nichts geändert."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1038
+#: src/big_remote_play/ui/headscale_wizard.py:1039
 msgid "Headscale on this computer is already set up for another address."
 msgstr ""
 "Headscale auf diesem Computer ist bereits für eine andere Adresse "
@@ -4435,7 +4435,7 @@ msgstr ""
 "Headscale auf diesem Computer verwendet eine benutzerdefinierte Listen-"
 "Adresse. Es wurde nichts geändert."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1037
+#: src/big_remote_play/ui/headscale_wizard.py:1038
 msgid "Headscale or Caddy is not installed."
 msgstr "Headscale oder Caddy ist nicht installiert."
 
@@ -4443,21 +4443,21 @@ msgstr "Headscale oder Caddy ist nicht installiert."
 msgid "Headscale server"
 msgstr "Headscale-Server"
 
-#: src/big_remote_play/ui/headscale_wizard.py:304
+#: src/big_remote_play/ui/headscale_wizard.py:305
 msgid "Headscale setup"
 msgstr "Headscale-Einrichtung"
 
-#: src/big_remote_play/ui/network_devices.py:975
+#: src/big_remote_play/ui/network_devices.py:977
 msgid "Headscale uses the regular Tailscale client."
 msgstr "Headscale verwendet den normalen Tailscale-Client."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1253
+#: src/big_remote_play/ui/headscale_wizard.py:1254
 #: src/big_remote_play/ui/provider_page.py:1222
 #, python-brace-format
 msgid "Headscale {version}"
 msgstr "Headscale {version}"
 
-#: src/big_remote_play/ui/provider_page.py:1289
+#: src/big_remote_play/ui/provider_page.py:1296
 msgid ""
 "Headscale's original settings come back and it stops. Devices on this server "
 "will no longer connect."
@@ -4473,12 +4473,12 @@ msgstr "Hilfe"
 msgid "Help and diagnostics"
 msgstr "Hilfe und Diagnose"
 
-#: src/big_remote_play/ui/headscale_wizard.py:531
+#: src/big_remote_play/ui/headscale_wizard.py:532
 msgid "Help me get one"
 msgstr "Helfen Sie mir, eine zu bekommen"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1875
-#: src/big_remote_play/ui/network_devices.py:952
+#: src/big_remote_play/ui/headscale_wizard.py:1912
+#: src/big_remote_play/ui/network_devices.py:954
 msgid "Hidden. Use Copy."
 msgstr "Verborgen. Verwenden Sie Kopieren."
 
@@ -4591,11 +4591,11 @@ msgstr "Vorrang für den Host"
 msgid "Host input priority is not working"
 msgstr "Der Vorrang für den Host funktioniert nicht"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1438
+#: src/big_remote_play/ui/headscale_wizard.py:1439
 msgid "How do you want to add this computer?"
 msgstr "Wie möchten Sie diesen Computer hinzufügen?"
 
-#: src/big_remote_play/ui/guided_setup.py:287
+#: src/big_remote_play/ui/guided_setup.py:286
 msgid "How do you want to connect?"
 msgstr "Wie möchten Sie sich verbinden?"
 
@@ -4617,7 +4617,7 @@ msgstr ""
 "Wie lange in Millisekunden auf Daten von Moonlight warten, bevor der Stream "
 "heruntergefahren wird?"
 
-#: src/big_remote_play/ui/headscale_wizard.py:507
+#: src/big_remote_play/ui/headscale_wizard.py:508
 msgid "How should your Headscale server be reached?"
 msgstr "Wie soll Ihr Headscale-Server erreichbar sein?"
 
@@ -4625,19 +4625,19 @@ msgstr "Wie soll Ihr Headscale-Server erreichbar sein?"
 msgid "How this computer shares"
 msgstr "Wie dieser Computer teilt"
 
-#: src/big_remote_play/ui/private_network_view.py:628
+#: src/big_remote_play/ui/private_network_view.py:629
 msgid "How to create a free network, step by step."
 msgstr "So erstellen Sie ein kostenloses Netzwerk, Schritt für Schritt."
 
-#: src/big_remote_play/ui/headscale_wizard.py:787
+#: src/big_remote_play/ui/headscale_wizard.py:788
 msgid "I added the record"
 msgstr "Ich habe den Eintrag hinzugefügt"
 
-#: src/big_remote_play/ui/headscale_wizard.py:530
+#: src/big_remote_play/ui/headscale_wizard.py:531
 msgid "I already own a domain"
 msgstr "Ich habe bereits eine Domain"
 
-#: src/big_remote_play/ui/guided_setup.py:290
+#: src/big_remote_play/ui/guided_setup.py:289
 msgid "I already use ZeroTier"
 msgstr "Ich nutze bereits ZeroTier"
 
@@ -4645,8 +4645,8 @@ msgstr "Ich nutze bereits ZeroTier"
 msgid "I cannot connect"
 msgstr "Ich kann mich nicht verbinden"
 
-#: src/big_remote_play/ui/guided_setup.py:325
-#: src/big_remote_play/ui/private_network_view.py:627
+#: src/big_remote_play/ui/guided_setup.py:324
+#: src/big_remote_play/ui/private_network_view.py:628
 msgid "I don't have a code"
 msgstr "Ich habe keinen Code"
 
@@ -4682,7 +4682,7 @@ msgstr "IP-Adresse, an die der Dienst gebunden werden soll"
 msgid "IP address: {address}"
 msgstr "IP-Adresse: {address}"
 
-#: src/big_remote_play/ui/headscale_wizard.py:755
+#: src/big_remote_play/ui/headscale_wizard.py:756
 msgid "IPv4 address"
 msgstr "IPv4-Adresse"
 
@@ -4698,7 +4698,7 @@ msgstr "Nur IPv4"
 msgid "IPv6"
 msgstr "IPv6"
 
-#: src/big_remote_play/ui/headscale_wizard.py:782
+#: src/big_remote_play/ui/headscale_wizard.py:783
 msgid "IPv6 address"
 msgstr "IPv6-Adresse"
 
@@ -4864,7 +4864,7 @@ msgstr ""
 "Wählen Sie in Big Remote Play auf dem anderen PC Nach Code suchen. Dies ist "
 "nicht der Kopplungscode."
 
-#: src/big_remote_play/ui/network_devices.py:976
+#: src/big_remote_play/ui/network_devices.py:978
 msgid ""
 "In Big Remote Play, open Connect your devices → Headscale and enter this "
 "server address."
@@ -4872,14 +4872,14 @@ msgstr ""
 "Öffnen Sie in Big Remote Play „Ihre Geräte verbinden“ → Headscale und geben "
 "Sie die Adresse dieses Servers ein."
 
-#: src/big_remote_play/ui/network_devices.py:687
+#: src/big_remote_play/ui/network_devices.py:689
 msgid ""
 "In Big Remote Play, open Connect your devices → ZeroTier and type this code."
 msgstr ""
 "Öffnen Sie in Big Remote Play „Ihre Geräte verbinden“ → ZeroTier und geben "
 "Sie diesen Code ein."
 
-#: src/big_remote_play/ui/headscale_wizard.py:761
+#: src/big_remote_play/ui/headscale_wizard.py:762
 msgid "In Cloudflare: DNS → Records → Add record."
 msgstr "In Cloudflare: DNS → Records → Add record."
 
@@ -4931,14 +4931,14 @@ msgstr ""
 "Öffnen Sie in ZeroTier Central das Netzwerk und erlauben Sie jeden Computer "
 "unter Members. Bis dahin wartet er auf die Freigabe."
 
-#: src/big_remote_play/ui/network_devices.py:893
+#: src/big_remote_play/ui/network_devices.py:895
 msgid ""
 "In the admin console, open Machines, choose this computer, then “Share…”."
 msgstr ""
 "Öffnen Sie in der Admin-Konsole „Machines“, wählen Sie diesen Computer und "
 "dann „Share…“."
 
-#: src/big_remote_play/ui/network_devices.py:911
+#: src/big_remote_play/ui/network_devices.py:913
 msgid "In the admin console, open Users and choose “Invite users”."
 msgstr "Öffnen Sie in der Admin-Konsole „Users“ und wählen Sie „Invite users“."
 
@@ -4963,7 +4963,7 @@ msgstr ""
 "verschieben das Bild."
 
 #. TRANSLATORS: {programs} is one program name, or several separated by commas, such as "nginx".
-#: src/big_remote_play/ui/headscale_wizard.py:1054
+#: src/big_remote_play/ui/headscale_wizard.py:1055
 #, python-brace-format
 msgid "In use by: {programs}"
 msgstr ""
@@ -5022,27 +5022,27 @@ msgstr "Installieren"
 msgid "Install Big WM Virtual Keyboard (package {package})"
 msgstr "Installieren Sie Big WM Virtual Keyboard (Paket {package})"
 
-#: src/big_remote_play/ui/headscale_wizard.py:889
 #: src/big_remote_play/ui/headscale_wizard.py:890
+#: src/big_remote_play/ui/headscale_wizard.py:891
 msgid "Install Headscale"
 msgstr "Headscale installieren"
 
-#: src/big_remote_play/ui/headscale_wizard.py:857
-#: src/big_remote_play/ui/headscale_wizard.py:1340
+#: src/big_remote_play/ui/headscale_wizard.py:858
+#: src/big_remote_play/ui/headscale_wizard.py:1341
 msgid "Install Headscale and Caddy"
 msgstr "Headscale und Caddy installieren"
 
-#: src/big_remote_play/ui/network_devices.py:919
-#: src/big_remote_play/ui/network_devices.py:975
+#: src/big_remote_play/ui/network_devices.py:921
+#: src/big_remote_play/ui/network_devices.py:977
 msgid "Install Tailscale"
 msgstr "Tailscale installieren"
 
-#: src/big_remote_play/ui/network_devices.py:686
+#: src/big_remote_play/ui/network_devices.py:688
 msgid "Install ZeroTier"
 msgstr "ZeroTier installieren"
 
-#: src/big_remote_play/ui/headscale_wizard.py:867
-#: src/big_remote_play/ui/private_network_view.py:499
+#: src/big_remote_play/ui/headscale_wizard.py:868
+#: src/big_remote_play/ui/private_network_view.py:500
 #: src/big_remote_play/ui/provider_page.py:618
 msgid "Install and continue"
 msgstr "Installieren und weiter"
@@ -5057,7 +5057,7 @@ msgstr ""
 "Installieren Sie das Paket miniupnpc und starten Sie die Freigabe dann "
 "erneut."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1037
+#: src/big_remote_play/ui/headscale_wizard.py:1038
 msgid "Install them above first."
 msgstr "Installieren Sie sie zuerst oben."
 
@@ -5179,18 +5179,18 @@ msgstr "Ungültiger Startbefehl"
 msgid "Invalid port"
 msgstr "Ungültiger Port"
 
-#: src/big_remote_play/ui/network_devices.py:889
-#: src/big_remote_play/ui/network_devices.py:907
+#: src/big_remote_play/ui/network_devices.py:891
+#: src/big_remote_play/ui/network_devices.py:909
 msgid "Invitation"
 msgstr "Einladung"
 
-#: src/big_remote_play/ui/network_devices.py:859
-#: src/big_remote_play/ui/network_devices.py:864
+#: src/big_remote_play/ui/network_devices.py:861
+#: src/big_remote_play/ui/network_devices.py:866
 msgid "Invitation created"
 msgstr "Einladung erstellt"
 
-#: src/big_remote_play/ui/network_devices.py:860
-#: src/big_remote_play/ui/network_devices.py:861
+#: src/big_remote_play/ui/network_devices.py:862
+#: src/big_remote_play/ui/network_devices.py:863
 msgid "Invitation link"
 msgstr "Einladungslink"
 
@@ -5200,7 +5200,7 @@ msgid ""
 "Test it from another network, such as the phone on mobile data."
 msgstr ""
 
-#: src/big_remote_play/ui/headscale_wizard.py:1772
+#: src/big_remote_play/ui/headscale_wizard.py:1809
 msgid ""
 "It adds one computer and stops working after one hour. It is not an "
 "administrator key."
@@ -5208,7 +5208,7 @@ msgstr ""
 "Er fügt einen Computer hinzu und funktioniert nach einer Stunde nicht mehr. "
 "Er ist kein Administratorschlüssel."
 
-#: src/big_remote_play/ui/headscale_wizard.py:876
+#: src/big_remote_play/ui/headscale_wizard.py:877
 msgid ""
 "It also allows ports 80 and 443 in this computer's firewall, when a firewall "
 "is active."
@@ -5224,7 +5224,7 @@ msgstr ""
 "Er antwortet im Netzwerk, aber nicht auf dem Port von Sunshine. Öffnen Sie "
 "auf dem Spiele-PC Teilen und wählen Sie In der Firewall erlauben."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1890
+#: src/big_remote_play/ui/headscale_wizard.py:1927
 msgid "It appears here once it joins."
 msgstr "Es erscheint hier, sobald es beigetreten ist."
 
@@ -5241,11 +5241,11 @@ msgid "It could not start. Stop and start sharing again."
 msgstr ""
 "Konnte nicht starten. Beenden Sie die Freigabe und starten Sie sie erneut."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1876
+#: src/big_remote_play/ui/headscale_wizard.py:1913
 msgid "It is shown only now and is not stored."
 msgstr "Er wird nur jetzt angezeigt und nicht gespeichert."
 
-#: src/big_remote_play/ui/network_devices.py:950
+#: src/big_remote_play/ui/network_devices.py:952
 msgid ""
 "It is shown only now and is not stored. Save it in a file named in the "
 "command, run the command, then delete the file."
@@ -5261,7 +5261,7 @@ msgstr ""
 "Es wird verschlüsselt im Schlüsselbund des Systems gespeichert und mit Ihrer "
 "Sitzung entsperrt."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1888
+#: src/big_remote_play/ui/headscale_wizard.py:1925
 msgid ""
 "It joined this network before. Turn on Tailscale on it, then check again."
 msgstr ""
@@ -5280,7 +5280,7 @@ msgstr ""
 "Er ist möglicherweise gesperrt. Entsperren Sie ihn und versuchen Sie es dann "
 "erneut. Die Freigabe funktioniert weiterhin."
 
-#: src/big_remote_play/ui/network_devices.py:562
+#: src/big_remote_play/ui/network_devices.py:564
 msgid ""
 "It may have expired: start the sign-in again on the other device and use the "
 "new code."
@@ -5306,7 +5306,7 @@ msgstr ""
 "aufnehmen kann. Aktualisieren Sie Sunshine und öffnen Sie Big Remote Play "
 "dann erneut."
 
-#: src/big_remote_play/ui/headscale_wizard.py:839
+#: src/big_remote_play/ui/headscale_wizard.py:840
 #, python-brace-format
 msgid "It points to {found}, not {expected}."
 msgstr "Das Ziel ist {found}, nicht {expected}."
@@ -5316,7 +5316,7 @@ msgstr "Das Ziel ist {found}, nicht {expected}."
 msgid "It reached this computer as {controllers}."
 msgstr "Er ist auf diesem Computer als {controllers} angekommen."
 
-#: src/big_remote_play/ui/network_devices.py:689
+#: src/big_remote_play/ui/network_devices.py:691
 msgid "It shows up in the list below within a minute."
 msgstr "Er erscheint innerhalb einer Minute in der Liste unten."
 
@@ -5344,12 +5344,12 @@ msgstr ""
 msgid "It will need to be added again before it can connect."
 msgstr "Es muss erneut hinzugefügt werden, bevor es sich verbinden kann."
 
-#: src/big_remote_play/ui/provider_page.py:1350
+#: src/big_remote_play/ui/provider_page.py:1357
 #, python-brace-format
 msgid "Its code is {code}. Join it now, or later with this code."
 msgstr ""
 
-#: src/big_remote_play/ui/headscale_wizard.py:1057
+#: src/big_remote_play/ui/headscale_wizard.py:1058
 #, python-brace-format
 msgid "Its log says why: {command}"
 msgstr ""
@@ -5396,21 +5396,21 @@ msgstr "Treten Sie einem vorhandenen Netzwerk mit dessen Netzwerk-ID bei."
 msgid "Join another network"
 msgstr "Einem weiteren Netzwerk beitreten"
 
-#: src/big_remote_play/ui/provider_page.py:1351
+#: src/big_remote_play/ui/provider_page.py:1358
 #: src/big_remote_play/ui/zerotier_join.py:107
 #: src/big_remote_play/ui/zerotier_join.py:177
 msgid "Join network"
 msgstr "Netzwerk beitreten"
 
-#: src/big_remote_play/ui/network_devices.py:679
+#: src/big_remote_play/ui/network_devices.py:681
 msgid "Join or create a network first"
 msgstr "Treten Sie zuerst einem Netzwerk bei oder erstellen Sie eines"
 
-#: src/big_remote_play/ui/network_devices.py:687
+#: src/big_remote_play/ui/network_devices.py:689
 msgid "Join this network"
 msgstr "Diesem Netzwerk beitreten"
 
-#: src/big_remote_play/ui/guided_setup.py:290
+#: src/big_remote_play/ui/guided_setup.py:289
 msgid "Join using the code of your network."
 msgstr "Treten Sie mit dem Code Ihres Netzwerks bei."
 
@@ -5431,7 +5431,7 @@ msgstr "KDE-Bildschirmaufnahme (KWin)"
 msgid "KMS (Direct)"
 msgstr "KMS (direkt)"
 
-#: src/big_remote_play/ui/headscale_wizard.py:764
+#: src/big_remote_play/ui/headscale_wizard.py:765
 msgid "Keep Proxy status = DNS only"
 msgstr "Proxy status = DNS only beibehalten"
 
@@ -5457,7 +5457,7 @@ msgstr ""
 "Bei Verwendung eines VPN die Portweiterleitung am Router deaktiviert lassen. "
 "Änderungen gelten nach einem Neustart der Freigabe."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1364
+#: src/big_remote_play/ui/headscale_wizard.py:1365
 msgid ""
 "Keep the API key: Big Remote Play asks for it in the next step. It manages "
 "the server; never give it to a guest."
@@ -5502,12 +5502,12 @@ msgstr ""
 "Nur aufbewahrt, bis Sie Big Remote Play schließen: Der Schlüsselbund des "
 "Systems hat es nicht gespeichert."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1876
-#: src/big_remote_play/ui/network_devices.py:950
+#: src/big_remote_play/ui/headscale_wizard.py:1913
+#: src/big_remote_play/ui/network_devices.py:952
 msgid "Key created"
 msgstr "Schlüssel erstellt"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1415
+#: src/big_remote_play/ui/headscale_wizard.py:1416
 msgid "Key for this computer"
 msgstr "Schlüssel für diesen Computer"
 
@@ -5649,11 +5649,11 @@ msgstr "Weniger als eine Minute"
 msgid "Let Sunshine choose the screen capture again"
 msgstr "Sunshine die Bildschirmaufnahme wieder selbst wählen lassen"
 
-#: src/big_remote_play/ui/guided_setup.py:208
+#: src/big_remote_play/ui/guided_setup.py:207
 msgid "Let's create a secure connection"
 msgstr "Richten wir eine sichere Verbindung ein"
 
-#: src/big_remote_play/ui/guided_setup.py:185
+#: src/big_remote_play/ui/guided_setup.py:184
 #: src/big_remote_play/ui/host_view.py:2685
 #: src/big_remote_play/ui/main_window.py:1260
 #: src/big_remote_play/ui/touch_controls.py:285
@@ -5768,7 +5768,7 @@ msgstr ""
 "Suchen Sie nach einem Fenster von KWallet oder des Schlüsselbunds, eventuell "
 "hinter diesem, und entsperren Sie es mit Ihrem Anmeldepasswort."
 
-#: src/big_remote_play/ui/guided_setup.py:203
+#: src/big_remote_play/ui/guided_setup.py:202
 msgid "Looking for a connection on this computer…"
 msgstr "Suche nach einer Verbindung auf diesem Computer…"
 
@@ -5780,7 +5780,7 @@ msgstr "Suche nach einer Verbindung, die bereits funktioniert."
 msgid "Looking for devices…"
 msgstr "Geräte werden gesucht…"
 
-#: src/big_remote_play/ui/network_devices.py:707
+#: src/big_remote_play/ui/network_devices.py:709
 msgid "Looking for new devices…"
 msgstr "Suche nach neuen Geräten…"
 
@@ -6104,7 +6104,7 @@ msgstr "Weitere Aktionen"
 msgid "More exposed than a private VPN"
 msgstr "Stärker exponiert als ein privates VPN"
 
-#: src/big_remote_play/ui/private_network_view.py:583
+#: src/big_remote_play/ui/private_network_view.py:584
 msgid "More options"
 msgstr "Weitere Optionen"
 
@@ -6166,7 +6166,7 @@ msgstr "Stummgeschaltet"
 msgid "My controller does not work"
 msgstr "Mein Controller funktioniert nicht"
 
-#: src/big_remote_play/ui/private_network_view.py:562
+#: src/big_remote_play/ui/private_network_view.py:563
 msgid "My network"
 msgstr "Mein Netzwerk"
 
@@ -6183,13 +6183,13 @@ msgid "NVIDIA NVENC"
 msgstr "NVIDIA NVENC"
 
 #: src/big_remote_play/ui/game_library_dialog.py:393
-#: src/big_remote_play/ui/headscale_wizard.py:754
-#: src/big_remote_play/ui/headscale_wizard.py:781
+#: src/big_remote_play/ui/headscale_wizard.py:755
+#: src/big_remote_play/ui/headscale_wizard.py:782
 #: src/big_remote_play/ui/network_common.py:321
 msgid "Name"
 msgstr "Name"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1229
+#: src/big_remote_play/ui/headscale_wizard.py:1230
 msgid "Name found"
 msgstr "Name gefunden"
 
@@ -6197,7 +6197,7 @@ msgstr "Name gefunden"
 msgid "Name on the network"
 msgstr "Name im Netzwerk"
 
-#: src/big_remote_play/ui/headscale_wizard.py:696
+#: src/big_remote_play/ui/headscale_wizard.py:697
 msgid "Nameserver"
 msgstr "Nameserver"
 
@@ -6253,8 +6253,8 @@ msgstr "Netzwerk"
 # line: 1069
 # line: 1666
 #: src/big_remote_play/ui/network_devices.py:266
-#: src/big_remote_play/ui/private_network_view.py:877
-#: src/big_remote_play/ui/private_network_view.py:920
+#: src/big_remote_play/ui/private_network_view.py:883
+#: src/big_remote_play/ui/private_network_view.py:926
 #: src/big_remote_play/ui/provider_page.py:1070
 msgid "Network ID"
 msgstr "Netzwerk-ID"
@@ -6263,7 +6263,7 @@ msgstr "Netzwerk-ID"
 msgid "Network and access"
 msgstr "Netzwerk und Zugriff"
 
-#: src/big_remote_play/ui/network_devices.py:696
+#: src/big_remote_play/ui/network_devices.py:698
 #: src/big_remote_play/ui/zerotier_join.py:150
 msgid "Network code"
 msgstr "Netzwerkcode"
@@ -6274,11 +6274,11 @@ msgstr "Netzwerkcode nicht gefunden"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 505
-#: src/big_remote_play/ui/provider_page.py:1356
+#: src/big_remote_play/ui/provider_page.py:1363
 msgid "Network created"
 msgstr "Netzwerk erstellt"
 
-#: src/big_remote_play/ui/provider_page.py:1356
+#: src/big_remote_play/ui/provider_page.py:1363
 msgid ""
 "Network created. This computer still needs approval: open Manage network to "
 "approve it."
@@ -6289,7 +6289,7 @@ msgid "Network left"
 msgstr "Netzwerk wurde verlassen"
 
 #: src/big_remote_play/ui/provider_page.py:1063
-#: src/big_remote_play/ui/provider_page.py:1299
+#: src/big_remote_play/ui/provider_page.py:1306
 msgid "Network name"
 msgstr "Netzwerkname"
 
@@ -6302,7 +6302,7 @@ msgstr "Netzwerk nicht gefunden"
 msgid "Network: {name}"
 msgstr "Netzwerk: {name}"
 
-#: src/big_remote_play/ui/private_network_view.py:658
+#: src/big_remote_play/ui/private_network_view.py:659
 msgid "Networks this PC joined before."
 msgstr "Netzwerke, denen dieser PC zuvor beigetreten ist."
 
@@ -6325,7 +6325,7 @@ msgstr "Neues Passwort"
 msgid "New Username"
 msgstr "Neuer Benutzername"
 
-#: src/big_remote_play/ui/network_devices.py:986
+#: src/big_remote_play/ui/network_devices.py:988
 msgid "New computers belong to"
 msgstr "Neue Computer gehören zu"
 
@@ -6333,7 +6333,7 @@ msgstr "Neue Computer gehören zu"
 msgid "New connection request"
 msgstr "Neue Verbindungsanfrage"
 
-#: src/big_remote_play/ui/network_devices.py:706
+#: src/big_remote_play/ui/network_devices.py:708
 msgid "New devices appear here while this page is open."
 msgstr "Neue Geräte erscheinen hier, solange diese Seite geöffnet ist."
 
@@ -6352,24 +6352,24 @@ msgstr ""
 msgid "New passwords do not match."
 msgstr "Die neuen Passwörter stimmen nicht überein."
 
-#: src/big_remote_play/ui/headscale_wizard.py:308
-#: src/big_remote_play/ui/headscale_wizard.py:465
-#: src/big_remote_play/ui/headscale_wizard.py:722
-#: src/big_remote_play/ui/headscale_wizard.py:824
-#: src/big_remote_play/ui/headscale_wizard.py:1139
-#: src/big_remote_play/ui/headscale_wizard.py:1283
-#: src/big_remote_play/ui/headscale_wizard.py:1710
-#: src/big_remote_play/ui/headscale_wizard.py:1928
+#: src/big_remote_play/ui/headscale_wizard.py:309
+#: src/big_remote_play/ui/headscale_wizard.py:466
+#: src/big_remote_play/ui/headscale_wizard.py:723
+#: src/big_remote_play/ui/headscale_wizard.py:825
+#: src/big_remote_play/ui/headscale_wizard.py:1140
+#: src/big_remote_play/ui/headscale_wizard.py:1284
+#: src/big_remote_play/ui/headscale_wizard.py:1742
+#: src/big_remote_play/ui/headscale_wizard.py:1965
 msgid "Next"
 msgstr "Weiter"
 
-#: src/big_remote_play/ui/headscale_wizard.py:531
-#: src/big_remote_play/ui/headscale_wizard.py:1236
+#: src/big_remote_play/ui/headscale_wizard.py:532
+#: src/big_remote_play/ui/headscale_wizard.py:1237
 #: src/big_remote_play/ui/host_view.py:4655
 msgid "No"
 msgstr "Nein"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1627
+#: src/big_remote_play/ui/headscale_wizard.py:1659
 msgid "No API key for this server yet."
 msgstr "Noch kein API-Schlüssel für diesen Server."
 
@@ -6393,7 +6393,7 @@ msgstr "Kein Konto gefunden"
 msgid "No active connection found"
 msgstr "Keine aktive Verbindung gefunden"
 
-#: src/big_remote_play/ui/headscale_wizard.py:472
+#: src/big_remote_play/ui/headscale_wizard.py:473
 msgid "No answer from the address services."
 msgstr "Keine Antwort von den Adressdiensten."
 
@@ -6460,7 +6460,7 @@ msgid "No controller has arrived from the other computer"
 msgstr "Vom anderen Computer ist kein Controller angekommen"
 
 #: src/big_remote_play/ui/guest_view.py:2076
-#: src/big_remote_play/ui/headscale_wizard.py:486
+#: src/big_remote_play/ui/headscale_wizard.py:487
 #: src/big_remote_play/ui/network_common.py:245
 #: src/big_remote_play/ui/provider_page.py:1078
 #: src/big_remote_play/ui/provider_page.py:1228
@@ -6483,7 +6483,7 @@ msgstr ""
 "Beenden Sie den Stream für alle, starten Sie die Kopplung auf dem neuen "
 "Gerät erneut und geben Sie hier dessen neuen Code ein."
 
-#: src/big_remote_play/ui/network_devices.py:770
+#: src/big_remote_play/ui/network_devices.py:772
 msgid "No device is waiting yet…"
 msgstr "Noch wartet kein Gerät…"
 
@@ -6562,7 +6562,7 @@ msgstr ""
 "Keine Protokolle verfügbar (Sunshine läuft nicht oder es fehlen "
 "Anmeldedaten)."
 
-#: src/big_remote_play/ui/guided_setup.py:347
+#: src/big_remote_play/ui/guided_setup.py:346
 msgid "No network code?"
 msgstr "Kein Netzwerkcode?"
 
@@ -6578,7 +6578,7 @@ msgstr "Noch spielt niemand"
 msgid "No other device online to measure"
 msgstr "Kein anderes Gerät online zum Messen"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1890
+#: src/big_remote_play/ui/headscale_wizard.py:1927
 #: src/big_remote_play/ui/network_devices.py:251
 #: src/big_remote_play/ui/provider_page.py:689
 #: src/big_remote_play/ui/provider_page.py:710
@@ -6601,7 +6601,7 @@ msgstr "Kein Zeiger, aber Tippen klickt trotzdem"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1629
-#: src/big_remote_play/ui/private_network_view.py:827
+#: src/big_remote_play/ui/private_network_view.py:833
 msgid "No previous networks"
 msgstr "Keine vorherigen Netzwerke"
 
@@ -6680,7 +6680,7 @@ msgid "Nobody is playing now. The line starts when a device plays."
 msgstr "Gerade spielt niemand. Die Linie beginnt, sobald ein Gerät spielt."
 
 #: src/big_remote_play/ui/network_devices.py:264
-#: src/big_remote_play/ui/network_devices.py:758
+#: src/big_remote_play/ui/network_devices.py:760
 #: src/big_remote_play/ui/provider_page.py:1061
 #: src/big_remote_play/ui/zerotier_join.py:418
 msgid "Node ID"
@@ -6704,7 +6704,7 @@ msgstr "Keine: Der Ton wird direkt aufgenommen"
 msgid "None: voice calls are sent (Voice calls is on)"
 msgstr "Keine: Sprachanrufe werden gesendet („Sprachanrufe“ ist eingeschaltet)"
 
-#: src/big_remote_play/ui/network_devices.py:540
+#: src/big_remote_play/ui/network_devices.py:542
 msgid "Not approved"
 msgstr "Nicht bestätigt"
 
@@ -6715,7 +6715,7 @@ msgid "Not available"
 msgstr "Nicht verfügbar"
 
 #: src/big_remote_play/ui/guest_view.py:2054
-#: src/big_remote_play/ui/headscale_wizard.py:1236
+#: src/big_remote_play/ui/headscale_wizard.py:1237
 msgid "Not checked"
 msgstr "Nicht geprüft"
 
@@ -6843,9 +6843,9 @@ msgstr ""
 msgid "Not signed in"
 msgstr "Nicht angemeldet"
 
-#: src/big_remote_play/ui/headscale_wizard.py:308
-#: src/big_remote_play/ui/headscale_wizard.py:863
-#: src/big_remote_play/ui/headscale_wizard.py:973
+#: src/big_remote_play/ui/headscale_wizard.py:309
+#: src/big_remote_play/ui/headscale_wizard.py:864
+#: src/big_remote_play/ui/headscale_wizard.py:974
 msgid "Not yet"
 msgstr "Noch nicht"
 
@@ -6900,20 +6900,20 @@ msgstr "Nichts zu tun: Das Genehmigen von Geräten funktioniert."
 msgid "Nothing to install."
 msgstr "Nichts zu installieren."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1040
 #: src/big_remote_play/ui/headscale_wizard.py:1041
-#: src/big_remote_play/ui/headscale_wizard.py:1650
+#: src/big_remote_play/ui/headscale_wizard.py:1042
+#: src/big_remote_play/ui/headscale_wizard.py:1682
 msgid "Nothing was changed."
 msgstr "Es wurde nichts geändert."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1036
+#: src/big_remote_play/ui/headscale_wizard.py:1037
 msgid "Nothing was changed. Choose Set up the server to try again."
 msgstr ""
 "Es wurde nichts geändert. Wählen Sie Server einrichten, um es erneut zu "
 "versuchen."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1038
 #: src/big_remote_play/ui/headscale_wizard.py:1039
+#: src/big_remote_play/ui/headscale_wizard.py:1040
 msgid "Nothing was changed. See Advanced on the Headscale page."
 msgstr "Es wurde nichts geändert. Siehe Erweitert auf der Headscale-Seite."
 
@@ -6921,7 +6921,7 @@ msgstr "Es wurde nichts geändert. Siehe Erweitert auf der Headscale-Seite."
 msgid "Nothing was changed. Wait a minute and try again."
 msgstr ""
 
-#: src/big_remote_play/ui/headscale_wizard.py:1047
+#: src/big_remote_play/ui/headscale_wizard.py:1048
 msgid "Nothing was enabled. See the technical details."
 msgstr "Es wurde nichts aktiviert. Siehe technische Details."
 
@@ -6986,7 +6986,7 @@ msgstr "Offline"
 msgid "Old log files have been removed."
 msgstr "Die alten Protokolldateien wurden entfernt."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1341
+#: src/big_remote_play/ui/headscale_wizard.py:1342
 msgid "On Arch Linux:"
 msgstr "Unter Arch Linux:"
 
@@ -7002,11 +7002,11 @@ msgstr ""
 msgid "On a computer, a phone or a controller"
 msgstr "Auf einem Computer, einem Telefon oder mit einem Controller"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1354
+#: src/big_remote_play/ui/headscale_wizard.py:1355
 msgid "On a new server this replaces Caddy's example page."
 msgstr "Auf einem neuen Server ersetzt dies die Beispielseite von Caddy."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1812
+#: src/big_remote_play/ui/headscale_wizard.py:1849
 msgid "On a phone or tablet"
 msgstr "Auf einem Telefon oder Tablet"
 
@@ -7035,10 +7035,10 @@ msgid ""
 "Keep this window open. Connection continues after approval."
 msgstr ""
 
-#: src/big_remote_play/ui/headscale_wizard.py:1757
-#: src/big_remote_play/ui/network_devices.py:684
-#: src/big_remote_play/ui/network_devices.py:917
-#: src/big_remote_play/ui/network_devices.py:973
+#: src/big_remote_play/ui/headscale_wizard.py:1794
+#: src/big_remote_play/ui/network_devices.py:686
+#: src/big_remote_play/ui/network_devices.py:919
+#: src/big_remote_play/ui/network_devices.py:975
 msgid "On the other computer"
 msgstr "Auf dem anderen Computer"
 
@@ -7073,11 +7073,11 @@ msgstr ""
 "Öffnen Sie auf dem anderen Gerät Moonlight und wählen Sie diesen Computer: "
 "Moonlight zeigt die PIN dort an, nie hier."
 
-#: src/big_remote_play/ui/guided_setup.py:147
+#: src/big_remote_play/ui/guided_setup.py:146
 msgid "On the same network"
 msgstr "Im selben Netzwerk"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1441
+#: src/big_remote_play/ui/headscale_wizard.py:1442
 msgid ""
 "On the server, run this command and paste the key it prints. Big Remote Play "
 "then does the rest and remembers the key."
@@ -7167,8 +7167,8 @@ msgstr "Immer nur ein Controller"
 msgid "One entry per screen"
 msgstr "Ein Eintrag pro Bildschirm"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1875
-#: src/big_remote_play/ui/network_devices.py:952
+#: src/big_remote_play/ui/headscale_wizard.py:1912
+#: src/big_remote_play/ui/network_devices.py:954
 msgid "One-time key"
 msgstr "Einmalschlüssel"
 
@@ -7216,7 +7216,7 @@ msgstr ""
 "Nur auf diesem Computer. Es wird nichts gesendet, und weder Passwort noch "
 "Schlüssel oder Code werden gespeichert."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1670
+#: src/big_remote_play/ui/headscale_wizard.py:1702
 msgid ""
 "Only one Tailscale-based network can be active on this computer at a time. "
 "Tailscale stays saved and can be turned on again later. ZeroTier is not "
@@ -7304,17 +7304,17 @@ msgstr ""
 "Öffnen Sie zuerst „Diesen Computer prüfen“, um den aktuellen Zustand hier zu "
 "sehen."
 
-#: src/big_remote_play/ui/headscale_wizard.py:680
-#: src/big_remote_play/ui/headscale_wizard.py:789
+#: src/big_remote_play/ui/headscale_wizard.py:681
+#: src/big_remote_play/ui/headscale_wizard.py:790
 msgid "Open Cloudflare"
 msgstr "Cloudflare öffnen"
 
-#: src/big_remote_play/ui/headscale_wizard.py:607
-#: src/big_remote_play/ui/headscale_wizard.py:676
+#: src/big_remote_play/ui/headscale_wizard.py:608
+#: src/big_remote_play/ui/headscale_wizard.py:677
 msgid "Open DigitalPlat"
 msgstr "DigitalPlat öffnen"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1374
+#: src/big_remote_play/ui/headscale_wizard.py:1375
 msgid "Open Headscale releases"
 msgstr "Headscale-Releases öffnen"
 
@@ -7336,7 +7336,7 @@ msgid "Open TCP/UDP ports required for external connection"
 msgstr ""
 "Öffnen Sie die erforderlichen TCP/UDP-Ports für die externe Verbindung."
 
-#: src/big_remote_play/ui/network_devices.py:869
+#: src/big_remote_play/ui/network_devices.py:871
 msgid "Open Tailscale admin console"
 msgstr "Tailscale-Admin-Konsole öffnen"
 
@@ -7376,7 +7376,7 @@ msgstr "Verwaltung der gekoppelten Geräte öffnen"
 msgid "Open server log"
 msgstr "Serverprotokoll öffnen"
 
-#: src/big_remote_play/ui/network_devices.py:691
+#: src/big_remote_play/ui/network_devices.py:693
 msgid ""
 "Open the ZeroTier website below and allow the new device. It cannot use the "
 "network before that."
@@ -7418,7 +7418,7 @@ msgstr "Tastatur des Telefons öffnen, um auf dem Spiele-PC zu tippen"
 msgid "Open when a device starts playing"
 msgstr "Öffnen, wenn ein Gerät zu spielen beginnt"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1089
+#: src/big_remote_play/ui/headscale_wizard.py:1090
 msgid "Open your router's settings page"
 msgstr "Öffnen Sie die Einstellungsseite Ihres Routers"
 
@@ -7458,7 +7458,7 @@ msgstr "Vorgang fehlgeschlagen: {error}"
 msgid "Optimize the mouse for remote desktop"
 msgstr "Maus für Remote-Desktop optimieren"
 
-#: src/big_remote_play/ui/headscale_wizard.py:778
+#: src/big_remote_play/ui/headscale_wizard.py:779
 msgid "Optional: IPv6"
 msgstr "Optional: IPv6"
 
@@ -7480,7 +7480,7 @@ msgstr "Oder über den Namen"
 msgid "Or choose what you want to do"
 msgstr "Oder wählen Sie, was Sie tun möchten"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1345
+#: src/big_remote_play/ui/headscale_wizard.py:1346
 msgid "Or on Debian and Ubuntu"
 msgstr "Oder unter Debian und Ubuntu"
 
@@ -7488,11 +7488,11 @@ msgstr "Oder unter Debian und Ubuntu"
 msgid "Or reset it if it was forgotten"
 msgstr "Oder zurücksetzen, falls es vergessen wurde"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1759
+#: src/big_remote_play/ui/headscale_wizard.py:1796
 msgid "Or the Tailscale app on a phone."
 msgstr "Oder die Tailscale-App auf einem Telefon."
 
-#: src/big_remote_play/ui/headscale_wizard.py:544
+#: src/big_remote_play/ui/headscale_wizard.py:545
 msgid "Other"
 msgstr "Sonstiges"
 
@@ -7694,17 +7694,17 @@ msgstr ""
 msgid "Paste the credential first."
 msgstr "Fügen Sie zuerst die Zugangsdaten ein."
 
-#: src/big_remote_play/ui/headscale_wizard.py:669
+#: src/big_remote_play/ui/headscale_wizard.py:670
 msgid "Paste the two nameservers (optional)"
 msgstr "Die beiden Nameserver einfügen (optional)"
 
-#: src/big_remote_play/ui/network_devices.py:1031
+#: src/big_remote_play/ui/network_devices.py:1033
 msgid "Paste the whole sign-in link shown on the other computer."
 msgstr ""
 "Fügen Sie den vollständigen Anmeldelink ein, der auf dem anderen Computer "
 "angezeigt wird."
 
-#: src/big_remote_play/ui/headscale_wizard.py:682
+#: src/big_remote_play/ui/headscale_wizard.py:683
 msgid "Pasting them lets Big Remote Play follow your progress."
 msgstr ""
 "Wenn Sie sie einfügen, kann Big Remote Play Ihren Fortschritt verfolgen."
@@ -7843,7 +7843,7 @@ msgid "Plays a short tone and checks that it reaches the shared sound."
 msgstr ""
 "Spielt einen kurzen Testton ab und prüft, ob er im geteilten Ton ankommt."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1338
+#: src/big_remote_play/ui/headscale_wizard.py:1339
 msgid "Point a domain to it"
 msgstr "Eine Domain darauf zeigen lassen"
 
@@ -7855,11 +7855,11 @@ msgstr ""
 "Richten Sie die Kamera des Telefons auf den Code, um diese Anleitung beim "
 "Spielen dort zu öffnen."
 
-#: src/big_remote_play/ui/headscale_wizard.py:791
+#: src/big_remote_play/ui/headscale_wizard.py:792
 msgid "Point your domain to the server"
 msgstr "Ihre Domain auf den Server zeigen lassen"
 
-#: src/big_remote_play/ui/headscale_wizard.py:749
+#: src/big_remote_play/ui/headscale_wizard.py:750
 msgid "Points to"
 msgstr "Zeigt auf"
 
@@ -7880,7 +7880,7 @@ msgstr "Portweiterleitung (erweitert)"
 msgid "Portal (screen picker)"
 msgstr "Portal (Bildschirmauswahl)"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1093
+#: src/big_remote_play/ui/headscale_wizard.py:1094
 #, python-brace-format
 msgid "Ports 80 and 443 (TCP) → {address}"
 msgstr "Ports 80 und 443 (TCP) → {address}"
@@ -8005,8 +8005,8 @@ msgstr ""
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 618
-#: src/big_remote_play/ui/private_network_view.py:586
-#: src/big_remote_play/ui/private_network_view.py:658
+#: src/big_remote_play/ui/private_network_view.py:587
+#: src/big_remote_play/ui/private_network_view.py:659
 msgid "Previous Networks"
 msgstr "Vorherige Netzwerke"
 
@@ -8052,11 +8052,11 @@ msgstr "Geschichte des Projekts"
 msgid "Project story on YouTube"
 msgstr "Projektgeschichte auf YouTube"
 
-#: src/big_remote_play/ui/headscale_wizard.py:758
+#: src/big_remote_play/ui/headscale_wizard.py:759
 msgid "Proxy status"
 msgstr "Proxy status"
 
-#: src/big_remote_play/ui/headscale_wizard.py:458
+#: src/big_remote_play/ui/headscale_wizard.py:459
 msgid "Public IPv6"
 msgstr "Öffentliche IPv6"
 
@@ -8077,7 +8077,7 @@ msgstr "QR-Code"
 msgid "QR code for {name}"
 msgstr "QR-Code für {name}"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1827
+#: src/big_remote_play/ui/headscale_wizard.py:1864
 msgid "QR code of the server address for the Tailscale app"
 msgstr "QR-Code der Serveradresse für die Tailscale-App"
 
@@ -8195,7 +8195,7 @@ msgstr "Bereit zum Spielen auf anderen Computern"
 msgid "Ready to play over the internet"
 msgstr "Bereit zum Spielen über das Internet"
 
-#: src/big_remote_play/ui/private_network_view.py:559
+#: src/big_remote_play/ui/private_network_view.py:560
 msgid "Ready to play?"
 msgstr "Bereit zum Spielen?"
 
@@ -8235,9 +8235,9 @@ msgid "Receives the game from the other computer."
 msgstr "Empfängt das Spiel vom anderen Computer."
 
 #. TRANSLATORS: shown next to Tailscale: the method suggested for most people.
-#: src/big_remote_play/ui/guided_setup.py:289
-#: src/big_remote_play/ui/headscale_wizard.py:333
-#: src/big_remote_play/ui/headscale_wizard.py:509
+#: src/big_remote_play/ui/guided_setup.py:288
+#: src/big_remote_play/ui/headscale_wizard.py:334
+#: src/big_remote_play/ui/headscale_wizard.py:510
 #: src/big_remote_play/ui/provider_page.py:63
 msgid "Recommended"
 msgstr "Empfohlen"
@@ -8254,7 +8254,7 @@ msgstr ""
 msgid "Recommended for most people. Sign in with your browser."
 msgstr "Für die meisten empfohlen. Melden Sie sich im Browser an."
 
-#: src/big_remote_play/ui/network_devices.py:804
+#: src/big_remote_play/ui/network_devices.py:806
 msgid ""
 "Recommended for playing with a friend. Your friend gets access to this "
 "computer only."
@@ -8262,7 +8262,7 @@ msgstr ""
 "Empfohlen, um mit einem Freund zu spielen. Ihr Freund erhält nur Zugriff auf "
 "diesen Computer."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1338
+#: src/big_remote_play/ui/headscale_wizard.py:1339
 msgid "Recommended. Big Remote Play can guide you."
 msgstr "Empfohlen. Big Remote Play kann Sie anleiten."
 
@@ -8281,12 +8281,12 @@ msgstr ""
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 688
-#: src/big_remote_play/ui/private_network_view.py:853
+#: src/big_remote_play/ui/private_network_view.py:859
 msgid "Reconnect"
 msgstr "Wiederverbinden"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/main_window.py, line: 40
-#: src/big_remote_play/ui/private_network_view.py:853
+#: src/big_remote_play/ui/private_network_view.py:859
 msgid "Reconnect using this saved network"
 msgstr "Mit diesem gespeicherten Netzwerk erneut verbinden"
 
@@ -8360,7 +8360,7 @@ msgstr ""
 #: src/big_remote_play/ui/api_access_dialog.py:130
 #: src/big_remote_play/ui/host_view.py:5469
 #: src/big_remote_play/ui/provider_page.py:923
-#: src/big_remote_play/ui/provider_page.py:1289
+#: src/big_remote_play/ui/provider_page.py:1296
 #: src/big_remote_play/ui/vpn_accounts_dialog.py:275
 msgid "Remove"
 msgstr "Entfernen"
@@ -8411,7 +8411,7 @@ msgstr ""
 msgid "Remove the server setup"
 msgstr "Servereinrichtung entfernen"
 
-#: src/big_remote_play/ui/provider_page.py:1289
+#: src/big_remote_play/ui/provider_page.py:1296
 msgid "Remove the server setup?"
 msgstr "Servereinrichtung entfernen?"
 
@@ -8427,14 +8427,14 @@ msgstr "Diese Zugangsdaten entfernen?"
 msgid "Remove this device?"
 msgstr "Dieses Gerät entfernen?"
 
-#: src/big_remote_play/ui/headscale_wizard.py:377
+#: src/big_remote_play/ui/headscale_wizard.py:378
 #, python-brace-format
 msgid "Remove this file yourself, then try again: {path}"
 msgstr ""
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1702
-#: src/big_remote_play/ui/private_network_view.py:961
+#: src/big_remote_play/ui/private_network_view.py:967
 msgid "Remove this network from history?"
 msgstr "Dieses Netzwerk aus der Historie entfernen?"
 
@@ -8657,7 +8657,7 @@ msgstr ""
 "Stellt die ursprünglichen Einstellungen von Headscale wieder her und beendet "
 "es. Ihre Geräte bleiben auf dem Server aufgeführt."
 
-#: src/big_remote_play/ui/private_network_view.py:586
+#: src/big_remote_play/ui/private_network_view.py:587
 msgid "Reuse connection details saved by Big Remote Play"
 msgstr "Von Big Remote Play gespeicherte Verbindungsdaten wiederverwenden"
 
@@ -8745,7 +8745,7 @@ msgstr "Wie das erste Gerät, das sich verbindet"
 #: src/big_remote_play/ui/host_view.py:3074
 #: src/big_remote_play/ui/host_view.py:5723
 #: src/big_remote_play/ui/network_common.py:324
-#: src/big_remote_play/ui/private_network_view.py:933
+#: src/big_remote_play/ui/private_network_view.py:939
 msgid "Save"
 msgstr "Speichern"
 
@@ -8788,7 +8788,7 @@ msgstr ""
 msgid "Scan it with the camera of the other device."
 msgstr "Scannen Sie ihn mit der Kamera des anderen Geräts."
 
-#: src/big_remote_play/ui/network_devices.py:861
+#: src/big_remote_play/ui/network_devices.py:863
 msgid "Scan it with the phone of the person you are inviting."
 msgstr "Scannen Sie ihn mit dem Smartphone der Person, die Sie einladen."
 
@@ -8885,7 +8885,7 @@ msgid "Secure connection"
 msgstr "Sichere Verbindung"
 
 #: src/big_remote_play/ui/headscale_wizard.py:81
-#: src/big_remote_play/ui/headscale_wizard.py:1231
+#: src/big_remote_play/ui/headscale_wizard.py:1232
 msgid "Secure connection (HTTPS)"
 msgstr "Sichere Verbindung (HTTPS)"
 
@@ -8897,12 +8897,12 @@ msgstr "Sicherheit und Zugriff"
 msgid "See details"
 msgstr "Details anzeigen"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1048
+#: src/big_remote_play/ui/headscale_wizard.py:1049
 msgid "See its log in Advanced on the Headscale page."
 msgstr ""
 "Sehen Sie sich das Protokoll unter Erweitert auf der Headscale-Seite an."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1050
+#: src/big_remote_play/ui/headscale_wizard.py:1051
 msgid "See the technical details."
 msgstr "Siehe technische Details."
 
@@ -8947,7 +8947,7 @@ msgstr "Bildschirm für die Aufnahme auswählen"
 msgid "Select, on controllers without that button"
 msgstr "Select, bei Controllern ohne diese Taste"
 
-#: src/big_remote_play/ui/network_devices.py:907
+#: src/big_remote_play/ui/network_devices.py:909
 msgid "Send invitation"
 msgstr "Einladung senden"
 
@@ -8965,7 +8965,7 @@ msgstr ""
 "Senden Sie die auf dem anderen Gerät angezeigte PIN, um das Koppeln "
 "abzuschließen"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1742
+#: src/big_remote_play/ui/headscale_wizard.py:1779
 msgid ""
 "Send them these commands; the first is needed only once. This page continues "
 "by itself once they run them."
@@ -8973,7 +8973,7 @@ msgstr ""
 "Senden Sie diese Befehle an den Besitzer; der erste ist nur einmal nötig. "
 "Diese Seite geht von selbst weiter, sobald sie ausgeführt wurden."
 
-#: src/big_remote_play/ui/network_devices.py:859
+#: src/big_remote_play/ui/network_devices.py:861
 msgid ""
 "Send this link to the person. It works only for them and can be revoked in "
 "the Tailscale console."
@@ -9033,7 +9033,7 @@ msgstr ""
 "zurück."
 
 #: src/big_remote_play/ui/headscale_wizard.py:78
-#: src/big_remote_play/ui/headscale_wizard.py:1413
+#: src/big_remote_play/ui/headscale_wizard.py:1414
 msgid "Server"
 msgstr "Server"
 
@@ -9042,20 +9042,20 @@ msgstr "Server"
 msgid "Server Failed to Start"
 msgstr "Server konnte nicht gestartet werden."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1146
+#: src/big_remote_play/ui/headscale_wizard.py:1147
 msgid "Server IP or domain"
 msgstr "Server-IP oder Domain"
 
 #: src/big_remote_play/ui/api_access_dialog.py:199
-#: src/big_remote_play/ui/headscale_wizard.py:506
-#: src/big_remote_play/ui/headscale_wizard.py:877
-#: src/big_remote_play/ui/network_devices.py:981
-#: src/big_remote_play/ui/network_devices.py:982
+#: src/big_remote_play/ui/headscale_wizard.py:507
+#: src/big_remote_play/ui/headscale_wizard.py:878
+#: src/big_remote_play/ui/network_devices.py:983
+#: src/big_remote_play/ui/network_devices.py:984
 #: src/big_remote_play/ui/provider_page.py:1167
 msgid "Server address"
 msgstr "Serveradresse"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1230
+#: src/big_remote_play/ui/headscale_wizard.py:1231
 msgid "Server answers"
 msgstr "Server antwortet"
 
@@ -9063,8 +9063,8 @@ msgstr "Server antwortet"
 msgid "Server control panel"
 msgstr "Server-Panel"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1257
-#: src/big_remote_play/ui/headscale_wizard.py:1265
+#: src/big_remote_play/ui/headscale_wizard.py:1258
+#: src/big_remote_play/ui/headscale_wizard.py:1266
 msgid "Server found"
 msgstr "Server gefunden"
 
@@ -9110,7 +9110,7 @@ msgstr "Dienste"
 msgid "Sessions"
 msgstr "Sitzungen"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1351
+#: src/big_remote_play/ui/headscale_wizard.py:1352
 msgid "Set the server address"
 msgstr "Serveradresse festlegen"
 
@@ -9130,25 +9130,25 @@ msgstr ""
 msgid "Set up"
 msgstr "Einrichten"
 
-#: src/big_remote_play/ui/headscale_wizard.py:614
+#: src/big_remote_play/ui/headscale_wizard.py:615
 msgid "Set up Cloudflare"
 msgstr "Cloudflare einrichten"
 
-#: src/big_remote_play/ui/headscale_wizard.py:688
+#: src/big_remote_play/ui/headscale_wizard.py:689
 msgid "Set up DNS with Cloudflare"
 msgstr "DNS mit Cloudflare einrichten"
 
-#: src/big_remote_play/ui/headscale_wizard.py:335
+#: src/big_remote_play/ui/headscale_wizard.py:336
 #: src/big_remote_play/ui/provider_page.py:1112
 #: src/big_remote_play/ui/provider_page.py:1194
 msgid "Set up Headscale"
 msgstr "Headscale einrichten"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1373
+#: src/big_remote_play/ui/headscale_wizard.py:1374
 msgid "Set up a domain"
 msgstr "Domain einrichten"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1290
+#: src/big_remote_play/ui/headscale_wizard.py:1291
 msgid "Set up a domain for it"
 msgstr "Eine Domain dafür einrichten"
 
@@ -9156,9 +9156,9 @@ msgstr "Eine Domain dafür einrichten"
 msgid "Set up a secure connection"
 msgstr "Sichere Verbindung einrichten"
 
-#: src/big_remote_play/ui/headscale_wizard.py:868
-#: src/big_remote_play/ui/headscale_wizard.py:1378
+#: src/big_remote_play/ui/headscale_wizard.py:869
 #: src/big_remote_play/ui/headscale_wizard.py:1379
+#: src/big_remote_play/ui/headscale_wizard.py:1380
 msgid "Set up the server"
 msgstr "Server einrichten"
 
@@ -9231,8 +9231,8 @@ msgstr ""
 "Die Arbeitsfläche oder ein einzelnes Spiel dieses Rechners mit Sunshine "
 "teilen"
 
-#: src/big_remote_play/ui/network_devices.py:803
-#: src/big_remote_play/ui/network_devices.py:895
+#: src/big_remote_play/ui/network_devices.py:805
+#: src/big_remote_play/ui/network_devices.py:897
 msgid "Share this computer"
 msgstr "Diesen Computer teilen"
 
@@ -9439,8 +9439,8 @@ msgstr "Anmelden"
 msgid "Sign in again with another account or server."
 msgstr "Mit einem anderen Konto oder Server neu anmelden."
 
-#: src/big_remote_play/ui/network_devices.py:817
-#: src/big_remote_play/ui/network_devices.py:920
+#: src/big_remote_play/ui/network_devices.py:819
+#: src/big_remote_play/ui/network_devices.py:922
 msgid "Sign in on that computer with your own account."
 msgstr "Melden Sie sich auf diesem Computer mit Ihrem eigenen Konto an."
 
@@ -9460,27 +9460,28 @@ msgstr "Zum Abschließen anmelden"
 msgid "Sign in with another Tailscale account"
 msgstr "Mit einem anderen Tailscale-Konto anmelden"
 
-#: src/big_remote_play/ui/private_network_view.py:599
-#: src/big_remote_play/ui/private_network_view.py:697
+#: src/big_remote_play/ui/private_network_view.py:600
+#: src/big_remote_play/ui/private_network_view.py:698
 msgid "Sign in with browser"
 msgstr "Im Browser anmelden"
 
-#: src/big_remote_play/ui/network_devices.py:920
+#: src/big_remote_play/ui/network_devices.py:922
 msgid "Sign in with the same account"
 msgstr "Mit demselben Konto anmelden"
 
-#: src/big_remote_play/ui/guided_setup.py:289
+#: src/big_remote_play/ui/guided_setup.py:288
 msgid "Sign in with your account and connect your devices."
 msgstr "Melden Sie sich mit Ihrem Konto an und verbinden Sie Ihre Geräte."
 
-#: src/big_remote_play/ui/private_network_view.py:540
+#: src/big_remote_play/ui/private_network_view.py:541
 msgid "Sign in with your browser. Use the same account on all your devices."
 msgstr ""
 "Melden Sie sich im Browser an. Verwenden Sie auf allen Ihren Geräten "
 "dasselbe Konto."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1493
-#: src/big_remote_play/ui/private_network_view.py:745
+#: src/big_remote_play/ui/headscale_wizard.py:1526
+#: src/big_remote_play/ui/private_network_view.py:748
+#: src/big_remote_play/ui/private_network_view.py:781
 msgid "Sign-in cancelled."
 msgstr ""
 
@@ -9488,11 +9489,11 @@ msgstr ""
 msgid "Sign-in expired"
 msgstr "Anmeldung abgelaufen"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1747
+#: src/big_remote_play/ui/headscale_wizard.py:1784
 msgid "Sign-in link"
 msgstr "Anmeldelink"
 
-#: src/big_remote_play/ui/network_devices.py:1016
+#: src/big_remote_play/ui/network_devices.py:1018
 msgid "Sign-in link shown on that computer"
 msgstr "Auf diesem Computer angezeigter Anmeldelink"
 
@@ -9500,7 +9501,7 @@ msgstr "Auf diesem Computer angezeigter Anmeldelink"
 msgid "Sign-in needed"
 msgstr "Anmeldung erforderlich"
 
-#: src/big_remote_play/ui/private_network_view.py:802
+#: src/big_remote_play/ui/private_network_view.py:808
 msgid "Sign-in was not completed in the browser."
 msgstr "Die Anmeldung im Browser wurde nicht abgeschlossen."
 
@@ -9518,11 +9519,11 @@ msgstr ""
 "Einfachere Form der Entropiekodierung. CAVLC braucht rund 10% mehr Bitrate "
 "für dieselbe Qualität. Nur für sehr alte Dekodiergeräte relevant."
 
-#: src/big_remote_play/ui/guided_setup.py:151
+#: src/big_remote_play/ui/guided_setup.py:150
 msgid "Simplest"
 msgstr "Am einfachsten"
 
-#: src/big_remote_play/ui/network_devices.py:961
+#: src/big_remote_play/ui/network_devices.py:963
 msgid "Single use, pre-approved, expires in one hour"
 msgstr "Einmalig, vorab genehmigt, läuft nach einer Stunde ab"
 
@@ -9590,7 +9591,7 @@ msgstr ""
 msgid "Something answers there, but it is not a Headscale server."
 msgstr "Dort antwortet etwas, aber es ist kein Headscale-Server."
 
-#: src/big_remote_play/ui/guided_setup.py:153
+#: src/big_remote_play/ui/guided_setup.py:152
 msgid "Somewhere else"
 msgstr "Woanders"
 
@@ -9639,7 +9640,7 @@ msgstr "Start + Select"
 msgid "Start ZeroTier"
 msgstr "ZeroTier starten"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1358
+#: src/big_remote_play/ui/headscale_wizard.py:1359
 msgid "Start both and open the ports"
 msgstr "Beide starten und die Ports öffnen"
 
@@ -9647,13 +9648,13 @@ msgstr "Beide starten und die Ports öffnen"
 msgid "Start it to play with your other devices."
 msgstr "Schalten Sie es ein, um mit Ihren anderen Geräten zu spielen."
 
-#: src/big_remote_play/ui/headscale_wizard.py:329
-#: src/big_remote_play/ui/headscale_wizard.py:398
-#: src/big_remote_play/ui/headscale_wizard.py:1294
+#: src/big_remote_play/ui/headscale_wizard.py:330
+#: src/big_remote_play/ui/headscale_wizard.py:399
+#: src/big_remote_play/ui/headscale_wizard.py:1295
 msgid "Start over"
 msgstr "Neu beginnen"
 
-#: src/big_remote_play/ui/headscale_wizard.py:398
+#: src/big_remote_play/ui/headscale_wizard.py:399
 msgid "Start over?"
 msgstr "Neu beginnen?"
 
@@ -9749,7 +9750,7 @@ msgstr ""
 #: src/big_remote_play/ui/host_view.py:332
 #: src/big_remote_play/ui/host_view.py:334
 #: src/big_remote_play/ui/input_priority.py:277
-#: src/big_remote_play/ui/private_network_view.py:692
+#: src/big_remote_play/ui/private_network_view.py:693
 #: src/big_remote_play/ui/remote_connection.py:270
 #: src/big_remote_play/ui/streaming_service_dialog.py:148
 #: src/big_remote_play/ui/task_activity.py:83
@@ -9804,12 +9805,12 @@ msgstr ""
 "Schritt für Schritt: wo der Server läuft, seine Adresse, HTTPS und dieser "
 "Computer."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1948
+#: src/big_remote_play/ui/headscale_wizard.py:1985
 #, python-brace-format
 msgid "Step {number} of {total}"
 msgstr "Schritt {number} von {total}"
 
-#: src/big_remote_play/ui/headscale_wizard.py:294
+#: src/big_remote_play/ui/headscale_wizard.py:295
 #, python-brace-format
 msgid "Step {number} of {total} · {name}"
 msgstr "Schritt {number} von {total} · {name}"
@@ -9892,7 +9893,7 @@ msgstr "{name} stoppen?"
 msgid "Stopped"
 msgstr "Gestoppt"
 
-#: src/big_remote_play/ui/network_devices.py:769
+#: src/big_remote_play/ui/network_devices.py:771
 msgid "Stopped looking for new devices"
 msgstr "Suche nach neuen Geräten beendet"
 
@@ -10452,7 +10453,7 @@ msgstr "Linke und rechte Maustaste vertauschen"
 msgid "Swipe from the left edge of the screen"
 msgstr "Vom linken Bildschirmrand wischen"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1674
+#: src/big_remote_play/ui/headscale_wizard.py:1706
 #: src/big_remote_play/ui/remote_connection.py:253
 #: src/big_remote_play/ui/tailscale_accounts.py:116
 #: src/big_remote_play/ui/vpn_accounts_dialog.py:190
@@ -10463,7 +10464,7 @@ msgstr "Wechseln"
 msgid "Switch between full screen and a window"
 msgstr "Zwischen Vollbild und Fenster wechseln"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1669
+#: src/big_remote_play/ui/headscale_wizard.py:1701
 msgid "Switch from Tailscale to Headscale?"
 msgstr "Von Tailscale zu Headscale wechseln?"
 
@@ -10527,7 +10528,7 @@ msgstr ""
 "Bindestrichen."
 
 # File: big-remote-play/usr/share/big-remote-play/ui/main_window.py, line: 74
-#: src/big_remote_play/ui/guided_setup.py:289
+#: src/big_remote_play/ui/guided_setup.py:288
 #: src/big_remote_play/ui/main_window.py:77
 msgid "Tailscale"
 msgstr "Tailscale"
@@ -10556,11 +10557,11 @@ msgstr "Tailscale und Headscale teilen sich die Tailscale-App"
 msgid "Tailscale did not accept the change. Try again."
 msgstr "Tailscale hat die Änderung nicht übernommen. Versuchen Sie es erneut."
 
-#: src/big_remote_play/ui/private_network_view.py:812
+#: src/big_remote_play/ui/private_network_view.py:818
 msgid "Tailscale did not get your permission to connect this computer."
 msgstr ""
 
-#: src/big_remote_play/ui/network_devices.py:924
+#: src/big_remote_play/ui/network_devices.py:926
 msgid "Tailscale download page"
 msgstr "Tailscale-Downloadseite"
 
@@ -10602,7 +10603,7 @@ msgstr "Technische Audiodetails"
 
 #: src/big_remote_play/ui/dependency_installer.py:171
 #: src/big_remote_play/ui/guest_view.py:2075
-#: src/big_remote_play/ui/headscale_wizard.py:485
+#: src/big_remote_play/ui/headscale_wizard.py:486
 #: src/big_remote_play/ui/network_common.py:244
 #: src/big_remote_play/ui/provider_page.py:1227
 #: src/big_remote_play/ui/zerotier_join.py:219
@@ -10640,7 +10641,7 @@ msgstr "Ton testen"
 msgid "Testing the connection…"
 msgstr "Verbindung wird getestet…"
 
-#: src/big_remote_play/ui/network_devices.py:977
+#: src/big_remote_play/ui/network_devices.py:979
 msgid ""
 "That computer shows a sign-in link. Paste it here to approve it, or approve "
 "it on the server."
@@ -10648,11 +10649,11 @@ msgstr ""
 "Der andere Computer zeigt einen Anmeldelink. Fügen Sie ihn hier ein, um den "
 "Computer zu genehmigen, oder genehmigen Sie ihn auf dem Server."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1554
+#: src/big_remote_play/ui/headscale_wizard.py:1586
 msgid "The API key could not be saved."
 msgstr "Der API-Schlüssel konnte nicht gespeichert werden."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1047
+#: src/big_remote_play/ui/headscale_wizard.py:1048
 msgid "The HTTPS configuration was not accepted."
 msgstr "Die HTTPS-Konfiguration wurde nicht akzeptiert."
 
@@ -10668,11 +10669,11 @@ msgstr "Die Headscale-Konfigurationsdatei fehlt."
 #: src/big_remote_play/ui/headscale_wizard.py:94
 #: src/big_remote_play/ui/headscale_wizard.py:95
 #: src/big_remote_play/ui/headscale_wizard.py:96
-#: src/big_remote_play/ui/headscale_wizard.py:1128
+#: src/big_remote_play/ui/headscale_wizard.py:1129
 msgid "The Headscale server is not reachable."
 msgstr "Der Headscale-Server ist nicht erreichbar."
 
-#: src/big_remote_play/ui/headscale_wizard.py:332
+#: src/big_remote_play/ui/headscale_wizard.py:333
 msgid ""
 "The Headscale server needs to stay available so your devices can find each "
 "other."
@@ -10688,7 +10689,7 @@ msgstr "Der Headscale-Server funktioniert."
 msgid "The Headscale setup is not finished."
 msgstr "Die Headscale-Einrichtung ist nicht abgeschlossen."
 
-#: src/big_remote_play/ui/headscale_wizard.py:847
+#: src/big_remote_play/ui/headscale_wizard.py:848
 msgid "The IPv6 record points somewhere else."
 msgstr "Der IPv6-Eintrag zeigt woandershin."
 
@@ -10817,11 +10818,11 @@ msgstr ""
 "Die aktive VPN-Verbindung wird beendet. Gespeicherte Konten bleiben "
 "erhalten, damit Sie sich später wieder verbinden können."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1154
+#: src/big_remote_play/ui/headscale_wizard.py:1155
 msgid "The address of the computer or VPS that runs Headscale."
 msgstr "Die Adresse des Computers oder VPS, auf dem Headscale läuft."
 
-#: src/big_remote_play/ui/network_devices.py:970
+#: src/big_remote_play/ui/network_devices.py:972
 msgid "The address of your Headscale server could not be read."
 msgstr ""
 
@@ -10876,7 +10877,7 @@ msgstr ""
 "Das gewählte Gerät gibt den Ton auch hier wieder. Wählen Sie „Automatisch“, "
 "um zu teilen, ohne ihn hier wiederzugeben."
 
-#: src/big_remote_play/ui/network_devices.py:561
+#: src/big_remote_play/ui/network_devices.py:563
 msgid "The code was not accepted."
 msgstr "Der Code wurde nicht angenommen."
 
@@ -10884,7 +10885,7 @@ msgstr "Der Code wurde nicht angenommen."
 msgid "The command is not valid. Check its quotation marks."
 msgstr "Der Befehl ist ungültig. Prüfen Sie die Anführungszeichen."
 
-#: src/big_remote_play/ui/network_devices.py:921
+#: src/big_remote_play/ui/network_devices.py:923
 msgid "The computer appears in this network's device list."
 msgstr "Der Computer erscheint in der Geräteliste dieses Netzwerks."
 
@@ -10959,24 +10960,24 @@ msgstr ""
 "Der Desktop fragt einmal, welcher Bildschirm geteilt werden soll; wählen Sie "
 "denselben Bildschirm."
 
-#: src/big_remote_play/ui/network_devices.py:536
+#: src/big_remote_play/ui/network_devices.py:538
 msgid "The device"
 msgstr "Das Gerät"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1883
+#: src/big_remote_play/ui/headscale_wizard.py:1920
 #: src/big_remote_play/ui/network_devices.py:232
-#: src/big_remote_play/ui/network_devices.py:742
+#: src/big_remote_play/ui/network_devices.py:744
 #: src/big_remote_play/ui/provider_page.py:524
 msgid "The device list could not be read."
 msgstr "Die Geräteliste konnte nicht gelesen werden."
 
-#: src/big_remote_play/ui/headscale_wizard.py:590
-#: src/big_remote_play/ui/headscale_wizard.py:728
-#: src/big_remote_play/ui/headscale_wizard.py:845
+#: src/big_remote_play/ui/headscale_wizard.py:591
+#: src/big_remote_play/ui/headscale_wizard.py:729
+#: src/big_remote_play/ui/headscale_wizard.py:846
 msgid "The domain could not be checked."
 msgstr "Die Domain konnte nicht geprüft werden."
 
-#: src/big_remote_play/ui/headscale_wizard.py:603
+#: src/big_remote_play/ui/headscale_wizard.py:604
 msgid "The domain you registered"
 msgstr "Die Domain, die Sie registriert haben"
 
@@ -11007,13 +11008,14 @@ msgstr ""
 msgid "The file that stores Sunshine's current state."
 msgstr "Die Datei, in der der aktuelle Zustand von Sunshine gespeichert ist."
 
-#: src/big_remote_play/ui/headscale_wizard.py:393
+#: src/big_remote_play/ui/headscale_wizard.py:394
 msgid "The finished steps are forgotten. Nothing on the server is removed."
 msgstr ""
 "Die abgeschlossenen Schritte werden vergessen. Auf dem Server wird nichts "
 "entfernt."
 
-#: src/big_remote_play/ui/headscale_wizard.py:377
+#: src/big_remote_play/ui/headscale_wizard.py:378
+#: src/big_remote_play/ui/provider_page.py:1283
 msgid "The finished steps could not be forgotten."
 msgstr ""
 
@@ -11040,7 +11042,7 @@ msgid "The firewall helper was not found: {path}"
 msgstr "Das Firewall-Hilfsprogramm wurde nicht gefunden: {path}"
 
 #. TRANSLATORS: {rules} is a rule as the firewall program ufw writes it, such as "deny 80/tcp".
-#: src/big_remote_play/ui/headscale_wizard.py:996
+#: src/big_remote_play/ui/headscale_wizard.py:997
 #, python-brace-format
 msgid "The firewall keeps its own rule: {rules}"
 msgstr ""
@@ -11239,11 +11241,11 @@ msgstr ""
 msgid "The installation was cancelled. Nothing was changed."
 msgstr "Die Installation wurde abgebrochen. Es wurde nichts geändert."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1078
+#: src/big_remote_play/ui/headscale_wizard.py:1079
 msgid "The internet could not reach this computer."
 msgstr "Das Internet konnte diesen Computer nicht erreichen."
 
-#: src/big_remote_play/ui/network_devices.py:857
+#: src/big_remote_play/ui/network_devices.py:859
 msgid ""
 "The invitation was created after you left the page. Its link is in the "
 "Tailscale console."
@@ -11320,7 +11322,7 @@ msgstr ""
 msgid "The network cannot reach it on port {port}."
 msgstr "Das Netzwerk erreicht ihn nicht auf Port {port}."
 
-#: src/big_remote_play/ui/provider_page.py:1359
+#: src/big_remote_play/ui/provider_page.py:1366
 msgid "The network could not be created."
 msgstr "Das Netzwerk konnte nicht erstellt werden."
 
@@ -11328,7 +11330,7 @@ msgstr "Das Netzwerk konnte nicht erstellt werden."
 msgid "The network has not answered yet"
 msgstr "Das Netzwerk hat noch nicht geantwortet"
 
-#: src/big_remote_play/ui/provider_page.py:1301
+#: src/big_remote_play/ui/provider_page.py:1308
 msgid ""
 "The network is private: every new device must be approved. This computer "
 "joins and is approved automatically."
@@ -11336,12 +11338,12 @@ msgstr ""
 "Das Netzwerk ist privat: Jedes neue Gerät muss genehmigt werden. Dieser "
 "Computer tritt bei und wird automatisch genehmigt."
 
-#: src/big_remote_play/ui/private_network_view.py:759
-#: src/big_remote_play/ui/private_network_view.py:800
+#: src/big_remote_play/ui/private_network_view.py:762
+#: src/big_remote_play/ui/private_network_view.py:806
 msgid "The network owner still needs to approve this computer."
 msgstr "Der Netzwerkbesitzer muss diesen Computer noch genehmigen."
 
-#: src/big_remote_play/ui/provider_page.py:1349
+#: src/big_remote_play/ui/provider_page.py:1356
 msgid "The network was created, but this computer did not join it"
 msgstr ""
 
@@ -11354,7 +11356,7 @@ msgstr ""
 msgid "The new credential was not saved. The one in use was kept."
 msgstr ""
 
-#: src/big_remote_play/ui/network_devices.py:947
+#: src/big_remote_play/ui/network_devices.py:949
 msgid ""
 "The one-time key was created after you left the page and cannot be shown "
 "again. It expires in one hour."
@@ -11370,8 +11372,8 @@ msgstr ""
 #: src/big_remote_play/ui/network_common.py:133
 #: src/big_remote_play/ui/network_devices.py:411
 #: src/big_remote_play/ui/network_devices.py:414
-#: src/big_remote_play/ui/network_devices.py:796
-#: src/big_remote_play/ui/network_devices.py:841
+#: src/big_remote_play/ui/network_devices.py:798
+#: src/big_remote_play/ui/network_devices.py:843
 #: src/big_remote_play/ui/provider_page.py:941
 msgid "The operation failed."
 msgstr "Der Vorgang ist fehlgeschlagen."
@@ -11406,13 +11408,13 @@ msgstr ""
 "Installation oder Aktualisierung von Sunshine einmal neu und verbinden Sie "
 "sich dann erneut."
 
-#: src/big_remote_play/ui/guided_setup.py:153
+#: src/big_remote_play/ui/guided_setup.py:152
 msgid "The other device is in another house, city or network."
 msgstr ""
 "Das andere Gerät ist in einem anderen Haus, einer anderen Stadt oder einem "
 "anderen Netzwerk."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1888
+#: src/big_remote_play/ui/headscale_wizard.py:1925
 msgid "The other device is offline"
 msgstr ""
 
@@ -11454,7 +11456,7 @@ msgstr ""
 "Der Besitzer des Netzwerks muss diesen Computer erlauben. Danach verbindet "
 "er sich von selbst."
 
-#: src/big_remote_play/ui/guided_setup.py:329
+#: src/big_remote_play/ui/guided_setup.py:328
 msgid "The owner of the network sends it to you."
 msgstr "Der Netzwerkbesitzer schickt Ihnen den Code."
 
@@ -11482,7 +11484,7 @@ msgstr ""
 "Sunshine geändert oder Sunshine neu installiert wurde. Solange es nicht "
 "übereinstimmt, bewirkt die Eingabe der PIN eines Geräts nichts."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1036
+#: src/big_remote_play/ui/headscale_wizard.py:1037
 msgid "The password was not given."
 msgstr "Das Passwort wurde nicht eingegeben."
 
@@ -11490,7 +11492,7 @@ msgstr "Das Passwort wurde nicht eingegeben."
 msgid "The passwords do not match."
 msgstr "Die Passwörter stimmen nicht überein."
 
-#: src/big_remote_play/ui/network_devices.py:899
+#: src/big_remote_play/ui/network_devices.py:901
 msgid ""
 "The person becomes a member of your tailnet. Use this for your own family or "
 "team; to play with a friend, sharing one computer is usually enough."
@@ -11499,19 +11501,19 @@ msgstr ""
 "oder Ihr Team; um mit einem Freund zu spielen, genügt es meist, einen "
 "Computer zu teilen."
 
-#: src/big_remote_play/ui/network_devices.py:811
+#: src/big_remote_play/ui/network_devices.py:813
 msgid ""
 "The person joins your private network and can see the devices you allow."
 msgstr ""
 "Die Person tritt Ihrem privaten Netzwerk bei und kann die Geräte sehen, die "
 "Sie erlauben."
 
-#: src/big_remote_play/ui/private_network_view.py:621
+#: src/big_remote_play/ui/private_network_view.py:622
 msgid "The person who created the network gives you this code."
 msgstr ""
 "Diesen Code erhalten Sie von der Person, die das Netzwerk erstellt hat."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1813
+#: src/big_remote_play/ui/headscale_wizard.py:1850
 msgid ""
 "The phone joins the same private network with the Tailscale app, then "
 "Moonlight uses this computer's private address."
@@ -11559,7 +11561,7 @@ msgstr ""
 "Den Zeiger, den Sie sehen, zeichnet der Spiele-PC ins Bild. Falls er fehlt, "
 "öffnen Sie Teilen → Support → Der Mauszeiger fehlt."
 
-#: src/big_remote_play/ui/private_network_view.py:824
+#: src/big_remote_play/ui/private_network_view.py:830
 msgid "The previous networks could not be read"
 msgstr "Die vorherigen Netzwerke konnten nicht gelesen werden"
 
@@ -11653,8 +11655,8 @@ msgstr ""
 "Verbindungen."
 
 #: src/big_remote_play/ui/api_access_dialog.py:289
-#: src/big_remote_play/ui/network_devices.py:518
-#: src/big_remote_play/ui/network_devices.py:648
+#: src/big_remote_play/ui/network_devices.py:520
+#: src/big_remote_play/ui/network_devices.py:650
 msgid "The saved credentials could not be read."
 msgstr "Die gespeicherten Zugangsdaten konnten nicht gelesen werden."
 
@@ -11694,7 +11696,7 @@ msgstr "Die Suche wurde beendet, bevor alle Adressen geprüft waren."
 msgid "The search was cancelled."
 msgstr "Die Suche wurde abgebrochen."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1078
+#: src/big_remote_play/ui/headscale_wizard.py:1079
 msgid "The secure certificate could not be obtained."
 msgstr "Das Sicherheitszertifikat konnte nicht bezogen werden."
 
@@ -11716,7 +11718,7 @@ msgstr ""
 msgid "The server could not be checked."
 msgstr "Der Server konnte nicht geprüft werden."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1050
+#: src/big_remote_play/ui/headscale_wizard.py:1051
 msgid "The server could not be set up."
 msgstr "Der Server konnte nicht eingerichtet werden."
 
@@ -11728,7 +11730,7 @@ msgstr ""
 msgid "The server details could not be read."
 msgstr "Die Serverdetails konnten nicht gelesen werden."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1549
+#: src/big_remote_play/ui/headscale_wizard.py:1581
 msgid "The server did not accept this API key."
 msgstr "Der Server hat diesen API-Schlüssel nicht akzeptiert."
 
@@ -11736,11 +11738,11 @@ msgstr "Der Server hat diesen API-Schlüssel nicht akzeptiert."
 msgid "The server did not find what was requested."
 msgstr "Der Server hat das Angeforderte nicht gefunden."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1633
+#: src/big_remote_play/ui/headscale_wizard.py:1665
 msgid "The server did not give a key for this computer."
 msgstr "Der Server hat keinen Schlüssel für diesen Computer geliefert."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1873
+#: src/big_remote_play/ui/headscale_wizard.py:1910
 msgid "The server did not give a key."
 msgstr "Der Server hat keinen Schlüssel geliefert."
 
@@ -11750,16 +11752,16 @@ msgid "The server log says why a capture could not open."
 msgstr ""
 "Das Serverprotokoll zeigt, warum eine Aufnahme nicht geöffnet werden konnte."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1429
+#: src/big_remote_play/ui/headscale_wizard.py:1430
 msgid "The server runs on this computer"
 msgstr "Der Server läuft auf diesem Computer"
 
-#: src/big_remote_play/ui/provider_page.py:1280
-#: src/big_remote_play/ui/provider_page.py:1284
+#: src/big_remote_play/ui/provider_page.py:1287
+#: src/big_remote_play/ui/provider_page.py:1291
 msgid "The server setup could not be removed."
 msgstr "Die Servereinrichtung konnte nicht entfernt werden."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1035
+#: src/big_remote_play/ui/headscale_wizard.py:1036
 msgid ""
 "The server setup is not available when Big Remote Play runs from its source "
 "folder."
@@ -11767,7 +11769,8 @@ msgstr ""
 "Die Servereinrichtung ist nicht verfügbar, wenn Big Remote Play aus seinem "
 "Quellordner läuft."
 
-#: src/big_remote_play/ui/provider_page.py:1280
+#: src/big_remote_play/ui/provider_page.py:1283
+#: src/big_remote_play/ui/provider_page.py:1287
 msgid "The server setup was removed."
 msgstr "Die Servereinrichtung wurde entfernt."
 
@@ -11777,7 +11780,7 @@ msgstr ""
 "Der Server wollte die Anfrage umleiten; das wird aus Sicherheitsgründen "
 "abgelehnt."
 
-#: src/big_remote_play/ui/headscale_wizard.py:743
+#: src/big_remote_play/ui/headscale_wizard.py:744
 msgid "The server's public IP address"
 msgstr "Die öffentliche IP-Adresse des Servers"
 
@@ -11828,7 +11831,7 @@ msgstr ""
 "erstellt haben: Eine fremde Sicherung kann auf diesem Computer Programme "
 "ausführen."
 
-#: src/big_remote_play/ui/headscale_wizard.py:252
+#: src/big_remote_play/ui/headscale_wizard.py:253
 msgid "The setup progress could not be saved."
 msgstr "Der Einrichtungsfortschritt konnte nicht gespeichert werden."
 
@@ -11839,7 +11842,7 @@ msgstr ""
 "Der geteilte Bildschirm in der Qualität, die auf dem anderen Gerät gewählt "
 "wurde. Immer angeboten."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1649
+#: src/big_remote_play/ui/headscale_wizard.py:1681
 #: src/big_remote_play/ui/provider_page.py:531
 #, python-brace-format
 msgid "The state of {name} could not be read."
@@ -11995,11 +11998,11 @@ msgstr ""
 msgid "The {platform} games could not be read"
 msgstr ""
 
-#: src/big_remote_play/ui/headscale_wizard.py:1761
+#: src/big_remote_play/ui/headscale_wizard.py:1798
 msgid "Then Set up → Another server."
 msgstr "Dann Einrichten → Anderer Server."
 
-#: src/big_remote_play/ui/network_devices.py:679
+#: src/big_remote_play/ui/network_devices.py:681
 msgid "Then come back to add the other computer."
 msgstr "Kommen Sie dann zurück, um den anderen Computer hinzuzufügen."
 
@@ -12017,7 +12020,7 @@ msgstr "Es gibt kein Bild"
 msgid "There is no sound"
 msgstr "Es gibt keinen Ton"
 
-#: src/big_remote_play/ui/headscale_wizard.py:704
+#: src/big_remote_play/ui/headscale_wizard.py:705
 msgid "These are not Cloudflare nameservers. They end in .ns.cloudflare.com."
 msgstr ""
 "Das sind keine Cloudflare-Nameserver. Diese enden auf .ns.cloudflare.com."
@@ -12034,7 +12037,7 @@ msgstr ""
 "Diese Optionen steuern, wie Ton während dieser Verbindung wiedergegeben wird."
 
 #. TRANSLATORS: {items} is a list of files and services; "copy → file" says where the copy of a file is.
-#: src/big_remote_play/ui/headscale_wizard.py:1060
+#: src/big_remote_play/ui/headscale_wizard.py:1061
 #, python-brace-format
 msgid "These could not be put back: {items}"
 msgstr ""
@@ -12056,7 +12059,7 @@ msgstr ""
 msgid "This PC did not appear in the list?"
 msgstr "Dieser PC erschien nicht in der Liste?"
 
-#: src/big_remote_play/ui/private_network_view.py:535
+#: src/big_remote_play/ui/private_network_view.py:536
 #, python-brace-format
 msgid "This PC is on the {name} private network."
 msgstr "Dieser PC ist im privaten Netzwerk {name}."
@@ -12090,9 +12093,9 @@ msgstr ""
 "Dies kann die HEVC-Codierung auf älteren Intel-GPUs aktivieren, was jedoch "
 "mit einem höheren GPU-Verbrauch und schlechterer Leistung einhergeht."
 
-#: src/big_remote_play/ui/headscale_wizard.py:730
-#: src/big_remote_play/ui/headscale_wizard.py:843
-#: src/big_remote_play/ui/headscale_wizard.py:1213
+#: src/big_remote_play/ui/headscale_wizard.py:731
+#: src/big_remote_play/ui/headscale_wizard.py:844
+#: src/big_remote_play/ui/headscale_wizard.py:1214
 msgid "This can take a little while."
 msgstr "Das kann einen Moment dauern."
 
@@ -12110,8 +12113,8 @@ msgid "This code is not complete"
 msgstr "Dieser Code ist unvollständig"
 
 #: src/big_remote_play/ui/headscale_wizard.py:83
-#: src/big_remote_play/ui/headscale_wizard.py:334
-#: src/big_remote_play/ui/headscale_wizard.py:1460
+#: src/big_remote_play/ui/headscale_wizard.py:335
+#: src/big_remote_play/ui/headscale_wizard.py:1461
 #: src/big_remote_play/ui/host_view.py:113
 #: src/big_remote_play/ui/host_view.py:3901
 #: src/big_remote_play/ui/network_devices.py:192
@@ -12121,7 +12124,7 @@ msgid "This computer"
 msgstr "Dieser Computer"
 
 #. TRANSLATORS: {servers} is one server name, or several separated by commas.
-#: src/big_remote_play/ui/headscale_wizard.py:396
+#: src/big_remote_play/ui/headscale_wizard.py:397
 #, python-brace-format
 msgid ""
 "This computer also forgets that {servers} runs here (a line in /etc/hosts). "
@@ -12129,7 +12132,7 @@ msgid ""
 msgstr ""
 
 #. TRANSLATORS: {user} is the Headscale user name, such as "ruscher".
-#: src/big_remote_play/ui/headscale_wizard.py:1455
+#: src/big_remote_play/ui/headscale_wizard.py:1456
 #, python-brace-format
 msgid ""
 "This computer asks to join; Big Remote Play shows the exact commands for the "
@@ -12155,7 +12158,7 @@ msgstr ""
 "und HDR hängen ebenfalls von beiden Computern ab. Änderungen gelten nach "
 "einem Neustart der Freigabe."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1716
+#: src/big_remote_play/ui/headscale_wizard.py:1751
 msgid "This computer could not join."
 msgstr "Dieser Computer konnte nicht beitreten."
 
@@ -12173,7 +12176,7 @@ msgstr ""
 msgid "This computer has not joined a ZeroTier network yet."
 msgstr "Dieser Computer ist noch keinem ZeroTier-Netzwerk beigetreten."
 
-#: src/big_remote_play/ui/private_network_view.py:528
+#: src/big_remote_play/ui/private_network_view.py:529
 msgid ""
 "This computer is already on a ZeroTier network. To join another one, type "
 "its code."
@@ -12195,7 +12198,7 @@ msgstr ""
 "Dieser Computer ist autorisiert, hat vom Netzwerk aber noch keine Adresse "
 "erhalten. Der Netzwerkbesitzer kann eine zuweisen."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1709
+#: src/big_remote_play/ui/headscale_wizard.py:1741
 msgid "This computer is connected"
 msgstr "Dieser Computer ist verbunden"
 
@@ -12219,7 +12222,7 @@ msgstr "Dieser Computer ist noch nicht mit diesem Netzwerk verbunden."
 msgid "This computer is not connected to this network."
 msgstr "Dieser Computer ist nicht mit diesem Netzwerk verbunden."
 
-#: src/big_remote_play/ui/network_devices.py:883
+#: src/big_remote_play/ui/network_devices.py:885
 msgid "This computer is not in the Tailscale device list yet."
 msgstr "Dieser Rechner steht noch nicht in der Geräteliste von Tailscale."
 
@@ -12232,11 +12235,11 @@ msgstr "Dieser Computer ist nicht im Netzwerk"
 msgid "This computer is on the network {name}."
 msgstr "Dieser Computer ist im Netzwerk {name}."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1460
+#: src/big_remote_play/ui/headscale_wizard.py:1461
 msgid "This computer joins your Headscale network."
 msgstr "Dieser Computer tritt Ihrem Headscale-Netzwerk bei."
 
-#: src/big_remote_play/ui/private_network_view.py:809
+#: src/big_remote_play/ui/private_network_view.py:815
 #, python-brace-format
 msgid ""
 "This computer keeps settings of the network it was on. To join this one, "
@@ -12266,7 +12269,7 @@ msgstr ""
 "Desktop frei."
 
 #. TRANSLATORS: {servers} is one server name, or several separated by commas.
-#: src/big_remote_play/ui/headscale_wizard.py:1280
+#: src/big_remote_play/ui/headscale_wizard.py:1281
 #, python-brace-format
 msgid ""
 "This computer still keeps {servers} as a server that runs here (a line in /"
@@ -12393,13 +12396,13 @@ msgstr ""
 msgid "This device · {state}"
 msgstr "Dieses Gerät · {state}"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1565
+#: src/big_remote_play/ui/headscale_wizard.py:1597
 msgid "This does not look like a key that adds a computer."
 msgstr ""
 "Das sieht nicht nach einem Schlüssel aus, der einen Computer hinzufügt."
 
-#: src/big_remote_play/ui/headscale_wizard.py:587
-#: src/big_remote_play/ui/headscale_wizard.py:726
+#: src/big_remote_play/ui/headscale_wizard.py:588
+#: src/big_remote_play/ui/headscale_wizard.py:727
 msgid "This domain does not exist yet."
 msgstr "Diese Domain existiert noch nicht."
 
@@ -12432,7 +12435,7 @@ msgstr ""
 "Dies ist eine Anforderung. Sie funktioniert nur, wenn der Spiele-PC sie "
 "unterstützt."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1562
+#: src/big_remote_play/ui/headscale_wizard.py:1594
 msgid "This is an administrator key."
 msgstr "Das ist ein Administratorschlüssel."
 
@@ -12449,11 +12452,11 @@ msgstr ""
 msgid "This is not a code from the other device."
 msgstr "Das ist kein Code vom anderen Gerät."
 
-#: src/big_remote_play/ui/headscale_wizard.py:568
+#: src/big_remote_play/ui/headscale_wizard.py:569
 msgid "This is not a domain."
 msgstr "Das ist keine Domain."
 
-#: src/big_remote_play/ui/headscale_wizard.py:800
+#: src/big_remote_play/ui/headscale_wizard.py:801
 msgid "This is not a public IP address."
 msgstr "Das ist keine öffentliche IP-Adresse."
 
@@ -12461,7 +12464,7 @@ msgstr "Das ist keine öffentliche IP-Adresse."
 msgid "This is not a server address."
 msgstr "Das ist keine Serveradresse."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1529
+#: src/big_remote_play/ui/headscale_wizard.py:1560
 msgid "This is not an API key."
 msgstr "Das ist kein API-Schlüssel."
 
@@ -12481,7 +12484,7 @@ msgstr ""
 msgid "This is the computer that will run the game."
 msgstr "Auf diesem Computer läuft das Spiel."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1524
+#: src/big_remote_play/ui/headscale_wizard.py:1555
 msgid "This key adds one computer; it is not an API key."
 msgstr "Dieser Schlüssel fügt einen Computer hinzu; er ist kein API-Schlüssel."
 
@@ -12489,7 +12492,7 @@ msgstr "Dieser Schlüssel fügt einen Computer hinzu; er ist kein API-Schlüssel
 msgid "This name does not lead to a server yet."
 msgstr "Dieser Name führt noch zu keinem Server."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1041
+#: src/big_remote_play/ui/headscale_wizard.py:1042
 msgid "This name is already set in /etc/hosts."
 msgstr "Dieser Name ist bereits in /etc/hosts eingetragen."
 
@@ -12503,7 +12506,7 @@ msgstr ""
 msgid "This name is not valid."
 msgstr "Dieser Name ist ungültig."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1035
+#: src/big_remote_play/ui/headscale_wizard.py:1036
 msgid "This needs the installed Big Remote Play package."
 msgstr "Dafür ist das installierte Paket von Big Remote Play nötig."
 
@@ -12583,7 +12586,7 @@ msgstr "Auflösung dieses Bildschirms"
 msgid "This server address is not valid."
 msgstr "Diese Serveradresse ist ungültig."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1270
+#: src/big_remote_play/ui/headscale_wizard.py:1271
 msgid ""
 "This server runs on this computer. Your router does not send this computer's "
 "own traffic back to it, so Big Remote Play checked it directly and will "
@@ -12635,7 +12638,7 @@ msgstr ""
 "Um hier auch von anderen Computern aus zu spielen, drücken Sie "
 "„Installieren“."
 
-#: src/big_remote_play/ui/network_devices.py:870
+#: src/big_remote_play/ui/network_devices.py:872
 msgid ""
 "To do this from Big Remote Play, add a Tailscale API access token under API "
 "access."
@@ -12653,7 +12656,7 @@ msgstr ""
 "Programm. Es installiert es für Sie, nachdem es einmal nach Ihrem Passwort "
 "gefragt hat."
 
-#: src/big_remote_play/ui/guided_setup.py:209
+#: src/big_remote_play/ui/guided_setup.py:208
 msgid ""
 "To play over the internet, the two computers need to be able to find each "
 "other. Big Remote Play can set this up for you."
@@ -12739,14 +12742,14 @@ msgstr "Vertrauenswürdige Web-UI-Ursprünge"
 #: src/big_remote_play/ui/dependency_installer.py:356
 #: src/big_remote_play/ui/guest_view.py:2096
 #: src/big_remote_play/ui/network_common.py:241
-#: src/big_remote_play/ui/private_network_view.py:780
+#: src/big_remote_play/ui/private_network_view.py:786
 #: src/big_remote_play/ui/provider_page.py:196
 #: src/big_remote_play/ui/zerotier_join.py:106
 msgid "Try again"
 msgstr "Erneut versuchen"
 
 #. TRANSLATORS: {line} is a line of the file /etc/hosts.
-#: src/big_remote_play/ui/headscale_wizard.py:413
+#: src/big_remote_play/ui/headscale_wizard.py:414
 #, python-brace-format
 msgid ""
 "Try again and give the administrator password, or remove this line yourself: "
@@ -12763,7 +12766,7 @@ msgstr ""
 msgid "Try again later."
 msgstr "Versuchen Sie es später erneut."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1716
+#: src/big_remote_play/ui/headscale_wizard.py:1751
 msgid "Try again, or choose another option."
 msgstr "Versuchen Sie es erneut oder wählen Sie eine andere Option."
 
@@ -12803,7 +12806,7 @@ msgstr "ZeroTier ausschalten?"
 msgid "Turn on"
 msgstr "Einschalten"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1353
+#: src/big_remote_play/ui/headscale_wizard.py:1354
 msgid "Turn on HTTPS with Caddy"
 msgstr "HTTPS mit Caddy einschalten"
 
@@ -12826,8 +12829,8 @@ msgid "Turned on"
 msgstr "Eingeschaltet"
 
 #: src/big_remote_play/ui/api_access_dialog.py:162
-#: src/big_remote_play/ui/headscale_wizard.py:753
-#: src/big_remote_play/ui/headscale_wizard.py:780
+#: src/big_remote_play/ui/headscale_wizard.py:754
+#: src/big_remote_play/ui/headscale_wizard.py:781
 msgid "Type"
 msgstr "Typ"
 
@@ -12847,8 +12850,8 @@ msgstr ""
 msgid "Type the PIN shown on {name}"
 msgstr "Geben Sie die auf {name} angezeigte PIN ein"
 
-#: src/big_remote_play/ui/headscale_wizard.py:643
-#: src/big_remote_play/ui/headscale_wizard.py:652
+#: src/big_remote_play/ui/headscale_wizard.py:644
+#: src/big_remote_play/ui/headscale_wizard.py:653
 msgid "Type the domain you registered, for example mydomain.dpdns.org."
 msgstr ""
 "Geben Sie die registrierte Domain ein, zum Beispiel mydomain.dpdns.org."
@@ -12875,7 +12878,7 @@ msgstr ""
 "Geben Sie den Namen ein, der in Moonlight angezeigt wird, und den Befehl, "
 "der das Spiel startet."
 
-#: src/big_remote_play/ui/private_network_view.py:541
+#: src/big_remote_play/ui/private_network_view.py:542
 msgid "Type the network code you received."
 msgstr "Geben Sie den Netzwerkcode ein, den Sie erhalten haben."
 
@@ -12884,7 +12887,7 @@ msgid "Type the text copied on this computer into the game PC"
 msgstr "Auf diesem Computer kopierten Text auf dem Spiele-PC eintippen"
 
 #. TRANSLATORS: {address} is this computer's private address, such as 100.64.0.1.
-#: src/big_remote_play/ui/headscale_wizard.py:1840
+#: src/big_remote_play/ui/headscale_wizard.py:1877
 #, python-brace-format
 msgid ""
 "Type {address}, not the server's address. It works while the phone is "
@@ -13008,7 +13011,7 @@ msgstr ""
 msgid "Use Back button for touchpad click on DS4"
 msgstr "Verwenden Sie die Zurück-Taste für den Touchpad-Klick auf DS4."
 
-#: src/big_remote_play/ui/network_devices.py:919
+#: src/big_remote_play/ui/network_devices.py:921
 msgid "Use Big Remote Play on that computer, or the official download page."
 msgstr ""
 "Verwenden Sie Big Remote Play auf diesem Computer oder die offizielle "
@@ -13030,19 +13033,19 @@ msgstr ""
 "(standardmäßig Port 47990) nicht frei und deaktivieren Sie die Firewall "
 "nicht."
 
-#: src/big_remote_play/ui/guided_setup.py:354
+#: src/big_remote_play/ui/guided_setup.py:353
 msgid "Use Tailscale"
 msgstr "Tailscale verwenden"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1337
+#: src/big_remote_play/ui/headscale_wizard.py:1338
 msgid "Use a Linux server that stays on"
 msgstr "Einen dauerhaft laufenden Linux-Server verwenden"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1081
+#: src/big_remote_play/ui/headscale_wizard.py:1082
 msgid "Use a VPS instead"
 msgstr "Stattdessen einen VPS verwenden"
 
-#: src/big_remote_play/ui/headscale_wizard.py:333
+#: src/big_remote_play/ui/headscale_wizard.py:334
 msgid "Use a VPS or another computer that stays online."
 msgstr ""
 "Verwenden Sie einen VPS oder einen anderen Computer, der online bleibt."
@@ -13053,12 +13056,12 @@ msgstr ""
 "Verwenden Sie nach Möglichkeit auf beiden Computern ein Kabel oder 5-GHz-Wi-"
 "Fi."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1258
-#: src/big_remote_play/ui/headscale_wizard.py:1293
+#: src/big_remote_play/ui/headscale_wizard.py:1259
+#: src/big_remote_play/ui/headscale_wizard.py:1294
 msgid "Use a different address"
 msgstr "Andere Adresse verwenden"
 
-#: src/big_remote_play/ui/headscale_wizard.py:509
+#: src/big_remote_play/ui/headscale_wizard.py:510
 msgid "Use a domain"
 msgstr "Eine Domain verwenden"
 
@@ -13077,15 +13080,15 @@ msgstr ""
 "und Bedingungen kostenlose öffentliche Domainnamen an. Dies ist optional: "
 "Eine erreichbare öffentliche IP-Adresse funktioniert auch ohne Domain."
 
-#: src/big_remote_play/ui/private_network_view.py:804
+#: src/big_remote_play/ui/private_network_view.py:810
 #: src/big_remote_play/ui/provider_page.py:1092
 msgid "Use another account"
 msgstr "Anderes Konto verwenden"
 
-#: src/big_remote_play/ui/headscale_wizard.py:454
-#: src/big_remote_play/ui/headscale_wizard.py:463
-#: src/big_remote_play/ui/headscale_wizard.py:954
-#: src/big_remote_play/ui/headscale_wizard.py:1097
+#: src/big_remote_play/ui/headscale_wizard.py:455
+#: src/big_remote_play/ui/headscale_wizard.py:464
+#: src/big_remote_play/ui/headscale_wizard.py:955
+#: src/big_remote_play/ui/headscale_wizard.py:1098
 msgid "Use another server"
 msgstr "Anderen Server verwenden"
 
@@ -13106,13 +13109,13 @@ msgstr "Hardware-Dekodierung verwenden, wenn verfügbar"
 msgid "Use it"
 msgstr "Verwenden"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1562
+#: src/big_remote_play/ui/headscale_wizard.py:1594
 msgid "Use it in the first option, or ask for a key that adds one computer."
 msgstr ""
 "Verwenden Sie ihn bei der ersten Option oder fragen Sie nach einem "
 "Schlüssel, der einen Computer hinzufügt."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1524
+#: src/big_remote_play/ui/headscale_wizard.py:1555
 msgid "Use it in the second option instead."
 msgstr "Verwenden Sie ihn stattdessen bei der zweiten Option."
 
@@ -13125,7 +13128,7 @@ msgid "Use only when both computers and the screen support HDR."
 msgstr ""
 "Nur verwenden, wenn beide Computer und der Bildschirm HDR unterstützen."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1446
+#: src/big_remote_play/ui/headscale_wizard.py:1447
 msgid "Use the API key"
 msgstr "API-Schlüssel verwenden"
 
@@ -13141,7 +13144,7 @@ msgstr ""
 msgid "Use the controller to move the mouse"
 msgstr "Controller zum Bewegen der Maus verwenden"
 
-#: src/big_remote_play/ui/headscale_wizard.py:510
+#: src/big_remote_play/ui/headscale_wizard.py:511
 msgid "Use the detected address"
 msgstr "Erkannte Adresse verwenden"
 
@@ -13157,22 +13160,22 @@ msgstr "Verwenden Sie den Suchcode von Big Remote Play auf dem Spiele-PC."
 msgid "Use the touchscreen as a virtual trackpad"
 msgstr "Touchscreen als virtuelles Touchpad verwenden"
 
-#: src/big_remote_play/ui/headscale_wizard.py:334
+#: src/big_remote_play/ui/headscale_wizard.py:335
 msgid "Use this PC as the Headscale server."
 msgstr "Diesen PC als Headscale-Server verwenden."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1843
+#: src/big_remote_play/ui/headscale_wizard.py:1880
 msgid ""
 "Use this computer's private address shown in Share, not the server's address."
 msgstr ""
 "Verwenden Sie die unter Teilen angezeigte private Adresse dieses Computers, "
 "nicht die Adresse des Servers."
 
-#: src/big_remote_play/ui/guided_setup.py:257
+#: src/big_remote_play/ui/guided_setup.py:256
 msgid "Use this connection"
 msgstr "Diese Verbindung verwenden"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1450
+#: src/big_remote_play/ui/headscale_wizard.py:1451
 msgid "Use this key"
 msgstr "Diesen Schlüssel verwenden"
 
@@ -13184,7 +13187,7 @@ msgstr "Nur verwenden, wenn die automatische Erkennung den PC nicht findet."
 msgid "Use this screen's resolution"
 msgstr "Auflösung dieses Bildschirms verwenden"
 
-#: src/big_remote_play/ui/headscale_wizard.py:942
+#: src/big_remote_play/ui/headscale_wizard.py:943
 msgid "Use this server"
 msgstr "Diesen Server verwenden"
 
@@ -13217,7 +13220,7 @@ msgstr ""
 "Nützlich auf einem dedizierten Spiele-PC. Für die normale Nutzung "
 "deaktiviert lassen."
 
-#: src/big_remote_play/ui/network_devices.py:1010
+#: src/big_remote_play/ui/network_devices.py:1012
 msgid "User"
 msgstr "Benutzer"
 
@@ -13243,7 +13246,7 @@ msgstr ""
 msgid "Using this screen's resolution"
 msgstr "Auflösung dieses Bildschirms wird verwendet"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1090
+#: src/big_remote_play/ui/headscale_wizard.py:1091
 msgid ""
 "Usually its address is written under the router. Look for “Port forwarding”, "
 "“Virtual server” or “NAT”."
@@ -13365,7 +13368,7 @@ msgstr ""
 "Netzwerk-Auth-Schlüssel) aus dem Schlüsselbund des Systems. Die Anwendung "
 "wird geschlossen."
 
-#: src/big_remote_play/ui/network_devices.py:689
+#: src/big_remote_play/ui/network_devices.py:691
 msgid "Wait for it to appear"
 msgstr "Warten, bis er erscheint"
 
@@ -13388,7 +13391,7 @@ msgstr "Warte auf ein Handy, das Berührungen sendet"
 #: src/big_remote_play/ui/network_common.py:95
 #: src/big_remote_play/ui/network_devices.py:151
 #: src/big_remote_play/ui/network_devices.py:163
-#: src/big_remote_play/ui/network_devices.py:706
+#: src/big_remote_play/ui/network_devices.py:708
 #: src/big_remote_play/ui/provider_page.py:108
 #: src/big_remote_play/ui/remote_connection.py:57
 msgid "Waiting for approval"
@@ -13407,7 +13410,7 @@ msgstr "Warten auf Daten…"
 msgid "Waiting for the game to open again…"
 msgstr "Warten, bis das Spiel wieder geöffnet wird…"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1742
+#: src/big_remote_play/ui/headscale_wizard.py:1779
 msgid "Waiting for the server owner"
 msgstr "Warten auf den Serverbesitzer"
 
@@ -13425,11 +13428,11 @@ msgstr ""
 msgid "Washed out on devices without HDR"
 msgstr "Blass auf Geräten ohne HDR"
 
-#: src/big_remote_play/ui/headscale_wizard.py:843
+#: src/big_remote_play/ui/headscale_wizard.py:844
 msgid "We are still waiting for DNS"
 msgstr "Wir warten noch auf das DNS"
 
-#: src/big_remote_play/ui/headscale_wizard.py:453
+#: src/big_remote_play/ui/headscale_wizard.py:454
 msgid "We could not find your public address"
 msgstr "Wir konnten Ihre öffentliche Adresse nicht finden"
 
@@ -13437,7 +13440,7 @@ msgstr "Wir konnten Ihre öffentliche Adresse nicht finden"
 msgid "We could not join this network"
 msgstr "Wir konnten diesem Netzwerk nicht beitreten"
 
-#: src/big_remote_play/ui/guided_setup.py:255
+#: src/big_remote_play/ui/guided_setup.py:254
 msgid "We found a connection that is ready"
 msgstr "Wir haben eine einsatzbereite Verbindung gefunden"
 
@@ -13447,8 +13450,8 @@ msgstr "Eine Einstellung muss korrigiert werden"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1668
-#: src/big_remote_play/ui/private_network_view.py:878
-#: src/big_remote_play/ui/private_network_view.py:925
+#: src/big_remote_play/ui/private_network_view.py:884
+#: src/big_remote_play/ui/private_network_view.py:931
 msgid "Web UI"
 msgstr "Weboberfläche"
 
@@ -13465,7 +13468,7 @@ msgstr ""
 msgid "What do you want to do?"
 msgstr "Was möchten Sie tun?"
 
-#: src/big_remote_play/ui/headscale_wizard.py:855
+#: src/big_remote_play/ui/headscale_wizard.py:856
 msgid "What happens"
 msgstr "Was passiert"
 
@@ -13485,7 +13488,7 @@ msgstr "Was geöffnet ist"
 msgid "What is the network code?"
 msgstr "Wie lautet der Netzwerkcode?"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1153
+#: src/big_remote_play/ui/headscale_wizard.py:1154
 msgid "What is the server address?"
 msgstr "Wie lautet die Serveradresse?"
 
@@ -13586,15 +13589,15 @@ msgstr ""
 "Wenn Sie Maus oder Tastatur dieses Computers benutzen, können Gäste sie "
 "vorübergehend nicht steuern."
 
-#: src/big_remote_play/ui/headscale_wizard.py:543
+#: src/big_remote_play/ui/headscale_wizard.py:544
 msgid "Where do you manage DNS?"
 msgstr "Wo verwalten Sie das DNS?"
 
-#: src/big_remote_play/ui/guided_setup.py:144
+#: src/big_remote_play/ui/guided_setup.py:143
 msgid "Where is the other device?"
 msgstr "Wo ist das andere Gerät?"
 
-#: src/big_remote_play/ui/headscale_wizard.py:744
+#: src/big_remote_play/ui/headscale_wizard.py:745
 msgid "Where is the server?"
 msgstr "Wo befindet sich der Server?"
 
@@ -13606,7 +13609,7 @@ msgstr "Wo ein Token erstellt wird"
 msgid "Where to create it"
 msgstr "Wo Sie es erstellen"
 
-#: src/big_remote_play/ui/headscale_wizard.py:331
+#: src/big_remote_play/ui/headscale_wizard.py:332
 msgid "Where will your Headscale server run?"
 msgstr "Wo soll Ihr Headscale-Server laufen?"
 
@@ -13644,7 +13647,7 @@ msgstr ""
 "anfordern, erhalten SDR. Ohne diese Option wirken die Farben auf Geräten "
 "ohne HDR grau und blass."
 
-#: src/big_remote_play/ui/network_devices.py:821
+#: src/big_remote_play/ui/network_devices.py:823
 msgid "Who is the other computer for?"
 msgstr "Für wen ist der andere Computer?"
 
@@ -13656,7 +13659,7 @@ msgstr ""
 "Warum eine Verbindung über das Internet scheitern kann und wie Sie jedes "
 "Problem am sichersten umgehen."
 
-#: src/big_remote_play/ui/headscale_wizard.py:772
+#: src/big_remote_play/ui/headscale_wizard.py:773
 msgid "Why?"
 msgstr "Warum?"
 
@@ -13720,7 +13723,7 @@ msgstr ""
 "Mit beiden sieht das Spiel zwei Controller. Schließen Sie den, den Sie nicht "
 "verwenden."
 
-#: src/big_remote_play/ui/network_devices.py:936
+#: src/big_remote_play/ui/network_devices.py:938
 msgid "Without a browser (advanced)"
 msgstr "Ohne Browser (erweitert)"
 
@@ -13741,9 +13744,9 @@ msgstr ""
 msgid "Without it, members are approved on the ZeroTier website."
 msgstr "Ohne das Token werden Mitglieder auf der ZeroTier-Website genehmigt."
 
-#: src/big_remote_play/ui/headscale_wizard.py:973
-#: src/big_remote_play/ui/headscale_wizard.py:1857
-#: src/big_remote_play/ui/network_devices.py:845
+#: src/big_remote_play/ui/headscale_wizard.py:974
+#: src/big_remote_play/ui/headscale_wizard.py:1894
+#: src/big_remote_play/ui/network_devices.py:847
 msgid "Working…"
 msgstr "Wird bearbeitet…"
 
@@ -13764,8 +13767,8 @@ msgstr "X11-Bildschirmaufnahme"
 msgid "Xbox 360 (works with the most games)"
 msgstr "Xbox 360 (funktioniert mit den meisten Spielen)"
 
-#: src/big_remote_play/ui/headscale_wizard.py:530
-#: src/big_remote_play/ui/headscale_wizard.py:1236
+#: src/big_remote_play/ui/headscale_wizard.py:531
+#: src/big_remote_play/ui/headscale_wizard.py:1237
 #: src/big_remote_play/ui/touch_controls.py:81
 msgid "Yes"
 msgstr "Ja"
@@ -13799,7 +13802,7 @@ msgstr "Gestern um {time}"
 msgid "You can control the mouse and keyboard again"
 msgstr "Sie können Maus und Tastatur wieder steuern"
 
-#: src/big_remote_play/ui/headscale_wizard.py:625
+#: src/big_remote_play/ui/headscale_wizard.py:626
 msgid ""
 "You can use a domain you already own or register one with a domain provider."
 msgstr ""
@@ -13827,7 +13830,7 @@ msgstr "Sie steuern diesen PC"
 msgid "Your Headscale server"
 msgstr "Ihr Headscale-Server"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1138
+#: src/big_remote_play/ui/headscale_wizard.py:1139
 msgid "Your Headscale server is ready"
 msgstr "Ihr Headscale-Server ist bereit"
 
@@ -13835,7 +13838,7 @@ msgstr "Ihr Headscale-Server ist bereit"
 msgid "Your Tailscale network (tailnet)"
 msgstr "Ihr Tailscale-Netzwerk (Tailnet)"
 
-#: src/big_remote_play/ui/headscale_wizard.py:744
+#: src/big_remote_play/ui/headscale_wizard.py:745
 msgid "Your VPS provider shows it in its control panel."
 msgstr "Ihr VPS-Anbieter zeigt sie in seiner Verwaltungsoberfläche an."
 
@@ -13848,7 +13851,7 @@ msgstr ""
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1631
-#: src/big_remote_play/ui/private_network_view.py:827
+#: src/big_remote_play/ui/private_network_view.py:833
 msgid "Your created/connected networks will appear here."
 msgstr "Ihre erstellten/verbundenen Netzwerke werden hier angezeigt."
 
@@ -13860,20 +13863,20 @@ msgstr "Ihr Gerät"
 msgid "Your devices can now find each other in Big Remote Play."
 msgstr "Ihre Geräte können sich jetzt in Big Remote Play finden."
 
-#: src/big_remote_play/ui/headscale_wizard.py:553
-#: src/big_remote_play/ui/headscale_wizard.py:680
+#: src/big_remote_play/ui/headscale_wizard.py:554
+#: src/big_remote_play/ui/headscale_wizard.py:681
 msgid "Your domain"
 msgstr "Ihre Domain"
 
-#: src/big_remote_play/ui/headscale_wizard.py:839
+#: src/big_remote_play/ui/headscale_wizard.py:840
 msgid "Your domain is not pointing to this server yet."
 msgstr "Ihre Domain zeigt noch nicht auf diesen Server."
 
-#: src/big_remote_play/ui/headscale_wizard.py:730
+#: src/big_remote_play/ui/headscale_wizard.py:731
 msgid "Your domain still uses other nameservers."
 msgstr "Ihre Domain verwendet noch andere Nameserver."
 
-#: src/big_remote_play/ui/network_devices.py:874
+#: src/big_remote_play/ui/network_devices.py:876
 msgid ""
 "Your friend installs Tailscale, opens the link and signs in with their own "
 "account. They will see only this computer."
@@ -13885,19 +13888,19 @@ msgstr ""
 msgid "Your games. Any screen. Anywhere."
 msgstr "Ihre Spiele. Jeder Bildschirm. Überall."
 
-#: src/big_remote_play/ui/headscale_wizard.py:429
+#: src/big_remote_play/ui/headscale_wizard.py:430
 msgid "Your internet connection"
 msgstr "Ihre Internetverbindung"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1076
+#: src/big_remote_play/ui/headscale_wizard.py:1077
 msgid "Your internet provider blocks incoming connections."
 msgstr "Ihr Internetanbieter blockiert eingehende Verbindungen."
 
-#: src/big_remote_play/ui/headscale_wizard.py:461
+#: src/big_remote_play/ui/headscale_wizard.py:462
 msgid "Your internet provider may block incoming connections."
 msgstr "Ihr Internetanbieter blockiert möglicherweise eingehende Verbindungen."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1886
+#: src/big_remote_play/ui/headscale_wizard.py:1923
 msgid "Your other device is connected"
 msgstr "Ihr anderes Gerät ist verbunden"
 
@@ -13905,7 +13908,7 @@ msgstr "Ihr anderes Gerät ist verbunden"
 msgid "Your other devices can now connect to this computer."
 msgstr "Ihre anderen Geräte können sich jetzt mit diesem Computer verbinden."
 
-#: src/big_remote_play/ui/guided_setup.py:291
+#: src/big_remote_play/ui/guided_setup.py:290
 msgid "Your own Headscale server and settings for experienced users."
 msgstr "Ihr eigener Headscale-Server und Einstellungen für erfahrene Nutzer."
 
@@ -13923,7 +13926,7 @@ msgstr "Ihre eigene Version von {names} wurde unverändert beibehalten."
 msgid "Your password may be requested."
 msgstr "Möglicherweise wird Ihr Passwort abgefragt."
 
-#: src/big_remote_play/ui/headscale_wizard.py:456
+#: src/big_remote_play/ui/headscale_wizard.py:457
 msgid "Your public IP"
 msgstr "Ihre öffentliche IP"
 
@@ -13931,7 +13934,7 @@ msgstr "Ihre öffentliche IP"
 msgid "Your recent sessions will appear here."
 msgstr "Ihre letzten Sitzungen erscheinen hier."
 
-#: src/big_remote_play/ui/headscale_wizard.py:1086
+#: src/big_remote_play/ui/headscale_wizard.py:1087
 msgid "Your router needs one more step"
 msgstr "Ihr Router braucht noch einen Schritt"
 
@@ -13979,7 +13982,7 @@ msgstr "ZeroTier erreicht das Internet nicht"
 msgid "ZeroTier could not create its network adapter"
 msgstr "ZeroTier konnte seinen Netzwerkadapter nicht erstellen"
 
-#: src/big_remote_play/ui/network_devices.py:702
+#: src/big_remote_play/ui/network_devices.py:704
 msgid "ZeroTier download page"
 msgstr "ZeroTier-Downloadseite"
 
@@ -14049,7 +14052,7 @@ msgstr "nicht erkannt"
 msgid "the local network"
 msgstr "dem lokalen Netzwerk"
 
-#: src/big_remote_play/ui/headscale_wizard.py:1083
+#: src/big_remote_play/ui/headscale_wizard.py:1084
 msgid "this computer"
 msgstr "dieser Computer"
 
@@ -14407,7 +14410,7 @@ msgstr ""
 "{name} möchte auf diesem Computer spielen. Öffnen Sie Big Remote Play, um "
 "dies zu genehmigen."
 
-#: src/big_remote_play/ui/network_devices.py:537
+#: src/big_remote_play/ui/network_devices.py:539
 #, python-brace-format
 msgid "{name} was added to your network."
 msgstr "{name} wurde Ihrem Netzwerk hinzugefügt."

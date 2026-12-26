@@ -12,6 +12,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gtk  # noqa: E402
 
+from big_remote_play.private_network.headscale_api import HeadscaleUser  # noqa: E402
 from big_remote_play.private_network.headscale_server import HelperResult  # noqa: E402
 from big_remote_play.private_network.http import ApiErrorKind, ApiResult  # noqa: E402
 from big_remote_play.private_network.models import ConnectionState, OverlayNetwork, ProviderCapabilities, ProviderId, ProviderStatus  # noqa: E402
@@ -84,6 +85,21 @@ def test_a_key_that_failed_is_not_called_missing():
     group.approve()
     assert wait_for(lambda: "Command for the server" in texts(group))
     assert "The service could not be reached." in texts(group) and "no administrator key" not in texts(group)
+    window.close()
+
+
+def test_a_server_without_users_gets_its_first_one():
+    api = FakeHeadscale()
+    api.register_node = lambda *_args: ApiResult(True, 200)
+    created = []
+    api.users = lambda: ([], ApiResult(True, 200))
+    api.create_user = lambda name: created.append(name) or (HeadscaleUser("1", name), ApiResult(True, 200))
+    window, group = approval_group(api, lambda *_args: None)
+    group.preferred_user = "player"
+    group.entry.set_text(CODE)
+    group.approve()
+    assert wait_for(lambda: "was added to your network" in texts(group))
+    assert created == ["player"]
     window.close()
 
 
@@ -246,6 +262,19 @@ def test_each_network_that_cannot_be_read_is_named():
     assert wait_for(lambda: "Notebook" in texts(flow.devices))
     problem = next(row for row in flow.devices.dynamic_rows if "HTTP 403" in row.get_subtitle())
     assert "games" in problem.get_subtitle() and "work" not in problem.get_subtitle()
+    window.close()
+
+
+def test_a_reading_that_ends_after_back_is_dropped(monkeypatch):
+    answers = []
+    monkeypatch.setattr(network_devices.ManageNetworkFlow, "_apply", lambda _flow, data: answers.append(data))
+    service = FakeService([ZT_CONNECTED])
+    service.status = Held(ZT_CONNECTED)
+    window, flow = manage(service, ZT_CONNECTED, [])
+    assert wait_for(lambda: service.status.asked)
+    flow.navigation.pop()
+    service.status.go_on.set()
+    assert not wait_for(lambda: answers, timeout=0.5)
     window.close()
 
 

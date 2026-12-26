@@ -26,6 +26,7 @@ import subprocess
 import threading
 from typing import Any, Callable, Sequence
 import urllib.parse
+import uuid
 
 from big_remote_play import paths
 from big_remote_play.utils.secure_io import read_json_object, secure_write_text
@@ -721,7 +722,8 @@ class VPNAccountManager:
         if not key:
             return ""
         runtime_dir = os.environ.get("XDG_RUNTIME_DIR") or str(paths.CONFIG_DIR)
-        path = os.path.join(runtime_dir, "big-remote-play", "tailscale-auth-key")
+        # A name of its own: an administrator sign-in can outlive the page that started it.
+        path = os.path.join(runtime_dir, "big-remote-play", f"tailscale-auth-key-{uuid.uuid4().hex}")
         secure_write_text(path, key)
         return path
 

@@ -128,7 +128,6 @@ class GuidedSetup:
         )
 
     def _closed(self) -> None:
-        self._worker.cancel()
         if self._zerotier_panel is not None:
             self._zerotier_panel.close()
         release_widgets(self, keep=("window", "navigation"))
