@@ -397,7 +397,7 @@ class PrivateNetworkService:
             details.append(f"{provider.display_name}: {status.state.value if status else 'unknown'}")
             if not network_ok:
                 return HostDiagnosis(network_ok=False, problem="network_down", details=tuple(details))
-            peer = next((p for p in status.peers if candidate.address in p.addresses or p.dns_name == candidate.dns_name), None) if status else None
+            peer = next((p for p in status.peers if candidate.address in p.addresses or (candidate.dns_name and p.dns_name == candidate.dns_name)), None) if status else None
             if peer is not None:
                 host_online = bool(peer.online)
                 if peer.expired:
@@ -594,7 +594,7 @@ class PrivateNetworkService:
         members, result = central.list_members(listing.network_id)
         if not result.ok:
             return replace(listing, problem=_api_problem(result))
-        return device_list.zerotier_listing(status, listing.network_id, members, found=found)
+        return device_list.zerotier_listing(status, listing.network_id, members, found=found, manage_url=central.network_console_url(listing.network_id))
 
     # ── the three cards of Connect your devices ────────────────────────────
     def card_summaries(self, zerotier_network: str = "") -> list[CardSummary]:

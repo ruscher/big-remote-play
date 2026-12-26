@@ -90,7 +90,7 @@ class RouterState:
             address = ipaddress.ip_address(self.external_ip)
         except ValueError:
             return False
-        return address.is_private or address in ipaddress.ip_network("100.64.0.0/10")
+        return (address.is_private and not address.is_unspecified) or address in ipaddress.ip_network("100.64.0.0/10")
 
 
 @dataclass(frozen=True)

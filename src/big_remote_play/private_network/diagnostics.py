@@ -7,6 +7,7 @@ router mapping is touched. Every network operation has a short timeout.
 from __future__ import annotations
 
 import errno
+import html
 import http.client
 import ipaddress
 import json
@@ -24,6 +25,8 @@ from .http import TimedResponse
 # docs/private-network-architecture.md. The measured value is always shown too.
 LATENCY_EXCELLENT_MS = 30.0
 LATENCY_GOOD_MS = 60.0
+
+NAME_LIMIT = 64
 
 _CGNAT = ipaddress.ip_network("100.64.0.0/10")
 _OVERLAY_PREFIXES = ("tailscale", "zt", "ztr")
@@ -46,14 +49,21 @@ def classify_latency(milliseconds: float | None) -> str:
     return "high"
 
 
+def clean_name(name: str) -> str:
+    """A computer's name from the network, without control or direction characters, and short."""
+    return "".join(ch for ch in name if ch.isprintable()).strip()[:NAME_LIMIT]
+
+
 def valid_host(address: str) -> bool:
-    """A literal IP or a DNS name, never an option, URL or path."""
-    text = (address or "").strip().strip("[]")
+    """A literal IP (IPv6 also in brackets or with its interface) or a DNS name, never an option, URL or path."""
+    text = (address or "").strip()
+    if text.startswith("[") and text.endswith("]"):
+        text = text[1:-1]
     if not text or len(text) > 253 or text.startswith("-"):
         return False
     try:
-        ipaddress.ip_address(text.split("%")[0])
-        return True
+        zone = getattr(ipaddress.ip_address(text), "scope_id", None)
+        return zone is None or re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.:-]{0,14}", zone) is not None
     except ValueError:
         pass
     return re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,62})(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,62}))*\.?", text) is not None
@@ -120,7 +130,7 @@ def probe_sunshine(address: str, port: int = SUNSHINE_DEFAULT_BASE_PORT, *, time
     return SunshineProbe(
         True,
         answered=answered,
-        hostname=match.group(1).strip() if match else "",
+        hostname=clean_name(html.unescape(match.group(1))) if match else "",
         uniqueid=unique.group(1) if unique else "",
         tcp="open",
         codec_modes=int(codecs.group(1)) if codecs else -1,

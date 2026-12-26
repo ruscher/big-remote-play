@@ -42,7 +42,7 @@ from big_remote_play import paths
 from big_remote_play.integration_contracts import SUNSHINE_DEFAULT_BASE_PORT
 from big_remote_play.utils.secure_io import read_json_object, secure_write_text
 
-from .diagnostics import SunshineProbe, probe_sunshine
+from .diagnostics import SunshineProbe, clean_name, probe_sunshine
 
 # A network larger than this is searched only in the block around this
 # computer's own address (``NEAR_PREFIX``).
@@ -119,12 +119,6 @@ class SearchResult:
 DISCOVERY_PORT = 48011
 QUESTION = "BRP_WHO_SHARES 1"
 _ANSWER = "BRP_SHARING 1"
-_NAME_LIMIT = 64
-
-
-def clean_name(name: str) -> str:
-    """A computer's name without control characters, and short."""
-    return "".join(ch for ch in name if ch.isprintable())[:_NAME_LIMIT]
 
 
 def answer_for(name: str, port: int) -> bytes:

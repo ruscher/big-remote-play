@@ -280,6 +280,10 @@ def test_zerotier_falls_back_to_new_central_with_a_bearer_token():
     central = ZeroTierCentral(FAKE_ZT_TOKEN, transport=transport)
     assert central.detect().ok and central.flavor == "central"
     assert transport.calls[-1].headers["Authorization"] == f"Bearer {FAKE_ZT_TOKEN}"
+    # Its networks are on another site than those of a legacy account.
+    network_id = "8056c2e21c000001"
+    assert central.network_console_url(network_id) == "https://central.zerotier.com"
+    assert ZeroTierCentral(FAKE_ZT_TOKEN, flavor="legacy").network_console_url(network_id).endswith(network_id)
 
 
 def test_zerotier_revoked_token_is_an_auth_error():
@@ -875,6 +879,19 @@ def test_service_diagnosis_separates_network_host_and_sunshine(tmp_path):
     assert not missing.ready and missing.problem in {"host_offline", "sunshine_missing"}
 
 
+def test_a_device_without_a_name_is_not_every_device_without_one(tmp_path):
+    """Headscale without MagicDNS gives no names, and neither does the history."""
+    from big_remote_play.private_network.models import ConnectionState, HostCandidate, PeerDevice, ProviderId, ProviderStatus
+
+    service = make_service(tmp_path, {("tailscale", "ping"): CommandResult(1, "", "no reply")})
+    service._probe_sunshine = lambda *_args: None
+    service._ping = lambda _address: None
+    other = PeerDevice(name="tv", addresses=("100.64.0.9",), online=True)
+    status = ProviderStatus(ProviderId.HEADSCALE, state=ConnectionState.CONNECTED, installed=True, peers=(other,))
+    result = service.diagnose(HostCandidate("notebook", "100.64.0.2", 47989, provider="headscale"), [status])
+    assert result.host_online is not True
+
+
 def test_service_reports_network_down_before_probing_the_host(tmp_path):
     from big_remote_play.private_network.models import HostCandidate
 
@@ -1033,7 +1050,25 @@ def test_tailscale_interface_alone_is_not_cgnat():
     assert not diagnostics.parse_ip_json(payload).cgnat_suspected
 
 
-@pytest.mark.parametrize("value,ok", [("100.64.0.2", True), ("fd7a::1", True), ("game-pc.tail0.ts.net", True), ("-oProxyCommand", False), ("a b", False), ("x/y", False), ("", False)])
+@pytest.mark.parametrize(
+    "value,ok",
+    [
+        ("100.64.0.2", True),
+        ("fd7a::1", True),
+        ("game-pc.tail0.ts.net", True),
+        ("-oProxyCommand", False),
+        ("a b", False),
+        ("x/y", False),
+        ("", False),
+        ("[fd7a::1]", True),
+        ("fe80::1%eth0", True),
+        ("fe80::1%\n--x", False),
+        ("fe80::1%--x", False),
+        ("1.2.3.4%--foo", False),
+        ("[1.2.3.4", False),
+        ("]fd7a::1[", False),
+    ],
+)
 def test_diagnostics_accept_only_hosts(value, ok):
     assert diagnostics.valid_host(value) is ok
 

@@ -92,6 +92,9 @@ class FakeCentral:
         self.members = members
         self.calls = []
 
+    def network_console_url(self, _network_id):
+        return "https://my.zerotier.com"
+
     def list_members(self, network_id):
         return list(self.members), ApiResult(True, 200)
 

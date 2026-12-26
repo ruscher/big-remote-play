@@ -336,6 +336,7 @@ def test_a_new_network_says_when_this_computer_waits_for_approval(ui, monkeypatc
         create_network=lambda name, _subnet: (SimpleNamespace(network_id="8056c2e21c0000aa", name=name), ApiResult(True, 200)),
         set_authorized=lambda *_args: ApiResult(approved, 200 if approved else 403),
         list_members=lambda _network_id: ([], ApiResult(True, 200)),
+        network_console_url=lambda _network_id: "https://my.zerotier.com",
     )
     service = Service([ZT_CONNECTED], central=central)
     service.join_zerotier = lambda _network: CommandResult(0)
@@ -357,6 +358,9 @@ def test_a_network_created_but_not_joined_offers_to_join_it(ui, monkeypatch):
 
         def list_members(self, _network_id):
             return [], ApiResult(True, 200)
+
+        def network_console_url(self, _network_id):
+            return "https://my.zerotier.com"
 
     service = Service([ZT_CONNECTED], central=Central())
     service.join_zerotier = lambda _network: CommandResult(1, "refused")

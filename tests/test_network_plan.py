@@ -12,6 +12,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from big_remote_play.private_network import devices
 from big_remote_play.private_network.devices import NAME_LIMIT, DevicePreferences
 from big_remote_play.private_network.diagnostics import NetworkFacts
 from big_remote_play.private_network.models import ConnectionState as S
@@ -287,6 +288,14 @@ def test_device_names_and_favourites_are_private_and_allowlisted(tmp_path):
     assert "100.64.0.2" not in json.loads(path.read_text())["devices"]  # nothing left to keep
     with pytest.raises(ValueError):
         prefs.rename("--option", "x")
+
+
+def test_a_new_name_replaces_the_oldest_when_the_list_is_full(tmp_path, monkeypatch):
+    monkeypatch.setattr(devices, "MAX_DEVICES", 2)
+    prefs = DevicePreferences(tmp_path / "devices.json")
+    for number in range(3):
+        prefs.rename(f"100.64.0.{number}", f"PC {number}")
+    assert [preference.name for preference in prefs.all().values()] == ["PC 1", "PC 2"]
 
 
 def test_a_damaged_preferences_file_is_ignored_not_trusted(tmp_path):

@@ -62,7 +62,7 @@ class DevicePreferences:
 
     def _write(self, devices: dict[str, DevicePreference]) -> None:
         kept = {key: pref for key, pref in devices.items() if pref.name or pref.favorite}
-        payload = {"version": 1, "devices": {key: {"name": pref.name, "favorite": pref.favorite} for key, pref in list(kept.items())[:MAX_DEVICES]}}
+        payload = {"version": 1, "devices": {key: {"name": pref.name, "favorite": pref.favorite} for key, pref in list(kept.items())[-MAX_DEVICES:]}}  # the oldest go first
         secure_write_text(str(self.path), json.dumps(payload, indent=1, ensure_ascii=False))
 
     def all(self) -> dict[str, DevicePreference]:

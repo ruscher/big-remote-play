@@ -18,6 +18,7 @@ from pathlib import Path
 
 import pytest
 
+from big_remote_play.host import router_ports
 from big_remote_play.private_network import dns_check, public_address
 from big_remote_play.private_network.cards import summarize
 from big_remote_play.private_network.credentials import CredentialError, CredentialKind, validate_secret
@@ -118,6 +119,13 @@ def test_a_private_answer_is_never_taken_as_the_public_address():
 )
 def test_cgnat_is_reported_only_on_evidence(local_cgnat, router, expected, reason):
     assert public_address.assess_cgnat("8.8.8.8", NetworkFacts(("192.168.1.20",), (), (), local_cgnat), router) == (expected, reason)
+
+
+@pytest.mark.parametrize("reported, address", [("0.0.0.0", ""), ("::", ""), ("1.2.3", ""), ("100.80.1.1", "100.80.1.1")])
+def test_a_router_without_internet_reports_no_address(reported, address):
+    answer = lambda argv, **_options: subprocess.CompletedProcess(argv, 0, f"ExternalIPAddress = {reported}\n", "")
+    assert public_address.router_external_address(answer, which=lambda _name: "/usr/bin/upnpc") == address
+    assert not router_ports.RouterState(external_ip="0.0.0.0").cgnat and router_ports.RouterState(external_ip="100.80.1.1").cgnat
 
 
 def test_the_answer_is_cached_for_a_while():
@@ -364,6 +372,8 @@ def test_the_certificate_is_verified(tls_server, monkeypatch, name, trusted, pro
     check = check_server(f"{name}:{port}", connect_host="127.0.0.1", resolve=lambda _host, _port: ["127.0.0.1"])
     assert (check.problem, check.healthy) == (problem, not problem)
     assert check.port == "ok"
+    if not problem:
+        assert check.certificate_issuer == name and check.certificate_expires
 
 
 # ── progress ───────────────────────────────────────────────────────────────
@@ -440,6 +450,15 @@ def test_a_damaged_progress_file_starts_over(tmp_path):
     assert SetupStore(path).load().done == {"server": 1.0}
 
 
+@pytest.mark.parametrize("field, wrong", [("done", ["server"]), ("done", None), ("domain", 7), ("domain", None), ("nameservers", 3), ("port", "443"), ("has_domain", "yes"), ("on_this_computer", 1)])
+def test_a_field_of_the_wrong_type_counts_as_not_saved(tmp_path, field, wrong):
+    path = tmp_path / "headscale-setup.json"
+    path.write_text(json.dumps({"mode": "another_server", field: wrong}))
+    progress = SetupStore(path).load()
+    assert progress == SetupProgress(mode="another_server")
+    assert progress.steps and not progress.server_url
+
+
 # ── keys ───────────────────────────────────────────────────────────────────
 
 
@@ -487,9 +506,15 @@ def test_the_api_key_from_the_helper_never_reaches_text_or_data():
 
     texts = []
     result = LocalServer(popen=popen, exists=lambda path: True).run("create-apikey", on_text=texts.append)
-    assert result.ok and result.secret == "hskey-api-SECRET"
+    assert result.ok and result.secret == "hskey-api-SECRET" and "SECRET" not in repr(result)
     assert "SECRET" not in json.dumps(result.data) + " ".join(result.lines) + " ".join(texts)
     assert argv == [["pkexec", "/usr/share/big-remote-play/scripts/headscale-server-helper.sh", "create-apikey"]]
+
+
+def test_a_helper_line_in_another_encoding_keeps_the_result():
+    popen = lambda _argv, **options: subprocess.Popen(["printf", "caf\\351\\nBRP_DATA RESULT=ok\\n"], **options)
+    result = LocalServer(popen=popen, exists=lambda path: True).run("status")
+    assert result.ok and result.lines == ("caf\ufffd",)
 
 
 def test_helper_refusals_and_a_missing_install():

@@ -31,9 +31,10 @@ class ProviderDevice:
     id: str  # what the provider's API removes (device id, node id, member id); "" when unknown
     name: str
     address: str  # the private address to copy; "" when the provider has none for it
-    online: bool | None = None
+    online: bool | None = None  # for a ZeroTier member: seen in the last few minutes
     last_seen: float | None = None  # epoch seconds, when the provider says
     is_local: bool = False
+    seen_only: bool = False  # the provider says when it was seen, never whether it is online
     removable: bool = False
     os: str = ""
     waiting: bool = False  # joined, not approved yet
@@ -146,14 +147,16 @@ def _found_devices(found: Sequence, skip: set[str], clock: float) -> list[Provid
     return devices
 
 
-def zerotier_listing(status: ProviderStatus, network_id: str = "", members: Sequence | None = None, *, api_problem: str = "", now: float | None = None, found: Sequence = ()) -> DeviceListing:
+def zerotier_listing(
+    status: ProviderStatus, network_id: str = "", members: Sequence | None = None, *, api_problem: str = "", now: float | None = None, found: Sequence = (), manage_url: str = ""
+) -> DeviceListing:
     """One ZeroTier network: its members from Central when an API token is
     configured, otherwise this computer and the computers a search of the
     network found (the local service knows no members). ``found`` holds
     ``discovery.FoundComputer`` of this network only."""
     networks = tuple(NetworkChoice(network.network_id, network.name or network.network_id) for network in status.networks)
     chosen = network_id if any(choice.network_id == network_id for choice in networks) else (networks[0].network_id if networks else "")
-    url = ZEROTIER_NETWORK.format(network_id=chosen) if chosen else "https://my.zerotier.com"
+    url = manage_url or (ZEROTIER_NETWORK.format(network_id=chosen) if chosen else "https://my.zerotier.com")
     if not chosen:
         return DeviceListing(ProviderId.ZEROTIER, manage_url=url, networks=networks, problem=api_problem)
     membership = next(network for network in status.networks if network.network_id == chosen)
@@ -185,6 +188,7 @@ def zerotier_listing(status: ProviderStatus, network_id: str = "", members: Sequ
                 address=next((a for a in addresses if ":" not in a), "") or (addresses[0] if addresses else ""),
                 online=member.recently_seen(clock) if member.authorized else None,
                 last_seen=member.last_seen,
+                seen_only=True,
                 removable=True,
                 waiting=not member.authorized,
                 sunshine=computer.sharing if computer is not None else None,

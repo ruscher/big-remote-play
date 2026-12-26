@@ -25,6 +25,8 @@ from .http import ApiErrorKind, ApiResult, JsonHttpClient, Transport, json_list,
 
 LEGACY_BASE = "https://api.zerotier.com/api/v1"
 CENTRAL_BASE = "https://central.zerotier.com/api/v2"
+LEGACY_CONSOLE = "https://my.zerotier.com"
+CENTRAL_CONSOLE = "https://central.zerotier.com"
 RECENTLY_SEEN_SECONDS = 5 * 60
 
 # Small /24 pools in ranges ZeroTier itself suggests for managed networks.
@@ -114,6 +116,10 @@ class ZeroTierCentral:
             if result.error is ApiErrorKind.AUTH:
                 return result
         return first_failure or central
+
+    def network_console_url(self, network_id: str) -> str:
+        """The page where this account manages the network."""
+        return CENTRAL_CONSOLE if self.flavor == "central" else f"{LEGACY_CONSOLE}/network/{path_segment(network_id)}"
 
     def _ensure(self) -> ApiResult | None:
         if self.flavor:

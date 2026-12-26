@@ -226,9 +226,10 @@ def _https_get(address: ServerAddress, path: str, connect_host: str) -> tuple[in
     connection.response_class = TimedResponse
     try:
         connection.request("GET", path, headers={"User-Agent": "BigRemotePlay", "Accept": "application/json"})
+        # Now: a server that ends the connection with its answer leaves no socket to ask.
+        cert = connection.sock.getpeercert() if connection.sock is not None else {}
         response = connection.getresponse()
         body = response.read(64 * 1024)
-        cert = connection.sock.getpeercert() if connection.sock is not None else {}
         return response.status, body, cert or {}
     finally:
         connection.close()
@@ -296,7 +297,7 @@ class HelperResult:
     ok: bool
     result: str = ""  # the helper's RESULT marker: ok | not_installed | other_server | …
     data: dict = field(default_factory=dict)  # non-secret markers
-    secret: str = ""  # API_KEY, kept out of ``data`` and of every log line
+    secret: str = field(default="", repr=False)  # API_KEY, kept out of ``data`` and of every log line
     lines: tuple[str, ...] = ()
 
 
@@ -324,7 +325,7 @@ class LocalServer:
         if not self.available:
             return HelperResult(False, "not_available")
         try:
-            process = self._popen(self.argv(command, *args), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, text=True)
+            process = self._popen(self.argv(command, *args), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, encoding="utf-8", errors="replace")
         except OSError as error:
             return HelperResult(False, "error", lines=(str(error),))
         data: dict[str, str] = {}
@@ -444,7 +445,8 @@ class SetupProgress:
         return replace(self, done={key: value for key, value in self.done.items() if key not in steps})
 
 
-_FIELDS = {name for name in SetupProgress.__dataclass_fields__}
+# What the saved file may hold for each field; anything else counts as not saved.
+_FIELD_TYPES: dict[str, type | tuple[type, ...]] = {name: type(value) for name, value in asdict(SetupProgress()).items()} | {"has_domain": bool, "nameservers": list}
 
 
 class SetupStore:
@@ -469,15 +471,10 @@ class SetupStore:
         except OSError as error:
             self._load_error = error
             return SetupProgress()
-        values = {key: value for key, value in payload.items() if key in _FIELDS}
-        try:
-            progress = SetupProgress(**values)
-        except TypeError:
-            return SetupProgress()
-        done = {str(key): float(value) for key, value in (progress.done or {}).items() if key in STEPS and isinstance(value, (int, float))}
-        has_domain = progress.has_domain if isinstance(progress.has_domain, bool) else None
+        progress = SetupProgress(**{key: value for key, value in payload.items() if isinstance(value, _FIELD_TYPES.get(key, ()))})
+        done = {str(key): float(value) for key, value in progress.done.items() if key in STEPS and isinstance(value, (int, float))}
         port = progress.port if type(progress.port) is int and 1 <= progress.port <= 65535 else 443
-        return replace(progress, nameservers=tuple(str(name) for name in progress.nameservers or ()), done=done, has_domain=has_domain, port=port)
+        return replace(progress, nameservers=tuple(str(name) for name in progress.nameservers), done=done, port=port)
 
     def save(self, progress: SetupProgress) -> None:
         """``OSError`` also after the saved progress could not be read: it stays as it is."""

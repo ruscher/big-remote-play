@@ -114,6 +114,7 @@ def test_zerotier_members_of_one_network_with_approval_and_last_seen():
     rows = {d.name: d for d in listing.devices}
     assert set(rows) == {"game-pc", "Notebook", "Old laptop", "dddddddddd"}
     assert rows["game-pc"].is_local and not rows["game-pc"].removable
+    assert rows["Notebook"].seen_only and not rows["game-pc"].seen_only
     assert rows["Notebook"].online is True and rows["Old laptop"].online is False
     assert rows["dddddddddd"].waiting and rows["Notebook"].removable and listing.complete
 
@@ -124,6 +125,9 @@ def test_device_rows_say_this_device_state_ip_and_last_seen():
     now = 10_000.0
     assert device_lines(ProviderDevice("x", "game-pc", "100.64.0.1", True, is_local=True)) == ["This device · Online", "100.64.0.1"]
     assert device_lines(ProviderDevice("y", "tv", "100.64.0.3", False, last_seen=now - 7200), now=now) == ["Offline", "100.64.0.3", "Last seen 2 hours ago"]
+    # ZeroTier says when a member was seen, never whether it is online.
+    assert device_lines(ProviderDevice("z", "pc", "10.147.17.6", True, seen_only=True)) == ["Seen in the last few minutes", "10.147.17.6"]
+    assert device_lines(ProviderDevice("z", "pc", "10.147.17.6", False, seen_only=True)) == ["Not seen recently", "10.147.17.6"]
     assert last_seen_text(now - 30, now=now) == "Last seen just now"
     assert last_seen_text(now - 3 * 86400, now=now) == "Last seen 3 days ago"
 
@@ -164,6 +168,9 @@ class FakeTailscaleApi:
 class FakeCentral:
     def __init__(self):
         self.calls = []
+
+    def network_console_url(self, _network_id):
+        return "https://my.zerotier.com"
 
     def list_members(self, network_id):
         self.calls.append(("list", network_id))

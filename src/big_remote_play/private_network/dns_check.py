@@ -234,16 +234,6 @@ def check_record(name: str, expected: str, *, rtype: str = "A", client: DnsClien
     return RecordCheck("wrong", found)
 
 
-def resolve_addresses(name: str, *, client: DnsClient | None = None) -> tuple[str, ...]:
-    """Every A and AAAA address of ``name`` (empty when it does not resolve)."""
-    dns = client or DnsClient()
-    found: list[str] = []
-    for rtype in ("A", "AAAA"):
-        answer = dns.query(name, rtype)
-        found.extend(answer.records)
-    return tuple(found)
-
-
 __all__ = [
     "CLOUDFLARE_RANGES",
     "DnsAnswer",
@@ -256,6 +246,5 @@ __all__ = [
     "is_cloudflare_proxy",
     "normalize_domain",
     "parse_nameservers",
-    "resolve_addresses",
     "zone_of",
 ]

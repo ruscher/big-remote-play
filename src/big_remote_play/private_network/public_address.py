@@ -197,6 +197,15 @@ class PublicAddressReport:
         return bool(self.ipv4 or self.ipv6)
 
 
+def _reported(address: str) -> str:
+    """The address a router answered; ``""`` for none, which 0.0.0.0 also says (no internet link, bridge mode)."""
+    try:
+        parsed = ipaddress.ip_address(address)
+    except ValueError:
+        return ""
+    return "" if parsed.is_unspecified else str(parsed)
+
+
 def router_external_address(runner: Callable[..., subprocess.CompletedProcess] = subprocess.run, *, which: Callable[[str], str | None] | None = None) -> str:
     """The internet address the router reports through UPnP, ``""`` when it cannot tell."""
     import shutil
@@ -215,13 +224,8 @@ def router_external_address(runner: Callable[..., subprocess.CompletedProcess] =
         from big_remote_play.host import router_ports
 
         state, _local = router_ports.locate()
-        return state.external_ip if state.found and address_kind(state.external_ip) else ""
-    if not match:
-        return ""
-    try:
-        return str(ipaddress.ip_address(match.group(1)))
-    except ValueError:
-        return ""
+        return _reported(state.external_ip) if state.found else ""
+    return _reported(match.group(1)) if match else ""
 
 
 def assess_cgnat(public_ipv4: str, facts: NetworkFacts, router_external: str) -> tuple[bool | None, str]:

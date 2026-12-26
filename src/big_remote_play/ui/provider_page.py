@@ -105,7 +105,14 @@ def last_seen_text(timestamp: float | None, *, now: float | None = None) -> str:
 def device_lines(device: ProviderDevice, *, now: float | None = None) -> list[str]:
     """What a device row says under its name, in order."""
     lines: list[str] = []
-    state = _("Waiting for approval") if device.waiting else (_("Online") if device.online else (_("Offline") if device.online is False else _("Status unknown")))
+    if device.waiting:
+        state = _("Waiting for approval")
+    elif device.online is None:
+        state = _("Status unknown")
+    elif device.seen_only:
+        state = _("Seen in the last few minutes") if device.online else _("Not seen recently")
+    else:
+        state = _("Online") if device.online else _("Offline")
     if device.found and not device.waiting:
         # Found by a search: available only if it answered just now.
         if device.online and device.sunshine:
@@ -1008,9 +1015,6 @@ class ProviderPage(Adw.NavigationPage):
         label = getattr(self.main_window, "network_return_label", None)
         return str(label()) if callable(label) else ""
 
-    def open_task(self, page: str) -> None:
-        self._go_to(page)
-
     def changed(self) -> None:
         self.refresh()
         refresh = getattr(self.main_window, "_refresh_private_network_status", None)
@@ -1229,7 +1233,6 @@ class ProviderPage(Adw.NavigationPage):
             detail.set_title_lines(0)
             detail.set_title_selectable(True)
             expander.add_row(detail)
-            self.test_outcome = title
             self.headscale_group.replace([*base, message_row(title, subtitle, icon), expander])
 
         def failed(_error) -> None:
