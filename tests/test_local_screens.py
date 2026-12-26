@@ -122,8 +122,12 @@ def test_the_chosen_screen_is_saved_and_used_for_the_next_connection(ui, monkeyp
     assert guest.local_window_geometry() == "1280x720+7520+180"
     # The screen is unplugged: Moonlight places itself, and the choice stays for later.
     monkeypatch.setattr(module, "local_screens", lambda display=None, primary=None: _screens()[:1])
-    guest.refresh_local_screens()
-    wait_for(lambda: len(guest._local_screens) == 1)
+    saves = []
+    with monkeypatch.context() as patch:
+        patch.setattr(guest, "save_guest_settings", lambda: saves.append(True))
+        guest.refresh_local_screens()
+        wait_for(lambda: len(guest._local_screens) == 1)
+    assert not saves
     assert "DisplayPort-1" in guest.local_screen_row.get_selected_item().get_string()
     assert guest.local_window_geometry() == ""
     guest.audio_row.set_active(not guest.audio_row.get_active())

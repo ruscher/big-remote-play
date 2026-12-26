@@ -14,6 +14,7 @@ from gi.repository import Adw
 
 from big_remote_play.guest.moonlight_client import StreamEnd
 from big_remote_play.private_network import diagnostics
+from big_remote_play.private_network.history import SessionHistory
 from big_remote_play.ui.guest_view import GuestView
 from big_remote_play.utils import moonlight_config, network
 from big_remote_play.utils.config import Config
@@ -174,7 +175,100 @@ def test_stopping_ends_the_stream_without_an_alarm(guest):
     assert guest.toasts == []
 
 
+def test_the_last_request_made_while_it_stops_is_followed(guest):
+    play(guest)
+    guest.moonlight.closing.clear()
+    guest.reconnect(ROOM)
+    assert not any(button.get_sensitive() for button in guest.apply_settings_buttons)
+    guest.reconnect(STUDY)
+    guest.moonlight.closing.set()
+    wait_for(lambda: guest.is_connected and not guest._stopping)
+    assert [ip for ip, _rate in guest.moonlight.connections()] == [ROOM["ip"], STUDY["ip"]]
+    assert all(button.get_sensitive() for button in guest.apply_settings_buttons)
+    guest.moonlight.closing.clear()
+    guest.reconnect(ROOM)
+    guest.on_cancel_connection(None)
+    guest.moonlight.closing.set()
+    wait_for(lambda: not guest._stopping)
+    drain()
+    assert not guest.moonlight.open and not guest.is_connecting
+
+
+def test_another_computer_chosen_while_playing_replaces_the_stream(guest):
+    play(guest)
+    guest.connect_to_host(dict(STUDY))  # from the history or a network's page
+    wait_for(lambda: guest.is_connected and guest.connect_status.get_label() == "Playing on Study")
+    assert [call[0] for call in guest.moonlight.calls] == ["connect", "disconnect", "connect"]
+
+
+def test_a_stream_that_ends_at_once_is_not_left_open_in_the_history(guest, tmp_path, monkeypatch):
+    history = SessionHistory(tmp_path / "sessions.json")
+    monkeypatch.setattr(guest, "_history", lambda: history)
+    written, start = threading.Event(), history.start
+    monkeypatch.setattr(history, "start", lambda **fields: written.wait(5) and start(**fields))
+    play(guest)
+    guest.moonlight.open = False
+    wait_for(lambda: not guest.is_connected)
+    written.set()
+    wait_for(lambda: history.sessions() and history.sessions()[0].ended_at)
+
+
 # ── answers that come too late ───────────────────────────────────────────
+
+
+@pytest.mark.parametrize("ending", ["unreachable", "no video"])
+def test_a_failure_known_after_stop_is_not_told(guest, monkeypatch, ending):
+    told = []
+    for name in ("show_error_dialog", "show_pair_again_dialog"):
+        monkeypatch.setattr(guest, name, lambda *args: told.append(args))
+    if ending == "unreachable":
+        monkeypatch.setattr(diagnostics, "probe_sunshine", lambda *_args, **_kw: SimpleNamespace(answered=False, listening=False, uniqueid="", tcp="refused", codec_modes=-1))
+    else:
+        monkeypatch.setattr(guest.moonlight, "wait_for_stream", lambda _timeout: False)
+    guest.connect_to_host(dict(ROOM))
+    guest._connect_thread.join(5)  # its answer waits in the main loop
+    guest.on_cancel_connection(None)
+    wait_for(lambda: not guest._stopping)
+    drain()
+    assert told == []
+
+
+def test_a_search_code_answered_after_stop_connects_nothing(guest, monkeypatch):
+    answer, asked = threading.Event(), []
+
+    def resolve(code):
+        asked.append(code)
+        assert answer.wait(5)
+        return {"ip": STUDY["ip"], "hostname": "Study", "port": 47989}
+
+    monkeypatch.setattr(network, "resolve_pin_to_ip", resolve)
+    guest.pin_entry.set_text("1234")
+    guest.connect_pin(None)
+    guest.connect_pin(None)  # already looking
+    wait_for(lambda: asked)
+    guest.on_cancel_connection(None)
+    guest.connect_pin(None)  # still stopping
+    wait_for(lambda: not guest._stopping)
+    searching = [thread for thread in threading.enumerate() if "run_resolve" in thread.name]
+    guest.moonlight.opening.clear()
+    guest.connect_to_host(dict(ROOM))
+    answer.set()
+    for thread in searching:
+        thread.join(5)
+    drain()
+    assert asked == ["1234"] and searching
+    assert guest.current_host == ROOM
+
+
+def test_nothing_starts_in_a_closed_window(guest):
+    play(guest)
+    guest.moonlight.closing.clear()
+    guest.reconnect(STUDY)
+    guest.cleanup()
+    guest.moonlight.closing.set()
+    wait_for(lambda: not guest._stopping)
+    drain()
+    assert [ip for ip, _rate in guest.moonlight.connections()] == [ROOM["ip"]]
 
 
 @pytest.mark.parametrize("leave", ["stop", "close"])
@@ -216,6 +310,16 @@ def test_only_one_connection_at_a_time(guest):
 
 
 # ── settings ─────────────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize("prepare", [lambda: None, lambda: Config().set("theme", "dark"), lambda: Config().reset_defaults()], ids=["first run", "another setting saved", "defaults restored"])
+def test_a_new_installation_chooses_the_quality_by_itself(ui, prepare):
+    prepare()
+    page = GuestView()
+    try:
+        assert page._is_automatic()
+    finally:
+        page.cleanup()
 
 
 @pytest.mark.parametrize("settings, automatic", [({"audio": True}, False), ({}, True)])

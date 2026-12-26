@@ -764,6 +764,21 @@ def test_an_unreadable_history_is_not_shown_as_empty(tmp_path):
     window.destroy()
 
 
+def test_opening_the_history_saves_no_choice(tmp_path, monkeypatch):
+    from big_remote_play.ui.history_dialog import HistoryDialog
+
+    history = SessionHistory(tmp_path / "sessions.json")
+    history.set_retention(30)
+    saved = []
+    monkeypatch.setattr(history, "set_retention", saved.append)
+    window = Adw.ApplicationWindow()
+    dialog = HistoryDialog(window, history)
+    dialog.present()
+    assert wait_for(lambda: "No connections yet" in texts(dialog.sessions))
+    assert dialog.retention.get_selected() == 0 and saved == []
+    window.destroy()
+
+
 def test_a_retention_that_cannot_be_saved_goes_back(tmp_path, monkeypatch):
     from big_remote_play.private_network import history as history_module
     from big_remote_play.ui.history_dialog import HistoryDialog
@@ -815,6 +830,7 @@ def test_connect_records_only_streams_that_started_and_offers_them_again(ui, tmp
     service_module.set_default_factory(lambda: service)
     guest = ui.guest_view
     guest.moonlight = SimpleNamespace(wait_for_stream=lambda timeout: True, process=None)
+    guest.is_connected = True
     guest._record_session_start({"name": "notebook", "ip": "100.64.0.2", "port": 47989, "provider": "tailscale"}, {"resolution": "1920x1080", "fps": "60", "bitrate": 20000})
     assert wait_for(lambda: bool(guest._session_id))
     guest.moonlight.process = None

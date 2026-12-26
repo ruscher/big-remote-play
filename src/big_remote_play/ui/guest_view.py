@@ -74,6 +74,7 @@ class GuestView(Gtk.Box):
         self._attempt_cancel = threading.Event()
         self._closed = False
         self._stopping = False
+        self._after_stop: Callable[[], object] | None = None
         # Computers the private-network clients know about, merged into the
         # same list as local discovery. Their readiness comes from a probe.
         self._lan_hosts: list[dict] = []
@@ -974,6 +975,8 @@ class GuestView(Gtk.Box):
     def _update_all_buttons_state(self):
         is_connecting = self.is_connecting
         connected = self.is_connected
+        for button in self.apply_settings_buttons:
+            button.set_sensitive(not self._stopping)
         if self._stopping:
             for name in ("main_connect_btn", "manual_connect_btn", "pin_connect_btn"):
                 button = getattr(self, name, None)
@@ -1632,6 +1635,10 @@ class GuestView(Gtk.Box):
             return
         if self.is_connecting and not paired_retry and not override_check:
             return
+        if self.is_connected:
+            # Another computer, or this one again from the history: the running stream ends first.
+            self._stop_connection(then=lambda: self.connect_to_host(host))
+            return
         if not paired_retry and not override_check:
             self._attempt_id += 1
             self._attempt_cancel = threading.Event()
@@ -1804,7 +1811,13 @@ class GuestView(Gtk.Box):
         self._stop_connection()
 
     def _stop_connection(self, then: Callable[[], object] | None = None) -> None:
-        """End the attempt or the stream off the GTK thread, then call ``then``."""
+        """End the attempt or the stream off the GTK thread, then call ``then``.
+
+        Asked again while it stops, only what follows changes.
+        """
+        self._after_stop = then
+        if self._stopping:
+            return
         self._attempt_cancel.set()
         self._attempt_id += 1
         self._stopping = True
@@ -1828,8 +1841,9 @@ class GuestView(Gtk.Box):
                 if self.is_connected:
                     self._stream_ended()
                 self._update_all_buttons_state()
-                if then is not None:
-                    then()
+                after, self._after_stop = self._after_stop, None
+                if after is not None:
+                    after()
                 return False
 
             GLib.idle_add(finish)
@@ -1987,6 +2001,8 @@ class GuestView(Gtk.Box):
 
         def done(session_id: str) -> None:
             self._session_id = session_id
+            if not self.is_connected:
+                self._record_session_end()  # it ended while its start was being written
 
         self._history_worker.submit(work, done, failed=lambda error: _log.warning("History not recorded: %s", error))
 

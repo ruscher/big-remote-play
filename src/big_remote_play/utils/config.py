@@ -98,6 +98,7 @@ class Config:
             },
             "guest": {
                 "quality": "auto",
+                "auto_quality": True,
                 "audio": True,
                 "hw_decode": True,
                 "fullscreen": False,
