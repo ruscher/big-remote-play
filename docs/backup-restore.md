@@ -34,9 +34,9 @@ application version, UTC creation time, components, sizes and SHA-256 hashes.
 Files are added once, in stable namespace order. `config.json`,
 `sunshine.conf`, `apps.json` and `Moonlight.conf` may be links, as people who
 keep their settings elsewhere make them: the file each one points to is
-archived, and a restore writes that file and keeps the link. Every other link,
-a linked folder, and devices, sockets and other special files are never
-followed or archived.
+archived, and a restore writes that file and keeps the link. Moonlight's own
+folder may be a link too. Every other link, a linked folder, and devices,
+sockets and other special files are never followed or archived.
 
 Pre-keyring plaintext is handled defensively too: the obsolete ZeroTier token
 file is excluded, legacy auth/API fields are removed from the archived JSON
