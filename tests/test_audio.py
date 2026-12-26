@@ -853,6 +853,15 @@ def test_a_watcher_stopped_while_it_subscribes_leaves_nothing_running():
     assert subscription.closed.is_set()
 
 
+def test_a_stopped_watcher_starts_no_subscription():
+    """Its thread may reach the subscription only after the stop."""
+    started = []
+    watcher = AudioWatcher(lambda: None, spawn=lambda: started.append(True) or Subscription(ends=True))
+    watcher.stop()
+    watcher._read_events()
+    assert not started
+
+
 @pytest.mark.parametrize("subscribed", [True, False])
 def test_the_safety_check_is_seldom_while_events_arrive(subscribed):
     checks, subscriptions = [], []

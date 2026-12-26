@@ -1,5 +1,7 @@
 """SecretStore behavior without requiring a live Secret Service."""
 
+from types import SimpleNamespace
+
 import pytest
 
 from big_remote_play.utils import secret_store
@@ -217,6 +219,33 @@ def test_missing_service_told_from_refusal(name, missing):
         with pytest.raises(SecretStoreUnavailable) as raised:
             call()
         assert isinstance(raised.value, SecretServiceMissing) is missing
+
+
+def test_a_save_the_keyring_did_not_make_is_an_error():
+    from big_remote_play.utils.secret_store import SecretStoreUnavailable
+
+    keyring = SimpleNamespace(COLLECTION_DEFAULT="default", password_store_sync=lambda *_args: False)
+    with pytest.raises(SecretStoreUnavailable):
+        SecretStore(_libsecret_backend(keyring)).store(SecretKey("a", "b", "c"), "value", "label")
+
+
+@pytest.mark.parametrize("bus,missing", [(False, True), (True, False)])
+def test_no_session_bus_means_no_keyring(monkeypatch, bus, missing):
+    from gi.repository import Gio, GLib
+
+    from big_remote_play.utils.secret_store import SecretServiceMissing, SecretStoreUnavailable
+
+    def connect(*_args):
+        if not bus:
+            raise GLib.Error("no bus")
+
+    def fail(*_args):
+        raise GLib.Error("cannot connect")
+
+    monkeypatch.setattr(Gio, "bus_get_sync", connect)
+    with pytest.raises(SecretStoreUnavailable) as raised:
+        SecretStore(_libsecret_backend(SimpleNamespace(password_lookup_sync=fail))).lookup(SecretKey("a", "b", "c"))
+    assert isinstance(raised.value, SecretServiceMissing) is missing
 
 
 def test_an_empty_value_removes_the_saved_one():

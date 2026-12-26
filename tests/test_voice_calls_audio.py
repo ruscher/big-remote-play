@@ -618,3 +618,17 @@ def test_a_watcher_can_be_asked_to_check_again():
         time.sleep(0.01)
     watcher.stop()
     assert len(calls) > first
+
+
+def test_only_marked_outputs_are_removed_at_the_start():
+    """An output of the same name that this program did not make is the person's own."""
+    marked = f"sink_name={CALL_MIX_SINK} sink_properties=big-remote-play.owner=ab12"
+    listed = f"7\tmodule-null-sink\tsink_name={CALL_MIX_SINK}\t\n8\tmodule-null-sink\t{marked}\t\n9\tmodule-null-sink\tsink_name=other\t\n"
+    unloaded = []
+
+    def run(argv, **_kwargs):
+        if argv[1] == "unload-module":
+            unloaded.append(argv[2])
+        return subprocess.CompletedProcess(argv, 0, listed if argv[1] == "list" else "", "")
+
+    assert AudioManager(runner=run).unload_call_mixes() == ["8"] == unloaded

@@ -1,5 +1,6 @@
 """NetworkDiscovery.parse_avahi_output (pure parsing, no network)."""
 
+import select
 import socket
 import subprocess
 import threading
@@ -109,7 +110,8 @@ def test_a_sharing_computer_answers_until_it_stops(fake_home: Path, monkeypatch)
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as other:
         other.sendto(b"\xff\xfe", ("127.0.0.1", port))
         other.sendto(b"WHO_HAS_PIN 4321", ("127.0.0.1", port))
-    assert ask(port, "WHO_HAS_PIN 1234") == "I_HAVE_PIN Sala"
+        assert ask(port, "WHO_HAS_PIN 1234") == "I_HAVE_PIN Sala"
+        assert not select.select([other], [], [], 0)[0]  # asked first, and told nothing
     assert ask(port, discovery.QUESTION) == "BRP_SHARING 1 50000 Sala"
     stop()
     listener.join(2)

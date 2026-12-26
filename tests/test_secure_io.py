@@ -79,3 +79,13 @@ def test_failed_write_leaves_nothing_behind(tmp_path: Path, monkeypatch) -> None
     with pytest.raises(OSError, match="disk full"):
         secure_write_text(str(target), "new")
     assert [item.name for item in tmp_path.iterdir()] == ["secret"] and target.read_text(encoding="utf-8") == "old"
+
+
+def test_damaged_file_that_cannot_be_kept_aside_is_an_error(tmp_path: Path, monkeypatch) -> None:
+    """Counting it as missing would save the defaults over it."""
+    path = tmp_path / "config.json"
+    path.write_text("{ damaged")
+    monkeypatch.setattr("big_remote_play.utils.secure_io.os.replace", lambda *_args: (_ for _ in ()).throw(PermissionError()))
+    with pytest.raises(OSError, match="could not be kept aside"):
+        read_json_object(path)
+    assert path.read_text() == "{ damaged"

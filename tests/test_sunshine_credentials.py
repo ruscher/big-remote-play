@@ -336,6 +336,27 @@ def test_locked_keyring_writes_no_file(tmp_path: Path) -> None:
     assert not (tmp_path / "private" / "api-password").exists()
 
 
+def test_a_refusing_keyring_keeps_an_older_password_where_it_is(tmp_path: Path) -> None:
+    class Locked(InMemorySecretBackend):
+        def lookup(self, key):
+            raise SecretStoreUnavailable("IsLocked")
+
+    conf = tmp_path / "sunshine.conf"
+    conf.write_text("sunshine_user = sunshine\nsunshine_password = pw\n")
+    assert service(tmp_path, Locked()).get() == ("sunshine", "pw")
+    assert "sunshine_password = pw" in conf.read_text() and not (tmp_path / "private").exists()
+
+
+@pytest.mark.parametrize("user,password", [(" ", "pw"), ("sunshine", "")])
+def test_an_incomplete_sign_in_replaces_nothing(tmp_path: Path, user: str, password: str) -> None:
+    conf = tmp_path / "sunshine.conf"
+    store = SecretStore(InMemorySecretBackend())
+    save_sunshine_credentials("sunshine", "old", conf_path=conf, secret_store=store)
+    with pytest.raises(ValueError):
+        save_sunshine_credentials(user, password, conf_path=conf, secret_store=store)
+    assert load_sunshine_credentials(conf_path=conf, secret_store=store) == ("sunshine", "old")
+
+
 def test_legacy_password_moves_to_private_file(tmp_path: Path) -> None:
     conf = tmp_path / "sunshine.conf"
     conf.write_text("port = 1\nsunshine_user = sunshine\nsunshine_password = pw\n")
