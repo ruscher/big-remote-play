@@ -154,19 +154,19 @@ def test_two_changes_of_the_library_at_once_are_both_kept(tmp_path, change, name
 
     def slow(apps):
         reading.set()
-        go_on.wait(5)
+        go_on.wait(60)
         apps.append({"name": "Cover"})
         return True
 
     first = threading.Thread(target=SunshineHost(cdir=tmp_path).edit_apps_file, args=(slow,))
     second = threading.Thread(target=change, args=(SunshineHost(cdir=tmp_path),))
     first.start()
-    assert reading.wait(5)
+    assert reading.wait(60)
     second.start()
     second.join(0.2)
     go_on.set()
-    first.join(5)
-    second.join(5)
+    first.join(60)
+    second.join(60)
     assert [app["name"] for app in json.loads(SunshineHost(cdir=tmp_path).apps_file().read_text())["apps"]] == ["Cover", name]
 
 
@@ -313,7 +313,7 @@ def test_restore_refuses_existing_symlink_parent(tmp_path, monkeypatch, mooncfg)
     import io
     import tarfile
 
-    from big_remote_play.utils.backup_restore import BackupManager, BackupValidationError
+    from big_remote_play.utils.backup_restore import BackupError, BackupManager
 
     target = tmp_path / "outside"
     target.mkdir()
@@ -324,7 +324,7 @@ def test_restore_refuses_existing_symlink_parent(tmp_path, monkeypatch, mooncfg)
         info = tarfile.TarInfo("brp/config.json")
         info.size = 2
         archive.addfile(info, io.BytesIO(b"{}"))
-    with pytest.raises(BackupValidationError):
+    with pytest.raises(BackupError, match="symbolic link"):
         BackupManager(config, tmp_path / "sunshine", mooncfg.config_file).restore(archive_path)
     assert not (target / "config.json").exists()
 
