@@ -136,6 +136,14 @@ def _button(text: str, callback: Callable[[], object], *, suggested: bool = Fals
     return button
 
 
+def _set_suggested(button: Gtk.Button, suggested: bool) -> None:
+    """One main button on the page: another one appeared, or is gone again."""
+    if suggested:
+        button.add_css_class("suggested-action")
+    else:
+        button.remove_css_class("suggested-action")
+
+
 def _actions(*buttons: Gtk.Widget) -> Gtk.FlowBox:
     """Buttons side by side, wrapping one under the other on a narrow window."""
     flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, min_children_per_line=1, max_children_per_line=3, homogeneous=False, halign=Gtk.Align.START)
@@ -307,7 +315,7 @@ class HeadscaleWizard:
         for step in self.progress.steps:
             done = self.progress.is_done(step)
             word = _("Done") if done else (_("Next") if step == upcoming else _("Not yet"))
-            row = Adw.ActionRow(title=step_name(step), subtitle=word, use_markup=False)
+            row = Adw.ActionRow(use_markup=False, title=step_name(step), subtitle=word)
             from big_remote_play.utils.icons import create_icon_widget
 
             icon = create_icon_widget("brp-emblem-ok-symbolic" if done else ("go-next-symbolic" if step == upcoming else "brp-media-record-symbolic"), size=16, css_class="brp-row-icon")
@@ -428,7 +436,7 @@ class HeadscaleWizard:
         page = self._page(
             "hs-internet",
             _("Your internet connection"),
-            _("Checking your internet connection"),
+            _("Your internet connection"),
             _("Big Remote Play looks for the address the internet sees for this computer."),
             self.internet_box,
             step="server",
@@ -459,7 +467,7 @@ class HeadscaleWizard:
                 rows.append(_value_row(_("Public IPv6"), report.ipv6, self.toast, subtitle=f"{report.ipv6} · {_('Detected automatically')}"))
             widgets.append(_group("", "", *rows))
             if report.cgnat:
-                warning = _group(_("Your internet provider may block incoming connections."), _("Headscale may work better on a VPS."))
+                warning = _group("", "", message_row(_("Your internet provider may block incoming connections."), _("Headscale may work better on a VPS."), "dialog-warning-symbolic"))
                 widgets.append(warning)
                 widgets.append(_actions(_button(_("Use another server"), self.choose_another_server, suggested=True), _button(_("Continue anyway"), self._accept_address)))
             else:
@@ -471,20 +479,21 @@ class HeadscaleWizard:
     def _report_details(report) -> list[str]:
         if report is None:
             return [_("No answer from the address services.")]
+        cgnat = {None: _("unknown"), True: _("suspected"), False: _("not detected")}[report.cgnat]
         lines = [
-            f"IPv4: {report.ipv4 or '-'} ({report.ipv4_source or 'not found'})",
-            f"IPv6: {report.ipv6 or '-'} ({report.ipv6_source or 'not found'}{', on this computer' if report.ipv6_on_this_computer else ''})",
-            "Local IPv4: " + (", ".join(report.local_ipv4) or "-"),
-            f"Router (UPnP): {report.router_external or 'unknown'}",
-            f"CGNAT: {'suspected' if report.cgnat else ('no' if report.cgnat is False else 'unknown')} {report.cgnat_reason}".strip(),
+            f"IPv4: {report.ipv4 or '-'} ({report.ipv4_source or _('not found')})",
+            f"IPv6: {report.ipv6 or '-'} ({report.ipv6_source or _('not found')})",
+            _("On this computer: {addresses}").format(addresses=", ".join([*report.local_ipv4, *([report.ipv6] if report.ipv6_on_this_computer else [])]) or "-"),
+            _("Router (UPnP): {address}").format(address=report.router_external or _("not found")),
+            f"CGNAT: {cgnat} {report.cgnat_reason}".rstrip(),
         ]
         if report.rejected:
-            lines.append("Not public, ignored: " + ", ".join(report.rejected))
+            lines.append(_("Not public, ignored: {addresses}").format(addresses=", ".join(report.rejected)))
         return lines
 
     def _technical(self, lines: Sequence[str], *, title: str = "") -> Adw.PreferencesGroup:
-        expander = Adw.ExpanderRow(title=title or _("Technical details"), use_markup=False)
-        row = Adw.ActionRow(title="\n".join(lines) or _("No details reported."), use_markup=False)
+        expander = Adw.ExpanderRow(use_markup=False, title=title or _("Technical details"))
+        row = Adw.ActionRow(use_markup=False, title="\n".join(lines) or _("No details reported."))
         row.set_title_lines(0)
         row.set_title_selectable(True)
         expander.add_row(row)
@@ -544,7 +553,7 @@ class HeadscaleWizard:
         manager = _group(_("Where do you manage DNS?"), _("DNS is where your domain's records live."))
         for check, name in ((self.cloudflare_check, _("Cloudflare")), (other, _("Other"))):
             check.update_property([Gtk.AccessibleProperty.LABEL], [name])
-            row = Adw.ActionRow(title=name, use_markup=False, activatable_widget=check)
+            row = Adw.ActionRow(use_markup=False, title=name, activatable_widget=check)
             row.add_prefix(check)
             manager.add(row)
         self.domain_status = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
@@ -785,7 +794,8 @@ class HeadscaleWizard:
             )
         self.record_status = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         widgets.append(self.record_status)
-        buttons = [_button(_("I added the record"), self._check_record, suggested=True)]
+        self.record_button = _button(_("I added the record"), self._check_record, suggested=True)
+        buttons = [self.record_button]
         if cloudflare:
             buttons.append(_button(_("Open Cloudflare"), lambda: self.deps.open_uri(self.navigation, CLOUDFLARE_URL)))
         widgets.append(_actions(*buttons))
@@ -806,6 +816,7 @@ class HeadscaleWizard:
             progress = self.progress
         domain, ipv4, ipv6 = progress.domain, progress.server_ip, progress.server_ipv6
         self._replace(self.record_status, _group("", "", loading_row(_("Checking your domain…"))))
+        _set_suggested(self.record_button, True)
 
         def work():
             a = self.deps.record(domain, ipv4, "A")
@@ -818,6 +829,7 @@ class HeadscaleWizard:
             aaaa_bad = aaaa.state in ("wrong", "proxied") and (bool(ipv6) or aaaa.found)
             if a.state == "ready" and not aaaa_bad:
                 self._mark("domain", "dns")
+                _set_suggested(self.record_button, False)
                 after = self._install_page if progress.mode == "this_computer" else (lambda: self._remote_page(check=True))
                 self._replace(
                     self.record_status,
@@ -861,7 +873,7 @@ class HeadscaleWizard:
             ("https", _("Check the secure connection (HTTPS)")),
             ("network", _("Create your private network")),
         ):
-            row = Adw.ActionRow(title=title, subtitle=_("Not yet"), use_markup=False)
+            row = Adw.ActionRow(use_markup=False, title=title, subtitle=_("Not yet"))
             row.set_subtitle_lines(0)
             phases.add(row)
             self.phase_rows[key] = row
@@ -878,10 +890,14 @@ class HeadscaleWizard:
         address = _value_row(_("Server address"), self.progress.server_url, self.toast, subtitle=self.progress.server_url)
         details = self._technical(
             [
-                "Headscale listens on this computer only (127.0.0.1, port 8080 or the first free of 18080-18089); Caddy serves it at " + self.progress.server_url + " (ports 80 and 443 TCP).",
-                "Caddy obtains the HTTPS certificate from Let's Encrypt automatically.",
-                "UDP 3478 (STUN/DERP) is not needed: Tailscale's public relays are used.",
-                "Files: /etc/headscale/config.yaml (original kept as config.yaml.brp-backup), /etc/caddy/conf.d/big-remote-play-headscale.caddy.",
+                _("Headscale listens on this computer only (127.0.0.1, port 8080 or the first free of 18080-18089). Caddy serves it at {address} (ports 80 and 443 TCP).").format(
+                    address=self.progress.server_url
+                ),
+                _("Caddy obtains the HTTPS certificate from Let's Encrypt automatically."),
+                _("UDP 3478 (STUN/DERP) is not needed: Tailscale's public relays are used."),
+                _("Files: {files} (the original of the first one is kept as {backup}).").format(
+                    files="/etc/headscale/config.yaml, /etc/caddy/conf.d/big-remote-play-headscale.caddy", backup="config.yaml.brp-backup"
+                ),
             ]
         )
         GLib.idle_add(lambda: self._preflight() and False)
@@ -912,6 +928,7 @@ class HeadscaleWizard:
     def _sync_setup_button(self) -> None:
         # With busy ports the helper refuses, but as root it can name the program.
         self.setup_button.set_sensitive(self._components_ok and (self._ports_ok or self._ports_busy))
+        _set_suggested(self.setup_button, self._ports_ok)  # the check above offers another way otherwise
 
     def _preflight(self) -> None:
         """Before installing anything: are the web ports free, and is a server already there?"""
@@ -931,7 +948,7 @@ class HeadscaleWizard:
                 self._save(self.progress.unmark("dns"))
                 self._replace(
                     self.preflight_box,
-                    _group(_("A Headscale server already answers at this address."), url, self._proxy_row()),
+                    _group("", "", message_row(_("A Headscale server already answers at this address."), url, "brp-emblem-ok-symbolic"), self._proxy_row()),
                     _actions(_button(_("Check again"), self._preflight, suggested=True)),
                 )
                 return
@@ -939,7 +956,7 @@ class HeadscaleWizard:
                 # The address already leads to a working Headscale: use it instead.
                 self._replace(
                     self.preflight_box,
-                    _group(_("A Headscale server already answers at this address."), url),
+                    _group("", "", message_row(_("A Headscale server already answers at this address."), url, "brp-emblem-ok-symbolic")),
                     _actions(_button(_("Use this server"), self._use_existing, suggested=True)),
                 )
                 return
@@ -949,11 +966,16 @@ class HeadscaleWizard:
                 self._replace(
                     self.preflight_box,
                     _group(
-                        _("Another program already uses the web ports (80 and 443) on this computer."),
-                        _("Big Remote Play cannot add a secure address next to it. Use another server, or stop that program first."),
+                        "",
+                        "",
+                        message_row(
+                            _("Another program already uses the web ports (80 and 443) on this computer."),
+                            _("Big Remote Play cannot add a secure address next to it. Use another server, or stop that program first."),
+                            "dialog-warning-symbolic",
+                        ),
                     ),
                     _actions(_button(_("Use another server"), self.choose_another_server, suggested=True), _button(_("Check again"), self._preflight)),
-                    self._technical([f"busy TCP ports: {', '.join(map(str, busy))}"]),
+                    self._technical([_("TCP ports in use: {ports}").format(ports=", ".join(map(str, busy)))]),
                 )
                 return
             self._replace(self.preflight_box)
@@ -1023,6 +1045,7 @@ class HeadscaleWizard:
         self.last_check = check
         if stage == "https":
             self._phase("https", "failed")
+            _set_suggested(self.setup_button, False)
             self._replace(self.install_status, *self._router_help(check))
             return
         self._phase("https", "done")
@@ -1074,8 +1097,9 @@ class HeadscaleWizard:
         if report is not None and report.cgnat:
             widgets.append(
                 _group(
-                    _("Your internet provider blocks incoming connections."),
-                    _("Changing the router will probably not help. A VPS is the reliable way."),
+                    "",
+                    "",
+                    message_row(_("Your internet provider blocks incoming connections."), _("Changing the router will probably not help. A VPS is the reliable way."), "dialog-warning-symbolic"),
                     message_row(_("The secure certificate could not be obtained."), _("The internet could not reach this computer."), "dialog-warning-symbolic"),
                 )
             )
@@ -1134,6 +1158,7 @@ class HeadscaleWizard:
                 return
             self._phase("network", "done")
             self._save(replace(self.progress, user=name).mark("headscale"))
+            _set_suggested(self.setup_button, False)
             self._replace(
                 self.install_status,
                 _group("", "", message_row(_("Your Headscale server is ready"), self.progress.server_url, "brp-emblem-ok-symbolic")),
@@ -1414,8 +1439,8 @@ class HeadscaleWizard:
         widgets: list[Gtk.Widget] = [_group("", "", _value_row(_("Server"), self.progress.server_url, self.toast))]
         self.api_entry = Adw.PasswordEntryRow(title=_("API key"))
         self.key_entry = Adw.PasswordEntryRow(title=_("Key for this computer"))
-        # A server checked as "another server" may be the one running here
-        # (reported 2026-11-17): then nothing needs to be pasted.
+        # A server checked as "another server" may be the one running here:
+        # then nothing needs to be pasted.
         listen = serves_here(self.progress.server_url, active=lambda: True)
         if listen and self.progress.mode != "this_computer":
             self._save(replace(self.progress, mode="this_computer", local_listen=listen))
@@ -1773,7 +1798,7 @@ class HeadscaleWizard:
 
         key = registration_key(url)
         # A real user name, never a placeholder: "--user USERNAME" from
-        # Headscale's own page failed with "user not found" (2026-11-17).
+        # Headscale's own page fails with "user not found".
         user = self.progress.user or default_user_name()
         rows: list[Gtk.Widget] = [
             message_row(_("Waiting for the server owner"), _("Send them these commands; the first is needed only once. This page continues by itself once they run them."), "brp-network-idle-symbolic")
@@ -1838,9 +1863,8 @@ class HeadscaleWizard:
     def _phone_steps(self, server: str) -> list[Gtk.Widget]:
         """A phone joins with the Tailscale app; Moonlight then uses this computer's private address.
 
-        Reported 2026-11-17: a phone added the server's internet name in
-        Moonlight ("could not connect"): that name is the Headscale server,
-        not the game PC, and it is not on the private network.
+        The server's internet name does not work in Moonlight: it is the
+        Headscale server, not the game PC.
         """
         from .network_common import qr_code
 

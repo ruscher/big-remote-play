@@ -27,9 +27,8 @@ class Logger:
         # Log file
         log_file = self.log_dir / f"{name}_{datetime.now().astimezone().strftime('%Y%m%d')}.log"
 
-        # One pair of handlers per logger: every Logger() used to open the log
-        # file again and leak the new handle when handlers already existed.
-        # The level, which set_verbose changes, is theirs too.
+        # One pair of handlers per logger, however many Logger() are made. The
+        # level, which set_verbose changes, is theirs too.
         if not self.logger.handlers:
             self.logger.setLevel(logging.DEBUG if force_new else logging.INFO)
             formatter = logging.Formatter("%(asctime)s - %(name)s - %(levelname)s - %(message)s", datefmt="%Y-%m-%d %H:%M:%S")

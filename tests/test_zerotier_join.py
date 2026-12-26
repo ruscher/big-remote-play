@@ -196,7 +196,7 @@ def test_an_offline_node_is_told_apart_from_a_slow_controller():
 
 
 def test_a_stopped_service_is_started_before_joining():
-    """The bug seen for real: join with zerotier-one stopped → "0 join connection failed"."""
+    """Join with zerotier-one stopped → "0 join connection failed"."""
     service = FakeZeroTier(["OK"], running=False)
     result, seen = run_join(service)
     assert service.calls[0] == ("start", "zerotier-one")
@@ -205,7 +205,7 @@ def test_a_stopped_service_is_started_before_joining():
 
 
 def test_a_first_start_without_permission_asks_for_it_instead_of_reporting_stopped():
-    """The bug seen for real: ZeroTier just installed, service off, user token not yet copied.
+    """ZeroTier just installed, service off, user token not yet copied.
 
     systemctl enabled and started the service (its only output was "Created
     symlink ..."), but ``zerotier-cli info`` failed for lack of permission,
@@ -328,7 +328,7 @@ def test_peers_count_only_other_computers_and_say_how_they_are_reached():
 
 
 def test_network_controllers_are_not_counted_as_devices():
-    """Seen for real: with no device online, every LEAF peer was a controller."""
+    """With no device online, every LEAF peer was a controller."""
     peers = [{"address": NETWORK[:10], "role": "LEAF", "latency": 175, "paths": [{"active": True}]}]
     assert summarize_peers(peers, controllers=[NETWORK[:10]]).total == 0
     assert summarize_peers(peers).total == 1

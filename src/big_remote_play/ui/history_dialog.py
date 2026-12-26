@@ -64,11 +64,10 @@ def session_subtitle(record: SessionRecord) -> str:
 
 
 class HistoryDialog:
-    def __init__(self, parent: Gtk.Widget, history: SessionHistory, *, on_reconnect: Callable[[SessionRecord], None] | None = None, show_toast: Callable[[str], None] | None = None) -> None:
+    def __init__(self, parent: Gtk.Widget, history: SessionHistory, *, on_reconnect: Callable[[SessionRecord], None] | None = None) -> None:
         self.parent = parent
         self.history = history
         self.on_reconnect = on_reconnect
-        self.show_toast = show_toast or (lambda _message: None)
         self.worker = Worker()
         content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
         content.append(note(_("Only on this computer. Nothing is sent anywhere, and no password, key or code is stored."), "brp-document-open-recent-symbolic"))
@@ -89,7 +88,15 @@ class HistoryDialog:
         self.sessions = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
         content.append(self.sessions)
         self.dialog = content_dialog(_("History"), content, description=_("Connections from this computer that really started streaming."), width=640, height=620)
+        self.toasts = Adw.ToastOverlay()
+        sheet = self.dialog.get_child()
+        self.dialog.set_child(self.toasts)
+        self.toasts.set_child(sheet)
         self.dialog.connect("closed", lambda *_args: self.worker.close())
+
+    def show_toast(self, message: str) -> None:
+        """Said in the dialog: the window behind it is shaded."""
+        self.toasts.add_toast(Adw.Toast(use_markup=False, title=message))
 
     def present(self) -> None:
         self.dialog.present(self.parent)
@@ -132,7 +139,7 @@ class HistoryDialog:
         self._set_sessions([self._group(day_label(day), rows) for day, rows in groups.items()])
 
     def _row(self, record: SessionRecord) -> Adw.ActionRow:
-        row = Adw.ActionRow(title=session_title(record), subtitle=session_subtitle(record), use_markup=False)
+        row = Adw.ActionRow(use_markup=False, title=session_title(record), subtitle=session_subtitle(record))
         row.set_subtitle_lines(0)
         reconnect = self.on_reconnect
         if reconnect is not None:

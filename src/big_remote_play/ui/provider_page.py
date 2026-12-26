@@ -105,7 +105,14 @@ def last_seen_text(timestamp: float | None, *, now: float | None = None) -> str:
 def device_lines(device: ProviderDevice, *, now: float | None = None) -> list[str]:
     """What a device row says under its name, in order."""
     lines: list[str] = []
-    state = _("Waiting for approval") if device.waiting else (_("Online") if device.online else (_("Offline") if device.online is False else _("Status unknown")))
+    if device.waiting:
+        state = _("Waiting for approval")
+    elif device.online is None:
+        state = _("Status unknown")
+    elif device.seen_only:
+        state = _("Seen in the last few minutes") if device.online else _("Not seen recently")
+    else:
+        state = _("Online") if device.online else _("Offline")
     if device.found and not device.waiting:
         # Found by a search: available only if it answered just now.
         if device.online and device.sunshine:
@@ -393,7 +400,7 @@ class ProviderPage(Adw.NavigationPage):
         self.quality = Adw.PreferencesGroup(title=_("Connection quality"), description=_("Traffic is what this computer sends and receives through the secure connection now, not its maximum speed."))
         self.quality_rows: dict[str, Adw.ActionRow] = {}
         for key, title in (("traffic", _("In use now")), ("stability", pgettext("connection quality", "Network")), ("path", _("Path"))):
-            row = Adw.ActionRow(title=title, subtitle=_("Measuring…"), use_markup=False)
+            row = Adw.ActionRow(use_markup=False, title=title, subtitle=_("Measuring…"))
             row.set_subtitle_lines(0)
             row.add_css_class("property")
             self.quality.add(row)
@@ -785,7 +792,7 @@ class ProviderPage(Adw.NavigationPage):
                 device = replace(device, name=self.preferences.display_name(device.address, device.name))
             except (OSError, ValueError):
                 pass
-        row = Adw.ActionRow(title=device.name, use_markup=False)
+        row = Adw.ActionRow(use_markup=False, title=device.name)
         row.set_subtitle("\n".join(device_lines(device)))
         row.set_subtitle_lines(0)
         row.set_title_lines(0)
@@ -1008,9 +1015,6 @@ class ProviderPage(Adw.NavigationPage):
         label = getattr(self.main_window, "network_return_label", None)
         return str(label()) if callable(label) else ""
 
-    def open_task(self, page: str) -> None:
-        self._go_to(page)
-
     def changed(self) -> None:
         self.refresh()
         refresh = getattr(self.main_window, "_refresh_private_network_status", None)
@@ -1197,7 +1201,7 @@ class ProviderPage(Adw.NavigationPage):
 
     @staticmethod
     def _fact_row(title: str, value: str) -> Adw.ActionRow:
-        row = Adw.ActionRow(title=title, use_markup=False)
+        row = Adw.ActionRow(use_markup=False, title=title)
         row.set_subtitle(value)
         row.set_subtitle_selectable(True)
         row.set_subtitle_lines(0)
@@ -1225,11 +1229,10 @@ class ProviderPage(Adw.NavigationPage):
                 title, subtitle = server_problem_words(check)
                 icon = "dialog-warning-symbolic"
             expander = Adw.ExpanderRow(title=_("Technical details"), use_markup=False)
-            detail = Adw.ActionRow(title="\n".join(check.details) or _("No details reported."), use_markup=False)
+            detail = Adw.ActionRow(use_markup=False, title="\n".join(check.details) or _("No details reported."))
             detail.set_title_lines(0)
             detail.set_title_selectable(True)
             expander.add_row(detail)
-            self.test_outcome = title
             self.headscale_group.replace([*base, message_row(title, subtitle, icon), expander])
 
         def failed(_error) -> None:
@@ -1318,7 +1321,7 @@ class ProviderPage(Adw.NavigationPage):
         dialog.present(self)
 
     def _run_create(self, name: str) -> None:
-        from big_remote_play.private_network.diagnostics import local_network_facts
+        from big_remote_play.private_network.diagnostics import UNREADABLE, local_network_facts
         from big_remote_play.private_network.zerotier_api import choose_subnet
 
         from .network_common import api_error_message, confirm
@@ -1363,7 +1366,10 @@ class ProviderPage(Adw.NavigationPage):
                 self.main_window.show_toast(_("Network created") if approved else _("Network created. This computer still needs approval: open Manage network to approve it."))
             self.changed()
 
-        self._action_worker.submit(work, done, failed=lambda _error: self.main_window.show_toast(_("The network could not be created.")), keep_previous=True)
+        def failed(error: BaseException) -> None:
+            self.main_window.show_toast(_("The network interfaces could not be read.") if isinstance(error, UNREADABLE) else _("The network could not be created."))
+
+        self._action_worker.submit(work, done, failed=failed, keep_previous=True)
 
 
 __all__ = ["ProviderPage", "connection_words", "device_lines", "last_seen_text", "method_summary", "method_tag", "state_text"]

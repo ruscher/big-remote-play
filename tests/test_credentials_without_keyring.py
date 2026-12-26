@@ -1,6 +1,6 @@
 """Network administration keys without a keyring (Window Maker/wlmaker sessions).
 
-Reported 2026-11-17: Headscale's setup on this computer created an API key it
+Headscale's setup on this computer created an API key it
 could not keep (no Secret Service), and the wizard then asked the person for a
 key they never had.
 """

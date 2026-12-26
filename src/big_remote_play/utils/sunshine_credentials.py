@@ -4,13 +4,12 @@ The Sunshine server owns its credential database. Big Remote Play only needs a
 local copy to authenticate API calls; that copy belongs in the user's Secret
 Service wallet, not in ``sunshine.conf``.
 
-Without any Secret Service (a Window Maker/wlmaker session, measured on
-2026-11-17: libsecret loads but every lookup fails), the copy is kept in a
-private file instead: ``~/.config/big-remote-play/sunshine/api-password``,
-mode 0600 in a 0700 directory, written atomically. Without it, every new
-session forgot the password, Big Remote Play could no longer ask Sunshine
-who is waiting to pair, and the "New connection request" PIN window never
-opened. When a keyring appears later, the password moves into it and the
+Without any Secret Service (a Window Maker/wlmaker session: libsecret loads
+but every lookup fails), the copy is kept in a private file instead:
+``~/.config/big-remote-play/sunshine/api-password``, mode 0600 in a 0700
+directory, written atomically. Without the password Big Remote Play cannot ask
+Sunshine who is waiting to pair, and the "New connection request" PIN window
+does not open. When a keyring appears later, the password moves into it and the
 file is removed. Every save to the keyring removes it, but a file left by an
 older version can hold an older password than the keyring: when the two differ,
 the file's is tried first and the one Sunshine accepts replaces the other.
@@ -236,8 +235,8 @@ class SunshineCredentials:
 
     The keyring is read once per session (again only after :meth:`retry`);
     the password is then served from memory, so a locked keyring is not
-    asked again every few seconds. When the keyring cannot keep a password it
-    is still used for this session and never written anywhere else.
+    asked again every few seconds. A password the keyring cannot keep goes to
+    ``api-password``, which only this user can read.
     """
 
     def __init__(

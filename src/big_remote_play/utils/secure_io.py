@@ -15,7 +15,7 @@ from typing import Any
 
 from big_remote_play import paths
 
-_log = logging.getLogger(__name__)
+_log = logging.getLogger("big-remoteplay")
 
 
 def _is_own_folder(directory: str) -> bool:

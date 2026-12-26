@@ -31,10 +31,10 @@ DOH_RESOLVERS: tuple[tuple[str, str], ...] = (
 TYPE_CODES = {"A": 1, "NS": 2, "CNAME": 5, "SOA": 6, "AAAA": 28}
 NOERROR, NXDOMAIN = 0, 3
 
-# Cloudflare's published proxy ranges (https://www.cloudflare.com/ips/,
-# unchanged since 2021, checked 2026-10-06). An A/AAAA answer inside them
-# means the record is proxied (orange cloud). These are published reference
-# data, never a destination (NOSONAR for the address-literal rule).
+# Cloudflare's published proxy ranges (https://www.cloudflare.com/ips/). An
+# A/AAAA answer inside them means the record is proxied (orange cloud). These
+# are published reference data, never a destination (NOSONAR for the
+# address-literal rule).
 CLOUDFLARE_RANGES = tuple(
     ipaddress.ip_network(net)
     for net in (
@@ -234,16 +234,6 @@ def check_record(name: str, expected: str, *, rtype: str = "A", client: DnsClien
     return RecordCheck("wrong", found)
 
 
-def resolve_addresses(name: str, *, client: DnsClient | None = None) -> tuple[str, ...]:
-    """Every A and AAAA address of ``name`` (empty when it does not resolve)."""
-    dns = client or DnsClient()
-    found: list[str] = []
-    for rtype in ("A", "AAAA"):
-        answer = dns.query(name, rtype)
-        found.extend(answer.records)
-    return tuple(found)
-
-
 __all__ = [
     "CLOUDFLARE_RANGES",
     "DnsAnswer",
@@ -256,6 +246,5 @@ __all__ = [
     "is_cloudflare_proxy",
     "normalize_domain",
     "parse_nameservers",
-    "resolve_addresses",
     "zone_of",
 ]

@@ -26,10 +26,12 @@ class BigRemotePlayApp(Adw.Application):
     def __init__(self):
         super().__init__(application_id="br.com.biglinux.remoteplay", flags=Gio.ApplicationFlags.FLAGS_NONE)
         # Reconcile the pre-2.0 config dir BEFORE anything reads/writes config.
-        paths.migrate_legacy_config_dir()
+        left_behind = paths.migrate_legacy_config_dir()
         self.config = Config()
         self.logger = Logger()
         self.logger.set_verbose(bool(self.config.get("verbose_logging", False)))
+        if left_behind:
+            self.logger.error(left_behind)
         self.window = None
         self._base_css_provider = None
         self._base_css_display = None
@@ -174,8 +176,7 @@ class BigRemotePlayApp(Adw.Application):
             "An all-in-one application that integrates everything you need for remote cooperative gaming — no proprietary platforms, no restrictions, no limits on which games you can play."
         )
 
-        about = Adw.AboutWindow(
-            transient_for=self.window,
+        about = Adw.AboutDialog(
             application_name="Big Remote Play",
             application_icon=self._application_icon_name(),
             developer_name="Rafael Ruscher",
@@ -217,15 +218,15 @@ class BigRemotePlayApp(Adw.Application):
         about.add_link(_("Project Story"), "brp:story")
         about.add_link("System-infotech", "https://www.youtube.com/@System-infotech")
         about.add_link(_("Project story on YouTube"), "https://www.youtube.com/watch?v=D2l9o_wXW5M")
-        about.present()
+        about.present(self.window)
 
-    def show_preferences(self, *_args, tab=None):
+    def show_preferences(self, *_args):
         window = self.window
         if window is None:
             return
         from big_remote_play.ui.preferences import PreferencesWindow
 
-        pref_win = PreferencesWindow(transient_for=window, config=self.config, initial_tab=tab)
+        pref_win = PreferencesWindow(transient_for=window, config=self.config)
 
         # Reload GuestView settings when preferences close
         def on_close(*_):

@@ -198,9 +198,9 @@ def test_a_native_program_opens_again_with_the_same_arguments_and_folder(tmp_pat
     exe = folder / "game.x86_64"
     exe.write_text("#!/bin/sh\n")
     exe.chmod(0o755)
-    proc = fake_proc(tmp_path, 4242, [b"./game.x86_64", b"--level", b"two words"], exe, folder)
+    proc = fake_proc(tmp_path, 4242, [b"./game.x86_64", b"--name", b"", b"--level", b"two words"], exe, folder)
     recipe = game_relaunch.recipe_for(game(pid=4242), proc=proc)
-    assert recipe.argv == ("./game.x86_64", "--level", "two words")  # one argument each: never a shell line
+    assert recipe.argv == ("./game.x86_64", "--name", "", "--level", "two words")  # one argument each: never a shell line
     assert recipe.executable == str(exe) and recipe.cwd == str(folder)
     assert recipe.describe() == "program game.x86_64"  # the arguments never reach the log
 
@@ -459,7 +459,7 @@ def test_the_page_points_the_sound_at_the_reopened_game(sharing_game):
     requests = []
     audio = type("Audio", (), {"game": GameScope(4242, ())})()
     audio.follow_game = lambda pid: pid != audio.game.pid and setattr(audio, "game", GameScope(pid, ())) is None
-    watcher = type("Watcher", (), {"request": lambda self: requests.append(True)})()
+    watcher = type("Watcher", (), {"request_check": lambda self: requests.append(True)})()
     host.audio_session, host.audio_watcher = audio, watcher
     try:
         state["state"] = "waiting"

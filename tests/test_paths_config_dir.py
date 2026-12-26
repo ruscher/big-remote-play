@@ -8,6 +8,8 @@ which split config across both names. These tests pin the reconciliation.
 import json
 from pathlib import Path
 
+import pytest
+
 from big_remote_play import paths
 from big_remote_play.utils.config import Config
 
@@ -111,3 +113,18 @@ def test_merge_never_follows_a_link(fake_home: Path) -> None:
     legacy.symlink_to(outside)
     paths.migrate_legacy_config_dir()
     assert (outside / "private").exists() and not (canonical / "private").exists()
+
+
+@pytest.mark.parametrize("both", [False, True])
+def test_settings_that_stay_in_the_old_folder_are_named(fake_home: Path, monkeypatch, both) -> None:
+    def refused(*_args):
+        raise PermissionError("read-only")
+
+    _legacy(fake_home).mkdir(parents=True)
+    (_legacy(fake_home) / "config.json").write_text("{}")
+    if both:
+        _canonical(fake_home).mkdir()
+    monkeypatch.setattr(Path, "rename", refused)
+    monkeypatch.setattr(paths.shutil, "move", refused)
+    problem = paths.migrate_legacy_config_dir()
+    assert str(_legacy(fake_home)) in problem and "read-only" in problem

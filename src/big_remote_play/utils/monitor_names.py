@@ -1,7 +1,6 @@
 """A name a person recognises for each connected screen.
 
-GTK does not always know it. Measured on the maintainer's three-monitor PC
-(2026-11-17):
+GTK does not always know it:
 
 - wlroots compositors (wlmaker) send ``Unknown`` as both the manufacturer and
   the model, while the description carries the real name with the serial
@@ -9,8 +8,7 @@ GTK does not always know it. Measured on the maintainer's three-monitor PC
 - GDK on X11 gives no manufacturer and repeats the connector as the model
   (``DP-1``).
 
-Joining those fields showed *Unknown Unknown* in Share → Image and capture →
-Screen. The screen's own EDID is the reliable source: its display-name
+The screen's own EDID is the reliable source: its display-name
 descriptor (``LG ULTRAWIDE``) and its three-letter vendor code (``GSM``). The
 kernel exposes it, readable by the user, under ``/sys/class/drm``.
 

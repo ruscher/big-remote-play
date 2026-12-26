@@ -145,7 +145,7 @@ class GameLibraryDialog(Adw.Dialog):
             worker.close()
 
     def _notify(self, text: str) -> None:
-        self._toast_overlay.add_toast(Adw.Toast(title=text, use_markup=False))
+        self._toast_overlay.add_toast(Adw.Toast(use_markup=False, title=text))
 
     # ── the library ─────────────────────────────────────────────────────
     def refresh_library(self) -> None:
@@ -168,7 +168,7 @@ class GameLibraryDialog(Adw.Dialog):
             self.library_group.add(row)
             self._library_rows.append(row)
         for app in apps:
-            row = Adw.ActionRow(title=str(app.get("name")), use_markup=False)
+            row = Adw.ActionRow(use_markup=False, title=str(app.get("name")))
             row.set_title_lines(1)
             if app.get("name") in PROTECTED_APPS:
                 row.set_subtitle(_("The whole screen"))
@@ -326,7 +326,7 @@ class GameLibraryDialog(Adw.Dialog):
         if self._games and not visible:
             self.games_list.append(Adw.ActionRow(title=_("No game matches the search")))
         for game in visible:
-            row = Adw.ActionRow(title=game.name, use_markup=False)
+            row = Adw.ActionRow(use_markup=False, title=game.name)
             platform = f"{game.platform} · {game.store}" if game.store else game.platform
             check = Gtk.CheckButton(valign=Gtk.Align.CENTER)
             check.update_property([Gtk.AccessibleProperty.LABEL], [game.name])

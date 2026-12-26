@@ -27,7 +27,7 @@ from . import zerotier as zerotier_provider
 from .cards import CardSummary, summarize
 from .credentials import CredentialInfo, CredentialKind, CredentialStore, validate_client_id, validate_secret
 from .device_list import DeviceListing
-from .diagnostics import NetworkFacts, local_network_facts, probe_sunshine, valid_host
+from .diagnostics import UNREADABLE, NetworkFacts, local_network_facts, probe_sunshine, valid_host
 from .discovery import FoundComputer, FoundStore, SearchResult, find_computers
 from .headscale_api import HeadscaleApi
 from .history import SessionHistory
@@ -397,7 +397,7 @@ class PrivateNetworkService:
             details.append(f"{provider.display_name}: {status.state.value if status else 'unknown'}")
             if not network_ok:
                 return HostDiagnosis(network_ok=False, problem="network_down", details=tuple(details))
-            peer = next((p for p in status.peers if candidate.address in p.addresses or p.dns_name == candidate.dns_name), None) if status else None
+            peer = next((p for p in status.peers if candidate.address in p.addresses or (candidate.dns_name and p.dns_name == candidate.dns_name)), None) if status else None
             if peer is not None:
                 host_online = bool(peer.online)
                 if peer.expired:
@@ -503,8 +503,11 @@ class PrivateNetworkService:
 
     # ── one-click recovery for the simple interface ─────────────────────────
     def internet_available(self) -> bool:
-        """Does any physical interface have an address? No external lookup."""
-        facts = self._network_facts()
+        """Does any physical interface have an address? Only a reading that shows none says no."""
+        try:
+            facts = self._network_facts()
+        except UNREADABLE:
+            return True
         return facts.stack != "none" or bool(facts.overlay_interfaces)
 
     def turn_on(self, provider: ProviderId) -> bool:
@@ -594,7 +597,7 @@ class PrivateNetworkService:
         members, result = central.list_members(listing.network_id)
         if not result.ok:
             return replace(listing, problem=_api_problem(result))
-        return device_list.zerotier_listing(status, listing.network_id, members, found=found)
+        return device_list.zerotier_listing(status, listing.network_id, members, found=found, manage_url=central.network_console_url(listing.network_id))
 
     # ── the three cards of Connect your devices ────────────────────────────
     def card_summaries(self, zerotier_network: str = "") -> list[CardSummary]:

@@ -3,6 +3,7 @@
 GTK is real; no router, sound-device, service or network mutations are made.
 """
 
+import subprocess
 from unittest.mock import Mock
 
 import gi
@@ -12,6 +13,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, GLib, Gtk
 
+from big_remote_play.private_network.diagnostics import local_network_facts
 from big_remote_play.ui import connection_guides
 from big_remote_play.ui.host_view import _monitor_choice_label
 from big_remote_play.utils.audio import SUNSHINE_STEREO_SINK, AudioManager
@@ -504,6 +506,13 @@ def test_router_ports_are_opt_in_and_checked_by_the_app_not_sunshine(ui):
     assert not h.webui_anyone_row.get_active()
     assert "forward its port" in h.webui_anyone_row.get_subtitle()
     assert h._build_sunshine_config()["origin_web_ui_allowed"] == "lan"
+
+
+def test_a_network_that_cannot_be_read_is_said(ui):
+    failing = Mock(side_effect=subprocess.CalledProcessError(1, "ip"))
+    guide = connection_guides.build_internet_check_dialog(facts_loader=lambda: local_network_facts(failing))
+    guide.present(ui)
+    assert wait_for(lambda: "The network interfaces could not be read." in text(guide))
 
 
 def test_the_direct_guide_opens_nothing_by_itself(ui, monkeypatch):

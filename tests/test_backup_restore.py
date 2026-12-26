@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import shutil
 import stat
 import tarfile
 import tracemalloc
@@ -294,6 +295,29 @@ def test_restore_keeps_files_backups_omit(tmp_path):
     settings(backup, secrets)
     backup.restore(tmp_path / "settings.tar.gz")
     assert {path: path.read_text() for path in secrets} == secrets
+
+
+def test_restore_writes_through_no_link_inside_the_settings(tmp_path):
+    backup = manager(tmp_path)
+    settings(backup, {backup.config_dir / "covers" / "small" / "a.png": "saved"})
+    backup.create(tmp_path / "settings.tar.gz")
+    shutil.rmtree(backup.config_dir / "covers")
+    outside = tmp_path / "outside"
+    (outside / "small").mkdir(parents=True)
+    (backup.config_dir / "covers").symlink_to(outside)
+    with pytest.raises(BackupValidationError):
+        backup.restore(tmp_path / "settings.tar.gz")
+    assert list((outside / "small").iterdir()) == []
+
+
+def test_restore_accepts_settings_kept_behind_a_link(tmp_path):
+    """A person who keeps ~/.config on another disk restores as anyone else."""
+    (tmp_path / "disk").mkdir()
+    (tmp_path / "config").symlink_to(tmp_path / "disk")
+    backup = manager(tmp_path)
+    settings(backup, {})
+    backup.create(tmp_path / "settings.tar.gz")
+    backup.restore(tmp_path / "settings.tar.gz")
 
 
 def modern(entries: dict[str, bytes], **changes) -> dict[str, bytes]:

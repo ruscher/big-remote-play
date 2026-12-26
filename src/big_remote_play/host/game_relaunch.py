@@ -76,8 +76,8 @@ def _program(pid: int, proc: Path) -> Relaunch | None:
         cwd = os.readlink(root / "cwd")
     except (OSError, ValueError):
         return None
-    argv = tuple(part.decode("utf-8", "surrogateescape") for part in raw.split(b"\0") if part)
-    if not argv or len(argv) > _MAX_ARGS or len(raw) > _MAX_ARGV_BYTES:
+    argv = tuple(part.decode("utf-8", "surrogateescape") for part in raw.removesuffix(b"\0").split(b"\0"))
+    if not argv[0] or len(argv) > _MAX_ARGS or len(raw) > _MAX_ARGV_BYTES:
         return None
     # A deleted or temporary program (an updated binary, an AppImage's mount) cannot start again.
     if exe.endswith(" (deleted)") or not os.path.isabs(exe) or not os.path.isfile(exe) or not os.access(exe, os.X_OK):

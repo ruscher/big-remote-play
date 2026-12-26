@@ -78,6 +78,8 @@ def paired_host_certificate(address: str, paths: list[Path] | None = None, *, uu
     host that once used the same address does not count.
     """
     wanted = address.strip().strip("[]").split("%")[0].lower()
+    if not wanted:
+        return ""
     wanted_uuid = uuid.strip().lower()
     for path in paths or moonlight_config_paths():
         try:

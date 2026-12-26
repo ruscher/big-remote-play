@@ -2023,7 +2023,7 @@ class GuestView(Gtk.Box):
             for candidate in hosts[:3]:
                 host = candidate.as_host()
                 provider = PRIVATE_PROVIDER_NAMES.get(candidate.provider, "")
-                row = Adw.ActionRow(title=candidate.name, subtitle=" · ".join(value for value in (provider, candidate.address) if value), use_markup=False)
+                row = Adw.ActionRow(use_markup=False, title=candidate.name, subtitle=" · ".join(value for value in (provider, candidate.address) if value))
                 row.add_prefix(icon_tile("brp-document-open-recent-symbolic"))
                 button = Gtk.Button(label=_("Connect"), valign=Gtk.Align.CENTER)
                 button.update_property([Gtk.AccessibleProperty.DESCRIPTION], [_("Connect to {name} again").format(name=candidate.name)])
@@ -2042,7 +2042,7 @@ class GuestView(Gtk.Box):
         def reconnect(record) -> None:
             self.connect_to_host({"name": record.host_name or record.host_address, "ip": record.host_address, "port": record.port, "provider": record.provider})
 
-        HistoryDialog(self, self._history(), on_reconnect=reconnect, show_toast=self.show_toast).present()
+        HistoryDialog(self, self._history(), on_reconnect=reconnect).present()
 
     # ── diagnosis ──────────────────────────────────────────────────────────
     def show_diagnosable_error(self, host: dict, message: str) -> None:
@@ -2094,7 +2094,7 @@ class GuestView(Gtk.Box):
             if result.ready:
                 rows.append(message_row(_("Ready to connect"), "", "brp-emblem-ok-symbolic"))
             technical = Adw.ExpanderRow(title=_("Technical details"), use_markup=False)
-            detail = Adw.ActionRow(title="\n".join(result.details) or _("No details reported."), use_markup=False)
+            detail = Adw.ActionRow(use_markup=False, title="\n".join(result.details) or _("No details reported."))
             detail.set_title_lines(0)
             detail.set_title_selectable(True)
             technical.add_row(detail)

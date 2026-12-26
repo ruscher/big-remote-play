@@ -303,8 +303,8 @@ def normalize_login_server(value: str) -> str:
     if not text:
         return ""
     candidate = text if "://" in text else f"https://{text}"
-    parsed = urllib.parse.urlsplit(candidate)
-    if parsed.scheme != "https" or not parsed.hostname or parsed.username or any(character.isspace() for character in candidate):
+    parsed = urllib.parse.urlsplit(candidate)  # its port raises ValueError when it is none
+    if parsed.scheme != "https" or not parsed.hostname or "@" in parsed.netloc or parsed.port == 0 or any(character.isspace() or character in "?#" for character in candidate):
         raise ValueError(f"invalid login server: {value}")
     return urllib.parse.urlunsplit(("https", parsed.netloc, parsed.path.rstrip("/"), "", ""))
 

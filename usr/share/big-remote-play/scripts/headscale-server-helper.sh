@@ -577,7 +577,7 @@ cmd_register() {
 	if output="$(headscale auth register --auth-id="$code" --user="$name" -o json 2>&1)"; then
 		:
 	elif printf '%s' "$output" | grep -qi 'unknown command\|unknown flag'; then
-		# Headscale before 0.27 registered with "nodes register --key".
+		# Headscale before 0.29 registers with "nodes register --key".
 		output="$(headscale nodes register --key="$code" --user="$name" -o json 2>&1)" || {
 			printf '%s\n' "$output" | tail -n 3
 			finish rejected 5

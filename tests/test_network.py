@@ -11,6 +11,8 @@ from big_remote_play.private_network import discovery
 from big_remote_play.utils import network
 from big_remote_play.utils.network import NetworkDiscovery
 
+REAL_START_PIN_LISTENER = NetworkDiscovery.start_pin_listener  # conftest replaces it: no test listens on the network
+
 # avahi-browse -p fields: =;iface;proto;name;type;domain;hostname;ip;port;txt
 _IPV4_LINE = '=;eth0;IPv4;MyHost;_nvstream._tcp;local;myhost.local;192.168.1.50;47989;"x"'
 # Empty hostname avoids the IPv4-enrichment DNS lookup, keeping the test offline.
@@ -87,6 +89,40 @@ def test_search_code_finds_name_and_port(fake_home: Path, monkeypatch, answers, 
     name, port = found
     assert network.resolve_pin_to_ip("1234") == {"ip": "127.0.0.1", "hostname": name, "port": port}
     assert computer.questions == ["WHO_HAS_PIN 1234", discovery.QUESTION]
+
+
+def ask(port: int, question: str) -> str:
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+        sock.settimeout(2)
+        sock.sendto(question.encode(), ("127.0.0.1", port))
+        return sock.recvfrom(1024)[0].decode()
+
+
+def test_a_sharing_computer_answers_until_it_stops(fake_home: Path, monkeypatch) -> None:
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as free:
+        free.bind(("127.0.0.1", 0))
+        port = free.getsockname()[1]
+    monkeypatch.setattr(discovery, "DISCOVERY_PORT", port)
+    running = set(threading.enumerate())
+    stop = REAL_START_PIN_LISTENER(NetworkDiscovery(), "1234", "Sala", 50000)
+    listener = next(thread for thread in threading.enumerate() if thread not in running)
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as other:
+        other.sendto(b"\xff\xfe", ("127.0.0.1", port))
+        other.sendto(b"WHO_HAS_PIN 4321", ("127.0.0.1", port))
+    assert ask(port, "WHO_HAS_PIN 1234") == "I_HAVE_PIN Sala"
+    assert ask(port, discovery.QUESTION) == "BRP_SHARING 1 50000 Sala"
+    stop()
+    listener.join(2)
+    assert not listener.is_alive()
+
+
+def test_a_port_in_use_is_written_to_the_log(fake_home: Path, monkeypatch, caplog) -> None:
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as other:
+        other.bind(("0.0.0.0", 0))
+        monkeypatch.setattr(discovery, "DISCOVERY_PORT", other.getsockname()[1])
+        with caplog.at_level("WARNING", "big-remoteplay"):
+            REAL_START_PIN_LISTENER(NetworkDiscovery(), "1234", "Sala")()
+    assert "0.0.0.0" in caplog.text
 
 
 def test_search_code_nobody_has(fake_home: Path, monkeypatch) -> None:

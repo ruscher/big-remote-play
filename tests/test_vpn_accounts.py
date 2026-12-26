@@ -516,6 +516,21 @@ def test_connect_passes_a_validated_headscale_server_and_a_key_file(tmp_path, mo
     assert result.connected
 
 
+@pytest.mark.parametrize(
+    "server", ["https://:pw@vpn.example.org", "https://@vpn.example.org", "vpn.example.org:abc", "vpn.example.org:99999", "vpn.example.org:0", "vpn.example.org/?key=1", "vpn.example.org/#x"]
+)
+def test_an_address_that_would_be_changed_is_refused(server):
+    with pytest.raises(ValueError):
+        vpn_accounts.normalize_login_server(server)
+
+
+@pytest.mark.parametrize(
+    "server, origin", [("vpn.example.org", "https://vpn.example.org"), ("https://vpn.example.org:8443/hs/", "https://vpn.example.org:8443/hs"), ("[2001:db8::1]:443", "https://[2001:db8::1]:443")]
+)
+def test_a_server_address_is_accepted_with_or_without_scheme(server, origin):
+    assert vpn_accounts.normalize_login_server(server) == origin
+
+
 def test_connect_refuses_a_login_server_that_is_not_https(tmp_path):
     mgr, _runner, attempts = connecting_manager(tmp_path, [], [])
 

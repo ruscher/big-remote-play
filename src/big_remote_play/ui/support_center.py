@@ -188,7 +188,7 @@ class SupportCenter(Gtk.Box):
 
         self.problems_group = Adw.PreferencesGroup(title=_("Common problems"), description=_("Choose what happens to see what to try, with this computer's current state."))
         for problem in problems():
-            row = Adw.ActionRow(title=problem.title, activatable=True, use_markup=False)
+            row = Adw.ActionRow(use_markup=False, title=problem.title, activatable=True)
             row.set_title_lines(0)
             row.add_suffix(Gtk.Image(icon_name="go-next-symbolic", accessible_role=Gtk.AccessibleRole.PRESENTATION))
             row.connect("activated", weakly(self.open_problem, problem))
@@ -231,7 +231,7 @@ class SupportCenter(Gtk.Box):
 
     def _placeholder(self, title: str, subtitle: str) -> None:
         self._clear()
-        row = Adw.ActionRow(title=title, subtitle=subtitle, use_markup=False)
+        row = Adw.ActionRow(use_markup=False, title=title, subtitle=subtitle)
         row.set_subtitle_lines(0)
         self.checks_list.append(row)
 
@@ -315,7 +315,7 @@ class SupportCenter(Gtk.Box):
 
         steps = Adw.PreferencesGroup(title=_("What to do"))
         for number, step in enumerate(check.steps or (_("Nothing to do."),), start=1):
-            row = Adw.ActionRow(title=step, use_markup=False)
+            row = Adw.ActionRow(use_markup=False, title=step)
             row.set_title_lines(0)
             badge = Gtk.Label(label=str(number), valign=Gtk.Align.CENTER, accessible_role=Gtk.AccessibleRole.PRESENTATION)
             badge.add_css_class("brp-step-number")
@@ -369,7 +369,7 @@ class SupportCenter(Gtk.Box):
             getattr(box, f"set_margin_{edge}")(20)
         steps = Adw.PreferencesGroup(title=_("What to try"))
         for number, text in enumerate(problem.steps, start=1):
-            row = Adw.ActionRow(title=text, use_markup=False)
+            row = Adw.ActionRow(use_markup=False, title=text)
             row.set_title_lines(0)
             badge = Gtk.Label(label=str(number), valign=Gtk.Align.CENTER)
             badge.add_css_class("brp-step-number")

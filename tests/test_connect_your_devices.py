@@ -114,6 +114,7 @@ def test_zerotier_members_of_one_network_with_approval_and_last_seen():
     rows = {d.name: d for d in listing.devices}
     assert set(rows) == {"game-pc", "Notebook", "Old laptop", "dddddddddd"}
     assert rows["game-pc"].is_local and not rows["game-pc"].removable
+    assert rows["Notebook"].seen_only and not rows["game-pc"].seen_only
     assert rows["Notebook"].online is True and rows["Old laptop"].online is False
     assert rows["dddddddddd"].waiting and rows["Notebook"].removable and listing.complete
 
@@ -124,6 +125,9 @@ def test_device_rows_say_this_device_state_ip_and_last_seen():
     now = 10_000.0
     assert device_lines(ProviderDevice("x", "game-pc", "100.64.0.1", True, is_local=True)) == ["This device · Online", "100.64.0.1"]
     assert device_lines(ProviderDevice("y", "tv", "100.64.0.3", False, last_seen=now - 7200), now=now) == ["Offline", "100.64.0.3", "Last seen 2 hours ago"]
+    # ZeroTier says when a member was seen, never whether it is online.
+    assert device_lines(ProviderDevice("z", "pc", "10.147.17.6", True, seen_only=True)) == ["Seen in the last few minutes", "10.147.17.6"]
+    assert device_lines(ProviderDevice("z", "pc", "10.147.17.6", False, seen_only=True)) == ["Not seen recently", "10.147.17.6"]
     assert last_seen_text(now - 30, now=now) == "Last seen just now"
     assert last_seen_text(now - 3 * 86400, now=now) == "Last seen 3 days ago"
 
@@ -164,6 +168,9 @@ class FakeTailscaleApi:
 class FakeCentral:
     def __init__(self):
         self.calls = []
+
+    def network_console_url(self, _network_id):
+        return "https://my.zerotier.com"
 
     def list_members(self, network_id):
         self.calls.append(("list", network_id))
@@ -283,6 +290,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gtk
 
+from test_sunshine_settings_page import widgets
 from test_ui_task_flows import drain
 from test_ui_task_flows import ui as _ui_fixture
 
@@ -684,6 +692,21 @@ def test_a_tool_page_stops_its_work_when_navigation_jumps_past_it(ui):
     assert closed == [True]
 
 
+def test_a_wrong_network_id_keeps_the_edit_window_open(ui, quiet_tools):
+    owner = open_page(ui, Service([ZT_CONNECTED]), "zerotier")
+    owner.show_setup()
+    connect = ui.network_navigation.find_page("setup").get_child()
+    connect._edit_history_entry({"id": 1, "vpn": "zerotier", "network_id": "8056c2e21c000001"})
+    assert wait(lambda: isinstance(ui.get_visible_dialog(), Adw.AlertDialog))
+    dialog = ui.get_visible_dialog()
+    field = next(widgets(dialog.get_extra_child(), Adw.EntryRow))
+    field.set_text("8056")
+    assert not dialog.get_response_enabled("save") and "16-character" in dialog.get_body()
+    field.set_text("8056c2e21c000002")
+    assert dialog.get_response_enabled("save") and not dialog.get_body()
+    dialog.force_close()
+
+
 def test_previous_networks_are_a_page_and_return_to_the_form(ui, quiet_tools):
     page = open_page(ui, Service([TS_RUNNING_NOT_SIGNED_IN]))
     page.show_setup()
@@ -746,7 +769,7 @@ def test_the_vpn_helper_and_its_policy_allow_only_two_services_for_the_local_ses
 
 
 def test_a_connected_headscale_page_always_offers_approving_a_device(ui):
-    """Reported 2026-11-17: without an API key the box was hidden and the only
+    """Without an API key the box was hidden and the only
     way was a terminal command with Headscale's "--user USERNAME" placeholder."""
     page = open_page(ui, Service([ProviderStatus(P.HEADSCALE, S.CONNECTED)]), "headscale")
     assert wait(lambda: page.approval is not None and page.approval.get_visible())

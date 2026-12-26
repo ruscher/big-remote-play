@@ -849,11 +849,10 @@ class ConnectPage(Adw.Bin):
             vpn_meta = VPN_META.get(vpn_id, {})
             vpn_name = vpn_meta.get("name", vpn_id)
             vpn_icon = vpn_meta.get("icon", "brp-network-private-symbolic")
-            domain = entry.get("domain") or entry.get("network_id") or "?"
             ts = entry.get("timestamp", "")
 
             grp = Adw.PreferencesGroup()
-            grp.set_title(GLib.markup_escape_text(f"{vpn_name} – {domain}"))
+            grp.set_title(GLib.markup_escape_text(vpn_name))  # its address is the row below; a long title would be cut
             grp.set_description(GLib.markup_escape_text(str(ts)))
 
             header_box = Gtk.Box(spacing=8, valign=Gtk.Align.CENTER)
@@ -951,15 +950,23 @@ class ConnectPage(Adw.Bin):
         dialog.set_default_response("save")
         dialog.set_close_response("cancel")
 
+        network_id = edit_fields.get("network_id")
+        if network_id is not None:
+
+            def check(row) -> None:
+                typed = row.get_text().strip()
+                valid = not typed or valid_zerotier_network_id(typed)
+                dialog.set_response_enabled("save", valid)
+                dialog.set_body("" if valid else _("Enter a 16-character hexadecimal Network ID."))
+
+            network_id.connect("changed", check)
+
         def on_response(_dialog, response):
             if response != "save":
                 return
             updated = {"vpn": vpn_id}
             for key, widget in edit_fields.items():
                 val = widget.get_text().strip()
-                if key == "network_id" and val and not valid_zerotier_network_id(val):
-                    self.main_window.show_toast(_("Enter a 16-character hexadecimal Network ID."))
-                    return
                 if val:
                     updated[key] = val
             try:

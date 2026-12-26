@@ -31,6 +31,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
+from big_remote_play.host.cursor_check import latest_run
+
 INPUT_DEVICES = Path("/proc/bus/input/devices")
 VIRTUAL_INPUT_DEVICES = (Path("/dev/uinput"), Path("/dev/uhid"))
 
@@ -42,15 +44,16 @@ _POINTER_HANDLER = re.compile(r"\bmouse\d+\b")
 # (libvirtualhid) X-Box 360 Controller (manual selection)".
 _ARRIVED = re.compile(r"Gamepad \d+ will be (.+?) \((?:manual selection|auto-selected[^)]*)\)")
 _DEVICE_FAILURE = re.compile(r"failed to (?:open|create) [^\n]*(?:uinput|uhid)|virtualhid-not-available", re.IGNORECASE)
+_CLIENT_EVENT = re.compile(r"CLIENT (DIS)?CONNECTED")
 _STAMP = re.compile(r"^\[(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)")
 SUNSHINE_LOG_TAIL = 256 * 1024
 
 
 @dataclass(frozen=True)
 class ConnectionControllers:
-    """What Sunshine's log says about the current connection's controllers."""
+    """What Sunshine's log says about the controllers of the latest connection."""
 
-    connected_at: _dt.datetime | None  # local time of the last CLIENT CONNECTED
+    connected_at: _dt.datetime | None  # local time its first device came
     arrived: tuple[str, ...] = ()  # the virtual controllers Sunshine created
     failed: bool = False  # Sunshine could not create a controller
 
@@ -64,9 +67,17 @@ class ControllerReport:
 
 
 def connection_controllers(log_text: str) -> ConnectionControllers | None:
-    """The current connection in Sunshine's log, or ``None`` when nobody is connected."""
-    start = log_text.rfind("CLIENT CONNECTED")
-    if start < 0 or log_text.find("CLIENT DISCONNECTED", start) >= 0:
+    """The connection in Sunshine's log, since its first device came, or ``None`` when nobody is connected."""
+    log_text = latest_run(log_text)
+    start = connected = 0
+    for event in _CLIENT_EVENT.finditer(log_text):  # the log's cut start may hold an end without its beginning
+        if event.group(1):
+            connected = max(0, connected - 1)
+            continue
+        if not connected:
+            start = event.start()
+        connected += 1
+    if not connected:
         return None
     line_start = log_text.rfind("\n", 0, start) + 1
     stamp = _STAMP.match(log_text[line_start:start])

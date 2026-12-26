@@ -1,8 +1,7 @@
 """Box art Moonlight shows for each entry: real game covers and drawn entry art.
 
-Reported on 2026-11-17 (phone screenshot): Desktop Low and the three screen
-entries all showed Sunshine's generic "DESKTOP" picture, so nobody could tell
-them apart, and games showed only their names.
+Without it Sunshine gives the same "DESKTOP" picture to every ready-made entry,
+and Moonlight shows only the name of a game.
 
 - Games: the cover the launcher already keeps on this computer, converted to
   PNG (Sunshine accepts nothing else). Steam's library cache

@@ -160,8 +160,7 @@ def plan_session(outputs: Sequence[Output], request: Request, *, target: str | N
         # this once per app launch, and every device that joins later shares
         # the same capture. From an SDR screen Sunshine serves SDR devices
         # correctly and HDR requests as SDR in a BT.2020 container; from an
-        # HDR screen only HDR devices look right (seen for real: an HDR TV
-        # launched the session and three SDR devices got washed-out colours).
+        # HDR screen only HDR devices look right (the others get washed-out colors).
         if sdr_for_sdr_clients and output.hdr:
             plan.apply += [f"output.{output.name}.hdr.disable"]
             plan.undo += [f"output.{output.name}.hdr.enable"]
@@ -251,9 +250,8 @@ def read_client_report(path: Path | None = None) -> ClientReport | None:
 Runner = Callable[[list[str]], "subprocess.CompletedProcess[str]"]
 
 
-# kscreen-doctor answers in well under a second on Plasma. Measured on
-# 2026-11-17: outside Plasma (wlmaker) it never answers, and the old 20-second
-# limit, hit twice per connection, made every stream wait 20 s to start.
+# kscreen-doctor answers in well under a second on Plasma and never outside it
+# (wlmaker). A stream waits for this limit twice before it starts.
 TOOL_TIMEOUT_SECONDS = 5
 
 

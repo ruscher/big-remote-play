@@ -125,7 +125,7 @@ def test_the_keyring_is_read_once_per_session(tmp_path: Path) -> None:
 
 
 def test_without_any_keyring_the_password_is_kept_in_an_owner_only_file(tmp_path: Path) -> None:
-    """Reported 2026-11-17 (wlmaker, no Secret Service): every new session forgot
+    """On wlmaker (no Secret Service) every new session forgot
     Sunshine's password, so waiting devices were never seen and the PIN window
     never opened."""
     conf = tmp_path / "sunshine.conf"

@@ -36,9 +36,6 @@ _TONE_ICONS = {
 }
 _IDLE_ICON = ("brp-media-record-symbolic", 8)
 
-# The same tones as the round state pills used by Connection method.
-PILL_TONES = {"active": "online", "attention": "attention", "error": "attention"}
-
 
 @dataclass(frozen=True)
 class CardPresentation:
@@ -112,7 +109,7 @@ class ServiceStatusCard(Adw.ActionRow):
     """A service, its state in words and one icon; activating opens its page."""
 
     def __init__(self, service_id: str, title: str, icon_name: str, description: str = "", *, primary: bool = False, tag: str = "", show_description: bool = False):
-        super().__init__(title=title, use_markup=False)
+        super().__init__(use_markup=False, title=title)
         self.service_id = service_id
         self.description = description
         self.tag = tag
@@ -163,7 +160,6 @@ class ServiceStatusCard(Adw.ActionRow):
 
 
 __all__ = [
-    "PILL_TONES",
     "TONES",
     "CardPresentation",
     "ServiceStatusCard",

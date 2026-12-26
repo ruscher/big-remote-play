@@ -144,6 +144,32 @@ def test_an_absolute_library_path_is_used_as_written(tmp_path):
     assert json.loads(library.read_text())["apps"] == [{"name": "Desktop", "cmd": ""}]
 
 
+def add_game(host):
+    return host.edit_apps_file(lambda apps: apps.append({"name": "Game"}) or True)
+
+
+@pytest.mark.parametrize("change,name", [(add_game, "Game"), (SunshineHost.ensure_desktop_app, "Desktop")])
+def test_two_changes_of_the_library_at_once_are_both_kept(tmp_path, change, name):
+    reading, go_on = threading.Event(), threading.Event()
+
+    def slow(apps):
+        reading.set()
+        go_on.wait(5)
+        apps.append({"name": "Cover"})
+        return True
+
+    first = threading.Thread(target=SunshineHost(cdir=tmp_path).edit_apps_file, args=(slow,))
+    second = threading.Thread(target=change, args=(SunshineHost(cdir=tmp_path),))
+    first.start()
+    assert reading.wait(5)
+    second.start()
+    second.join(0.2)
+    go_on.set()
+    first.join(5)
+    second.join(5)
+    assert [app["name"] for app in json.loads(SunshineHost(cdir=tmp_path).apps_file().read_text())["apps"]] == ["Cover", name]
+
+
 @pytest.mark.parametrize("body", ["broken", "[]", '{"apps":null}', '{"apps":{}}'])
 def test_invalid_game_library_is_left_untouched(tmp_path, body, monkeypatch):
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
@@ -324,7 +350,7 @@ def test_unreadable_sunshine_credentials_config_is_not_rewritten(tmp_path, monke
 def test_pairing_is_confirmed_by_the_certificate_moonlight_stores(tmp_path, monkeypatch):
     """Moonlight can finish pairing yet keep the ``pair`` process running.
 
-    Seen on 2026-09-28 with a real Sunshine v2026.914 and Moonlight: the PIN was
+    With Sunshine v2026.914 and Moonlight, the PIN was
     accepted, but ``moonlight pair`` never exited. The stored server certificate
     is what proves the pairing.
     """
@@ -376,7 +402,7 @@ def test_pairing_is_confirmed_by_the_certificate_moonlight_stores(tmp_path, monk
     ],
 )
 def test_stream_start_is_read_from_moonlight_protocol_log(monkeypatch, lines, started):
-    """Output captured from a real session and from an unpaired attempt (2026-09-28)."""
+    """Output captured from a real session and from an unpaired attempt."""
     import io
 
     import big_remote_play.guest.moonlight_client as mc

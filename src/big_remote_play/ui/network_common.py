@@ -185,7 +185,7 @@ def _show_copied(button: Gtk.Button) -> None:
 
 def copy_row(title: str, value: str, *, icon: str = "brp-address-symbolic", toast: Callable[[str], None] | None = None, subtitle: str = "") -> Adw.ActionRow:
     """A row showing a value someone may need to send to another computer."""
-    row = Adw.ActionRow(title=title, use_markup=False)
+    row = Adw.ActionRow(use_markup=False, title=title)
     row.set_subtitle(subtitle or value)  # with the constructor, libadwaita reads it as markup first
     row.set_subtitle_selectable(True)
     row.set_subtitle_lines(0)
@@ -217,7 +217,7 @@ def state_pill(state: ConnectionState) -> Gtk.Box:
 
 
 def loading_row(title: str) -> Adw.ActionRow:
-    row = Adw.ActionRow(title=title, use_markup=False)
+    row = Adw.ActionRow(use_markup=False, title=title)
     spinner = Adw.Spinner()
     spinner.set_size_request(16, 16)
     row.add_prefix(spinner)
@@ -225,7 +225,7 @@ def loading_row(title: str) -> Adw.ActionRow:
 
 
 def message_row(title: str, subtitle: str = "", icon: str = "brp-dialog-information-symbolic") -> Adw.ActionRow:
-    row = Adw.ActionRow(title=title, use_markup=False)
+    row = Adw.ActionRow(use_markup=False, title=title)
     row.set_subtitle(subtitle)  # with the constructor, libadwaita reads it as markup first
     row.set_title_lines(0)
     row.set_subtitle_lines(0)
@@ -242,7 +242,7 @@ def unreadable_rows(title: str, detail: str, retry: Callable[[], object]) -> lis
     button.connect("clicked", lambda _button: retry())
     row.add_suffix(button)
     details = Adw.ExpanderRow(title=_("Technical details"), use_markup=False)
-    line = Adw.ActionRow(title=redact(detail) or _("No details reported."), use_markup=False, title_selectable=True)
+    line = Adw.ActionRow(use_markup=False, title=redact(detail) or _("No details reported."), title_selectable=True)
     line.set_title_lines(0)
     details.add_row(line)
     return [row, details]

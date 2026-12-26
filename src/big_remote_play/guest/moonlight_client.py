@@ -18,7 +18,7 @@ from big_remote_play.guest.moonlight_audio import MoonlightAudioReport
 from big_remote_play.host.game_windows import process_parents
 from big_remote_play.utils.moonlight_config import paired_host_certificate
 
-_log = logging.getLogger(__name__)
+_log = logging.getLogger("big-remoteplay")
 
 
 # Logged by moonlight-common-c (never translated) once the video stream is

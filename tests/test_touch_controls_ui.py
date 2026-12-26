@@ -248,7 +248,7 @@ def test_every_check_icon_exists_in_the_theme(ui) -> None:
 
 
 def test_on_wlmaker_automatic_opens_keyboard_and_controller_so_the_phone_has_a_mouse(touch, monkeypatch) -> None:
-    """Reported 2026-11-17 on wlmaker: the phone's fingers moved nothing and the
+    """On wlmaker the phone's fingers moved nothing and the
     on-screen controller never opened. wlmaker drops touch devices."""
     monkeypatch.setenv("XDG_CURRENT_DESKTOP", "wlmaker")
     touch.load({})
@@ -266,7 +266,7 @@ def test_on_wlmaker_automatic_opens_keyboard_and_controller_so_the_phone_has_a_m
 
 
 def test_on_wlmaker_the_phone_has_a_mouse_without_opening_anything(touch, monkeypatch) -> None:
-    """Reported 2026-11-17: with the keyboard and the controller hidden, the
+    """With the keyboard and the controller hidden, the
     phone's mouse stopped. Also when the controller is not opened by itself."""
     monkeypatch.setenv("XDG_CURRENT_DESKTOP", "wlmaker")
     touch.load({"touch_open_on_connect": False})

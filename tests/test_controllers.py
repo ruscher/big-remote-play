@@ -92,6 +92,19 @@ def test_only_the_current_connections_controllers_are_reported():
     assert connection_controllers("") is None
 
 
+def test_a_connection_is_over_only_when_every_device_left():
+    second = _LOG + "[2026-10-05 15:55:00.000]: Info: CLIENT CONNECTED\n"
+    one_left = second + "[2026-10-05 15:56:00.000]: Info: CLIENT DISCONNECTED\n"
+    assert connection_controllers(one_left) == connection_controllers(_LOG)
+    assert connection_controllers(one_left + "[2026-10-05 15:57:00.000]: Info: CLIENT DISCONNECTED\n") is None
+    cut = _LOG[_LOG.index("[2026-10-05 15:51") :]  # the log starts after the first device came
+    assert connection_controllers(cut) is not None
+
+
+def test_a_connection_ends_when_sunshine_starts_again():
+    assert connection_controllers(_LOG + "[2026-10-05 15:58:00.000]: Info: Sunshine version: 2026.914.1\n") is None
+
+
 def test_a_device_failure_in_the_connection_is_reported():
     log = "[2026-10-05 15:54:40.100]: Info: CLIENT CONNECTED\n[2026-10-05 15:54:41.000]: Error: Failed to open /dev/uhid: Permission denied\n"
     assert connection_controllers(log).failed is True

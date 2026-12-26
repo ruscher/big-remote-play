@@ -1,6 +1,6 @@
 """Firewall, abandoned pairings and stale Moonlight entries (no real network).
 
-Seen for real on 2026-09-29 between two BigLinux computers on ZeroTier: the
+Between two BigLinux computers on ZeroTier, the
 game PC's firewall dropped Sunshine's ports ("Could not connect"); the pairing
 cut by it stayed waiting in Sunshine and refused the next attempt; and the
 connecting Moonlight kept an entry without a certificate, taken for a pairing.
@@ -44,6 +44,12 @@ def test_a_paired_host_is_recognised_by_address_and_identity(tmp_path):
     paths = moonlight_conf(tmp_path, "@ByteArray(-----BEGIN CERTIFICATE-----\\nMIIC\\n-----END CERTIFICATE-----\\n)")
     assert paired_host_certificate("10.147.17.5", paths)
     assert paired_host_certificate("10.147.17.5", paths, uuid=UUID.lower())
+
+
+def test_no_address_is_no_pairing(tmp_path):
+    # Moonlight leaves the addresses it does not know empty.
+    paths = moonlight_conf(tmp_path, "@ByteArray(-----BEGIN CERTIFICATE-----\\nMIIC\\n-----END CERTIFICATE-----\\n)")
+    assert paired_host_certificate("", paths) == paired_host_certificate("[]", paths) == ""
 
 
 def test_another_host_that_once_had_this_address_is_not_a_pairing(tmp_path):

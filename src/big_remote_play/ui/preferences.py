@@ -30,7 +30,6 @@ class PreferencesWindow(Adw.Window):
 
     def __init__(self, **kwargs):
         self.config = kwargs.pop("config", None)
-        self.initial_tab = kwargs.pop("initial_tab", None)
         super().__init__(**kwargs)
 
         self.set_title(_("Backup and restore"))
@@ -266,7 +265,7 @@ class PreferencesWindow(Adw.Window):
                     self.close()
                 except Exception as e:  # noqa: BLE001 - told to the person
                     _log.error(f"Error resetting configs: {e}")
-                    self.add_toast(Adw.Toast.new(_("Error restoring: {error}").format(error=e)))
+                    self.add_toast(Adw.Toast(use_markup=False, title=_("Error restoring: {error}").format(error=e)))
 
         dialog.connect("response", on_response)
         dialog.present(self)

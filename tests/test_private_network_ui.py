@@ -92,6 +92,9 @@ class FakeCentral:
         self.members = members
         self.calls = []
 
+    def network_console_url(self, _network_id):
+        return "https://my.zerotier.com"
+
     def list_members(self, network_id):
         return list(self.members), ApiResult(True, 200)
 
@@ -194,6 +197,14 @@ def test_api_access_saves_to_keyring_clears_the_field_and_never_shows_the_secret
     assert wait_for(lambda: dialog.ts_token.get_text() == "")
     assert wait_for(lambda: "tskey-api-••••••••3FxQ" in texts(dialog_root(dialog.dialog)))
     assert FAKE_TOKEN not in texts(dialog_root(dialog.dialog))
+    replace = dialog.ts_buttons[2]
+    assert wait_for(replace.get_sensitive)
+    replace.emit("clicked")
+    assert dialog.ts_form.get_visible() and replace.get_label() == "Cancel"
+    dialog.ts_token.set_text(FAKE_TOKEN)
+    replace.emit("clicked")
+    assert dialog.ts_token.get_text() == ""
+    assert not dialog.ts_form.get_visible() and replace.get_label() == "Replace credential"
     window.close()
 
 
@@ -787,15 +798,14 @@ def test_a_retention_that_cannot_be_saved_goes_back(tmp_path, monkeypatch):
         raise OSError("disk full")
 
     monkeypatch.setattr(history_module, "secure_write_text", full)
-    said = []
     window = Adw.ApplicationWindow()
-    dialog = HistoryDialog(window, SessionHistory(tmp_path / "sessions.json"), show_toast=said.append)
+    dialog = HistoryDialog(window, SessionHistory(tmp_path / "sessions.json"))
     dialog.present()
     assert wait_for(lambda: "No connections yet" in texts(dialog.sessions))
     before = dialog.retention.get_selected()
     dialog.retention.set_selected(2)
-    assert wait_for(lambda: said)
-    assert said == ["This choice could not be saved."] and dialog.retention.get_selected() == before
+    assert wait_for(lambda: "This choice could not be saved." in texts(dialog.toasts))  # in the dialog, not behind it
+    assert dialog.retention.get_selected() == before
     window.destroy()
 
 
@@ -843,7 +853,7 @@ def test_connect_records_only_streams_that_started_and_offers_them_again(ui, tmp
 
 
 def test_a_moonlight_window_without_a_stream_is_not_recorded(ui, tmp_path):
-    """Seen for real: Moonlight stays open on an error while nothing streams."""
+    """Moonlight stays open on an error while nothing streams."""
     history = SessionHistory(tmp_path / "s.json")
     service_module.set_default_factory(lambda: FakeService([TS_CONNECTED], history=history))
     guest = ui.guest_view

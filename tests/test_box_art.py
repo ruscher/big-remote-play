@@ -1,6 +1,6 @@
 """Box art in Moonlight: real game covers and pictures that tell entries apart.
 
-Reported on 2026-11-17 (phone screenshot): Desktop Low and the three screen
+Desktop Low and the three screen
 entries all showed Sunshine's generic "DESKTOP" picture, and games only their
 names.
 """

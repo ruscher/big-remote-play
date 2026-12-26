@@ -58,6 +58,8 @@ try:
     metadata = tomllib.loads(text(ROOT / "pyproject.toml"))
     project = metadata["project"]
     version = str(project["version"])
+    if version != "0.0.0":
+        error(f"pyproject.toml carries the version {version}: a build that was stopped left its date in the checkout; restore the stamped files")
 except (tomllib.TOMLDecodeError, KeyError, TypeError) as exc:
     error(f"invalid pyproject.toml/project metadata: {exc}")
     project = {}

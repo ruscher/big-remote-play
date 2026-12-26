@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: big-remote-play\n"
 "Report-Msgid-Bugs-To: https://github.com/biglinux/big-remote-play/issues\n"
-"POT-Creation-Date: 2026-12-26 01:01+0000\n"
+"POT-Creation-Date: 2026-12-26 01:19+0000\n"
 "PO-Revision-Date: 2026-09-16 00:00-0300\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Chinese (Simplified, China)\n"
@@ -1557,6 +1557,10 @@ msgstr "Caddy 中已有使用相同文件名的站点。"
 msgid "Caddy did not start."
 msgstr ""
 
+#: src/big_remote_play/ui/headscale_wizard.py
+msgid "Caddy obtains the HTTPS certificate from Let's Encrypt automatically."
+msgstr ""
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Calls kept out of the stream"
 msgstr "不进入串流的通话"
@@ -1581,6 +1585,7 @@ msgstr "无需新 PIN 即可连接"
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 709
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 753
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 1626
+#: src/big_remote_play/ui/api_access_dialog.py
 #: src/big_remote_play/ui/game_library_dialog.py
 #: src/big_remote_play/ui/guest_view.py
 #: src/big_remote_play/ui/headscale_wizard.py
@@ -1641,6 +1646,7 @@ msgctxt "check state"
 msgid "Check"
 msgstr "注意"
 
+#: src/big_remote_play/ui/dependency_installer.py
 #: src/big_remote_play/ui/headscale_wizard.py
 #: src/big_remote_play/ui/remote_connection.py
 #: src/big_remote_play/ui/support_center.py
@@ -1809,10 +1815,6 @@ msgstr "正在向 Sunshine 确认…"
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Checking your domain…"
 msgstr "正在检查你的域名…"
-
-#: src/big_remote_play/ui/headscale_wizard.py
-msgid "Checking your internet connection"
-msgstr "正在检查你的网络连接"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Checking your internet connection…"
@@ -3571,6 +3573,11 @@ msgstr "快速解码"
 msgid "Faster response, or better picture"
 msgstr "响应更快，或画面更好"
 
+#: src/big_remote_play/ui/headscale_wizard.py
+#, python-brace-format
+msgid "Files: {files} (the original of the first one is kept as {backup})."
+msgstr ""
+
 #. TRANSLATORS: x264 tuning presets for kinds of picture.
 #: src/big_remote_play/ui/sunshine_preferences.py
 msgid "Film"
@@ -3959,6 +3966,13 @@ msgstr "Headscale 未能启动。"
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Headscale gives you your own private network server."
 msgstr "Headscale 让你拥有自己的专用网络服务器。"
+
+#: src/big_remote_play/ui/headscale_wizard.py
+#, python-brace-format
+msgid ""
+"Headscale listens on this computer only (127.0.0.1, port 8080 or the first "
+"free of 18080-18089). Caddy serves it at {address} (ports 80 and 443 TCP)."
+msgstr ""
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Headscale may work better on a VPS."
@@ -6094,6 +6108,11 @@ msgstr ""
 msgid "Not now"
 msgstr "暂不"
 
+#: src/big_remote_play/ui/headscale_wizard.py
+#, python-brace-format
+msgid "Not public, ignored: {addresses}"
+msgstr ""
+
 #: src/big_remote_play/ui/touch_controls.py
 msgid "Not ready yet"
 msgstr "尚未就绪"
@@ -6119,6 +6138,7 @@ msgid ""
 msgstr ""
 
 #: src/big_remote_play/ui/network_devices.py
+#: src/big_remote_play/ui/provider_page.py
 msgid "Not seen recently"
 msgstr "最近未出现"
 
@@ -6383,6 +6403,11 @@ msgstr "在此电脑上"
 #: src/big_remote_play/ui/support_center.py
 msgid "On this computer now"
 msgstr "这台电脑当前状态"
+
+#: src/big_remote_play/ui/headscale_wizard.py
+#, python-brace-format
+msgid "On this computer: {addresses}"
+msgstr ""
 
 #: src/big_remote_play/ui/guest_view.py
 msgid "On this desktop (Wayland) Moonlight opens on the screen you are using."
@@ -7832,6 +7857,11 @@ msgstr "未测量路由"
 msgid "Router"
 msgstr "路由器"
 
+#: src/big_remote_play/ui/headscale_wizard.py
+#, python-brace-format
+msgid "Router (UPnP): {address}"
+msgstr ""
+
 #: src/big_remote_play/ui/network_devices.py
 msgid "Routes approved"
 msgstr "路由已批准"
@@ -8026,6 +8056,7 @@ msgid "See what happened"
 msgstr "查看发生了什么"
 
 #: src/big_remote_play/ui/network_devices.py
+#: src/big_remote_play/ui/provider_page.py
 msgid "Seen in the last few minutes"
 msgstr "最近几分钟内出现过"
 
@@ -9462,6 +9493,11 @@ msgstr "系统密钥环"
 msgid "TCP ports"
 msgstr "TCP 端口"
 
+#: src/big_remote_play/ui/headscale_wizard.py
+#, python-brace-format
+msgid "TCP ports in use: {ports}"
+msgstr ""
+
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid "Tags for new devices (for example tag:gaming)"
 msgstr "新设备的标签（例如 tag:gaming）"
@@ -10183,6 +10219,10 @@ msgstr "无法创建网络。"
 #: src/big_remote_play/ui/zerotier_join.py
 msgid "The network has not answered yet"
 msgstr "网络尚未响应"
+
+#: src/big_remote_play/ui/connection_guides.py
+msgid "The network interfaces could not be read."
+msgstr ""
 
 #: src/big_remote_play/ui/provider_page.py
 msgid ""
@@ -11561,6 +11601,10 @@ msgid ""
 msgstr ""
 "输入 {address}，而不是服务器的地址。只要手机连接到此网络，它就可以使用。"
 
+#: src/big_remote_play/ui/headscale_wizard.py
+msgid "UDP 3478 (STUN/DERP) is not needed: Tailscale's public relays are used."
+msgstr ""
+
 #: usr/share/big-remote-play/scripts/configure_firewall.sh
 msgid "UDP ports"
 msgstr "UDP 端口"
@@ -12623,9 +12667,21 @@ msgctxt "screen"
 msgid "main"
 msgstr "主屏幕"
 
+#: src/big_remote_play/ui/headscale_wizard.py
+msgid "not detected"
+msgstr ""
+
+#: src/big_remote_play/ui/headscale_wizard.py
+msgid "not found"
+msgstr ""
+
 #: src/big_remote_play/ui/connection_cards.py
 msgid "not identified"
 msgstr "未识别"
+
+#: src/big_remote_play/ui/headscale_wizard.py
+msgid "suspected"
+msgstr ""
 
 #: src/big_remote_play/ui/host_view.py
 msgid "the local network"
@@ -12634,6 +12690,10 @@ msgstr "本地网络"
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "this computer"
 msgstr "此电脑"
+
+#: src/big_remote_play/ui/headscale_wizard.py
+msgid "unknown"
+msgstr ""
 
 #. TRANSLATORS: {address} is this computer's internet address.
 #: src/big_remote_play/ui/host_view.py

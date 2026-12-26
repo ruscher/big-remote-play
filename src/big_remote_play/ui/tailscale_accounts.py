@@ -101,11 +101,10 @@ class TailscaleAccountsGroup(Adw.PreferencesGroup):
         title = profile.display_name if signed_in else _("Not signed in")
         details = [value for value in (profile.account, profile.tailnet) if value and value != title]
         subtitle = " · ".join(details) if signed_in else _("Sign-in was not finished on this account.")
-        row = Adw.ActionRow(title=title, use_markup=False)
+        row = Adw.ActionRow(use_markup=False, title=title)
         row.set_subtitle(subtitle)
         row.set_subtitle_lines(0)
         row.add_prefix(create_icon_widget("brp-headscale-symbolic" if profile.provider == "headscale" else "brp-tailscale-symbolic", size=18))
-        row._brp_profile_id = profile.profile_id
         if profile.selected:
             badge = Gtk.Label(label=_("Active"), valign=Gtk.Align.CENTER)
             badge.add_css_class("accent")

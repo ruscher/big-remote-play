@@ -190,10 +190,19 @@ def test_create_user_uses_password_endpoint(host) -> None:
     assert call["auth"] is None  # first-run: no credentials yet
 
 
-def test_create_user_rejected(host) -> None:
-    _capture(host, 200, b'{"status": false}')
+@pytest.mark.parametrize("answer", [b'{"status": false}', b"<html>", b"[]", b"{}"])
+def test_create_user_rejected(host, answer) -> None:
+    _capture(host, 200, answer)
     ok, _msg = host.create_user("admin", "secret")
     assert ok is False
+
+
+def test_an_answer_written_as_text_is_understood(host) -> None:
+    """Sunshine's versions that used Boost."""
+    _capture(host, 200, b'{"status": "true"}')
+    assert host.create_user("admin", "secret")[0] and host.cancel_pairing(PAIRING_ID)
+    _capture(host, 200, b'{"status": "false"}')
+    assert not host.create_user("admin", "secret")[0] and not host.cancel_pairing(PAIRING_ID)
 
 
 def test_set_credentials_change_sends_current_and_authenticates(host) -> None:
@@ -635,7 +644,7 @@ def serverinfo(tmp_path):
 
 
 def _xml(game: str, state: str) -> bytes:
-    # Sunshine 2026.914, unpaired client over HTTP (measured 2026-09-29).
+    # Sunshine 2026.914, unpaired client over HTTP.
     return f'<?xml version="1.0" encoding="utf-8"?><root status_code="200"><hostname>lab</hostname><PairStatus>0</PairStatus><currentgame>{game}</currentgame><state>{state}</state></root>'.encode()
 
 
