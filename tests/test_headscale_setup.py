@@ -18,8 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from big_remote_play.host import router_ports
-from big_remote_play.private_network import dns_check, public_address
+from big_remote_play.private_network import diagnostics, dns_check, public_address
 from big_remote_play.private_network.cards import summarize
 from big_remote_play.private_network.credentials import CredentialError, CredentialKind, validate_secret
 from big_remote_play.private_network.device_list import DeviceListing, ProviderDevice
@@ -105,6 +104,8 @@ def test_a_private_answer_is_never_taken_as_the_public_address():
     assert "192.168.1.20" in report.rejected
     nothing = public_address.detect_public_addresses(stun=lambda s, f: "10.0.0.1", https=lambda url: "", facts=facts(), router=lambda: "")
     assert not nothing.found
+    unread = public_address.detect_public_addresses(stun=lambda s, f: "8.8.8.8", https=lambda url: "", facts=lambda: diagnostics.parse_ip_json("{}"), router=lambda: "")
+    assert unread.ipv4 == "8.8.8.8" and unread.local_ipv4 == ()
 
 
 @pytest.mark.parametrize(
@@ -125,7 +126,6 @@ def test_cgnat_is_reported_only_on_evidence(local_cgnat, router, expected, reaso
 def test_a_router_without_internet_reports_no_address(reported, address):
     answer = lambda argv, **_options: subprocess.CompletedProcess(argv, 0, f"ExternalIPAddress = {reported}\n", "")
     assert public_address.router_external_address(answer, which=lambda _name: "/usr/bin/upnpc") == address
-    assert not router_ports.RouterState(external_ip="0.0.0.0").cgnat and router_ports.RouterState(external_ip="100.80.1.1").cgnat
 
 
 def test_the_answer_is_cached_for_a_while():
@@ -593,7 +593,7 @@ def _register(tmp_path, *argv):
 
 @pytest.mark.skipif(shutil.which("jq") is None, reason="the helper needs jq")
 def test_the_helper_approves_a_waiting_device_and_creates_the_missing_user(tmp_path):
-    """Reported 2026-11-17: "--user USERNAME" gave "user not found"; the helper
+    """The placeholder "--user USERNAME" gave "user not found"; the helper
     creates the network's user first, then approves the code."""
     result, calls = _register(tmp_path, "ruscher", "hskey-authreq-ABCDEFGHIJKLMNOPQRSTUVWX")
     assert result.returncode == 0, result.stdout

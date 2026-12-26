@@ -14,7 +14,7 @@ import pytest
 
 from big_remote_play.private_network import devices
 from big_remote_play.private_network.devices import NAME_LIMIT, DevicePreferences
-from big_remote_play.private_network.diagnostics import NetworkFacts
+from big_remote_play.private_network.diagnostics import NetworkFacts, local_network_facts
 from big_remote_play.private_network.models import ConnectionState as S
 from big_remote_play.private_network.models import PeerDevice, ProviderStatus
 from big_remote_play.private_network.models import ProviderId as P
@@ -264,6 +264,8 @@ def test_internet_check_reads_only_local_interfaces():
     service = OfflinePrivateNetworkService()
     service._network_facts = lambda: NetworkFacts()
     assert not service.internet_available()
+    service._network_facts = lambda: local_network_facts(lambda *_args, **_kwargs: (_ for _ in ()).throw(FileNotFoundError("ip")))
+    assert service.internet_available()  # not read is not offline
     service._network_facts = lambda: NetworkFacts(ipv6_global=("2001:db8::1",))
     assert service.internet_available()
 
@@ -309,7 +311,7 @@ def test_a_damaged_preferences_file_is_ignored_not_trusted(tmp_path):
 
 
 def test_turn_on_without_operator_rights_asks_once_to_become_operator(monkeypatch):
-    """Seen for real: `tailscale up` answers "Access denied: checkprefs access denied"."""
+    """`tailscale up` answers "Access denied: checkprefs access denied"."""
     monkeypatch.setattr("big_remote_play.utils.vpn_accounts.getpass.getuser", lambda: "player")
     denied = CommandResult(1, "", "Access denied: checkprefs access denied\n\nUse 'sudo tailscale up --timeout=30s'.")
     runner = Scripted(denied, CommandResult(0), CommandResult(0))

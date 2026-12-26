@@ -12,10 +12,11 @@ for which server or tailnet, when it was saved and a masked hint such as
 Only when no keyring answers at all (Window Maker/wlmaker sessions on
 BigLinux: libsecret loads, every lookup fails), secrets go to an owner-only
 file, ``private_network/secrets.json`` (0600 in a 0700 folder, atomic): the
-API key that Headscale's setup creates would be lost otherwise. A locked keyring, or one whose prompt was dismissed,
-never sends a secret to the file. A keyring that appears later takes the
-secrets over and the file is emptied: saving to the keyring always drops the
-file's copy, so a value still in the file is newer than the keyring's.
+API key that Headscale's setup creates would be lost otherwise. A locked
+keyring, or one whose prompt was dismissed, never sends a secret to the file. A
+keyring that appears later takes the secrets over and the file is emptied:
+saving to the keyring always drops the file's copy, so a value still in the
+file is newer than the keyring's.
 """
 
 from __future__ import annotations

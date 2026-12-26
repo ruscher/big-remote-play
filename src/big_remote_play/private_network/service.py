@@ -27,7 +27,7 @@ from . import zerotier as zerotier_provider
 from .cards import CardSummary, summarize
 from .credentials import CredentialInfo, CredentialKind, CredentialStore, validate_client_id, validate_secret
 from .device_list import DeviceListing
-from .diagnostics import NetworkFacts, local_network_facts, probe_sunshine, valid_host
+from .diagnostics import UNREADABLE, NetworkFacts, local_network_facts, probe_sunshine, valid_host
 from .discovery import FoundComputer, FoundStore, SearchResult, find_computers
 from .headscale_api import HeadscaleApi
 from .history import SessionHistory
@@ -503,8 +503,11 @@ class PrivateNetworkService:
 
     # ── one-click recovery for the simple interface ─────────────────────────
     def internet_available(self) -> bool:
-        """Does any physical interface have an address? No external lookup."""
-        facts = self._network_facts()
+        """Does any physical interface have an address? Only a reading that shows none says no."""
+        try:
+            facts = self._network_facts()
+        except UNREADABLE:
+            return True
         return facts.stack != "none" or bool(facts.overlay_interfaces)
 
     def turn_on(self, provider: ProviderId) -> bool:

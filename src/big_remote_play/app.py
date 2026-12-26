@@ -26,10 +26,12 @@ class BigRemotePlayApp(Adw.Application):
     def __init__(self):
         super().__init__(application_id="br.com.biglinux.remoteplay", flags=Gio.ApplicationFlags.FLAGS_NONE)
         # Reconcile the pre-2.0 config dir BEFORE anything reads/writes config.
-        paths.migrate_legacy_config_dir()
+        left_behind = paths.migrate_legacy_config_dir()
         self.config = Config()
         self.logger = Logger()
         self.logger.set_verbose(bool(self.config.get("verbose_logging", False)))
+        if left_behind:
+            self.logger.error(left_behind)
         self.window = None
         self._base_css_provider = None
         self._base_css_display = None

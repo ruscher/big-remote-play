@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import http.client
 import ipaddress
+import logging
 import re
 import secrets
 import socket
@@ -35,8 +36,10 @@ import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 
-from .diagnostics import NetworkFacts, local_network_facts
+from .diagnostics import UNREADABLE, NetworkFacts, local_network_facts
 from .http import _default_transport
+
+_log = logging.getLogger("big-remoteplay")
 
 STUN_SERVERS: tuple[tuple[str, int], ...] = (("stun.cloudflare.com", 3478), ("stun.l.google.com", 19302))
 # Cloudflare's public resolver answers the trace over HTTPS with a valid
@@ -272,7 +275,11 @@ def detect_public_addresses(
         ipv6, source6 = "", ""
     if ipv4 and ":" in ipv4:
         ipv4, source4 = "", ""
-    local = facts()
+    try:
+        local = facts()
+    except UNREADABLE as error:
+        _log.warning("The network of this computer could not be read: %s", error)
+        local = NetworkFacts()
     external = router()
     cgnat, reason = assess_cgnat(ipv4, local, external)
     return PublicAddressReport(

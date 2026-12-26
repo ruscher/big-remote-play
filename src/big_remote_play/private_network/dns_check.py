@@ -31,9 +31,10 @@ DOH_RESOLVERS: tuple[tuple[str, str], ...] = (
 TYPE_CODES = {"A": 1, "NS": 2, "CNAME": 5, "SOA": 6, "AAAA": 28}
 NOERROR, NXDOMAIN = 0, 3
 
-# Cloudflare's published proxy ranges (https://www.cloudflare.com/ips/). An A/AAAA answer inside them
-# means the record is proxied (orange cloud). These are published reference
-# data, never a destination (NOSONAR for the address-literal rule).
+# Cloudflare's published proxy ranges (https://www.cloudflare.com/ips/). An
+# A/AAAA answer inside them means the record is proxied (orange cloud). These
+# are published reference data, never a destination (NOSONAR for the
+# address-literal rule).
 CLOUDFLARE_RANGES = tuple(
     ipaddress.ip_network(net)
     for net in (

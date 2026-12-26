@@ -14,8 +14,8 @@ The search is started by the person, one network at a time:
 - addresses this computer already talked to (neighbour table of the
   ZeroTier interface) and computers found before are asked first;
 - each address is asked on the GameStream port (first on the one it
-  answered or was found on, when that is another) and, when it answers, Sunshine's unauthenticated ``/serverinfo``; no ping sweep, no
-  other port;
+  answered or was found on, when that is another) and, when it answers,
+  Sunshine's unauthenticated ``/serverinfo``; no ping sweep, no other port;
 - concurrency, per-address wait and total time are bounded, and the search
   stops as soon as it is cancelled.
 

@@ -182,7 +182,7 @@ def build_internet_check_dialog(facts_loader=None, firewall_loader=None, *, as_p
         try:
             facts = facts_loader()
             active = firewall_loader()
-        except Exception as error:  # noqa: BLE001 - the page says it could not be read
+        except diagnostics.UNREADABLE as error:
             _log.warning("The network of this computer could not be read: %s", error)
             GLib.idle_add(loading.set_title, _("The network interfaces could not be read."))
             return

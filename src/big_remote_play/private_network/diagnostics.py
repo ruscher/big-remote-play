@@ -158,17 +158,19 @@ class NetworkFacts:
         return "none"
 
 
+UNREADABLE = (OSError, ValueError, subprocess.SubprocessError)
+
+
 def parse_ip_json(payload: str) -> NetworkFacts:
-    """Interpret ``ip -j addr`` output."""
-    try:
-        interfaces = json.loads(payload or "[]")
-    except ValueError:
-        return NetworkFacts()
+    """Interpret ``ip -j addr`` output; ``ValueError`` when it is not that."""
+    interfaces = json.loads(payload)
+    if not isinstance(interfaces, list):
+        raise ValueError("ip did not list the interfaces")  # noqa: TRY004 - an answer that is no JSON is one too
     ipv4: list[str] = []
     ipv6: list[str] = []
     overlay: list[str] = []
     cgnat = False
-    for interface in interfaces if isinstance(interfaces, list) else []:
+    for interface in interfaces:
         if not isinstance(interface, dict):
             continue
         name = str(interface.get("ifname") or "")
@@ -199,11 +201,8 @@ def parse_ip_json(payload: str) -> NetworkFacts:
 
 
 def local_network_facts(runner: Runner = subprocess.run) -> NetworkFacts:
-    try:
-        result = runner(["ip", "-j", "addr"], capture_output=True, text=True, timeout=3, check=False)
-    except (OSError, subprocess.SubprocessError):
-        return NetworkFacts()
-    return parse_ip_json(result.stdout if result.returncode == 0 else "")
+    """Raises one of :data:`UNREADABLE` when the interfaces cannot be read: that does not mean "no network"."""
+    return parse_ip_json(runner(["ip", "-j", "addr"], capture_output=True, text=True, timeout=3, check=True).stdout)
 
 
 def active_firewall(runner: Runner = subprocess.run, units: Sequence[str] = ("firewalld", "ufw")) -> str:

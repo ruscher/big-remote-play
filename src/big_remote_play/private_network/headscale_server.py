@@ -227,7 +227,7 @@ def _https_get(address: ServerAddress, path: str, connect_host: str) -> tuple[in
     try:
         connection.request("GET", path, headers={"User-Agent": "BigRemotePlay", "Accept": "application/json"})
         # Now: a server that ends the connection with its answer leaves no socket to ask.
-        cert = connection.sock.getpeercert() if connection.sock is not None else {}
+        cert = connection.sock.getpeercert()
         response = connection.getresponse()
         body = response.read(64 * 1024)
         return response.status, body, cert or {}

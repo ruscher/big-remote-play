@@ -67,3 +67,20 @@ def test_the_app_starts_with_the_saved_setting(fake_home, enabled, level):
         assert logger.level == level
     finally:
         logger.setLevel(before)
+
+
+def test_settings_left_behind_are_named_in_the_log_file(fake_home, monkeypatch):
+    """The old folder is taken over before the log opens."""
+    from big_remote_play import app
+
+    logger = logging.getLogger("big-remoteplay")
+    before, level = logger.handlers[:], logger.level
+    logger.handlers.clear()
+    monkeypatch.setattr(app.paths, "migrate_legacy_config_dir", lambda: "kept in the old folder")
+    try:
+        assert "kept in the old folder" in written(app.BigRemotePlayApp().logger)
+    finally:
+        for handler in logger.handlers:
+            handler.close()
+        logger.handlers[:] = before
+        logger.setLevel(level)

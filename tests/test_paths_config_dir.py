@@ -116,7 +116,7 @@ def test_merge_never_follows_a_link(fake_home: Path) -> None:
 
 
 @pytest.mark.parametrize("both", [False, True])
-def test_settings_that_stay_in_the_old_folder_are_named_in_the_log(fake_home: Path, monkeypatch, caplog, both) -> None:
+def test_settings_that_stay_in_the_old_folder_are_named(fake_home: Path, monkeypatch, both) -> None:
     def refused(*_args):
         raise PermissionError("read-only")
 
@@ -126,5 +126,5 @@ def test_settings_that_stay_in_the_old_folder_are_named_in_the_log(fake_home: Pa
         _canonical(fake_home).mkdir()
     monkeypatch.setattr(Path, "rename", refused)
     monkeypatch.setattr(paths.shutil, "move", refused)
-    paths.migrate_legacy_config_dir()
-    assert str(_legacy(fake_home)) in caplog.text and "read-only" in caplog.text
+    problem = paths.migrate_legacy_config_dir()
+    assert str(_legacy(fake_home)) in problem and "read-only" in problem
