@@ -275,7 +275,7 @@ def test_the_library_opens_without_sharing_and_adds_only_the_chosen_games(ui, mo
         dialog._checks["steam:782330"].set_active(True)
         assert dialog.add_button.get_sensitive()
         dialog.present(ui)
-        assert _wait(lambda: dialog.add_button.grab_focus() and dialog.add_button.has_focus())
+        assert _wait(lambda: dialog.add_button.grab_focus() and ui.get_focus() is dialog.add_button)
         dialog.add_button.emit("clicked")
         assert _wait(lambda: "steam:782330" in dialog._present)
         assert ui.get_focus() is not None and ui.get_focus().is_ancestor(dialog.search_entry)

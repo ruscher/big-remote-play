@@ -760,7 +760,7 @@ class AddDeviceFlow(_Flow):
         if shown == self._shown:
             return
         self._shown = shown
-        focused = next((node_id for node_id, button in self._approve_buttons.items() if button.has_focus()), "")
+        focused = next((node_id for node_id, button in self._approve_buttons.items() if button.is_focus()), "")
         self._approve_buttons = {}
         rows: list[Gtk.Widget] = []
         for member in self._pending:
