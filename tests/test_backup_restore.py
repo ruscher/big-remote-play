@@ -328,6 +328,18 @@ def test_linked_settings_are_saved_and_restored_through_their_links(tmp_path):
     assert all(path.is_symlink() for path in links) and {path: path.read_text() for path in links} == links
 
 
+def test_an_archive_without_a_linked_file_leaves_it(tmp_path):
+    """Older versions left linked files out of the archive without a word."""
+    backup = manager(tmp_path)
+    settings(backup, {})
+    copy = shutil.move(backup.config_dir / "config.json", tmp_path / "dotfiles.json")
+    archive = write_archive(tmp_path / "old.tar.gz", modern({"application/guest_history.json": b"{}"}))
+    (backup.config_dir / "config.json").symlink_to(copy)
+    backup.restore(archive)
+    assert (backup.config_dir / "config.json").is_symlink() and copy.exists()
+    assert (backup.config_dir / "guest_history.json").exists()
+
+
 def test_settings_too_large_to_undo_stay(tmp_path, monkeypatch):
     backup = manager(tmp_path)
     archive = write_archive(tmp_path / "valid.tar.gz", modern(CONFIG))

@@ -515,6 +515,8 @@ class BackupManager:
         # Complete every read and path check before the first mutation.
         for key in sorted(affected):
             path = self._target(*key)
+            if path.is_symlink() and key not in desired:
+                continue  # an archive without it says nothing: older versions left links out
             target = targets[key] = path.resolve() if key in _LINKABLE and path.is_symlink() else path
             if target.exists():
                 if target.is_symlink() or not target.is_file():

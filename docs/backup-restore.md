@@ -71,7 +71,8 @@ total uncompressed size while it reads, and rejects:
 
 Every affected current file is read before the first mutation. The restore then
 atomically replaces files and removes obsolete files within each component in
-the archive. If any operation fails, all changes already applied are rolled back
+the archive. One of the four linkable files is never removed while it is a
+link: archives made by older versions left linked files out. If any operation fails, all changes already applied are rolled back
 from the in-memory snapshot. Runtime/log exclusions and components absent from
 the archive remain untouched. The pages save nothing while a restore runs, and a
 successful one closes the application, so no stale in-memory setting can
