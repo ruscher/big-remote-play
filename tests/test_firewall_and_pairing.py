@@ -1,6 +1,6 @@
 """Firewall, abandoned pairings and stale Moonlight entries (no real network).
 
-Seen for real on 2026-09-29 between two BigLinux computers on ZeroTier: the
+Between two BigLinux computers on ZeroTier, the
 game PC's firewall dropped Sunshine's ports ("Could not connect"); the pairing
 cut by it stayed waiting in Sunshine and refused the next attempt; and the
 connecting Moonlight kept an entry without a certificate, taken for a pairing.

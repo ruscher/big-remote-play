@@ -1,6 +1,6 @@
 """The controller Sunshine makes for the other device's own controls.
 
-Seen on 2026-11-19: with Sunshine's automatic choice (an Xbox Series controller
+With Sunshine's automatic choice (an Xbox Series controller
 over Bluetooth HID) Double Dragon Gaiden, run through Proton, took only the
 Guide button; as an Xbox 360 controller every button worked. A controller left
 by Sunshine also became player 1 ahead of the on-screen controller.

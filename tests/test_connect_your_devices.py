@@ -769,7 +769,7 @@ def test_the_vpn_helper_and_its_policy_allow_only_two_services_for_the_local_ses
 
 
 def test_a_connected_headscale_page_always_offers_approving_a_device(ui):
-    """Reported 2026-11-17: without an API key the box was hidden and the only
+    """Without an API key the box was hidden and the only
     way was a terminal command with Headscale's "--user USERNAME" placeholder."""
     page = open_page(ui, Service([ProviderStatus(P.HEADSCALE, S.CONNECTED)]), "headscale")
     assert wait(lambda: page.approval is not None and page.approval.get_visible())

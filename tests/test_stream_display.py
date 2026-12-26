@@ -51,7 +51,7 @@ def test_an_hdr_screen_is_shared_in_sdr_to_a_device_without_hdr():
 
 
 def test_an_hdr_first_device_does_not_leave_later_sdr_devices_washed_out():
-    """Seen for real: an HDR TV launched the session, then a phone, an Xbox
+    """An HDR TV launched the session, then a phone, an Xbox
     and a PC joined in SDR and got PQ pixels. The screen is SDR for all."""
     plan = plan_session(outputs(), Request(hdr=True), target="DP-1")
     assert plan.apply == ["output.DP-1.hdr.disable", "output.DP-1.wcg.disable"]
@@ -80,7 +80,7 @@ def test_resolution_matching_uses_an_exact_mode_and_restores_the_old_one():
 
 
 def test_a_fixed_sharing_resolution_serves_every_device():
-    """Measured: a 1080p TV at 10 Mbps H.264 went from text SSIM 0.89 to 0.99."""
+    """A 1080p TV at 10 Mbps H.264 went from text SSIM 0.89 to 0.99."""
     plan = plan_session(outputs(), Request(hdr=True, width=2610, height=1220, fps=60), target="DP-1", resolution="1920x1080", sdr_for_sdr_clients=False)
     assert plan.apply == ["output.DP-1.mode.95"] and plan.undo == ["output.DP-1.mode.89"]
     assert plan_session(outputs(), Request(), target="DP-1", resolution="1920x1080;rm", sdr_for_sdr_clients=False).apply == []
@@ -350,7 +350,7 @@ def test_pairing_while_someone_plays_explains_the_moonlight_rule(ui):
 
 
 def test_kscreen_doctor_is_used_only_on_plasma() -> None:
-    """Measured on wlmaker (2026-11-17): kscreen-doctor never answers outside
+    """On wlmaker, kscreen-doctor never answers outside
     Plasma, and each connection waited 20 s for it before the stream began."""
     from big_remote_play.host import stream_display
 
@@ -366,7 +366,7 @@ def test_kscreen_doctor_is_used_only_on_plasma() -> None:
 
 def test_the_report_names_the_streamed_screen_without_kscreen_doctor(tmp_path) -> None:
     """wlmaker: no kscreen-doctor, yet Touch controls must know a "02 - Monitor"
-    session streams DP-2 (reported 2026-11-17)."""
+    session streams DP-2."""
     from big_remote_play.host import stream_display
 
     display = stream_display.StreamDisplay(tool="", state=tmp_path / "state.json")

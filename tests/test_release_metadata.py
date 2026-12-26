@@ -121,7 +121,7 @@ def test_pkgbuild_alone_or_forced_builds_current_project_main(tmp_path: Path) ->
 def test_the_repository_has_exactly_one_pkgbuild() -> None:
     """Package builders find the recipe by its name and enter its folder.
 
-    Reported on 2026-11-17: BigLinux's package builder failed with
+    BigLinux's package builder failed with
     ``cd: too many arguments`` once the Sunshine recipe was also called
     ``PKGBUILD`` (pkgbuild/sunshine/). Other recipes use another file name
     (build-aux/sunshine/sunshine.PKGBUILD, built with ``makepkg -p``)."""

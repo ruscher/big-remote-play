@@ -117,8 +117,9 @@ def latest_run(log_text: str) -> str:
 def read_cursor_report(log_text: str, *, session: str, desktop: str, configured: str = "") -> CursorReport:
     """What the latest Sunshine run says about the pointer, and what to use instead.
 
-    Only the current run counts, and within it only the lines after the last "Screencasting with …" choice, so a problem of an earlier
-    capture or run is not reported after it was fixed.
+    Only the current run counts, and within it only the lines after the last
+    "Screencasting with …" choice, so a problem of an earlier capture or run is
+    not reported after it was fixed.
     """
     log_text = latest_run(log_text)
     no_picture = any(marker in log_text for marker in NO_PICTURE_MARKERS)

@@ -330,7 +330,7 @@ def test_an_existing_sunshine_user_is_asked_about_once_per_start(ui, monkeypatch
 
 
 def test_without_any_keyring_the_first_user_is_kept_in_a_private_file(ui, monkeypatch, tmp_path):
-    """Reported 2026-11-17 on wlmaker (no Secret Service): the PIN window stopped
+    """On wlmaker (no Secret Service) the PIN window stopped
     opening because the password was never kept; now the PIN alone is enough."""
     import stat
 

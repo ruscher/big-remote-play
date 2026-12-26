@@ -69,7 +69,8 @@ def sunshine_settings(mode: str) -> dict[str, str]:
 # controls (a phone's on-screen controller, a controller held there) become
 # here. Sunshine's own default, auto, makes an Xbox Series controller over
 # Bluetooth HID, which some games run through Proton cannot read (they get only
-# the Guide button, which Steam handles itself); the Xbox 360 controller is the one nearly every game reads.
+# the Guide button, which Steam handles itself); the Xbox 360 controller is the
+# one nearly every game reads.
 GAMEPAD_TYPES = ("x360", "xone", "xseries", "switch", "auto")
 DEFAULT_GAMEPAD = "x360"
 
