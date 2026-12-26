@@ -180,7 +180,13 @@ def test_a_known_computer_that_does_not_hear_the_question(port):
 def test_the_search_starts_with_the_ports_remembered(tmp_path, monkeypatch):
     seen = {}
     monkeypatch.setattr(service_module, "find_computers", lambda _network, known, **_kwargs: seen.update(known) or SearchResult(None))
-    history = SimpleNamespace(recent_hosts=lambda _limit: [HostCandidate("a", "10.0.0.4", 48100, provider="zerotier"), HostCandidate("b", "192.0.2.4", 47989, provider="lan")])
+    history = SimpleNamespace(
+        recent_hosts=lambda _limit: [
+            HostCandidate("a", "10.0.0.4", 48100, provider="zerotier"),
+            HostCandidate("a", "10.0.0.4", 47989, provider="zerotier"),
+            HostCandidate("b", "192.0.2.4", 47989, provider="lan"),
+        ]
+    )
     manager = SimpleNamespace(list_zerotier_networks=lambda allow_privileged: SimpleNamespace(networks=[network("10.0.0.1/24")]))
     store = FoundStore(tmp_path / "found.json")
     store._save({NET_A: [FoundComputer("10.0.0.3", NET_A, seen=time.time(), port=50000)]})

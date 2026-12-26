@@ -239,8 +239,8 @@ now* (and the reverse).
   `overview()` (three `status()` calls in parallel), the Headscale server, the
   saved-profile lookup, and, for ZeroTier with a token, Central's member list
   for the chosen network, cached for 60 s. A refusal of the token or of too
-  many requests is remembered as long; any other failure is asked again at
-  the next refresh.
+  many requests, or a network the account does not have, is remembered as
+  long; any other failure is asked again at the next refresh.
 - The page refreshes every 10 s while it is on screen and stops when hidden.
   A card whose switch is working is not redrawn by a refresh, so it never
   flickers back.

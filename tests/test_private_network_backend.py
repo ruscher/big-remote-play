@@ -24,7 +24,7 @@ from big_remote_play.private_network.credentials import CredentialError, Credent
 from big_remote_play.private_network.discovery import FoundStore
 from big_remote_play.private_network.headscale_api import HeadscaleApi, registration_key
 from big_remote_play.private_network.history import SessionHistory
-from big_remote_play.private_network.http import ApiErrorKind, JsonHttpClient
+from big_remote_play.private_network.http import ApiErrorKind, ApiResult, JsonHttpClient
 from big_remote_play.private_network.models import ConnectionState, ProviderId, ProviderStatus, Recovery
 from big_remote_play.private_network.redaction import RedactingFilter, redact, redact_values
 from big_remote_play.private_network.service import PrivateNetworkService, ReplacementRefused, recommended_status
@@ -975,6 +975,7 @@ def test_a_corrected_record_is_read_again(tmp_path):
     [
         ((401, b"{}"), "auth", True),
         ((403, b"{}"), "forbidden", True),
+        ((404, b"{}"), "not_found", True),
         ((429, b"{}"), "rate_limited", True),
         (OSError("no route"), "unavailable", False),
         (TimeoutError(), "timeout", False),
@@ -1010,6 +1011,14 @@ def test_a_refused_member_list_is_asked_once_a_minute(tmp_path, monkeypatch, ans
     service.credentials.save(CredentialKind.ZEROTIER_API_TOKEN, "b" * 32)
     service._zerotier_card_listing(status, "")
     assert len(asked) == 3 * first
+
+
+def test_a_refused_list_leads_to_the_site_of_its_token(tmp_path):
+    service, _ran = counted_service(tmp_path, "https://controlplane.tailscale.com", "tailscale")
+    refusing = SimpleNamespace(list_members=lambda _network: (None, ApiResult(False, error=ApiErrorKind.AUTH)), network_console_url=lambda _network: "https://central.example.test")
+    service.zerotier_central = lambda: refusing
+    listing = service._zerotier_listing(service.status(ProviderId.ZEROTIER))
+    assert listing.problem == "auth" and listing.manage_url == "https://central.example.test"
 
 
 # ── contracts and diagnostics ─────────────────────────────────────────────

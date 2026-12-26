@@ -53,7 +53,7 @@ ZEROTIER_COUNT_SECONDS = 60.0
 _zerotier_counts: dict[tuple[str, float], tuple[float, DeviceListing]] = {}
 
 
-_REFUSALS = frozenset({ApiErrorKind.AUTH.value, ApiErrorKind.FORBIDDEN.value, ApiErrorKind.RATE_LIMITED.value})
+_REFUSALS = frozenset({ApiErrorKind.AUTH.value, ApiErrorKind.FORBIDDEN.value, ApiErrorKind.NOT_FOUND.value, ApiErrorKind.RATE_LIMITED.value})
 
 
 class ReplacementRefused(Exception):
@@ -360,7 +360,8 @@ class PrivateNetworkService:
         chosen = next((n for n in networks if n.network_id == network_id), None) if network_id else next((n for n in networks if n.ready), None)
         if chosen is None:
             return SearchResult(None, problem="no_network")
-        known = {host.address: host.port for host in self.history.recent_hosts(20) if host.provider == ProviderId.ZEROTIER.value}
+        # The latest first: of one address with two ports, the last one played stays.
+        known = {host.address: host.port for host in reversed(self.history.recent_hosts(20)) if host.provider == ProviderId.ZEROTIER.value}
         known.update({computer.address: computer.port for computer in self.zerotier_found(chosen.network_id)})
         result = find_computers(chosen, known=known, cancel=cancel, progress=progress)
         if result.area is not None and not result.cancelled:
@@ -596,7 +597,7 @@ class PrivateNetworkService:
             return listing
         members, result = central.list_members(listing.network_id)
         if not result.ok:
-            return replace(listing, problem=_api_problem(result))
+            return replace(listing, problem=_api_problem(result), manage_url=central.network_console_url(listing.network_id))
         return device_list.zerotier_listing(status, listing.network_id, members, found=found, manage_url=central.network_console_url(listing.network_id))
 
     # ── the three cards of Connect your devices ────────────────────────────
