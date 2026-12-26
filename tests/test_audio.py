@@ -14,6 +14,8 @@ import os
 import stat
 import subprocess
 import sys
+import threading
+import time
 from dataclasses import dataclass, field
 
 import pytest
@@ -575,6 +577,20 @@ def test_state_file_is_private_and_holds_no_stream_ids(pulse, manager, tmp_path)
     assert state["game"] is None  # Full Desktop: no game scope
 
 
+def test_the_state_file_is_written_only_when_something_changed(pulse, manager, tmp_path):
+    session = session_for(manager, tmp_path)
+    session.begin(manager.snapshot())
+    pulse.sunshine_starts_session(host_audio=False)
+    session.reconcile()
+    path = tmp_path / "audio-session.json"
+    written = path.stat().st_ino
+    session.reconcile()
+    assert path.stat().st_ino == written
+    session.set_options(send_microphone=False, send_calls=True)
+    session.reconcile()
+    assert json.loads(path.read_text())["send_calls"] is True
+
+
 def test_recovery_removes_what_a_crashed_window_left_and_restores_the_output(pulse, manager, tmp_path):
     session = session_for(manager, tmp_path)
     session.begin(manager.snapshot())
@@ -774,9 +790,6 @@ class FakeSubscribe:
 
 
 def test_watcher_reacts_to_default_and_capture_events_but_not_application_streams():
-    import threading
-    import time
-
     calls = []
     release = threading.Event()
 
@@ -795,6 +808,67 @@ def test_watcher_reacts_to_default_and_capture_events_but_not_application_stream
         time.sleep(0.02)
     watcher.stop()
     assert len(calls) == 2
+
+
+class Subscription:
+    """``pactl subscribe`` with a sound server that reports nothing, or that is not there."""
+
+    def __init__(self, ends=False):
+        self.closed = threading.Event()
+        self.stdout = self
+        if ends:
+            self.closed.set()
+
+    def __iter__(self):
+        self.closed.wait(5)
+        return iter(())
+
+    def poll(self):
+        return 0 if self.closed.is_set() else None
+
+    def terminate(self):
+        self.closed.set()
+
+    def wait(self, _timeout=None):
+        assert self.closed.wait(1)
+
+
+def test_a_watcher_stopped_while_it_subscribes_leaves_nothing_running():
+    spawning, go_on = threading.Event(), threading.Event()
+    subscription = Subscription()
+
+    def spawn():
+        spawning.set()
+        assert go_on.wait(5)
+        return subscription
+
+    watcher = AudioWatcher(lambda: None, spawn=spawn)
+    watcher.start()
+    assert spawning.wait(5)
+    threading.Timer(0.1, go_on.set).start()
+    watcher.stop()
+    for thread in watcher._threads:
+        thread.join(2)
+        assert not thread.is_alive()
+    assert subscription.closed.is_set()
+
+
+@pytest.mark.parametrize("subscribed", [True, False])
+def test_the_safety_check_is_seldom_while_events_arrive(subscribed):
+    checks, subscriptions = [], []
+
+    def spawn():
+        subscriptions.append(Subscription(ends=not subscribed))
+        return subscriptions[-1]
+
+    watcher = AudioWatcher(lambda: checks.append(True), debounce=0.01, safety_interval=30, unsubscribed_interval=0.05, resubscribe=0.05, spawn=spawn)
+    watcher.start()
+    time.sleep(0.6)
+    watcher.stop()
+    if subscribed:
+        assert len(checks) == 1 and len(subscriptions) == 1
+    else:
+        assert len(checks) > 3 and 2 <= len(subscriptions) <= 4  # 0.05 s, 0.1 s, 0.2 s and 0.4 s apart
 
 
 def test_watcher_event_filter():

@@ -1921,7 +1921,7 @@ class HostView(Gtk.Box):
             # The game was opened again: its sound comes from the new process.
             _log.info("Game Window: the game's sound now follows its new process")
             if self.audio_watcher is not None:
-                self.audio_watcher.request()
+                self.audio_watcher.request_check()
         handle = str(state.get("handle") or "")
         spec = session.get("spec")
         if spec is not None and handle and handle != spec.handle:
