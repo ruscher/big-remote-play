@@ -17,7 +17,7 @@ from typing import NamedTuple
 
 from big_remote_play import paths
 from big_remote_play.host.controllers import tail
-from big_remote_play.integration_contracts import SUNSHINE_DEFAULT_BASE_PORT, sunshine_web_ui_port
+from big_remote_play.integration_contracts import SUNSHINE_DEFAULT_BASE_PORT, SUNSHINE_SERVICE_UNITS, sunshine_web_ui_port
 from big_remote_play.utils import sunshine_conf
 from big_remote_play.utils.i18n import _
 from big_remote_play.utils.secure_io import secure_write_text
@@ -104,6 +104,17 @@ def _own_sunshine_pids() -> list[int]:
     if result.returncode != 0:
         return []
     return [int(pid) for pid in (result.stdout or "").split() if pid.isdigit() and _is_live_sunshine(int(pid))]
+
+
+def _stop_sunshine_unit() -> None:
+    """Ask systemd to stop a Sunshine it started, which it would start again if it were killed.
+
+    With no such unit, or none running, nothing happens.
+    """
+    try:
+        subprocess.run(["systemctl", "--user", "stop", *SUNSHINE_SERVICE_UNITS], capture_output=True, timeout=STOP_GRACE_SECONDS, check=False)
+    except (OSError, subprocess.SubprocessError) as error:
+        _log.warning("systemd was not asked to stop Sunshine: %s", error)
 
 
 def end_sunshine_process(pid: int, grace: float | None = None) -> bool:
@@ -423,6 +434,7 @@ class SunshineHost:
         The server this object started comes first, then the one of the PID
         file. Only when neither exists is a Sunshine looked for by its name.
         """
+        _stop_sunshine_unit()
         pids = self._running_pids()
         if not pids:
             _log.info("Sunshine is not running")

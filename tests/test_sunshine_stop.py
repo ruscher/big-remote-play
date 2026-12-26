@@ -15,8 +15,11 @@ import pytest
 
 from big_remote_play.host import sunshine_manager
 from big_remote_play.host.sunshine_manager import SunshineHost, _own_sunshine_pids
+from big_remote_play.integration_contracts import SUNSHINE_SERVICE_UNITS
 
-REAL_OWN_SUNSHINE_PIDS = _own_sunshine_pids  # conftest replaces it: no test may reach the developer's Sunshine
+# conftest replaces them: no test may reach the developer's Sunshine
+REAL_OWN_SUNSHINE_PIDS = _own_sunshine_pids
+REAL_STOP_SUNSHINE_UNIT = sunshine_manager._stop_sunshine_unit
 
 SLOW = """
 import ctypes, signal, sys, time
@@ -115,6 +118,16 @@ def test_a_stale_pid_file_does_not_hide_a_running_server(tmp_path, monkeypatch):
     ended.wait()
     monkeypatch.setattr(sunshine_manager, "_own_sunshine_pids", lambda: [4242])
     assert _host(tmp_path, ended.pid).is_running()
+
+
+def test_systemd_is_told_first_or_it_starts_its_server_again(tmp_path, servers, monkeypatch):
+    server = servers(sys.executable, "-c", SLOW, "0", wait_ready=True)
+    asked = []
+    monkeypatch.setattr(sunshine_manager, "_stop_sunshine_unit", REAL_STOP_SUNSHINE_UNIT)
+    monkeypatch.setattr(sunshine_manager.subprocess, "run", lambda argv, **_kw: asked.append((argv, server.poll())) or subprocess.CompletedProcess(argv, 5))
+    assert _host(tmp_path, server.pid).stop()
+    assert server.wait(timeout=1) == 0
+    assert asked[0] == (["systemctl", "--user", "stop", *SUNSHINE_SERVICE_UNITS], None)
 
 
 def test_another_persons_server_is_never_looked_for(monkeypatch):

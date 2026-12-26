@@ -384,9 +384,7 @@ class MainWindow(Adw.ApplicationWindow):
         self.nav_list.add_css_class("navigation-sidebar")
         # Moving the focus also selects a row, and only a chosen row opens its page.
         self.nav_list.connect("row-activated", self.on_nav_activated)
-        focus = Gtk.EventControllerFocus()
-        focus.connect("leave", lambda _controller: self._mark_current_page())
-        self.nav_list.add_controller(focus)
+        self.nav_list.connect("row-selected", lambda _list, _row: self._mark_current_page())
         self.nav_list.set_header_func(self._nav_header)
         for page_id, info in NAVIGATION_PAGES.items():
             self.nav_list.append(self.create_nav_row(page_id, info))
@@ -1234,12 +1232,9 @@ class MainWindow(Adw.ApplicationWindow):
         from big_remote_play.utils import dependencies
 
         ids = dependencies.ROLE_COMPONENTS[target]
-        asked_on = self.current_page
 
         def checked(states) -> None:
             self._apply_component_states(states)
-            if self.current_page != asked_on:
-                return  # the person went somewhere else meanwhile
             if self._service_installed.get(service_id) is not False:
                 self.navigate_to(target)
             else:
@@ -1291,6 +1286,7 @@ class MainWindow(Adw.ApplicationWindow):
 
     def on_nav_activated(self, _list: Gtk.ListBox, row: Gtk.ListBoxRow) -> None:
         page_id = self._nav_page_by_row[row]
+        self._role_worker.cancel()  # the last choice is the one that counts
         # The sidebar always starts at a page's beginning: Home's two choices, the list of methods.
         if page_id == "welcome":
             self.home_navigation.pop_to_tag("choices")
@@ -1315,6 +1311,7 @@ class MainWindow(Adw.ApplicationWindow):
         if self.content_stack.get_child_by_name(pid) is None:
             return
 
+        self._role_worker.cancel()
         network_page = pid == "vpn_selector"
         if network_page and self.current_page in ("host", "guest"):
             self._network_return_page = self.current_page

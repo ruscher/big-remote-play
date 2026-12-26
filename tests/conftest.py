@@ -109,6 +109,7 @@ def _isolated_user_config(tmp_path_factory, monkeypatch):
     from big_remote_play.host.sunshine_manager import SunshineHost
 
     monkeypatch.setattr(sunshine_manager, "_own_sunshine_pids", list)
+    monkeypatch.setattr(sunshine_manager, "_stop_sunshine_unit", lambda: None)
     monkeypatch.setattr(SunshineHost, "_api_is_reachable", lambda self: False)
     monkeypatch.setattr(SunshineHost, "running_app_id", lambda self, timeout=2.0: None)
     # Its administration API answers nothing unless a test captures the call.

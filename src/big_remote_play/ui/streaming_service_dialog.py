@@ -10,6 +10,7 @@ from __future__ import annotations
 import os
 import subprocess
 import time
+from pathlib import Path
 from typing import NamedTuple
 
 import gi
@@ -18,11 +19,13 @@ gi.require_version("Adw", "1")
 gi.require_version("Gtk", "4.0")
 from gi.repository import Adw, Gtk
 
+from big_remote_play import paths
 from big_remote_play.guest.moonlight_client import moonlight_command
-from big_remote_play.host.sunshine_manager import SunshineHost
+from big_remote_play.host.sunshine_manager import SunshineHost, sunshine_executable
 from big_remote_play.integration_contracts import SUNSHINE_SERVICE_UNITS
 from big_remote_play.utils.i18n import _
 from big_remote_play.utils.icons import create_icon_widget
+from big_remote_play.utils.secure_io import secure_write_text
 from big_remote_play.utils.system_check import SystemCheck
 
 from .network_common import Worker
@@ -46,6 +49,8 @@ def _user_systemctl(*arguments: str) -> bool:
 def read_state(service_id: str, system: SystemCheck) -> ServiceState:
     if service_id == "moonlight":
         return ServiceState(system.is_moonlight_running())
+    if Path("/.flatpak-info").exists():
+        return ServiceState(system.is_sunshine_running())  # systemd reads no file this sandbox can write
     unit = next((name for name in SUNSHINE_SERVICE_UNITS if _user_systemctl("cat", name)), "")
     return ServiceState(system.is_sunshine_running(), unit, bool(unit) and _user_systemctl("is-enabled", "--quiet", unit))
 
@@ -91,8 +96,49 @@ def run_moonlight(action: str, system: SystemCheck) -> str:
     return _("Moonlight restarted.") if action == "restart" else _("Moonlight started.")
 
 
+def _quoted(argument: str) -> str:
+    """``argument`` as one literal word of a systemd command line."""
+    for character, escaped in (("\\", "\\\\"), ('"', '\\"'), ("%", "%%"), ("$", "$$")):
+        argument = argument.replace(character, escaped)
+    return f'"{argument}"'
+
+
+def _unit_settings(executable: str) -> str:
+    """Make the unit's Sunshine the one Share starts: same settings, folder and environment."""
+    folder = str(paths.SUNSHINE_CONFIG_DIR).replace("%", "%%")
+    command = f"{_quoted(executable)} {_quoted(str(paths.SUNSHINE_CONF))}"
+    return f"[Service]\nEnvironment=ENABLE_VKBASALT=0\nWorkingDirectory=-{folder}\nExecStart=\nExecStart={command}\n"
+
+
+def _start_with_session(unit: str, settings: Path) -> bool:
+    executable = sunshine_executable()
+    if executable is None:
+        return False
+    secure_write_text(str(settings), _unit_settings(executable))
+    if _user_systemctl("daemon-reload") and _user_systemctl("enable", unit):
+        return True
+    _forget_unit_settings(settings)
+    return False
+
+
+def _forget_unit_settings(settings: Path) -> None:
+    settings.unlink(missing_ok=True)
+    _user_systemctl("daemon-reload")
+
+
 def set_starts_with_session(unit: str, enabled: bool) -> str:
-    if not _user_systemctl("enable" if enabled else "disable", unit):
+    # systemd reads what this file adds to the unit; the package's own file stays as it is.
+    settings = paths.CONFIG_DIR.parent / "systemd/user" / f"{unit}.d" / "big-remote-play.conf"
+    try:
+        if enabled:
+            saved = _start_with_session(unit, settings)
+        else:
+            saved = _user_systemctl("disable", unit)
+            if saved:
+                _forget_unit_settings(settings)
+    except OSError:
+        saved = False
+    if not saved:
         return _("This choice could not be saved.")
     return _("Sunshine will start when you sign in to this computer.") if enabled else _("Sunshine will no longer start by itself.")
 

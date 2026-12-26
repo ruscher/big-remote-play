@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import subprocess
 import threading
 
@@ -12,6 +13,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gtk
 
+from big_remote_play import paths
 from big_remote_play.host.sunshine_manager import SunshineHost
 from big_remote_play.ui import main_window
 from big_remote_play.ui import streaming_service_dialog as service_dialog
@@ -45,15 +47,14 @@ def test_the_keyboard_passes_the_sidebar_without_closing_a_page(ui):
     assert ui.current_page == "vpn_selector" and ui.network_navigation.get_visible_page() is page
 
 
-def test_the_mark_returns_to_the_page_on_screen(ui):
+def test_the_mark_stays_on_the_page_on_screen_while_the_focus_moves(ui):
     ui.navigate_to("vpn_selector")
     row(ui, "vpn_selector").grab_focus()
-    ui.nav_list.emit("move-cursor", Gtk.MovementStep.DISPLAY_LINES, -1, False, False)
-    drain()
-    assert marked(ui) == "guest" and ui.current_page == "vpn_selector"
-    ui.content_stack.child_focus(Gtk.DirectionType.TAB_FORWARD)
-    drain()
-    assert marked(ui) == "vpn_selector"
+    for focused in ("guest", "host"):
+        ui.nav_list.emit("move-cursor", Gtk.MovementStep.DISPLAY_LINES, -1, False, False)
+        drain()
+        assert row(ui, focused).is_focus()
+        assert marked(ui) == ui.current_page == "vpn_selector"
 
 
 def test_the_current_entry_returns_to_its_first_page(ui):
@@ -93,14 +94,16 @@ def test_a_refused_installation_can_be_offered_again(ui, missing_sunshine):
 
 def test_a_late_answer_does_not_take_the_person_elsewhere(ui, missing_sunshine, monkeypatch):
     answer, offers = missing_sunshine
+    looked = threading.Event()
+    check = dependencies.check
+    monkeypatch.setattr(dependencies, "check", lambda ids: (check(ids), looked.set())[0])
     row(ui, "host").activate()
     ui.navigate_to("vpn_selector")
-    shown = []
-    apply = ui._apply_component_states
-    monkeypatch.setattr(ui, "_apply_component_states", lambda states: (apply(states), shown.append(True)))
+    row(ui, "welcome").activate()  # back where the check was asked for
     answer.set()
-    wait_for(lambda: shown)
-    assert not offers and ui.current_page == "vpn_selector"
+    assert looked.wait(5)
+    drain()
+    assert not offers and ui.current_page == "welcome"
 
 
 # ── what comes from outside ──────────────────────────────────────────────
@@ -136,19 +139,23 @@ class System:
     def __init__(self, monkeypatch, units=()):
         self.commands = []
         self.units = set(units)
+        self.enabled = False
         self.sunshine = self.moonlight = False
         self.is_sunshine_running = lambda: self.sunshine
         self.is_moonlight_running = lambda: self.moonlight
+        self.moonlight_stays = False
         self.exit_code = 0
         monkeypatch.setattr(service_dialog.subprocess, "run", self.run)
 
     def run(self, argv, **_options):
         self.commands.append(argv)
         if argv[:2] == ["systemctl", "--user"]:
-            known = argv[-1] in self.units
-            return subprocess.CompletedProcess(argv, self.exit_code if known and argv[2] != "is-enabled" else 1)
+            if argv[2] == "is-enabled":
+                return subprocess.CompletedProcess(argv, 0 if self.enabled else 1)
+            known = argv[-1] in self.units or argv[2] == "daemon-reload"
+            return subprocess.CompletedProcess(argv, self.exit_code if known else 1)
         if argv[0] == "pkill" and argv[-1] == "moonlight":
-            self.moonlight = False
+            self.moonlight = self.moonlight_stays
         return subprocess.CompletedProcess(argv, 0)
 
 
@@ -169,22 +176,57 @@ def opened(ui, monkeypatch):
     return open_card
 
 
-def test_the_unit_that_is_installed_is_the_one_enabled(opened, monkeypatch):
+def unit_settings(unit=NEW_UNIT):
+    return paths.CONFIG_DIR.parent / "systemd/user" / f"{unit}.d" / "big-remote-play.conf"
+
+
+def test_the_session_starts_sunshine_with_the_settings_of_share(opened, monkeypatch):
+    monkeypatch.setattr(service_dialog, "sunshine_executable", lambda: "/opt/sun 100%/sunshine")
     system = System(monkeypatch, units=[NEW_UNIT])
     _dialog, buttons, said = opened("sunshine", system)
     buttons["Start with the session"].emit("clicked")
     wait_for(lambda: said)
-    assert ["systemctl", "--user", "enable", NEW_UNIT] in system.commands
+    assert system.commands[-2:] == [["systemctl", "--user", "daemon-reload"], ["systemctl", "--user", "enable", NEW_UNIT]]
     assert said == ["Sunshine will start when you sign in to this computer."]
+    lines = unit_settings().read_text().splitlines()
+    assert lines[lines.index("ExecStart=") + 1] == f'ExecStart="/opt/sun 100%%/sunshine" "{paths.SUNSHINE_CONF}"'
+    assert "Environment=ENABLE_VKBASALT=0" in lines
+
+
+def test_no_longer_starting_with_the_session_leaves_the_unit_as_it_came(opened, monkeypatch):
+    system = System(monkeypatch, units=[NEW_UNIT])
+    system.enabled = True
+    unit_settings().parent.mkdir(parents=True)
+    unit_settings().write_text("[Service]\n")
+    other = unit_settings().with_name("mine.conf")
+    other.write_text("[Service]\nNice=5\n")
+    _dialog, buttons, said = opened("sunshine", system)
+    buttons["Stop starting with the session"].emit("clicked")
+    wait_for(lambda: said)
+    assert ["systemctl", "--user", "disable", NEW_UNIT] in system.commands
+    assert said == ["Sunshine will no longer start by itself."]
+    assert not unit_settings().exists() and other.exists()
 
 
 def test_a_refused_choice_is_told(opened, monkeypatch):
+    monkeypatch.setattr(service_dialog, "sunshine_executable", lambda: "/usr/bin/sunshine")
     system = System(monkeypatch, units=["sunshine.service"])
     _dialog, buttons, said = opened("sunshine", system)
     system.exit_code = 1
     buttons["Start with the session"].emit("clicked")
     wait_for(lambda: said)
-    assert said == ["This choice could not be saved."]
+    assert said == ["This choice could not be saved."] and not unit_settings("sunshine.service").exists()
+
+
+@pytest.mark.parametrize("error", [FileNotFoundError("systemctl"), subprocess.TimeoutExpired("systemctl", 10)])
+def test_without_an_answer_from_systemd_there_is_no_unit(monkeypatch, error):
+    system = System(monkeypatch)
+
+    def run(*_args, **_options):
+        raise error
+
+    monkeypatch.setattr(service_dialog.subprocess, "run", run)
+    assert service_dialog.read_state("sunshine", system) == (False, "", False)
 
 
 def test_without_a_unit_only_sunshine_itself_is_controlled(opened, monkeypatch):
@@ -243,6 +285,28 @@ def test_moonlight_from_flatpak_starts_and_stops(opened, monkeypatch):
     buttons["Stop"].emit("clicked")
     wait_for(lambda: said)
     assert said == ["Moonlight stopped."] and not system.moonlight
+    # Another person signed in to this computer keeps theirs.
+    assert [argv[:4] for argv in system.commands if argv[0] == "pkill"] == [["pkill", "-u", str(os.getuid()), "-x"]] * 2
+
+
+def test_a_moonlight_that_stays_open_is_not_started_twice(opened, monkeypatch):
+    monkeypatch.setattr(service_dialog, "MOONLIGHT_STOP_SECONDS", 0.1)
+    monkeypatch.setattr(service_dialog, "moonlight_command", lambda: "/usr/bin/moonlight")
+    system = System(monkeypatch)
+    system.moonlight = system.moonlight_stays = True
+    _dialog, buttons, said = opened("moonlight", system)
+    buttons["Restart"].emit("clicked")
+    wait_for(lambda: said)
+    assert said == ["Moonlight could not be stopped."]
+
+
+@pytest.mark.parametrize("command, message", [("false", "Moonlight could not be started."), ("/nonexistent/moonlight", "No such file")])
+def test_a_moonlight_that_does_not_open_is_told(opened, monkeypatch, command, message):
+    monkeypatch.setattr(service_dialog, "moonlight_command", lambda: command)
+    _dialog, buttons, said = opened("moonlight", System(monkeypatch))
+    buttons["Start"].emit("clicked")
+    wait_for(lambda: said)
+    assert message in said[0]
 
 
 def test_a_missing_moonlight_is_told(opened, monkeypatch):
