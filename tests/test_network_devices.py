@@ -221,6 +221,19 @@ def test_a_device_being_approved_stays_off_when_the_list_changes(monkeypatch):
     window.close()
 
 
+def test_approving_the_last_device_keeps_the_focus_on_the_page(monkeypatch):
+    central = FakeCentral([CentralMember("bbbbbbbbbb", "Notebook", False)])
+    window, flow = pages.waiting_devices(central, monkeypatch)
+    window.present()
+    assert wait_for(lambda: "Notebook" in texts(flow.waiting) and flow.waiting.get_mapped())
+    approve = flow._approve_buttons["bbbbbbbbbb"]
+    assert approve.grab_focus()
+    approve.emit("clicked")
+    assert wait_for(lambda: not flow._approve_buttons)
+    assert wait_for(lambda: window.get_focus() is not None and window.get_focus().is_ancestor(flow.root_box))
+    window.close()
+
+
 LONG_LABELS = {
     "Create invitation": "Создать приглашение для этого компьютера в частной сети",
     "Send invitation": "Создать и отправить приглашение в частную сеть",

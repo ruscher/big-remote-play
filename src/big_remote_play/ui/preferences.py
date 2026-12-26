@@ -18,7 +18,7 @@ from pathlib import Path
 
 from big_remote_play import __version__, paths
 from big_remote_play.utils import logger
-from big_remote_play.utils.backup_restore import BackupManager, BackupValidationError
+from big_remote_play.utils.backup_restore import BackupError, BackupManager, BackupValidationError
 from big_remote_play.utils.i18n import _
 from big_remote_play.utils.secret_store import SecretStoreUnavailable, retry_keyring
 
@@ -119,6 +119,8 @@ class PreferencesWindow(Adw.Window):
                     body = _("Choose a file created by “Create a backup”.")
                 elif isinstance(error, SecretStoreUnavailable):
                     body = _("The system keyring is locked or unavailable. Unlock it and try again.")
+                elif isinstance(error, BackupError):
+                    body = _("A file or folder on this computer prevented it: {details}").format(details=error)
                 self._show_error(error_heading, body)
             elif on_success is not None:
                 on_success()
@@ -256,7 +258,9 @@ class PreferencesWindow(Adw.Window):
             _log.error(f"Error resetting configs: {e}")
             self.add_toast(Adw.Toast(use_markup=False, title=_("Error restoring: {error}").format(error=e)))
             return
-        self.get_transient_for().show_toast(_("Settings restored! Restart the application to apply all changes."))
+        done = Adw.AlertDialog(heading=_("Restore Defaults"), body=_("Settings restored! Restart the application to apply all changes."))
+        done.add_response("ok", _("OK"))
+        done.present(self.get_transient_for())  # this window closes; a toast cuts the sentence in a narrow one
         self.close()
 
     def on_clear_all_clicked(self):

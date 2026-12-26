@@ -380,6 +380,17 @@ def test_ambiguous_old_folder_names_refused(tmp_path):
         backup.restore(write_archive(tmp_path / "old.tar.gz", {"same/config.json": b"{}"}))
 
 
+@pytest.mark.parametrize("archived", ["apps.json", "sunshine.conf"])
+def test_two_links_to_one_file_take_the_archived_one(tmp_path, archived):
+    backup = manager(tmp_path)
+    backup.sunshine_dir.mkdir(parents=True)
+    (backup.sunshine_dir / "shared").write_text("before")
+    for name in ("apps.json", "sunshine.conf"):
+        (backup.sunshine_dir / name).symlink_to("shared")
+    backup.restore(write_archive(tmp_path / "a.tar.gz", modern({f"sunshine/{archived}": b"link", "sunshine/shared": b"other"})))
+    assert (backup.sunshine_dir / archived).read_text() == "link"
+
+
 def test_restore_accepts_settings_kept_behind_a_link(tmp_path):
     """A person who keeps ~/.config on another disk restores as anyone else."""
     (tmp_path / "disk").mkdir()
@@ -388,6 +399,18 @@ def test_restore_accepts_settings_kept_behind_a_link(tmp_path):
     settings(backup, {})
     backup.create(tmp_path / "settings.tar.gz")
     backup.restore(tmp_path / "settings.tar.gz")
+
+
+@pytest.mark.parametrize("linked", ["moonlight", "config"])
+def test_moonlight_settings_restore_behind_a_linked_folder(tmp_path, linked):
+    """Its folder linked with other dotfiles, or ~/.config on another disk where Moonlight never ran."""
+    (tmp_path / "disk").mkdir()
+    (tmp_path / linked).symlink_to(tmp_path / "disk")
+    config = tmp_path / "config" / "big-remote-play"
+    folder = tmp_path / "moonlight" if linked == "moonlight" else tmp_path / "config" / "Moonlight"
+    backup = BackupManager(config, config / "sunshine", folder / "Moonlight.conf")
+    backup.restore(write_archive(tmp_path / "settings.tar.gz", modern({"moonlight/Moonlight.conf": b"[General]\n"})))
+    assert (folder / "Moonlight.conf").read_text() == "[General]\n" and (tmp_path / linked).is_symlink()
 
 
 def modern(entries: dict[str, bytes], **changes) -> dict[str, bytes]:
@@ -557,6 +580,13 @@ def test_restore_refuses_special_targets(tmp_path):
     with pytest.raises(BackupError, match="restore parent is unsafe"):
         backup.restore(archive)
     assert not list(outside.iterdir()) and not (backup.config_dir / "config.json").exists()
+
+    history = backup.config_dir / "guest_history.json"
+    (outside / "theirs.json").write_text("kept")
+    history.symlink_to(outside / "theirs.json")
+    with pytest.raises(BackupError, match="target is not a regular file"):
+        backup.restore(write_archive(tmp_path / "link.tar.gz", modern({"application/guest_history.json": b"new"})))
+    assert (outside / "theirs.json").read_text() == "kept"
 
 
 def test_backup_refuses_linked_and_oversized_sources(tmp_path, monkeypatch):

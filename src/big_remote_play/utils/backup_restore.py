@@ -444,11 +444,6 @@ class BackupManager:
     def _assert_safe_root(root: Path) -> None:
         if root.is_symlink():
             raise BackupError(f"A restore destination is a symbolic link: {root}")
-        current = root
-        while current != current.parent and not current.exists():
-            current = current.parent
-        if current.is_symlink():
-            raise BackupError(f"A restore destination uses a symbolic link: {current}")
 
     def _current_files(self, component: str) -> dict[str, Path]:
         if component == "moonlight":
@@ -465,7 +460,7 @@ class BackupManager:
         if component == "moonlight":
             if self.moonlight_file is None or relative != "Moonlight.conf":
                 raise BackupError("Moonlight is not available as a restore destination.")
-            return self.moonlight_file
+            return self.moonlight_file.parent.resolve() / self.moonlight_file.name  # Moonlight's own folder, which a person may link
         root = self.config_dir if component == "application" else self.sunshine_dir
         return root.joinpath(*relative_path.parts)
 
@@ -489,10 +484,8 @@ class BackupManager:
         entries = self._new_entries(files) if modern else self._legacy_entries(files)
         components = tuple(sorted({entry.component for entry in entries}))
         for component in components:
-            root = {"application": self.config_dir, "sunshine": self.sunshine_dir}.get(component, self.moonlight_file and self.moonlight_file.parent)
-            if root is None:
-                raise BackupError("A restore destination is unavailable.")
-            self._assert_safe_root(root)
+            if component != "moonlight":
+                self._assert_safe_root(self.config_dir if component == "application" else self.sunshine_dir)
 
         desired = {(entry.component, entry.relative_path): entry for entry in entries}
         current: dict[tuple[str, str], Path] = {}
@@ -504,7 +497,8 @@ class BackupManager:
         snapshot_size = 0
 
         links = [key for key in _LINKABLE if key[0] in components and self._target(*key).is_symlink()]
-        linked = {self._target(*key).resolve(): key for key in links}
+        # Of several links to one file, the one the archive holds names it.
+        linked = {self._target(*key).resolve(): key for key in sorted(links, key=lambda key: (key in desired, key))}
 
         # Complete every read and path check before the first mutation.
         for key in sorted(affected):

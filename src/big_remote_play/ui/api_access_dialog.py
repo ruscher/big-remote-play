@@ -25,7 +25,7 @@ from big_remote_play.utils.sunshine_credentials import LOCATION_FILE
 from big_remote_play.utils.uri import open_uri
 
 from .components import content_dialog, content_page, note, release_widgets
-from .network_common import RowGroup, Worker, api_error_message, confirm, loading_row, message_row, push_page, technical_detail, unreadable_rows
+from .network_common import RowGroup, Worker, api_error_message, confirm, loading_row, message_row, push_page, scroll_to, technical_detail, unreadable_rows
 
 ZEROTIER_TOKEN_HELP = "https://docs.zerotier.com/tokens/"
 TAILSCALE_KEYS_PAGE = "https://login.tailscale.com/admin/settings/keys"
@@ -360,6 +360,7 @@ class ApiAccessDialog:
         rows = self._before.get(kind) or self._state_rows(kind)
         refusal = self._refusals[kind] = message_row(title, reason, "dialog-warning-symbolic")
         self._widgets(kind)[0].replace([refusal, *rows])
+        scroll_to(refusal)  # the focus goes to a field or button below it
         refusal.announce(" ".join(part for part in (title, reason) if part), Gtk.AccessibleAnnouncementPriority.MEDIUM)
 
     def _show_problem(self, kind: CredentialKind, title: str, sentence: str, detail: str) -> None:

@@ -40,6 +40,7 @@ from .network_common import (
     in_stack,
     loading_row,
     message_row,
+    take_lost_focus,
     technical_detail,
     turn_on_again,
     unreadable_rows,
@@ -333,7 +334,7 @@ class ManageNetworkFlow(_Flow):
             row = self._peer_row(peer)
             pending = [route for route in node.available_routes if route not in node.approved_routes]
             if pending:
-                routes = Gtk.Button(label=_("Approve routes"), valign=Gtk.Align.CENTER)
+                routes = wrapping_button(_("Approve routes"))
                 routes.update_property([Gtk.AccessibleProperty.DESCRIPTION], [", ".join(pending)])
                 routes.set_tooltip_text(", ".join(pending))
                 routes.connect("clicked", lambda _button, item=node: self._run_api(lambda: _headscale(self.service).approve_routes(item.node_id, list(item.available_routes)), _("Routes approved")))
@@ -788,6 +789,8 @@ class AddDeviceFlow(_Flow):
             self._approving.discard(member.node_id)
             if member.node_id in self._approve_buttons:
                 turn_on_again(self._approve_buttons[member.node_id])
+            for part in (self.waiting, self.root_box):  # the next device, or the page where none is left
+                take_lost_focus(part)
             self.show_toast(message)
 
         def done(result: ApiResult) -> None:

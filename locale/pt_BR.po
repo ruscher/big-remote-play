@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Big Remote Play 26.07.18\n"
 "Report-Msgid-Bugs-To: https://github.com/biglinux/big-remote-play/issues\n"
-"POT-Creation-Date: 2026-12-26 05:17+0000\n"
+"POT-Creation-Date: 2026-12-26 06:22+0000\n"
 "PO-Revision-Date: 2026-09-18 00:00-0300\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Portuguese (Brazil)\n"
@@ -226,6 +226,11 @@ msgid ""
 msgstr ""
 "Um domínio é um nome como example.com. Seu servidor ganha um nome dentro "
 "dele, como headscale.example.com."
+
+#: src/big_remote_play/ui/preferences.py
+#, python-brace-format
+msgid "A file or folder on this computer prevented it: {details}"
+msgstr "Um arquivo ou uma pasta deste computador impediu isso: {details}"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "A key for the other computer"

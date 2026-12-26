@@ -36,7 +36,7 @@ from .components import action_row, icon_tile, intro, on_removed, weakly
 if TYPE_CHECKING:
     from big_remote_play.private_network.service import PrivateNetworkService
 
-from .network_common import PROVIDER_ICONS, Worker, turn_on_again
+from .network_common import PROVIDER_ICONS, Worker, take_lost_focus
 from .provider_page import method_summary, method_tag, state_badge, state_text
 
 METHOD_ORDER = (ProviderId.TAILSCALE, ProviderId.ZEROTIER, ProviderId.HEADSCALE)
@@ -427,9 +427,10 @@ class ProviderCard(Gtk.Box):
         """End of a switch action (or a cancelled one): show what is true now."""
         self.busy = False
         self.problem = problem
-        turn_on_again(self.switch)
         self.spinner.set_visible(False)
         self.set_summary(summary if summary is not None else self.summary)
+        for part in (self.switch, self.body):  # an unknown state leaves the switch off
+            take_lost_focus(part)
 
     # ── content ────────────────────────────────────────────────────────────
     def set_summary(self, summary: CardSummary | None, *, failed: bool = False) -> None:

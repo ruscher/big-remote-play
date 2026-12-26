@@ -34,9 +34,9 @@ application version, UTC creation time, components, sizes and SHA-256 hashes.
 Files are added once, in stable namespace order. `config.json`,
 `sunshine.conf`, `apps.json` and `Moonlight.conf` may be links, as people who
 keep their settings elsewhere make them: the file each one points to is
-archived, and a restore writes that file and keeps the link. Every other link,
-a linked folder, and devices, sockets and other special files are never
-followed or archived.
+archived, and a restore writes that file and keeps the link. Moonlight's own
+folder may be a link too. Every other link, a linked folder, and devices,
+sockets and other special files are never followed or archived.
 
 Pre-keyring plaintext is handled defensively too: the obsolete ZeroTier token
 file is excluded, legacy auth/API fields are removed from the archived JSON
@@ -73,10 +73,10 @@ Every affected current file is read before the first mutation. The restore then
 atomically replaces files and removes obsolete files within each component in
 the archive. If any operation fails, all changes already applied are rolled back
 from the in-memory snapshot. A file that one of the four links points to is
-never removed: archives made by older versions left linked files out. Runtime/log exclusions and components absent from
-the archive remain untouched. The pages save nothing while a restore runs, and a
-successful one closes the application, so no stale in-memory setting can
-overwrite the restored files.
+never removed: archives made by older versions left linked files out.
+Runtime/log exclusions and components absent from the archive remain untouched.
+The pages save nothing while a restore runs, and a successful one closes the
+application, so no stale in-memory setting can overwrite the restored files.
 
 Legacy archives created by earlier Big Remote Play versions remain supported.
 Their old top-level directories are mapped into the new namespaces, duplicate

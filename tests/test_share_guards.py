@@ -316,6 +316,28 @@ def test_only_four_digits_are_sent_while_sharing_and_once(pairing):
     assert [pin for pin, _id, _name in pairing.sent] == ["1234"]
 
 
+def test_the_share_buttons_keep_the_keyboard_focus(ui, pairing, monkeypatch):
+    host = pairing.host
+    ui.navigate_to("host")
+    host.view_stack.set_visible_child_name("overview")
+    host.sync_ui_state()
+    assert wait(host.guest_pair_button.get_mapped)
+    host.pair_entry.set_text("1234")
+    assert host.guest_pair_button.grab_focus()
+    host.guest_pair_button.emit("clicked")
+    assert ui.get_focus() is None
+    assert wait(lambda: ui.get_focus() is host.guest_pair_button)
+
+    monkeypatch.setattr(host, "stop_hosting", lambda: host._on_hosting_stopped(True))
+    monkeypatch.setattr(host, "start_hosting", lambda: host._on_hosting_error("no"))
+    monkeypatch.setattr(host, "show_error_dialog", lambda *_words: None)
+    for _press in ("stop", "start"):
+        assert host.overview_start_button.grab_focus()
+        host.overview_start_button.emit("clicked")
+        assert ui.get_focus() is None
+        assert wait(lambda: ui.get_focus() is host.overview_start_button)
+
+
 def test_the_pin_goes_to_the_device_the_person_picked(ui, pairing):
     waiting = (PendingPairing("aaaa1111", "TV", "192.0.2.1"), PendingPairing("bbbb2222", "Phone", "192.0.2.2"))
     pairing.answers[:] = [PinResult(False, PIN_CHOOSE, "", waiting), PinResult(True, 200, "")]

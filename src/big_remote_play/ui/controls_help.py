@@ -20,7 +20,7 @@ from gi.repository import Adw, Gtk
 
 from big_remote_play.utils.i18n import _
 
-from .components import intro
+from .components import intro, wrap_button_text
 
 # The guide, readable on the phone itself (static page, no service).
 GUIDE_URL = "https://github.com/biglinux/big-remote-play/blob/main/docs/mobile-controls.md"
@@ -186,6 +186,7 @@ def _phone_guide() -> Gtk.Widget:
     box.append(intro(_("Read it on your phone"), _("Point the phone's camera at the code to open this guide there, while you play."), "brp-phone-symbolic"))
     box.append(qr_code(GUIDE_URL, size=200, description=_("QR code that opens the guide to Moonlight's controls")))
     link = Gtk.LinkButton(uri=GUIDE_URL, label=_("Open the guide in the browser"), halign=Gtk.Align.CENTER)
+    wrap_button_text(link)
     box.append(link)
     clamp = Adw.Clamp(maximum_size=640, child=box)
     scroll = Gtk.ScrolledWindow(vexpand=True, child=clamp)
@@ -217,6 +218,21 @@ def controls_help_dialog() -> Adw.Dialog:
     # Below: the header bar cuts the titles in most languages, whatever the width.
     toolbar = Adw.ToolbarView(content=stack)
     toolbar.add_top_bar(Adw.HeaderBar())
-    toolbar.add_bottom_bar(Adw.ViewSwitcherBar(stack=stack, reveal=True))
+    bar = Adw.ViewSwitcherBar(stack=stack, reveal=True)
+    toolbar.add_bottom_bar(bar)
+    # A fifth of a phone's width cuts the titles too: there, a list says them whole.
+    topics = Gtk.DropDown.new_from_strings([title for _name, title, _icon, _widget in pages])
+    topics.update_property([Gtk.AccessibleProperty.LABEL], [dialog.get_title()])
+    for edge in ("top", "bottom", "start", "end"):
+        getattr(topics, f"set_margin_{edge}")(6)
+    topics.set_visible(False)
+    names = [name for name, _title, _icon, _widget in pages]
+    topics.connect("notify::selected", lambda *_args: stack.set_visible_child_name(names[topics.get_selected()]))
+    stack.connect("notify::visible-child-name", lambda *_args: topics.set_selected(names.index(stack.get_visible_child_name())))
+    toolbar.add_bottom_bar(topics)
+    narrow = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 560sp"))
+    narrow.add_setter(bar, "reveal", False)
+    narrow.add_setter(topics, "visible", True)
+    dialog.add_breakpoint(narrow)
     dialog.set_child(toolbar)
     return dialog

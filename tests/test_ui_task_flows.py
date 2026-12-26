@@ -25,6 +25,7 @@ from big_remote_play.host.sunshine_manager import SunshineHost
 from big_remote_play.ui.components import action_row
 from big_remote_play.ui.host_view import HostView
 from big_remote_play.ui.main_window import MainWindow
+from big_remote_play.utils.backup_restore import BackupError
 from big_remote_play.utils.config import Config
 from big_remote_play.utils.moonlight_config import MoonlightConfigManager
 from big_remote_play.utils.network import NetworkDiscovery
@@ -631,18 +632,16 @@ def test_restored_defaults_survive_closing_preferences(ui, monkeypatch):
     ui.host_view.audio_microphone_row.set_active(True)
     ui.host_view.save_host_settings()
     ui.guest_view.config.set("guest", {**ui.guest_view.config.get("guest"), "scale_native": False})
-    dialogs = []
-    monkeypatch.setattr(Adw.AlertDialog, "present", lambda dialog, _parent: dialogs.append(dialog))
+    dialogs, parents = [], []
+    monkeypatch.setattr(Adw.AlertDialog, "present", lambda dialog, parent: dialogs.append(dialog) or parents.append(parent))
     app = BigRemotePlayApp()
     app.window = ui
     app.show_preferences()
     window = next(top for top in Gtk.Window.list_toplevels() if top.get_transient_for() is ui)
     window.on_restore_defaults_clicked()
-    said = []
-    monkeypatch.setattr(ui, "show_toast", said.append)
     dialogs[-1].emit("response", "confirm")
     drain()
-    assert len(said) == 1 and said[0].startswith("Settings restored!")  # where it can be read: this window closes
+    assert parents == [window, ui]  # the answer stays where it can be read: this window closes
     saved = json.loads(Path(ui.config.config_file).read_text())
     assert not saved["host"].get("custom_name") and not saved["host"].get("audio_send_microphone")
     assert "scale_native" not in saved["guest"]
@@ -683,6 +682,17 @@ def test_pages_save_after_failed_restore(ui, preferences, monkeypatch, tmp_path)
     assert not preferences.quits
     ui.host_view.bandwidth_row.set_value(44)
     assert _wait_for(lambda: json.loads(Path(ui.config.config_file).read_text())["host"].get("bandwidth_mbps") == 44)
+
+
+def test_restore_explains_what_is_in_the_way(preferences, monkeypatch, tmp_path):
+    def refuse(_path):
+        raise BackupError("/home/me/apps")
+
+    monkeypatch.setattr(preferences.window, "_restore_backup", refuse)
+    preferences.window._start_restore(tmp_path / "backup.tar.gz")
+    assert _wait_for(lambda: preferences.errors)
+    [body] = preferences.errors
+    assert body.endswith("/home/me/apps") and body != "/home/me/apps"
 
 
 LEGACY_CONF = "port = 1\nsunshine_user = me\nsunshine_password = SUN\n"

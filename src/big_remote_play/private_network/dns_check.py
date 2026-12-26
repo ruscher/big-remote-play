@@ -169,7 +169,7 @@ class NameserverCheck:
 
 # Names a country keeps for its registry (com.br, co.uk), and zones that give away the names below them.
 _REGISTRY_LABELS = frozenset({"ac", "co", "com", "edu", "gob", "gov", "ne", "net", "or", "org"})
-_SHARED_ZONES = frozenset({"dpdns.org", "us.kg"})
+_SHARED_ZONES = frozenset({"dpdns.org", "qd.je", "qzz.io", "us.kg", "xx.kg"})  # DigitalPlat's
 
 
 def is_registry(zone: str) -> bool:

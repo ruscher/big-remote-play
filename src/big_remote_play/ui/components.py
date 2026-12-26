@@ -368,11 +368,15 @@ class WrapRow(Adw.PreferencesRow):
 def wrapping_button(text: str, **properties) -> Gtk.Button:
     """A button whose text takes a second line where a translation has no room for one."""
     button = Gtk.Button(label=text, **properties)
+    wrap_button_text(button)
+    return button
+
+
+def wrap_button_text(button: Gtk.Button) -> None:
     label = button.get_child()
     label.set_wrap(True)
     label.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
     label.set_justify(Gtk.Justification.CENTER)
-    return button
 
 
 def content_page(title: str, content: Gtk.Widget, *, description: str = "", tag: str = "") -> Adw.NavigationPage:
