@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: big-remote-play\n"
 "Report-Msgid-Bugs-To: https://github.com/biglinux/big-remote-play/issues\n"
-"POT-Creation-Date: 2026-12-26 01:01+0000\n"
+"POT-Creation-Date: 2026-12-26 01:19+0000\n"
 "PO-Revision-Date: 2026-09-16 00:00-0300\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Japanese\n"
@@ -1642,6 +1642,10 @@ msgstr "Caddy には同じファイル名のサイトがすでにあります。
 msgid "Caddy did not start."
 msgstr ""
 
+#: src/big_remote_play/ui/headscale_wizard.py
+msgid "Caddy obtains the HTTPS certificate from Let's Encrypt automatically."
+msgstr ""
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Calls kept out of the stream"
 msgstr "ストリームに含めない通話"
@@ -1666,6 +1670,7 @@ msgstr "新しい PIN なしで接続できます"
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 1443
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 672
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 784
+#: src/big_remote_play/ui/api_access_dialog.py
 #: src/big_remote_play/ui/game_library_dialog.py
 #: src/big_remote_play/ui/guest_view.py
 #: src/big_remote_play/ui/headscale_wizard.py
@@ -1729,6 +1734,7 @@ msgctxt "check state"
 msgid "Check"
 msgstr "要確認"
 
+#: src/big_remote_play/ui/dependency_installer.py
 #: src/big_remote_play/ui/headscale_wizard.py
 #: src/big_remote_play/ui/remote_connection.py
 #: src/big_remote_play/ui/support_center.py
@@ -1904,10 +1910,6 @@ msgstr "Sunshine に確認しています…"
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Checking your domain…"
 msgstr "ドメインを確認しています…"
-
-#: src/big_remote_play/ui/headscale_wizard.py
-msgid "Checking your internet connection"
-msgstr "インターネット接続を確認中"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Checking your internet connection…"
@@ -3728,6 +3730,11 @@ msgstr "高速デコード"
 msgid "Faster response, or better picture"
 msgstr "応答速度を優先、または画質を優先"
 
+#: src/big_remote_play/ui/headscale_wizard.py
+#, python-brace-format
+msgid "Files: {files} (the original of the first one is kept as {backup})."
+msgstr ""
+
 #. TRANSLATORS: x264 tuning presets for kinds of picture.
 #: src/big_remote_play/ui/sunshine_preferences.py
 msgid "Film"
@@ -4133,6 +4140,13 @@ msgstr "Headscale が起動しませんでした。"
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Headscale gives you your own private network server."
 msgstr "Headscale で、自分専用のプライベートネットワークサーバーを持てます。"
+
+#: src/big_remote_play/ui/headscale_wizard.py
+#, python-brace-format
+msgid ""
+"Headscale listens on this computer only (127.0.0.1, port 8080 or the first "
+"free of 18080-18089). Caddy serves it at {address} (ports 80 and 443 TCP)."
+msgstr ""
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Headscale may work better on a VPS."
@@ -6391,6 +6405,11 @@ msgstr ""
 msgid "Not now"
 msgstr "今はしない"
 
+#: src/big_remote_play/ui/headscale_wizard.py
+#, python-brace-format
+msgid "Not public, ignored: {addresses}"
+msgstr ""
+
 #: src/big_remote_play/ui/touch_controls.py
 msgid "Not ready yet"
 msgstr "まだ準備ができていません"
@@ -6416,6 +6435,7 @@ msgid ""
 msgstr ""
 
 #: src/big_remote_play/ui/network_devices.py
+#: src/big_remote_play/ui/provider_page.py
 msgid "Not seen recently"
 msgstr "最近確認されていません"
 
@@ -6701,6 +6721,11 @@ msgstr "このコンピューター"
 #: src/big_remote_play/ui/support_center.py
 msgid "On this computer now"
 msgstr "このコンピューターの現在の状態"
+
+#: src/big_remote_play/ui/headscale_wizard.py
+#, python-brace-format
+msgid "On this computer: {addresses}"
+msgstr ""
 
 #: src/big_remote_play/ui/guest_view.py
 msgid "On this desktop (Wayland) Moonlight opens on the screen you are using."
@@ -8224,6 +8249,11 @@ msgstr "経路は未測定"
 msgid "Router"
 msgstr "ルーター"
 
+#: src/big_remote_play/ui/headscale_wizard.py
+#, python-brace-format
+msgid "Router (UPnP): {address}"
+msgstr ""
+
 #: src/big_remote_play/ui/network_devices.py
 msgid "Routes approved"
 msgstr "ルートを承認しました"
@@ -8421,6 +8451,7 @@ msgid "See what happened"
 msgstr "何が起きたかを見る"
 
 #: src/big_remote_play/ui/network_devices.py
+#: src/big_remote_play/ui/provider_page.py
 msgid "Seen in the last few minutes"
 msgstr "数分以内に確認済み"
 
@@ -9939,6 +9970,11 @@ msgstr "システムのキーリング"
 msgid "TCP ports"
 msgstr "TCP ポート"
 
+#: src/big_remote_play/ui/headscale_wizard.py
+#, python-brace-format
+msgid "TCP ports in use: {ports}"
+msgstr ""
+
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid "Tags for new devices (for example tag:gaming)"
 msgstr "新しいデバイスのタグ（例：tag:gaming）"
@@ -10708,6 +10744,10 @@ msgstr "ネットワークを作成できませんでした。"
 #: src/big_remote_play/ui/zerotier_join.py
 msgid "The network has not answered yet"
 msgstr "ネットワークからまだ応答がありません"
+
+#: src/big_remote_play/ui/connection_guides.py
+msgid "The network interfaces could not be read."
+msgstr ""
 
 #: src/big_remote_play/ui/provider_page.py
 msgid ""
@@ -12205,6 +12245,10 @@ msgstr ""
 "サーバーのアドレスではなく {address} を入力してください。スマートフォンがこの"
 "ネットワークに接続している間は使えます。"
 
+#: src/big_remote_play/ui/headscale_wizard.py
+msgid "UDP 3478 (STUN/DERP) is not needed: Tailscale's public relays are used."
+msgstr ""
+
 #: usr/share/big-remote-play/scripts/configure_firewall.sh
 msgid "UDP ports"
 msgstr "UDP ポート"
@@ -13310,9 +13354,21 @@ msgctxt "screen"
 msgid "main"
 msgstr "メイン"
 
+#: src/big_remote_play/ui/headscale_wizard.py
+msgid "not detected"
+msgstr ""
+
+#: src/big_remote_play/ui/headscale_wizard.py
+msgid "not found"
+msgstr ""
+
 #: src/big_remote_play/ui/connection_cards.py
 msgid "not identified"
 msgstr "不明"
+
+#: src/big_remote_play/ui/headscale_wizard.py
+msgid "suspected"
+msgstr ""
 
 #: src/big_remote_play/ui/host_view.py
 msgid "the local network"
@@ -13321,6 +13377,10 @@ msgstr "ローカルネットワーク"
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "this computer"
 msgstr "このコンピューター"
+
+#: src/big_remote_play/ui/headscale_wizard.py
+msgid "unknown"
+msgstr ""
 
 #. TRANSLATORS: {address} is this computer's internet address.
 #: src/big_remote_play/ui/host_view.py

@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: big-remote-play\n"
 "Report-Msgid-Bugs-To: https://github.com/biglinux/big-remote-play/issues\n"
-"POT-Creation-Date: 2026-12-26 01:01+0000\n"
+"POT-Creation-Date: 2026-12-26 01:19+0000\n"
 "PO-Revision-Date: 2026-09-16 00:00-0300\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Romanian\n"
@@ -1653,6 +1653,10 @@ msgstr "Caddy are deja un site cu același nume de fișier."
 msgid "Caddy did not start."
 msgstr ""
 
+#: src/big_remote_play/ui/headscale_wizard.py
+msgid "Caddy obtains the HTTPS certificate from Let's Encrypt automatically."
+msgstr ""
+
 #: src/big_remote_play/ui/host_view.py
 msgid "Calls kept out of the stream"
 msgstr "Apeluri excluse din stream"
@@ -1677,6 +1681,7 @@ msgstr "Se poate conecta fără un cod PIN nou"
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 1443
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 672
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 784
+#: src/big_remote_play/ui/api_access_dialog.py
 #: src/big_remote_play/ui/game_library_dialog.py
 #: src/big_remote_play/ui/guest_view.py
 #: src/big_remote_play/ui/headscale_wizard.py
@@ -1741,6 +1746,7 @@ msgctxt "check state"
 msgid "Check"
 msgstr "De verificat"
 
+#: src/big_remote_play/ui/dependency_installer.py
 #: src/big_remote_play/ui/headscale_wizard.py
 #: src/big_remote_play/ui/remote_connection.py
 #: src/big_remote_play/ui/support_center.py
@@ -1917,10 +1923,6 @@ msgstr "Se verifică cu Sunshine…"
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Checking your domain…"
 msgstr "Se verifică domeniul tău…"
-
-#: src/big_remote_play/ui/headscale_wizard.py
-msgid "Checking your internet connection"
-msgstr "Se verifică conexiunea la internet"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Checking your internet connection…"
@@ -3756,6 +3758,11 @@ msgstr "Decodare rapidă"
 msgid "Faster response, or better picture"
 msgstr "Răspuns mai rapid sau imagine mai bună"
 
+#: src/big_remote_play/ui/headscale_wizard.py
+#, python-brace-format
+msgid "Files: {files} (the original of the first one is kept as {backup})."
+msgstr ""
+
 #. TRANSLATORS: x264 tuning presets for kinds of picture.
 #: src/big_remote_play/ui/sunshine_preferences.py
 msgid "Film"
@@ -4165,6 +4172,13 @@ msgstr "Headscale nu a pornit."
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Headscale gives you your own private network server."
 msgstr "Headscale îți oferă propriul server de rețea privată."
+
+#: src/big_remote_play/ui/headscale_wizard.py
+#, python-brace-format
+msgid ""
+"Headscale listens on this computer only (127.0.0.1, port 8080 or the first "
+"free of 18080-18089). Caddy serves it at {address} (ports 80 and 443 TCP)."
+msgstr ""
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Headscale may work better on a VPS."
@@ -6434,6 +6448,11 @@ msgstr ""
 msgid "Not now"
 msgstr "Nu acum"
 
+#: src/big_remote_play/ui/headscale_wizard.py
+#, python-brace-format
+msgid "Not public, ignored: {addresses}"
+msgstr ""
+
 #: src/big_remote_play/ui/touch_controls.py
 msgid "Not ready yet"
 msgstr "Nu este încă gata"
@@ -6459,6 +6478,7 @@ msgid ""
 msgstr ""
 
 #: src/big_remote_play/ui/network_devices.py
+#: src/big_remote_play/ui/provider_page.py
 msgid "Not seen recently"
 msgstr "Nevăzut recent"
 
@@ -6748,6 +6768,11 @@ msgstr "Pe acest computer"
 #: src/big_remote_play/ui/support_center.py
 msgid "On this computer now"
 msgstr "Pe acest computer acum"
+
+#: src/big_remote_play/ui/headscale_wizard.py
+#, python-brace-format
+msgid "On this computer: {addresses}"
+msgstr ""
 
 #: src/big_remote_play/ui/guest_view.py
 msgid "On this desktop (Wayland) Moonlight opens on the screen you are using."
@@ -8277,6 +8302,11 @@ msgstr "Rută nemăsurată"
 msgid "Router"
 msgstr "Router"
 
+#: src/big_remote_play/ui/headscale_wizard.py
+#, python-brace-format
+msgid "Router (UPnP): {address}"
+msgstr ""
+
 #: src/big_remote_play/ui/network_devices.py
 msgid "Routes approved"
 msgstr "Rute aprobate"
@@ -8476,6 +8506,7 @@ msgid "See what happened"
 msgstr "Vezi ce s-a întâmplat"
 
 #: src/big_remote_play/ui/network_devices.py
+#: src/big_remote_play/ui/provider_page.py
 msgid "Seen in the last few minutes"
 msgstr "Văzut în ultimele minute"
 
@@ -10003,6 +10034,11 @@ msgstr "Inelul de chei al sistemului"
 msgid "TCP ports"
 msgstr "Porturi TCP"
 
+#: src/big_remote_play/ui/headscale_wizard.py
+#, python-brace-format
+msgid "TCP ports in use: {ports}"
+msgstr ""
+
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid "Tags for new devices (for example tag:gaming)"
 msgstr "Etichete pentru dispozitive noi (de exemplu tag:gaming)"
@@ -10780,6 +10816,10 @@ msgstr "Rețeaua nu a putut fi creată."
 #: src/big_remote_play/ui/zerotier_join.py
 msgid "The network has not answered yet"
 msgstr "Rețeaua nu a răspuns încă"
+
+#: src/big_remote_play/ui/connection_guides.py
+msgid "The network interfaces could not be read."
+msgstr ""
 
 #: src/big_remote_play/ui/provider_page.py
 msgid ""
@@ -12284,6 +12324,10 @@ msgstr ""
 "Introduceți {address}, nu adresa serverului. Funcționează cât timp telefonul "
 "este conectat la această rețea."
 
+#: src/big_remote_play/ui/headscale_wizard.py
+msgid "UDP 3478 (STUN/DERP) is not needed: Tailscale's public relays are used."
+msgstr ""
+
 #: usr/share/big-remote-play/scripts/configure_firewall.sh
 msgid "UDP ports"
 msgstr "Porturi UDP"
@@ -13398,9 +13442,21 @@ msgctxt "screen"
 msgid "main"
 msgstr "principal"
 
+#: src/big_remote_play/ui/headscale_wizard.py
+msgid "not detected"
+msgstr ""
+
+#: src/big_remote_play/ui/headscale_wizard.py
+msgid "not found"
+msgstr ""
+
 #: src/big_remote_play/ui/connection_cards.py
 msgid "not identified"
 msgstr "neidentificat"
+
+#: src/big_remote_play/ui/headscale_wizard.py
+msgid "suspected"
+msgstr ""
 
 #: src/big_remote_play/ui/host_view.py
 msgid "the local network"
@@ -13409,6 +13465,10 @@ msgstr "rețeaua locală"
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "this computer"
 msgstr "acest computer"
+
+#: src/big_remote_play/ui/headscale_wizard.py
+msgid "unknown"
+msgstr ""
 
 #. TRANSLATORS: {address} is this computer's internet address.
 #: src/big_remote_play/ui/host_view.py
