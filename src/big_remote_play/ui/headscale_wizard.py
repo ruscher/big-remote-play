@@ -60,7 +60,21 @@ from big_remote_play.utils.uri import open_uri
 from big_remote_play.utils.vpn_accounts import VPNAccountManager
 
 from .components import note, release_widgets, weakly
-from .network_common import RowGroup, Worker, administrator_sign_in_words, api_error_message, copy_row, in_stack, loading_row, message_row, notice, push_page, server_busy_words, turn_on_again
+from .network_common import (
+    RowGroup,
+    Worker,
+    administrator_sign_in_words,
+    api_error_message,
+    copy_row,
+    in_stack,
+    loading_row,
+    message_row,
+    notice,
+    push_page,
+    scroll_to,
+    server_busy_words,
+    turn_on_again,
+)
 
 _log = logging.getLogger("big-remoteplay")
 
@@ -153,20 +167,6 @@ def _actions(*buttons: Gtk.Widget) -> Gtk.FlowBox:
         flow.append(button)
         button.get_parent().set_focusable(False)
     return flow
-
-
-def _scroll_to(box: Gtk.Box) -> None:
-    """Bring ``box`` into view once its new rows have been given their place."""
-    viewport = box.get_ancestor(Gtk.Viewport)
-    if viewport is None or (clock := viewport.get_frame_clock()) is None:
-        return  # the page is not on screen
-
-    def laid_out(clock) -> None:
-        clock.disconnect(handler)
-        if box.is_ancestor(viewport):
-            viewport.scroll_to(box, None)
-
-    handler = clock.connect_after("layout", laid_out)
 
 
 def _group(title: str = "", description: str = "", *rows: Gtk.Widget) -> Adw.PreferencesGroup:
@@ -1509,7 +1509,7 @@ class HeadscaleWizard:
         for button in self.join_buttons.values():
             button.set_sensitive(False)
         self._replace(self.this_status, _group("", "", loading_row(_("Adding this computer…"))), self._cancel_action())
-        _scroll_to(self.this_status)
+        scroll_to(self.this_status)
         return True
 
     def _end_join(self) -> bool:
@@ -1537,7 +1537,7 @@ class HeadscaleWizard:
         for button in self.join_buttons.values():
             button.set_sensitive(False)
         self._replace(self.this_status, _group("", "", message_row(administrator_sign_in_words(), "", "brp-dialog-information-symbolic")))
-        _scroll_to(self.this_status)
+        scroll_to(self.this_status)
 
     def _cancel_action(self) -> Gtk.FlowBox:
         return _actions(_button(_("Cancel"), self.cancel_join))
@@ -1570,7 +1570,7 @@ class HeadscaleWizard:
         for button in self.join_buttons.values():
             button.set_sensitive(True)
         self._replace(self.this_status, *widgets)
-        _scroll_to(self.this_status)
+        scroll_to(self.this_status)
         if self.join_pressed:
             turn_on_again(self.join_buttons[self.join_pressed])
 
@@ -1812,7 +1812,7 @@ class HeadscaleWizard:
         self._replace(self.this_status, _group("", "", *rows), self._cancel_action())
         for way, button in self.join_buttons.items():
             button.set_sensitive(way != "ask")  # a key still works while the owner has not answered
-        _scroll_to(self.this_status)
+        scroll_to(self.this_status)
 
     # ── add another device ─────────────────────────────────────────────────
     def _another_device_page(self) -> Adw.NavigationPage:

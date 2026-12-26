@@ -264,6 +264,20 @@ def turn_on_again(control: Gtk.Widget) -> None:
     take_lost_focus(control)
 
 
+def scroll_to(box: Gtk.Widget) -> None:
+    """Bring ``box`` into view once its new rows have been given their place."""
+    viewport = box.get_ancestor(Gtk.Viewport)
+    if viewport is None or (clock := viewport.get_frame_clock()) is None:
+        return  # the page is not on screen
+
+    def laid_out(clock) -> None:
+        clock.disconnect(handler)
+        if box.is_ancestor(viewport):
+            viewport.scroll_to(box, None)
+
+    handler = clock.connect_after("layout", laid_out)
+
+
 class RowGroup(Adw.PreferencesGroup):
     """A preferences group whose dynamic rows can be replaced safely."""
 
