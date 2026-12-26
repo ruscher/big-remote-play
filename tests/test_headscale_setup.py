@@ -14,6 +14,7 @@ import ssl
 import struct
 import subprocess
 import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -65,6 +66,11 @@ PUBLIC_V6 = "2001:db8::10"
 )
 def test_only_internet_addresses_count_as_public(address, kind):
     assert public_address.address_kind(address) == kind
+
+
+@pytest.mark.parametrize("address", ["224.0.1.1", "ff0e::1"])
+def test_a_multicast_address_is_no_public_one(address):
+    assert not public_address.is_public_address(address)
 
 
 def test_stun_answer_is_decoded_from_the_xor_mapped_address():
@@ -358,6 +364,7 @@ def tls_server(tmp_path):
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     context.load_cert_chain(certificate, key)
     listener = socket.create_server(("127.0.0.1", 0))
+    slow = threading.Event()
 
     def serve():
         while True:
@@ -368,12 +375,17 @@ def tls_server(tmp_path):
             try:
                 with context.wrap_socket(connection, server_side=True) as secure:
                     secure.recv(4096)
+                    if slow.is_set():
+                        secure.sendall(b"HTTP/1.1 200 OK\r\nX-Header: ")
+                        for _byte in range(60):
+                            secure.sendall(b"a")
+                            time.sleep(0.05)
                     secure.sendall(b'HTTP/1.1 200 OK\r\nContent-Length: 17\r\nConnection: close\r\n\r\n{"status":"pass"}')
             except OSError:
                 pass  # refused by the client, as it should
 
     threading.Thread(target=serve, daemon=True).start()
-    yield certificate, listener.getsockname()[1]
+    yield certificate, listener.getsockname()[1], slow
     listener.close()
 
 
@@ -383,7 +395,7 @@ def tls_server(tmp_path):
     ids=["untrusted", "wrong name", "valid"],
 )
 def test_the_certificate_is_verified(tls_server, monkeypatch, name, trusted, problem):
-    certificate, port = tls_server
+    certificate, port, _slow = tls_server
     if trusted:
         monkeypatch.setenv("SSL_CERT_FILE", str(certificate))
     check = check_server(f"{name}:{port}", connect_host="127.0.0.1", resolve=lambda _host, _port: ["127.0.0.1"])
@@ -391,6 +403,16 @@ def test_the_certificate_is_verified(tls_server, monkeypatch, name, trusted, pro
     assert check.port == "ok"
     if not problem:
         assert check.certificate_issuer == name and check.certificate_expires
+
+
+def test_a_server_that_drips_its_answer_ends_at_the_timeout(tls_server, monkeypatch):
+    certificate, port, slow = tls_server
+    slow.set()
+    monkeypatch.setenv("SSL_CERT_FILE", str(certificate))
+    monkeypatch.setattr("big_remote_play.private_network.headscale_server.TIMEOUT", 0.4)
+    started = time.monotonic()
+    assert not check_server(f"headscale.example.test:{port}", connect_host="127.0.0.1", resolve=lambda _host, _port: ["127.0.0.1"]).healthy
+    assert time.monotonic() - started < 2
 
 
 # ── progress ───────────────────────────────────────────────────────────────
@@ -541,6 +563,8 @@ def test_helper_refusals_and_a_missing_install():
     assert conflict.result == "other_server" and not conflict.ok
     contradiction = LocalServer(popen=lambda *a, **k: Process(["BRP_DATA RESULT=other_server"]), exists=lambda path: True).run("configure", "headscale.example.com")
     assert contradiction.result == "other_server" and not contradiction.ok  # whatever the exit status says
+    failed = LocalServer(popen=lambda *a, **k: Process(["BRP_DATA RESULT=ok"], code=1), exists=lambda path: True).run("configure", "headscale.example.com")
+    assert not failed.ok  # a program the helper runs can print the line; the exit status is the helper's own
     assert LocalServer(exists=lambda path: False).run("status").result == "not_available"
     with pytest.raises(ValueError):
         LocalServer().argv("rm", "-rf")

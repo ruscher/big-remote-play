@@ -30,7 +30,7 @@ from big_remote_play.private_network.redaction import RedactingFilter, redact, r
 from big_remote_play.private_network.service import PrivateNetworkService, ReplacementRefused, recommended_status
 from big_remote_play.private_network.tailscale_api import TailscaleApi
 from big_remote_play.private_network.zerotier_api import ZeroTierCentral, choose_subnet
-from big_remote_play.utils.secret_store import InMemorySecretBackend, SecretKey, SecretServiceMissing, SecretStore
+from big_remote_play.utils.secret_store import InMemorySecretBackend, SecretKey, SecretServiceMissing, SecretStore, SecretStoreUnavailable
 from big_remote_play.utils.vpn_accounts import CommandResult, VPNAccountManager, ZeroTierNetwork
 
 FAKE_TS_TOKEN = "tskey-api-kFAKE1CNTRL-abcdefghijklmnop3FxQ"
@@ -145,6 +145,8 @@ def test_log_filter_redacts_arguments_and_tracebacks(caplog):
     text = caplog.text
     assert "SECRET" not in text
     assert "[REDACTED]" in text
+    formatted = logging.makeLogRecord({"msg": "sent by another process", "exc_text": "Authorization: token SECRETVALUE"})
+    assert RedactingFilter().filter(formatted) and "SECRET" not in formatted.exc_text
 
 
 # ── HTTP client ───────────────────────────────────────────────────────────
@@ -260,6 +262,29 @@ def test_legacy_plain_zerotier_token_moves_into_the_keyring(tmp_path, monkeypatc
     assert backend.lookup(SecretKey("zerotier", "api_token", "default")) == FAKE_ZT_TOKEN
 
 
+def test_plain_zerotier_token_stays_while_the_keyring_refuses(tmp_path, monkeypatch):
+    from big_remote_play import paths
+
+    class Locked(InMemorySecretBackend):
+        def store(self, key, value, label):
+            raise SecretStoreUnavailable("locked")
+
+    monkeypatch.setitem(paths.__dict__, "CONFIG_DIR", tmp_path)
+    legacy = tmp_path / "zerotier" / "api_token.txt"
+    legacy.parent.mkdir()
+    legacy.write_text(FAKE_ZT_TOKEN)
+    assert CredentialStore(SecretStore(Locked()), tmp_path / "credentials.json").secret(CredentialKind.ZEROTIER_API_TOKEN) == ""
+    assert legacy.read_text() == FAKE_ZT_TOKEN
+
+
+@pytest.mark.parametrize("client_id", ["", " ", "two words"])
+def test_oauth_client_needs_its_id(tmp_path, client_id):
+    store, backend = make_store(tmp_path)
+    with pytest.raises(CredentialError):
+        store.save(CredentialKind.TAILSCALE_OAUTH_CLIENT, "tskey-client-kFAKE-secretsecret", client_id=client_id)
+    assert not backend._values
+
+
 def test_mask_never_reveals_short_secrets():
     assert mask_secret("abc") == "••••••••"
     assert "abcdefghijkl" not in mask_secret("abcdefghijklmnopqrstu")
@@ -326,6 +351,12 @@ def test_zerotier_items_without_a_whole_id_are_skipped():
     members = [{"nodeId": "a1b2c3d4e"}, {"nodeId": "a1b2c3d4e5f"}, {"name": "x"}, {"nodeId": "A1B2C3D4E5"}]
     central = ZeroTierCentral(FAKE_ZT_TOKEN, flavor="legacy", transport=Transport({("GET", "/member"): (200, members)}))
     assert [member.node_id for member in central.list_members("8056c2e21c000001")[0]] == ["a1b2c3d4e5"]
+
+
+def test_zerotier_network_without_a_whole_id_was_not_created():
+    transport = Transport({("POST", "/api/v1/network"): (200, {"id": "8056c2e21c00000"})})
+    network, result = ZeroTierCentral(FAKE_ZT_TOKEN, flavor="legacy", transport=transport).create_network("Games", "10.147.17.0/24")
+    assert network is None and result.error is ApiErrorKind.INVALID_RESPONSE and len(transport.calls) == 1
 
 
 def test_zerotier_names_are_sent_printable():
@@ -590,6 +621,8 @@ def test_tailscale_oauth_auth_keys_require_tags():
     transport = Transport({("POST", "/oauth/token"): (200, {"access_token": "A", "expires_in": 3600})})
     key, result = TailscaleApi(oauth_client_id="id", oauth_client_secret="tskey-client-x", transport=transport).create_auth_key()
     assert key == "" and result.error is ApiErrorKind.BAD_REQUEST
+    key, result = TailscaleApi(oauth_client_id="id", oauth_client_secret="tskey-client-x", oauth_tags=("gaming",), transport=transport).create_auth_key()
+    assert key == "" and result.error is ApiErrorKind.BAD_REQUEST and not transport.calls
 
 
 # ── Headscale ─────────────────────────────────────────────────────────────
@@ -605,6 +638,8 @@ def test_headscale_version_and_health_need_no_credential():
 
 def test_headscale_invalid_api_key_and_offline_server_are_explained():
     denied = HeadscaleApi("https://vpn.example.test", "bad", transport=Transport({("GET", "/api/v1/user"): (401, {"message": "Unauthorized"})})).test()
+    unasked = Transport({})
+    assert HeadscaleApi("https://vpn.example.test", "", transport=unasked).test().error is ApiErrorKind.AUTH and not unasked.calls
     offline = HeadscaleApi("https://vpn.example.test", "k", transport=Transport({("GET", "/api/v1/user"): ConnectionRefusedError()})).test()
     assert denied.error is ApiErrorKind.AUTH
     assert offline.error is ApiErrorKind.UNAVAILABLE
@@ -654,6 +689,7 @@ def test_headscale_nodes_and_users_parse_string_ids():
         ("https://vpn.example.test/register/mkey:0123456789abcdef", "mkey:0123456789abcdef"),
         ("https://vpn.example.test/register/hskey-authreq-AbCdEfGhIjKlMnOpQrStUvWx", "hskey-authreq-AbCdEfGhIjKlMnOpQrStUvWx"),
         ("rm -rf /", ""),
+        ("please approve AbCdEf123456", ""),
     ],
 )
 def test_headscale_registration_key_is_extracted_from_the_sign_in_url(text, key):
@@ -748,6 +784,17 @@ def test_history_keeps_only_allowlisted_sanitized_fields(tmp_path):
 def test_history_rejects_hostile_addresses(tmp_path, address):
     with pytest.raises(ValueError):
         history(tmp_path, [1.0]).start(host_name="x", host_address=address, port=47989)
+
+
+def test_history_takes_no_other_retention_and_no_unknown_path(tmp_path):
+    store = history(tmp_path, [1.0])
+    store.start(host_name="x", host_address="192.0.2.1", port=47989)
+    with pytest.raises(ValueError):
+        store.set_retention(1)
+    payload = json.loads(store.path.read_text())
+    payload["sessions"][0]["connection_path"] = "moon"
+    store.path.write_text(json.dumps(payload))
+    assert [record.connection_path for record in store.sessions()] == ["unknown"]
 
 
 def test_history_does_not_overwrite_a_malformed_file(tmp_path):
@@ -1047,6 +1094,11 @@ def test_interface_facts_detect_dual_stack_cgnat_and_overlays():
     assert facts.ipv4 == ("100.72.1.5",)
     # 2001:db8::/32 is documentation space, not globally routable.
     assert facts.stack == "ipv4"
+
+
+def test_an_answer_that_lists_no_interfaces_is_unreadable():
+    with pytest.raises(ValueError):
+        diagnostics.parse_ip_json('{"ifname": "wlan0"}')
 
 
 def test_tailscale_interface_alone_is_not_cgnat():

@@ -65,6 +65,7 @@ def test_a_large_network_is_searched_near_this_computer_and_known_addresses_firs
 
 def test_a_network_without_ipv4_cannot_be_searched():
     assert search_area(network("fd80:56c2:e21c::1/88")) is None
+    assert search_area(network("10.0.0.0/31")) is None  # nobody else is on it
 
 
 def _probe(answers: dict[str, SunshineProbe]):
@@ -275,6 +276,16 @@ def test_a_damaged_file_is_treated_as_nothing_found(tmp_path):
     entries = [{"address": "not an ip"}, *({"address": "10.0.0.3", "seen": 9e12, "port": port} for port in (0, 70000, "x", float("inf")))]
     path.write_text(json.dumps({NET_A: entries, "bad id": [{"address": "10.0.0.3", "seen": 9e12}]}))
     assert FoundStore(path).load() == {}
+
+
+def test_only_computers_seen_lately_that_share_are_offered(tmp_path):
+    store = FoundStore(tmp_path / "found.json")
+    now = time.time()
+    store._save(
+        {NET_A: [FoundComputer("10.0.0.3", NET_A, "old", "", True, now - 31 * 86_400), FoundComputer("10.0.0.4", NET_A, "idle", "", False, now), FoundComputer("10.0.0.5", NET_A, "pc", "", True, now)]}
+    )
+    assert [c.name for c in store.for_network(NET_A)] == ["idle", "pc"]
+    assert [c.name for c in PrivateNetworkService(manager=_Manager(), found_store=store).candidate_hosts([ZT])] == ["pc"]
 
 
 def test_a_file_without_ports_keeps_its_computers(tmp_path):

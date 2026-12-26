@@ -267,6 +267,12 @@ def test_a_join_refused_by_the_service_reports_the_real_error():
     assert any(line.startswith("Join result: 500 join") for line in result.technical_lines())
 
 
+def test_the_words_of_a_refused_join_lose_credentials():
+    service = FakeZeroTier(join_result=CommandResult(1, "", "500 join\nAuthorization: token SECRETVALUE"))
+    assert "SECRETVALUE" not in "\n".join(run_join(service)[0].technical_lines())
+    assert "SECRETVALUE" not in run_join(FakeZeroTier(join_result=CommandResult(1, "", "Authorization: token SECRETVALUE")))[0].join_result
+
+
 def test_a_service_restarted_under_the_join_is_not_reported_as_a_failed_network():
     service = FakeZeroTier(join_result=CommandResult(1, "0 join connection failed"))
     result, _ = run_join(service)

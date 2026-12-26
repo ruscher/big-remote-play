@@ -17,7 +17,7 @@ from big_remote_play.private_network import http
 from big_remote_play.private_network.credentials import CredentialError, CredentialKind, validate_secret
 from big_remote_play.private_network.diagnostics import probe_sunshine
 from big_remote_play.private_network.headscale_api import HeadscaleApi
-from big_remote_play.private_network.http import ApiErrorKind, JsonHttpClient, normalize_base_url, parse_timestamp, path_segment
+from big_remote_play.private_network.http import ApiErrorKind, ApiResult, JsonHttpClient, normalize_base_url, parse_timestamp, path_segment
 from big_remote_play.private_network.public_address import https_lookup
 from big_remote_play.private_network.tailscale_api import TailscaleApi
 
@@ -101,6 +101,16 @@ def test_server_message_loses_credentials(peer, message):
     server = peer(response(json.dumps({"message": message}).encode(), "400 Bad Request"))
     detail = client(server.url).get("/x").detail
     assert detail and "OTHERSECRET" not in detail and "Zq8" not in detail
+
+
+def test_rejected_form_is_not_quoted(peer):
+    server = peer(response(json.dumps({"message": "no client Plain9Value"}).encode(), "400 Bad Request"))
+    detail = client(server.url).post("/oauth/token", form={"client_secret": "Plain9Value"}, authenticated=False).detail
+    assert detail and "Plain9Value" not in detail
+
+
+def test_failure_text_loses_credentials():
+    assert "SECRETVALUE" not in ApiResult.failure(ApiErrorKind.UNAVAILABLE, "Authorization: token SECRETVALUE").detail
 
 
 def drip(connection: socket.socket, sent: bytes) -> None:
