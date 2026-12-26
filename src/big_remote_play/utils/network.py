@@ -3,6 +3,7 @@ Network host discovery
 """
 
 import re
+import select
 import socket
 import subprocess
 import time
@@ -365,46 +366,46 @@ class NetworkDiscovery:
         """
         import threading
 
-        from big_remote_play.private_network.discovery import QUESTION, answer_for
+        from big_remote_play.private_network.discovery import DISCOVERY_PORT, QUESTION, answer_for
 
-        running = [True]
+        listening: list[socket.socket] = []
+        for family, address in ((socket.AF_INET, "0.0.0.0"), (socket.AF_INET6, "::")):  # nosec B104 - any computer of the network may ask
+            try:
+                sock = socket.socket(family, socket.SOCK_DGRAM)
+            except OSError:
+                continue  # this computer has no such network
+            try:
+                sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+                if family == socket.AF_INET6:
+                    sock.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 1)  # IPv4 has its own
+                sock.setblocking(False)
+                sock.bind((address, DISCOVERY_PORT))
+                listening.append(sock)
+            except OSError as error:
+                sock.close()
+                self.logger.warning(f"Other computers cannot find this one by its search code on {address}: {error}")
 
-        def run():
-            # Listen on both IPv4 and IPv6
-            for family in [socket.AF_INET, socket.AF_INET6]:
-                try:
-                    s = socket.socket(family, socket.SOCK_DGRAM)
-                    s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-                    if family == socket.AF_INET6:
-                        # Ensure IPv6 socket doesn't block IPv4
-                        try:
-                            s.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 1)
-                        except OSError:
-                            pass
-                        s.bind(("::", 48011))
-                    else:
-                        s.bind(("0.0.0.0", 48011))  # nosec B104 (LAN PIN-discovery listener must accept datagrams from any local peer; mirrors the "::" bind above)
-                    s.settimeout(1)
+        def answer() -> None:
+            while True:
+                ready, _writable, _failed = select.select([wake, *listening], [], [])
+                if wake in ready:
+                    break
+                for sock in ready:
+                    try:
+                        data, sender = sock.recvfrom(1024)
+                        text = data.decode(errors="replace").strip()
+                        if text == f"WHO_HAS_PIN {pin}":
+                            sock.sendto(f"I_HAVE_PIN {name}".encode(), sender)
+                        elif text == QUESTION:
+                            sock.sendto(answer_for(name, port), sender)
+                    except OSError:
+                        pass  # that computer is gone; the next one may ask
+            for sock in (wake, *listening):
+                sock.close()
 
-                    def listener(sock):
-                        while running[0]:
-                            try:
-                                data, addr = sock.recvfrom(1024)
-                                text = data.decode(errors="replace").strip()
-                                if text == f"WHO_HAS_PIN {pin}":
-                                    sock.sendto(f"I_HAVE_PIN {name}".encode(), addr)
-                                elif text == QUESTION:
-                                    sock.sendto(answer_for(name, port), addr)
-                            except Exception:  # noqa: BLE001, S110 - one bad datagram never ends the listener
-                                pass
-                        sock.close()
-
-                    threading.Thread(target=listener, args=(s,), daemon=True).start()
-                except OSError:
-                    pass
-
-        run()
-        return lambda: running.__setitem__(0, False)
+        stop, wake = socket.socketpair()
+        threading.Thread(target=answer, daemon=True).start()
+        return stop.close
 
     def get_global_ipv4(self) -> str:
         """Public IPv4, or "" if it cannot be determined.
