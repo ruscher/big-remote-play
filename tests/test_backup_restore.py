@@ -305,9 +305,43 @@ def test_restore_writes_through_no_link_inside_the_settings(tmp_path):
     outside = tmp_path / "outside"
     (outside / "small").mkdir(parents=True)
     (backup.config_dir / "covers").symlink_to(outside)
-    with pytest.raises(BackupValidationError):
+    with pytest.raises(BackupError):
         backup.restore(tmp_path / "settings.tar.gz")
     assert list((outside / "small").iterdir()) == []
+
+
+def test_linked_settings_are_saved_and_restored_through_their_links(tmp_path):
+    """A person who keeps these files with their other dotfiles."""
+    backup = manager(tmp_path)
+    settings(backup, {backup.moonlight_file: "[General]\nfps=60\n"})
+    links = {}
+    for path in (backup.config_dir / "config.json", backup.sunshine_dir / "sunshine.conf", backup.moonlight_file):
+        copy = tmp_path / "dotfiles" / path.name
+        copy.parent.mkdir(exist_ok=True)
+        shutil.move(path, copy)
+        path.symlink_to(copy)
+        links[path] = copy.read_text()
+    assert backup.create(tmp_path / "settings.tar.gz").file_count == 3
+    for path in links:
+        path.write_text("changed")
+    backup.restore(tmp_path / "settings.tar.gz")
+    assert all(path.is_symlink() for path in links) and {path: path.read_text() for path in links} == links
+
+
+def test_settings_too_large_to_undo_stay(tmp_path, monkeypatch):
+    backup = manager(tmp_path)
+    archive = write_archive(tmp_path / "valid.tar.gz", modern(CONFIG))
+    settings(backup, {backup.config_dir / "config.json": "x" * 2000})
+    monkeypatch.setattr(backup_restore, "MAX_FILE_SIZE", 1000)
+    with pytest.raises(BackupError, match="too large to restore"):
+        backup.restore(archive)
+    assert (backup.config_dir / "config.json").stat().st_size == 2000
+
+
+def test_ambiguous_old_folder_names_refused(tmp_path):
+    backup = BackupManager(tmp_path / "a" / "same", tmp_path / "b" / "same", None)
+    with pytest.raises(BackupValidationError, match="ambiguous"):
+        backup.restore(write_archive(tmp_path / "old.tar.gz", {"same/config.json": b"{}"}))
 
 
 def test_restore_accepts_settings_kept_behind_a_link(tmp_path):
@@ -372,6 +406,11 @@ HOSTILE = {
     "other components": (lambda: modern(CONFIG, components=["moonlight"]), {}, "component list does not match"),
     "inventory length": (lambda: modern(CONFIG, files=[]), {}, "inventory does not match"),
     "inventory names": (lambda: modern(CONFIG, files=[{"path": "application/other.json", "size": 2, "sha256": ""}]), {}, "inventory does not match"),
+    "inventory entry": (lambda: modern(CONFIG, files=["application/config.json"]), {}, "inventory is malformed"),
+    "inventory digest": (lambda: modern(CONFIG, files=[{"path": "application/config.json", "size": 2}]), {}, "inventory is malformed"),
+    "only another computer's files": (lambda: modern({"sunshine/sunshine.log": b""}), {}, "contains no settings"),
+    "conflicting old copies": (lambda: {"big-remote-play/sunshine/sunshine.conf": b"port = 1", "sunshine/sunshine.conf": b"port = 2"}, {}, "conflicting duplicate"),
+    "old backup of logs": (lambda: {"big-remote-play/logs/app.log": b""}, {}, "not a Big Remote Play backup"),
     "unknown component": (lambda: modern({"other/config.json": b"{}"}, components=[]), {}, "unknown component"),
     "sunshine inside application": (lambda: modern({"application/sunshine/sunshine.conf": b""}), {}, "overlapping or transient"),
     "logs inside application": (lambda: modern({"application/logs/app.log": b""}), {}, "overlapping or transient"),
@@ -473,12 +512,13 @@ def test_restore_refuses_special_targets(tmp_path):
     archive = write_archive(tmp_path / "valid.tar.gz", modern({"application/config.json": b"new", "application/history/devices.json": b"new"}))
 
     (backup.config_dir / "config.json").mkdir(parents=True)
-    with pytest.raises(BackupValidationError, match="target is not a regular file"):
+    with pytest.raises(BackupError, match="target is not a regular file") as refusal:
         backup.restore(archive)
+    assert refusal.type is BackupError  # the archive is good, and its owner is not asked for another
 
     (backup.config_dir / "config.json").rmdir()
     (backup.config_dir / "history").symlink_to(outside, target_is_directory=True)
-    with pytest.raises(BackupValidationError, match="restore parent is unsafe"):
+    with pytest.raises(BackupError, match="restore parent is unsafe"):
         backup.restore(archive)
     assert not list(outside.iterdir()) and not (backup.config_dir / "config.json").exists()
 
@@ -488,6 +528,10 @@ def test_backup_refuses_linked_and_oversized_sources(tmp_path, monkeypatch):
     settings(backup, {})
     monkeypatch.setattr(backup_restore, "MAX_FILE_SIZE", 5)
     with pytest.raises(BackupError, match="too large to back up"):
+        backup.create(tmp_path / "settings.tar.gz")
+    monkeypatch.setattr(backup_restore, "MAX_FILE_SIZE", 100)
+    monkeypatch.setattr(backup_restore, "MAX_CONTENT_SIZE", 10)
+    with pytest.raises(BackupError, match="exceed the supported"):
         backup.create(tmp_path / "settings.tar.gz")
     linked = BackupManager(tmp_path / "link", tmp_path / "none", None)
     linked.config_dir.symlink_to(backup.config_dir, target_is_directory=True)

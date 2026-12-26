@@ -63,6 +63,8 @@ _TRANSIENT_TOP_LEVEL = frozenset({"logs", "audio-session.json"})
 # restored certificate pin would fail every call to Sunshine, and a restored
 # plain-text password would replace a newer one in the keyring.
 _TRANSIENT_NAMES = frozenset({"sunshine.log", "sunshine.pid", "sunshine_cert.sha256", "api-password", "secrets.json"})
+# Settings a person may keep as links to their own copies; the program writes through these.
+_LINKABLE = frozenset({("application", "config.json"), ("sunshine", "sunshine.conf"), ("sunshine", "apps.json"), ("moonlight", "Moonlight.conf")})
 _LEGACY_JSON_SECRET_KEYS = frozenset({"auth_key", "api_key", "cf_token"})
 
 
@@ -130,7 +132,8 @@ def _safe_relative(name: str) -> PurePosixPath:
 
 
 def _iter_regular_files(root: Path, *, application: bool = False) -> Iterable[tuple[Path, Path]]:
-    """Yield safe regular files below *root* without following links."""
+    """Yield safe regular files below *root*, following no link but the ones in ``_LINKABLE``."""
+    component = "application" if application else "sunshine"
     if not root.exists():
         return
     if root.is_symlink() or not root.is_dir():
@@ -154,10 +157,12 @@ def _iter_regular_files(root: Path, *, application: bool = False) -> Iterable[tu
             relative = source.relative_to(root)
             if application and relative.parts and relative.parts[0] in _TRANSIENT_TOP_LEVEL:
                 continue
-            if _is_temporary_name(name) or source.is_symlink():
+            if _is_temporary_name(name):
+                continue
+            if source.is_symlink() and ((component, relative.as_posix()) not in _LINKABLE or not source.exists()):
                 continue
             try:
-                file_mode = source.stat(follow_symlinks=False).st_mode
+                file_mode = source.stat().st_mode
             except OSError as error:
                 raise BackupError(f"Could not inspect {source}: {error}") from error
             if not stat.S_ISREG(file_mode):
@@ -223,7 +228,7 @@ class BackupManager:
                 result.append(_Entry(archive_path, component, relative.as_posix(), data))
         moonlight = self.moonlight_file
         if moonlight is not None and moonlight.exists():
-            if moonlight.is_symlink() or not moonlight.is_file():
+            if not moonlight.is_file():
                 raise BackupError("The Moonlight configuration is not a regular file.")
             data = moonlight.read_bytes()
             if len(data) > MAX_FILE_SIZE:
@@ -447,18 +452,18 @@ class BackupManager:
     @staticmethod
     def _assert_safe_root(root: Path) -> None:
         if root.is_symlink():
-            raise BackupValidationError(f"A restore destination is a symbolic link: {root}")
+            raise BackupError(f"A restore destination is a symbolic link: {root}")
         current = root
         while current != current.parent and not current.exists():
             current = current.parent
         if current.is_symlink():
-            raise BackupValidationError(f"A restore destination uses a symbolic link: {current}")
+            raise BackupError(f"A restore destination uses a symbolic link: {current}")
 
     def _current_files(self, component: str) -> dict[str, Path]:
         if component == "moonlight":
             if self.moonlight_file is not None and self.moonlight_file.exists():
-                if self.moonlight_file.is_symlink() or not self.moonlight_file.is_file():
-                    raise BackupValidationError("The Moonlight destination is not a regular file.")
+                if not self.moonlight_file.is_file():
+                    raise BackupError("The Moonlight destination is not a regular file.")
                 return {"Moonlight.conf": self.moonlight_file}
             return {}
         root = self.config_dir if component == "application" else self.sunshine_dir
@@ -468,7 +473,7 @@ class BackupManager:
         relative_path = _safe_relative(relative)
         if component == "moonlight":
             if self.moonlight_file is None or relative != "Moonlight.conf":
-                raise BackupValidationError("Moonlight is not available as a restore destination.")
+                raise BackupError("Moonlight is not available as a restore destination.")
             return self.moonlight_file
         root = self.config_dir if component == "application" else self.sunshine_dir
         return root.joinpath(*relative_path.parts)
@@ -493,9 +498,9 @@ class BackupManager:
         entries = self._new_entries(files) if modern else self._legacy_entries(files)
         components = tuple(sorted({entry.component for entry in entries}))
         for component in components:
-            root = self.moonlight_file if component == "moonlight" else (self.config_dir if component == "application" else self.sunshine_dir)
+            root = {"application": self.config_dir, "sunshine": self.sunshine_dir}.get(component, self.moonlight_file and self.moonlight_file.parent)
             if root is None:
-                raise BackupValidationError("A restore destination is unavailable.")
+                raise BackupError("A restore destination is unavailable.")
             self._assert_safe_root(root)
 
         desired = {(entry.component, entry.relative_path): entry for entry in entries}
@@ -509,24 +514,24 @@ class BackupManager:
 
         # Complete every read and path check before the first mutation.
         for key in sorted(affected):
-            target = self._target(*key)
-            targets[key] = target
+            path = self._target(*key)
+            target = targets[key] = path.resolve() if key in _LINKABLE and path.is_symlink() else path
             if target.exists():
                 if target.is_symlink() or not target.is_file():
-                    raise BackupValidationError(f"A restore target is not a regular file: {target}")
+                    raise BackupError(f"A restore target is not a regular file: {target}")
                 data = target.read_bytes()
                 snapshot_size += len(data)
                 if len(data) > MAX_FILE_SIZE or snapshot_size > MAX_CONTENT_SIZE:
-                    raise BackupValidationError("The current settings are too large to restore transactionally.")
+                    raise BackupError("The current settings are too large to restore transactionally.")
                 if key not in desired and _sanitized_data(key[0], Path(key[1]), data) is None:
                     continue  # create leaves it out, so its absence says nothing
                 snapshots[key] = (data, stat.S_IMODE(target.stat().st_mode))
             else:
                 snapshots[key] = None
-            root = {"application": self.config_dir, "sunshine": self.sunshine_dir}.get(key[0], target.parent)
-            for parent in target.parents:
+            root = {"application": self.config_dir, "sunshine": self.sunshine_dir}.get(key[0], path.parent)
+            for parent in path.parents:
                 if parent.is_symlink() or (parent.exists() and not parent.is_dir()):
-                    raise BackupValidationError(f"A restore parent is unsafe: {parent}")
+                    raise BackupError(f"A restore parent is unsafe: {parent}")
                 if parent == root:
                     break
 
