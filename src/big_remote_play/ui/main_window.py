@@ -340,6 +340,9 @@ class MainWindow(Adw.ApplicationWindow):
         narrow.add_setter(self.welcome_main_box, "margin-end", 12)
         # At phone-like widths the words and the two decisions come first.
         narrow.add_setter(self.home_logo, "pixel-size", 64)
+        # The state goes under the title: side by side, long words do not fit.
+        narrow.add_setter(self.host_view.overview_hero_words, "orientation", Gtk.Orientation.VERTICAL)
+        narrow.add_setter(self.host_view.overview_state_label, "halign", Gtk.Align.START)
         for margin in ("margin-top", "margin-bottom", "margin-start", "margin-end"):
             narrow.add_setter(self.guest_view.content_clamp, margin, 12)
             narrow.add_setter(self.host_view.content_clamp, margin, 12)

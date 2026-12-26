@@ -970,6 +970,7 @@ class HostView(Gtk.Box):
         # View Switcher and Stack
         self.view_stack = Adw.ViewStack()
         self.view_stack.set_hhomogeneous(False)
+        self.view_stack.set_vhomogeneous(False)
         self.view_stack.set_vexpand(False)
 
         server_tools_group = Adw.PreferencesGroup()
@@ -1064,7 +1065,9 @@ class HostView(Gtk.Box):
         self.overview_status_label.set_xalign(0)
         self.overview_status_label.set_wrap(True)
         hero_copy.append(self.overview_status_label)
-        hero_identity.append(hero_copy)
+        self.overview_hero_words = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        self.overview_hero_words.append(hero_copy)
+        hero_identity.append(self.overview_hero_words)
 
         self.overview_hero_actions = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
         self.overview_hero_actions.set_halign(Gtk.Align.END)
@@ -1075,7 +1078,7 @@ class HostView(Gtk.Box):
         self.overview_state_label.add_css_class("offline")
         self.overview_state_label.set_halign(Gtk.Align.END)
         self.overview_hero_actions.append(self.overview_state_label)
-        hero_identity.append(self.overview_hero_actions)
+        self.overview_hero_words.append(self.overview_hero_actions)
         hero.append(hero_identity)
 
         self.overview_start_button.set_halign(Gtk.Align.FILL)
@@ -1534,6 +1537,8 @@ class HostView(Gtk.Box):
         scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         scroll.set_vexpand(True)
         scroll.set_child(clamp)
+        # The tabs share this scroller: each one opens at its beginning.
+        self.view_stack.connect("notify::visible-child-name", lambda *_args: scroll.get_vadjustment().set_value(0))
         self.append(scroll)
 
     # ------------------------------------------------------------------

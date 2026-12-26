@@ -38,6 +38,17 @@ def drain() -> None:
         context.iteration(False)
 
 
+def wait(predicate, timeout=3.0):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        while GLib.MainContext.default().pending():
+            GLib.MainContext.default().iteration(False)
+        if predicate():
+            return True
+        time.sleep(0.01)
+    return predicate()
+
+
 @pytest.fixture
 def ui(tmp_path, monkeypatch):
     if Gdk.Display.get_default() is None:
@@ -95,6 +106,37 @@ def test_sharing_selects_source_before_start_and_keeps_advanced_off_main(ui):
     assert not host.bandwidth_row.is_ancestor(host)
     assert host.overview_start_button.get_accessible_role() == Gtk.AccessibleRole.BUTTON
     assert host.game_mode_row.get_use_subtitle()  # full selected source, not clipped suffix
+
+
+def labels(widget):
+    if isinstance(widget, Gtk.Label):
+        yield widget
+    for child in list(widget.observe_children()):
+        yield from labels(child)
+
+
+def test_each_tab_opens_at_its_beginning(ui):
+    host = ui.host_view
+    ui.navigate_to("host")
+    host.view_stack.set_visible_child_name("support")
+    position = host.content_clamp.get_ancestor(Gtk.ScrolledWindow).get_vadjustment()
+    assert wait(lambda: position.get_upper() > position.get_page_size() + 100)
+    position.set_value(position.get_upper())
+    assert position.get_value() > 0
+    host.view_stack.set_visible_child_name("overview")
+    assert position.get_value() == 0
+
+
+def test_long_words_fit_the_narrowest_window(ui):
+    ui.set_default_size(*ui.get_size_request())
+    assert wait(ui.split_view.get_collapsed)
+    host, guest = ui.host_view, ui.guest_view
+    host.overview_state_label.set_label("Остановлено")
+    for view, words in ((host, "Трансляция с этого компьютера"), (guest, "Choisissez un ordinateur")):
+        ui.navigate_to("host" if view is host else "guest")
+        for label in (label for label in labels(view) if label.has_css_class("title-2")):
+            label.set_label(words)
+        assert not wait(lambda view=view: view.content_clamp.measure(Gtk.Orientation.HORIZONTAL, -1)[0] > ui.get_size_request()[0], timeout=0.3)
 
 
 def test_the_window_changes_no_role_of_a_whole_class(ui):

@@ -10,26 +10,16 @@ import pytest
 gi = pytest.importorskip("gi")
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import GLib, Gtk
+from gi.repository import Gtk
 
 from big_remote_play import paths
 from big_remote_play.ui import performance_monitor as pm
 from big_remote_play.utils.connection_health import ConnectionInfo, Health, Quality
 from test_connection_history import draw
 from test_ui_task_flows import ui as _ui_fixture
+from test_ui_task_flows import wait
 
 ui = _ui_fixture
-
-
-def wait(predicate, timeout=3.0):
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        while GLib.MainContext.default().pending():
-            GLib.MainContext.default().iteration(False)
-        if predicate():
-            return True
-        time.sleep(0.01)
-    return predicate()
 
 
 def player(name, address, ms=None, started=1.0):

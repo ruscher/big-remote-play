@@ -679,6 +679,8 @@ class GuestView(Gtk.Box):
         scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         scroll.set_vexpand(True)
         scroll.set_child(clamp)
+        # The tabs share this scroller: each one opens at its beginning.
+        self.view_stack.connect("notify::visible-child-name", lambda *_args: scroll.get_vadjustment().set_value(0))
         self.append(scroll)
         # Discovery is deliberately lazy, but the first render must already
         # explain how to make the other PC appear instead of showing a blank
@@ -1084,7 +1086,7 @@ class GuestView(Gtk.Box):
         header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
         for m in ["top", "bottom", "start", "end"]:
             getattr(header, f"set_margin_{m}")(12)
-        lbl = Gtk.Label(label=_("Choose a computer"), accessible_role=Gtk.AccessibleRole.HEADING)
+        lbl = Gtk.Label(label=_("Choose a computer"), wrap=True, xalign=0, accessible_role=Gtk.AccessibleRole.HEADING)
         lbl.add_css_class("title-2")
         lbl.set_halign(Gtk.Align.START)
         desc = Gtk.Label(label=_("Start sharing on the game PC. It will appear here."))
