@@ -187,6 +187,15 @@ def game_window_screen() -> tuple[bool, str | None]:
     return True, socket or None
 
 
+def _said_yes(answer: bytes) -> bool:
+    """Whether Sunshine did what it was asked; versions that used Boost wrote the ``status`` as text."""
+    try:
+        status = json.loads(answer).get("status")
+    except (ValueError, AttributeError):
+        return False
+    return status is True or status == "true"
+
+
 _apps_file_lock = threading.Lock()  # the library and a start of sharing both edit it
 
 
@@ -258,9 +267,9 @@ class SunshineHost:
 
         Sunshine uses its own data directory (``$XDG_CONFIG_HOME/sunshine``)
         for relative ``file_apps``, ``file_state`` and similar paths, not the
-        directory of the configuration file it was started with. Seen for
-        real: with ``file_apps = apps.json`` the apps offered to devices came
-        from ``~/.config/sunshine/apps.json``.
+        directory of the configuration file it was started with: with
+        ``file_apps = apps.json`` the apps offered to devices come from
+        ``~/.config/sunshine/apps.json``.
         """
         root = os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
         return Path(root) / "sunshine"
@@ -279,17 +288,14 @@ class SunshineHost:
 
     def ensure_desktop_app(self) -> bool:
         """Add Desktop without erasing the user's apps, environment or path."""
-        app_file = self.apps_file()
-        try:
-            data = json.loads(app_file.read_text()) if app_file.exists() else {"env": {}, "apps": []}
-            if not isinstance(data, dict) or not isinstance(data.get("apps"), list):
+
+        def add(apps: list) -> bool:
+            if any(isinstance(app, dict) and app.get("name") == "Desktop" for app in apps):
                 return False
-            if not any(isinstance(app, dict) and app.get("name") == "Desktop" for app in data["apps"]):
-                data["apps"].append({"name": "Desktop", "cmd": ""})
-                secure_write_text(str(app_file), json.dumps(data, indent=2))
+            apps.append({"name": "Desktop", "cmd": ""})
             return True
-        except (OSError, ValueError):
-            return False
+
+        return self.edit_apps_file(add)
 
     def read_apps_file(self) -> list[dict] | None:
         """The apps in the library file; ``None`` when it cannot be read as one."""
@@ -672,10 +678,7 @@ class SunshineHost:
         if not _PAIRING_ID_RE.fullmatch(pairing_id or ""):
             return False
         status, data = self._api_request("DELETE", "/api/pin", {"pairing_id": pairing_id}, auth)
-        try:
-            return status == 200 and json.loads(data or b"{}").get("status") is True
-        except (ValueError, AttributeError):
-            return False
+        return status == 200 and _said_yes(data)
 
     def discard_abandoned_pairings(self, auth: tuple[str, str] | None = None, *, ss: Callable[[list[str]], str] | None = None) -> int:
         """Cancel waiting pairings whose device is no longer waiting.
@@ -747,12 +750,7 @@ class SunshineHost:
         # Sunshine 2026.914, a wrong PIN is refused after about 10 seconds.
         status, data = self._api_request("POST", "/api/pin", payload, auth, timeout=PIN_ANSWER_TIMEOUT)
         if status == 200:
-            try:
-                reply = json.loads(data)
-                accepted = isinstance(reply, dict) and reply.get("status") is True
-            except (ValueError, TypeError):
-                accepted = False
-            if accepted:
+            if _said_yes(data):
                 return PinResult(True, 200, _("PIN sent successfully"))
             return PinResult(False, 200, _("The PIN did not match. On the other computer, start pairing again and type the new PIN here."))
         return self._pin_failure(status)
@@ -789,11 +787,7 @@ class SunshineHost:
         if status == 401:
             return False, _("Authentication Failed. Check the current password.")
         if status == 200:
-            try:
-                accepted = json.loads(data).get("status") is True
-            except (ValueError, AttributeError):
-                accepted = False
-            return (True, _("Credentials updated successfully")) if accepted else (False, _("Sunshine rejected the credentials"))
+            return (True, _("Credentials updated successfully")) if _said_yes(data) else (False, _("Sunshine rejected the credentials"))
         return False, _("API error: {status}").format(status=status)
 
     def create_user(self, username: str, password: str) -> tuple[bool, str]:
