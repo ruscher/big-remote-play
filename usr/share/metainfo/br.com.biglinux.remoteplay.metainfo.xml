@@ -359,14 +359,15 @@
   <releases>
     <release version="0.0.0" date="1970-01-01">
       <description translate="no">
-        <p>Safer passwords, settings and backups, and a message when something could not be saved.</p>
+        <p>Clearer answers about sharing, devices and networks, and more than 150 fixes.</p>
         <ul>
-          <li>Backups never carry passwords or private-network tokens, and a restore keeps the ones on this computer</li>
-          <li>The restore dialog warns about backups made by someone else; damaged files are refused</li>
-          <li>Settings are never written over a file that could not be read</li>
-          <li>A message appears when your settings could not be saved</li>
-          <li>A password kept in a private file moves into the keyring when there is one; the one Sunshine accepts is kept</li>
-          <li>Clear Everything removes nothing while the keyring is locked</li>
+          <li>Sunshine starts with the session using Share's settings: turn "Start with the session" on again if you used it</li>
+          <li>Sunshine's password is sent only to the Sunshine whose certificate the app knows</li>
+          <li>Disconnect ends the game through Sunshine, without the administrator password</li>
+          <li>Router ports are closed when sharing stops, and the app says when it cannot confirm it</li>
+          <li>A network key or token is replaced only by one that works</li>
+          <li>Backups save and restore settings kept in linked files and folders</li>
+          <li>The keyboard focus stays in place, and large text fits narrow windows</li>
         </ul>
       </description>
     </release>

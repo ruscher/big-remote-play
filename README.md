@@ -304,7 +304,23 @@ How the pieces fit together is described in [architecture](docs/architecture.md)
 
 ## What's new
 
-### Version 26.12.25
+### Version 26.12.26
+
+Every part of the app was checked, and more than 150 defects were fixed. What the app says about sharing, devices and networks is now what really happened.
+
+- **Turn "Start with the session" on again**: if Sunshine already started with your session, select **Start with the session** once more in Sunshine's card in the sidebar. Sunshine then starts with the settings and paired devices you see in **Share**; before, it started with a separate configuration.
+- **Sunshine's certificate is checked**: the app sends Sunshine's password only to the Sunshine it knows. When the certificate changes and your own files cannot confirm it, **Needs attention** says so and offers **Trust the new certificate** ([when to trust it](docs/troubleshooting.md#share-says-sunshines-certificate-changed)).
+- **Disconnect tells what it does**: in **Support**, **Disconnect** ends the game through Sunshine, without the administrator password. Sunshine ends it for everyone who is playing, so the app asks first.
+- **Router ports are closed when sharing stops**: also the ones the router refuses to list. When the router or the firewall cannot confirm the result, the app says that instead of reporting success.
+- **Your screen comes back**: after a stream, the app confirms that the screen returned to its own mode, and never gives a new monitor the mode of the one it replaced.
+- **Private networks answer clearly**: a failed join or sign-in is never shown as connected, a new key or token replaces the saved one only after it works, and the Headscale setup refuses a server behind Cloudflare's proxy, where Tailscale cannot connect.
+- **Backups follow links**: settings kept in a linked file or folder are saved and restored in their real place, and a refused backup or restore says why in your language ([details](docs/backup-restore.md)).
+- **Easier with the keyboard, large text and narrow windows**: the focus stays where you were after an action, and buttons, help topics and messages are shown whole.
+- **Flatpak reaches the computer's own programs**: graphics card, screens, sound and router checks now run on the computer instead of failing inside the sandbox.
+
+### Earlier versions
+
+#### Version 26.12.25
 
 Your passwords, settings and backups are safer, and the app tells you when something could not be saved.
 
@@ -316,8 +332,6 @@ Your passwords, settings and backups are safer, and the app tells you when somet
 - **Clear Everything is all or nothing with a locked keyring**: when the keyring is locked or refuses, it stops before removing any file.
 - **Restoring closes the app when it finishes**: the pages can no longer write the old settings over the restored ones.
 - **Your folders stay as you left them**: saving keeps the permissions of folders that are not the app's own, such as Moonlight's, and keeps files that are links to another place.
-
-### Earlier versions
 
 #### Version 26.12.01
 
