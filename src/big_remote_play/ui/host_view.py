@@ -3552,10 +3552,14 @@ class HostView(Gtk.Box):
         self._pin_worker.submit(submit, finish, failed=lambda error: finish((None, None, str(error) or "error", False)))
 
     def _set_pairing_busy(self, busy: bool) -> None:
+        from .network_common import take_lost_focus
+
         self._pairing_busy = busy
         self.guest_pair_button.set_sensitive(self.is_hosting and not busy)
         self.pair_spinner.set_visible(busy)
         self.pair_entry.set_editable(not busy)
+        if not busy:
+            take_lost_focus(self.guest_pair_button)
 
     def _set_pair_feedback(self, text: str, *, error: bool = False, success: bool = False) -> None:
         """One line under the PIN field; empty restores the waiting state."""
@@ -4130,6 +4134,8 @@ class HostView(Gtk.Box):
         return str(get_string()) if callable(get_string) else _("Full Desktop")
 
     def sync_ui_state(self) -> None:
+        from .network_common import turn_on_again
+
         self.perf_monitor.set_visible(self.is_hosting)
         session = self._game_window_session
         game_closed = self.is_hosting and session is not None and session.get("phase") == "waiting"
@@ -4158,7 +4164,7 @@ class HostView(Gtk.Box):
                 self.overview_start_button.set_tooltip_text(_("Stop sharing"))
                 self.overview_start_button.remove_css_class("suggested-action")
                 self.overview_start_button.add_css_class("destructive-action")
-                self.overview_start_button.set_sensitive(True)
+                turn_on_again(self.overview_start_button)
                 self.overview_start_button.update_property(
                     [Gtk.AccessibleProperty.LABEL, Gtk.AccessibleProperty.DESCRIPTION],
                     [_("Stop sharing"), _("Stop sharing the game from this PC")],
@@ -4214,7 +4220,7 @@ class HostView(Gtk.Box):
                 self.overview_start_button.set_tooltip_text(_("Start sharing"))
                 self.overview_start_button.remove_css_class("destructive-action")
                 self.overview_start_button.add_css_class("suggested-action")
-                self.overview_start_button.set_sensitive(True)
+                turn_on_again(self.overview_start_button)
                 self.overview_start_button.update_property(
                     [Gtk.AccessibleProperty.LABEL, Gtk.AccessibleProperty.DESCRIPTION],
                     [_("Start sharing"), _("Start sharing the game from this PC")],
@@ -5111,12 +5117,12 @@ class HostView(Gtk.Box):
             return False
         self.sharing_transition = None  # announced by sync_ui_state() below
         self.loading_bar.set_visible(False)
-        self.show_error_dialog(_("Error"), message)
         if sunshine_running:
             self._adopt_sharing()  # devices still reach one that did not stop
         else:
             self.is_hosting = False
             self.sync_ui_state()
+        self.show_error_dialog(_("Error"), message)
         return False
 
     def _launch_game_direct(self):
