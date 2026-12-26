@@ -7,10 +7,10 @@ from __future__ import annotations
 
 import json
 import os
-from pathlib import Path
 import stat
 import subprocess
 import threading
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -18,6 +18,7 @@ import pytest
 
 from big_remote_play.guest.moonlight_client import MoonlightClient
 from big_remote_play.host.sunshine_manager import SunshineHost
+from big_remote_play.integration_contracts import sunshine_stream_ports, sunshine_web_ui_port
 from big_remote_play.utils.config import Config
 from big_remote_play.utils.moonlight_config import MoonlightConfigManager
 
@@ -265,6 +266,7 @@ def test_reset_streaming_preferences_keeps_pairing_identity(mooncfg):
 def test_restore_uses_actual_flatpak_destination(tmp_path, monkeypatch, mooncfg):
     import io
     import tarfile
+
     from big_remote_play.utils.backup_restore import BackupManager
 
     config = tmp_path / "brp"
@@ -284,6 +286,7 @@ def test_restore_uses_actual_flatpak_destination(tmp_path, monkeypatch, mooncfg)
 def test_restore_refuses_existing_symlink_parent(tmp_path, monkeypatch, mooncfg):
     import io
     import tarfile
+
     from big_remote_play.utils.backup_restore import BackupManager, BackupValidationError
 
     target = tmp_path / "outside"
@@ -396,3 +399,15 @@ def test_stream_start_is_read_from_moonlight_protocol_log(monkeypatch, lines, st
     client = MoonlightClient()
     assert client.connect("192.0.2.10")
     assert client.stream_confirmed.wait(1.0) is started
+
+
+@pytest.mark.parametrize("base", [0, 5, 65_515, 70_000])
+def test_a_base_port_without_room_for_the_others_is_refused(base):
+    with pytest.raises(ValueError):
+        sunshine_stream_ports(base)
+
+
+@pytest.mark.parametrize("base", [-1, 65_535])
+def test_a_web_port_outside_the_tcp_range_is_refused(base):
+    with pytest.raises(ValueError):
+        sunshine_web_ui_port(base)

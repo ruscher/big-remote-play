@@ -4,24 +4,22 @@ from __future__ import annotations
 
 import threading
 
-import pytest
-
 import gi
+import pytest
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gtk  # noqa: E402
+from gi.repository import Adw, Gtk
 
-from big_remote_play.private_network.headscale_api import HeadscaleUser  # noqa: E402
-from big_remote_play.private_network.headscale_server import HelperResult  # noqa: E402
-from big_remote_play.private_network.http import ApiErrorKind, ApiResult  # noqa: E402
-from big_remote_play.private_network.models import ConnectionState, OverlayNetwork, ProviderCapabilities, ProviderId, ProviderStatus  # noqa: E402
-from big_remote_play.private_network.zerotier_api import CentralMember  # noqa: E402
-from big_remote_play.ui import network_devices  # noqa: E402
-from big_remote_play.ui.network_common import RowGroup, turn_on_again  # noqa: E402
-
-import test_private_network_ui as pages  # noqa: E402
-from test_private_network_ui import HS_CONNECTED, TS_CONNECTED, ZT_CONNECTED, FakeCentral, FakeHeadscale, FakeService, FakeTailscaleApi, flow_window, headscale_service, texts, wait_for  # noqa: E402
+import test_private_network_ui as pages
+from big_remote_play.private_network.headscale_api import HeadscaleUser
+from big_remote_play.private_network.headscale_server import HelperResult
+from big_remote_play.private_network.http import ApiErrorKind, ApiResult
+from big_remote_play.private_network.models import ConnectionState, OverlayNetwork, ProviderCapabilities, ProviderId, ProviderStatus
+from big_remote_play.private_network.zerotier_api import CentralMember
+from big_remote_play.ui import network_devices
+from big_remote_play.ui.network_common import RowGroup, turn_on_again
+from test_private_network_ui import HS_CONNECTED, TS_CONNECTED, ZT_CONNECTED, FakeCentral, FakeHeadscale, FakeService, FakeTailscaleApi, flow_window, headscale_service, texts, wait_for
 
 display = pages.display
 
@@ -168,7 +166,7 @@ def test_a_key_made_after_back_is_told():
     assert wait_for(lambda: flow.capabilities.can_create_auth_key)
     page = flow._own_computer_page()
     flow.navigation.push(page)
-    pages.press(page, "Create one-time key")
+    pages.press(page, "Create a one-time key")
     assert wait_for(lambda: api.create_auth_key.asked)
     del page
     flow.navigation.pop()
@@ -202,7 +200,7 @@ def test_a_second_request_keeps_the_answer_of_the_first():
     assert wait_for(lambda: "Approve a waiting computer" in texts(flow.root_box))
     entry_in(flow.root_box).set_text(CODE)
     pages.press(flow.root_box, "Approve")
-    pages.press(flow.root_box, "Create one-time key")
+    pages.press(flow.root_box, "Create a one-time key")
     assert wait_for(lambda: "Key created" in texts(flow.root_box))
     api.register_node.go_on.set()
     assert wait_for(lambda: "Device approved" in toasts)

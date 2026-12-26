@@ -24,7 +24,7 @@ from big_remote_play.host import input_priority as ip
 ORIGINAL_HELPER_ARGV = ip.helper_argv  # conftest replaces it for every test
 
 KEYBOARD_KEYS = sum(1 << code for code in range(1, 128))  # Esc .. letters, Enter, Space
-EV = lambda *kinds: sum(1 << kind for kind in kinds)  # noqa: E731
+EV = lambda *kinds: sum(1 << kind for kind in kinds)
 
 
 def device(node: str, name: str, *, virtual: bool = False, ev: int = 0, key: int = 0, rel: int = 0, abs_: int = 0) -> ip.DeviceInfo:
@@ -741,7 +741,7 @@ def test_the_touchscreen_is_paused_like_the_mouse_unless_it_drives_the_controlle
     assert ip.classify(SUNSHINE_TOUCH, pause_touch=False) == "ignored"
     assert ip.classify(SUNSHINE_KEYBOARD, pause_touch=False) == "remote"  # keyboard and mouse still pause
 
-    session, kernel, _messages = session_with([keyboard(), SUNSHINE_KEYBOARD, SUNSHINE_TOUCH])
+    session, _kernel, _messages = session_with([keyboard(), SUNSHINE_KEYBOARD, SUNSHINE_TOUCH])
     assert "/dev/input/event29" in session.remote
     kept = ip.PrioritySession(5, evdev=FakeEvdev(), scan=lambda: [keyboard(), SUNSHINE_KEYBOARD, SUNSHINE_TOUCH], pause_touch=False)
     kept.refresh_devices()

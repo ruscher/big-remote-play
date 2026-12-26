@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -45,8 +46,7 @@ def home(tmp_path: Path) -> Path:
     _steam_app(other / "steamapps", "333", "Runtime Error: The Game", "Runtime Error")
     _steam_app(other / "steamapps", "782330", "DOOM Eternal", "DOOMEternal")
     (root / "steamapps/libraryfolders.vdf").write_text(
-        '"libraryfolders"\n{\n\t"0"\n\t{\n\t\t"path"\t\t"%s"\n\t}\n\t"1"\n\t{\n\t\t"path"\t\t"%s"\n\t}\n\t"2"\n\t{\n\t\t"path"\t\t"/run/media/nobody/Not Mounted/SteamLibrary"\n\t}\n}\n'
-        % (root, other)
+        f'"libraryfolders"\n{{\n\t"0"\n\t{{\n\t\t"path"\t\t"{root}"\n\t}}\n\t"1"\n\t{{\n\t\t"path"\t\t"{other}"\n\t}}\n\t"2"\n\t{{\n\t\t"path"\t\t"/run/media/nobody/Not Mounted/SteamLibrary"\n\t}}\n}}\n'
     )
     heroic = home / ".config/heroic"
     (heroic / "legendaryConfig/legendary").mkdir(parents=True)
@@ -242,9 +242,10 @@ def test_games_already_in_moonlight_are_recognised_by_their_command(home):
 
 
 # ── the dialog ──────────────────────────────────────────────────────────
-import time  # noqa: E402
+import time
 
-from test_ui_task_flows import drain, ui as _ui_fixture  # noqa: E402
+from test_ui_task_flows import drain
+from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
 
@@ -280,3 +281,63 @@ def test_the_library_opens_without_sharing_and_adds_only_the_chosen_games(ui, mo
     finally:
         dialog.close_workers()
         dialog.force_close()
+
+
+@pytest.fixture
+def library_dialog(ui, tmp_path, home):
+    from big_remote_play.host.game_library import GameLibrary as Library
+    from big_remote_play.ui.game_library_dialog import GameLibraryDialog
+
+    dialog = GameLibraryDialog(Library(FakeSunshine(tmp_path), lambda: None), GameDetector(home, which=_which({"steam", "lutris", "heroic"})))
+    assert _wait(lambda: dialog._games and dialog._library_rows)
+    yield dialog
+    dialog.close_workers()
+
+
+def test_chosen_games_stay_chosen_while_the_list_is_filtered(library_dialog):
+    keys = list(library_dialog._checks)[:2]
+    for key in keys:
+        library_dialog._checks[key].set_active(True)
+    library_dialog.search_entry.set_text("no such game")
+    assert _wait(lambda: not library_dialog._checks)
+    assert library_dialog.add_button.get_sensitive()
+    library_dialog.search_entry.set_text("")
+    assert _wait(lambda: library_dialog._checks)
+    assert [key for key, check in library_dialog._checks.items() if check.get_active()] == keys
+    library_dialog._checks[keys[0]].set_active(False)
+    assert [game.key for game in library_dialog._selected()] == keys[1:]
+
+
+def test_a_game_added_and_removed_is_not_chosen_again(library_dialog):
+    key = next(iter(library_dialog._checks))
+    library_dialog._checks[key].set_active(True)
+    library_dialog.add_button.emit("clicked")
+    assert _wait(lambda: key in library_dialog._present)
+    library_dialog._remove(next(app for app in library_dialog._state.apps if app_game_key(app) == key))
+    assert _wait(lambda: key not in library_dialog._present and key in library_dialog._checks)
+    assert not library_dialog._checks[key].get_active() and not library_dialog.add_button.get_sensitive()
+
+
+def test_a_game_with_markup_in_its_name_is_listed_as_typed(library_dialog):
+    from gi.repository import Adw
+
+    game = library_dialog._games[0]
+    library_dialog._show_games([replace(game, name="Tom & <b>Jerry</b>")])
+    row = library_dialog._checks[game.key].get_ancestor(Adw.ActionRow)
+    assert row.get_title() == "Tom & <b>Jerry</b>" and not row.get_use_markup()
+
+
+def test_a_game_name_is_shown_as_it_is(library_dialog, monkeypatch):
+    toasts = []
+    monkeypatch.setattr(library_dialog._toast_overlay, "add_toast", toasts.append)
+    library_dialog._notify("Tom & Jerry <2>")
+    assert toasts[0].get_title() == "Tom & Jerry <2>" and not toasts[0].get_use_markup()
+
+
+def test_the_buttons_fit_a_narrow_window_in_any_language(library_dialog):
+    from gi.repository import Gtk
+
+    library_dialog.manual_button.set_label("Adicionar manualmente…")
+    library_dialog.add_button.set_label("Adicionar selecionados")
+    minimum, _natural, _min_baseline, _nat_baseline = library_dialog.add_button.get_parent().measure(Gtk.Orientation.HORIZONTAL, -1)
+    assert minimum <= 320

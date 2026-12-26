@@ -1,16 +1,19 @@
 """Execute novice paths, settings persistence and accessibility in real GTK."""
 
-from pathlib import Path
 import types
+from pathlib import Path
 from unittest.mock import Mock
-import pytest
+
 import gi
+import pytest
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import GLib, Gtk, Adw
+from gi.repository import Adw, GLib, Gtk
+
 from test_pairing_requests import wait_for
-from test_ui_task_flows import ui as _ui_fixture, drain
+from test_ui_task_flows import drain
+from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
 
@@ -199,8 +202,9 @@ def test_hidden_home_does_not_launch_background_network_scans(ui, monkeypatch):
 
 
 def test_every_local_symbolic_icon_is_registered(ui):
-    from big_remote_play import paths
     from gi.repository import Gdk
+
+    from big_remote_play import paths
 
     theme = Gtk.IconTheme.get_for_display(Gdk.Display.get_default())
     assert theme.has_icon("adw-expander-arrow-symbolic"), "An application hicolor index must not shadow native libadwaita resources"
@@ -283,7 +287,7 @@ def test_a_password_the_old_server_still_ignores_is_not_called_changed(ui, monke
 def test_first_passive_discovery_displays_an_empty_state(ui):
     guest = ui.guest_view
     guest._empty_container.set_visible(False)
-    guest.update_hosts_list([], keep_selection=True)
+    guest.update_hosts_list([])
     assert guest._empty_container.get_visible()
     assert not guest._host_scroll.get_visible()
     assert not guest._discover_action.get_visible()

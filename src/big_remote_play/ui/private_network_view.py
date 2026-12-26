@@ -1,24 +1,32 @@
+from typing import ClassVar
+
 import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-import json, re, subprocess, threading, time
-from collections.abc import Callable
-from gi.repository import Adw, GLib, Gtk  # type: ignore
+import json
 import logging
+import re
+import subprocess
+import threading
+import time
+from collections.abc import Callable
+
+from gi.repository import Adw, GLib, Gtk
 
 _log = logging.getLogger("big-remoteplay")
-from big_remote_play.utils.i18n import _
-from big_remote_play.utils.icons import create_icon_widget
 from big_remote_play import paths
 from big_remote_play.private_network.models import ConnectionState, ProviderId
 from big_remote_play.private_network.redaction import redact
-from big_remote_play.utils.secure_io import read_json_object, secure_write_text
+from big_remote_play.utils.i18n import _
+from big_remote_play.utils.icons import create_icon_widget
 from big_remote_play.utils.secret_store import SecretKey, SecretStore, SecretStoreUnavailable
+from big_remote_play.utils.secure_io import read_json_object, secure_write_text
 from big_remote_play.utils.uri import open_uri
 from big_remote_play.utils.vpn_accounts import APPROVAL_LINE, TailscaleConnection, VPNAccountManager, valid_zerotier_network_id
-from .components import content_dialog, content_page, action_row, boxed_rows, intro, note, name_icon_button, weakly
-from .network_common import WindowNavigator, Worker, administrator_sign_in_words, copy_row, in_stack, push_page, turn_on_again
+
+from .components import action_row, boxed_rows, content_dialog, content_page, intro, name_icon_button, note, weakly
+from .network_common import Worker, administrator_sign_in_words, copy_row, in_stack, push_page, turn_on_again
 
 
 def show_simple_instructions(parent, title_text, items, *, navigation: Adw.NavigationView | None = None):
@@ -125,7 +133,6 @@ def show_create_zerotier_steps(parent, *, navigation: Adw.NavigationView | None 
 # directory; tests may point it at a file.
 HISTORY_FILE: str | None = None
 _SECRET_STORE = SecretStore()
-_HISTORY_SECRET_KEYS = {"auth_key", "api_key", "cf_token"}
 # Only what identifies a network is written; older fields such as public or
 # local IP addresses are not carried forward.
 _HISTORY_FIELDS = {"id", "timestamp", "vpn", "domain", "network_id", "name", "web_ui"}
@@ -164,7 +171,7 @@ def provider_connected(vpn_id: str, system_check) -> bool:
             command = getattr(system_check, "zerotier_cmd", None)
             raw = command() if callable(command) else None
             argv = [str(part) for part in raw] if isinstance(raw, (list, tuple)) else ["zerotier-cli"]
-            result = subprocess.run([*argv, "-j", "listnetworks"], capture_output=True, text=True, timeout=10)
+            result = subprocess.run([*argv, "-j", "listnetworks"], check=False, capture_output=True, text=True, timeout=10)
             networks = json.loads(result.stdout) if result.returncode == 0 else []
             return isinstance(networks, list) and any(isinstance(item, dict) and item.get("status") == "OK" for item in networks)
     except (OSError, subprocess.SubprocessError, ValueError, TypeError):
@@ -354,7 +361,7 @@ class ProgressRow(Gtk.Box):
             btn.set_child(create_icon_widget("brp-diagnostics-symbolic", size=16))
             btn.add_css_class("flat")
             btn.add_css_class("circular")
-            accessible_label = log_label or _("Installation Log")
+            accessible_label = log_label or _("Installation log")
             btn.set_tooltip_text(accessible_label)
             btn.update_property([Gtk.AccessibleProperty.LABEL], [accessible_label])
             btn.connect("clicked", lambda b: on_show_log())
@@ -397,11 +404,12 @@ class InstallSection(Gtk.Box):
     never has to find the next button again.
     """
 
-    _NAMES = {"tailscale": "Tailscale", "zerotier": "ZeroTier", "headscale": "Tailscale"}
+    _NAMES: ClassVar[dict[str, str]] = {"tailscale": "Tailscale", "zerotier": "ZeroTier", "headscale": "Tailscale"}
 
     def __init__(self, vpn_id, main_window, *, on_installed=None, on_found=None, on_dismiss=None, install_label: str = ""):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         from big_remote_play.utils import dependencies
+
         from .dependency_installer import ComponentChecklist
 
         self.vpn_id = vpn_id
@@ -439,12 +447,12 @@ class ConnectPage(Adw.Bin):
     Headscale has its own wizard (:mod:`headscale_wizard`).
     """
 
-    def __init__(self, vpn_id, main_window, add_account=False, auto_start=False, *, navigator=None, prefill: dict | None = None):
+    def __init__(self, vpn_id, main_window, add_account=False, auto_start=False, *, navigator, prefill: dict | None = None):
         super().__init__()
         self.vpn_id = vpn_id
         self.vpn = VPN_META[vpn_id]
         self.main_window = main_window
-        self.navigator = navigator or WindowNavigator(main_window, vpn_id)
+        self.navigator = navigator
         # "Add another account" is a deliberate second sign-in: the page must
         # keep its form even though this PC is already on a network.
         self._add_account = add_account
@@ -570,6 +578,7 @@ class ConnectPage(Adw.Bin):
         self._accounts = None
         if self.vpn_id == "tailscale" and not self._add_account:
             from big_remote_play.private_network.service import default_service
+
             from .tailscale_accounts import TailscaleAccountsGroup
 
             self._accounts = TailscaleAccountsGroup(
@@ -650,7 +659,7 @@ class ConnectPage(Adw.Bin):
 
     def _pages(self) -> Adw.NavigationView | None:
         """The navigation of Connect your devices when this page is one of its steps."""
-        return getattr(self.navigator, "navigation", None)
+        return self.navigator.navigation
 
     def _present_history(self) -> None:
         self._refresh_history()
@@ -914,7 +923,7 @@ class ConnectPage(Adw.Bin):
         vpn_name = str(VPN_META.get(vpn_id, {}).get("name") or vpn_id)
 
         grp = Adw.PreferencesGroup()
-        grp.set_title(_("Connection Details"))
+        grp.set_title(_("Connection details"))
         grp.set_header_suffix(create_icon_widget(VPN_META.get(vpn_id, {}).get("icon", "brp-network-private-symbolic"), size=20))
 
         edit_fields = {}
@@ -988,4 +997,4 @@ class ConnectPage(Adw.Bin):
         _show_log_window(self.main_window, self._c_log, _("Connection Log"))
 
 
-__all__ = ["ConnectPage", "InstallSection", "provider_connected", "ProviderId", "ConnectionState"]
+__all__ = ["ConnectPage", "ConnectionState", "InstallSection", "ProviderId", "provider_connected"]

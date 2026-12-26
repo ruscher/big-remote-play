@@ -6,8 +6,6 @@ router mapping is touched. Every network operation has a short timeout.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
-from dataclasses import dataclass
 import errno
 import http.client
 import ipaddress
@@ -15,6 +13,8 @@ import json
 import re
 import socket
 import subprocess
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 
 from big_remote_play.integration_contracts import SUNSHINE_DEFAULT_BASE_PORT
 
@@ -80,10 +80,6 @@ def tcp_outcome(address: str, port: int, *, timeout: float = 1.5) -> str:
         if error.errno in (errno.EHOSTUNREACH, errno.ENETUNREACH, errno.EACCES, errno.EPERM):
             return "unreachable"
         return "error"
-
-
-def probe_tcp(address: str, port: int, *, timeout: float = 1.5) -> bool:
-    return tcp_outcome(address, port, timeout=timeout) == "open"
 
 
 @dataclass(frozen=True)
@@ -198,13 +194,6 @@ def local_network_facts(runner: Runner = subprocess.run) -> NetworkFacts:
     except (OSError, subprocess.SubprocessError):
         return NetworkFacts()
     return parse_ip_json(result.stdout if result.returncode == 0 else "")
-
-
-def is_cgnat_address(address: str) -> bool:
-    try:
-        return ipaddress.ip_address(address) in _CGNAT
-    except ValueError:
-        return False
 
 
 def active_firewall(runner: Runner = subprocess.run, units: Sequence[str] = ("firewalld", "ufw")) -> str:

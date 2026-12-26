@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
 import weakref
+from collections.abc import Callable
 from types import MethodType
 from typing import Literal
 
@@ -11,7 +11,7 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, GLib, GObject, Gtk, Pango  # type: ignore
+from gi.repository import Adw, GLib, GObject, Gtk, Pango
 
 from big_remote_play.utils.i18n import _
 from big_remote_play.utils.icons import create_icon_widget, set_icon
@@ -216,76 +216,6 @@ def preferences_page(title: str, groups: list[Adw.PreferencesGroup], *, descript
     return page
 
 
-class ChoiceGroup(Adw.PreferencesGroup):
-    """A one-of-many choice as visible radio rows instead of a dropdown.
-
-    Mirrors the small part of the ``Adw.ComboRow`` API the views use
-    (``get_selected``/``set_selected``/``get_selected_item`` plus the
-    ``selected`` and ``selected-item`` notifications) so a combo can be
-    replaced without rewriting its readers.
-    """
-
-    __gtype_name__ = "BrpChoiceGroup"
-
-    selected = GObject.Property(type=int, default=0)
-    selected_item = GObject.Property(type=GObject.Object)
-
-    def __init__(self, labels: list[str], *, subtitles: list[str] | None = None, **kwargs) -> None:
-        super().__init__(**kwargs)
-        self._model = Gtk.StringList.new(list(labels))
-        self._buttons: list[Gtk.CheckButton] = []
-        # Exposed so a caller can react to re-activating the option that is
-        # already selected (picking "Custom" again must reopen its sheet).
-        self.rows: list[Adw.ActionRow] = []
-        for index, label in enumerate(labels):
-            row = Adw.ActionRow(title=label, activatable=True, use_markup=False)
-            row.set_title_lines(0)
-            if subtitles and index < len(subtitles) and subtitles[index]:
-                row.set_subtitle(subtitles[index])
-                row.set_subtitle_lines(0)
-            check = Gtk.CheckButton(valign=Gtk.Align.CENTER)
-            check.update_property([Gtk.AccessibleProperty.LABEL], [label])
-            if subtitles and index < len(subtitles) and subtitles[index]:
-                check.update_property([Gtk.AccessibleProperty.DESCRIPTION], [subtitles[index]])
-            if self._buttons:
-                check.set_group(self._buttons[0])
-            check.connect("toggled", self._on_toggled, index)
-            row.add_prefix(check)
-            row.set_activatable_widget(check)
-            self._buttons.append(check)
-            self.rows.append(row)
-            self.add(row)
-        if self._buttons:
-            self._buttons[0].set_active(True)
-            self.props.selected_item = self._model.get_item(0)
-
-    def _on_toggled(self, button: Gtk.CheckButton, index: int) -> None:
-        if button.get_active():
-            self.set_selected(index)
-
-    def get_selected(self) -> int:
-        return self.props.selected
-
-    def set_selected(self, index: int) -> None:
-        """Select an option, or pass -1 to leave every option unselected."""
-        if index < 0:
-            for button in self._buttons:
-                button.set_active(False)
-            if self.props.selected != -1:
-                self.props.selected = -1
-                self.props.selected_item = None
-            return
-        if index >= len(self._buttons):
-            return
-        self._buttons[index].set_active(True)
-        if self.props.selected != index:
-            self.props.selected = index
-            self.props.selected_item = self._model.get_item(index)
-
-    def get_selected_item(self) -> Gtk.StringObject | None:
-        return self.props.selected_item
-
-
 def show_split_content(split: Adw.NavigationSplitView) -> None:
     """Go to the content page. libadwaita 1.10 writes to the view once idle, even after it was freed."""
 
@@ -355,12 +285,6 @@ def sidebar_dialog(title: str, pages: list[tuple[str, str, Gtk.Widget]], *, widt
 
     categories.select_row(categories.get_row_at_index(0))
     return dialog
-
-
-def add_preferences_intro(page: Adw.PreferencesPage, title: str, description: str, icon: str) -> None:
-    group = Adw.PreferencesGroup()
-    group.add(intro(title, description, icon))
-    page.add(group)
 
 
 def set_row_icon(row: Adw.ActionRow | Adw.ExpanderRow, name: str) -> None:

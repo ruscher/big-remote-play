@@ -23,8 +23,6 @@ one the internet sees.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field
 import http.client
 import ipaddress
 import re
@@ -34,6 +32,8 @@ import struct
 import subprocess
 import threading
 import time
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, field
 
 from .diagnostics import NetworkFacts, local_network_facts
 from .http import _default_transport

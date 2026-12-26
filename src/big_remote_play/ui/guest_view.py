@@ -1,26 +1,32 @@
 from __future__ import annotations
 
+from typing import ClassVar
+
 import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 
-from gi.repository import Gtk, Adw, GLib, Gdk, Pango  # type: ignore
 import logging
+
+from gi.repository import Adw, Gdk, GLib, Gtk, Pango
 
 _log = logging.getLogger("big-remoteplay")
 
 import re
-import threading, time
+import threading
+import time
 from collections.abc import Callable
+
+from big_remote_play.guest.moonlight_client import MoonlightClient
+from big_remote_play.integration_contracts import BRP_DISCOVERY_CODE_LENGTH, MOONLIGHT_FPS_RANGE, SUNSHINE_DEFAULT_BASE_PORT
 from big_remote_play.utils import auto_quality
 from big_remote_play.utils.config import Config
-from big_remote_play.guest.moonlight_client import MoonlightClient
 from big_remote_play.utils.i18n import _, pgettext
 from big_remote_play.utils.icons import create_icon_widget
-from big_remote_play.integration_contracts import BRP_DISCOVERY_CODE_LENGTH, SUNSHINE_DEFAULT_BASE_PORT
 from big_remote_play.utils.moonlight_config import MoonlightConfigManager
-from .components import physical_size, action_row, content_dialog, icon_tile, note, set_row_icon, name_icon_button, preferences_dialog
+
+from .components import action_row, content_dialog, icon_tile, name_icon_button, note, physical_size, preferences_dialog, set_row_icon
 from .network_common import RowGroup, Worker, path_summary
 
 PRIVATE_PROVIDER_NAMES = {"tailscale": "Tailscale", "headscale": "Headscale", "zerotier": "ZeroTier"}
@@ -59,7 +65,6 @@ class GuestView(Gtk.Box):
         # cancelled or invalid.
         self._last_res_idx = 1
         self._last_fps_idx = 1
-        self.discovered_hosts = []
         self.is_connected = False
         self.is_connecting = False
         # The window's sidebar shows whether Connect is running.
@@ -69,6 +74,7 @@ class GuestView(Gtk.Box):
         self._attempt_cancel = threading.Event()
         self._closed = False
         self._stopping = False
+        self._after_stop: Callable[[], object] | None = None
         # Computers the private-network clients know about, merged into the
         # same list as local discovery. Their readiness comes from a probe.
         self._lan_hosts: list[dict] = []
@@ -78,7 +84,11 @@ class GuestView(Gtk.Box):
         self._zerotier_worker = Worker()
         self._zerotier_cancel = threading.Event()
         self._history_worker = Worker()
+        self._screen_worker = Worker()
         self._session_id = ""
+        # The computer being connected to or played on.
+        self.current_host: dict | None = None
+        self._connection_timer = 0  # runs while a stream does
 
         from big_remote_play.utils.logger import Logger
 
@@ -92,7 +102,6 @@ class GuestView(Gtk.Box):
         self.setup_ui()
         # Home must not launch a subnet scan. Begin when Connect is shown.
         self.connect("map", self._on_mapped)
-        self._connection_timer = GLib.timeout_add(1000, self.monitor_connection)
         # The other PC usually starts sharing after this page is already open.
         self._discovery_timer = GLib.timeout_add_seconds(10, self._auto_discover)
 
@@ -173,7 +182,7 @@ class GuestView(Gtk.Box):
         button.add_css_class("suggested-action")
         button.set_size_request(-1, 50)
         button.set_visible(False)
-        button.connect("clicked", lambda _button: self.check_reconnect())
+        button.connect("clicked", lambda _button: self.reconnect(self.current_host))
         group.add(button)
         self.apply_settings_buttons.append(button)
         return group
@@ -329,8 +338,10 @@ class GuestView(Gtk.Box):
         # which is chosen in Share on that computer).
         self.local_screen_row = Adw.ComboRow(title=_("Open on"), use_markup=False)
         self.local_screen_row.set_subtitle(_("The screen of this computer where the game appears"))
+        self.local_screen_row.set_sensitive(False)
         self._local_screens: list = []
-        self._saved_local_screen = ""
+        self._local_screen_names = [""]  # one per choice; "" is Automatic
+        self.local_screen_row.connect("notify::selected", self._on_local_screen_chosen)
         self.refresh_local_screens()
 
         decoding_group = Adw.PreferencesGroup()
@@ -685,9 +696,8 @@ class GuestView(Gtk.Box):
         try:
             display = Gdk.Display.get_default()
             monitor = None
-            if native := self.get_native():
-                if surface := native.get_surface():
-                    monitor = display.get_monitor_at_surface(surface) if display is not None else None
+            if (native := self.get_native()) and (surface := native.get_surface()):
+                monitor = display.get_monitor_at_surface(surface) if display is not None else None
             if monitor is None and display is not None:
                 monitors = display.get_monitors()
                 monitor = monitors.get_item(0) if monitors.get_n_items() else None
@@ -695,15 +705,14 @@ class GuestView(Gtk.Box):
                 width, height = physical_size(monitor)
                 # get_refresh_rate() is in milli-Hz.
                 return width, height, round((monitor.get_refresh_rate() or 60000) / 1000)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - the default size below serves a screen that cannot be read
             _log.debug(f"Cannot read screen metrics: {exc}")
         return 1920, 1080, 60
 
     def _apply_auto_quality(self, force: bool = False) -> None:
         """Write the values this screen and link imply, once per hardware change."""
-        settings = self.config.get("guest", {})
-        settings = settings if isinstance(settings, dict) else {}
-        if not force and not settings.get("auto_quality", True):
+        settings = self._guest_settings()
+        if not force and not self._is_automatic():
             return
 
         width, height, refresh = self._screen_metrics()
@@ -731,17 +740,18 @@ class GuestView(Gtk.Box):
         self._last_res_idx, self._last_fps_idx = resolution_index, fps_index
         self.save_guest_settings()
 
-    def _is_automatic(self) -> bool:
+    def _guest_settings(self) -> dict:
         settings = self.config.get("guest", {})
-        if not isinstance(settings, dict):
-            return True
+        return dict(settings) if isinstance(settings, dict) else {}
+
+    def _is_automatic(self) -> bool:
+        settings = self._guest_settings()
         # Settings written before automatic existed are the user's own choices:
         # detection must not overwrite them on the first launch after an update.
         return bool(settings.get("auto_quality", not settings))
 
     def _set_automatic(self, automatic: bool) -> None:
-        settings = self.config.get("guest", {})
-        settings = settings if isinstance(settings, dict) else {}
+        settings = self._guest_settings()
         settings["auto_quality"] = automatic
         self.config.set("guest", settings)
 
@@ -766,8 +776,7 @@ class GuestView(Gtk.Box):
         self.profile_group.set_description(explanations.get(self.profile_row.get_selected(), summary))
         if hasattr(self, "image_row"):
             self.image_row.set_subtitle(summary)
-        settings = self.config.get("guest", {})
-        settings = settings if isinstance(settings, dict) else {}
+        settings = self._guest_settings()
         if self._is_automatic():
             index = self._AUTOMATIC_PROFILE
         else:
@@ -790,8 +799,7 @@ class GuestView(Gtk.Box):
         index = self.profile_row.get_selected()
         if not 0 <= index <= self._CUSTOM_PROFILE:
             return
-        settings = self.config.get("guest", {})
-        settings = dict(settings) if isinstance(settings, dict) else {}
+        settings = self._guest_settings()
         settings["quality_profile"] = index
         self.config.set("guest", settings)
         if index == self._AUTOMATIC_PROFILE:
@@ -820,44 +828,49 @@ class GuestView(Gtk.Box):
         self.save_guest_settings()
         self._sync_quality_summary()
 
-    def monitor_connection(self):
-        """Monitors Moonlight connection state"""
-        if hasattr(self, "moonlight"):
-            is_running = self.moonlight.is_connected()
+    def monitor_connection(self) -> bool:
+        """Follow the stream once a second until Moonlight ends."""
+        if self._stopping:
+            return True  # what stops it tells the end
+        if not self.moonlight.is_connected():
+            self._connection_timer = 0  # this source ends itself
+            self._stream_ended()
+            self.show_toast(_("Moonlight closed"))
+            return False
+        sound = getattr(self.moonlight, "audio", None)
+        if sound is not None and sound.take_loss_alert():
+            self.show_toast(_("Sound from the game PC is being lost on the way. A wired or less busy connection helps."))
+        take_end = getattr(self.moonlight, "take_stream_end", None)
+        end = take_end() if callable(take_end) else None
+        if end is not None:
+            self.show_stream_lost(end)
+        return True
 
-            sound = getattr(self.moonlight, "audio", None)
-            if is_running and sound is not None and sound.take_loss_alert():
-                self.show_toast(_("Sound from the game PC is being lost on the way. A wired or less busy connection helps."))
-            take_end = getattr(self.moonlight, "take_stream_end", None)
-            end = take_end() if is_running and callable(take_end) else None
-            if end is not None:
-                self.show_stream_lost(end)
-            if is_running:
-                if not self.is_connected:
-                    # Update state if it was disconnected
-                    self.is_connected = True
-                    host_name = self.moonlight.connected_host if self.moonlight.connected_host else "Host"
-                    self.perf_monitor.set_connection_status(host_name, _("Active Session"), True)
-                    self._show_session_card()
+    def _stream_started(self, host: dict) -> None:
+        """Video arrives: only now is this computer playing."""
+        self.is_connected = True
+        self.show_loading(False)
+        self.perf_monitor.set_connection_status(str(host.get("name") or host["ip"]), _("Active Stream"), True)
+        self._show_session_card()
+        for button in self.apply_settings_buttons:
+            button.set_visible(True)
+        if not self._connection_timer:
+            self._connection_timer = GLib.timeout_add(1000, self.monitor_connection)
 
-            else:
-                if self.is_connected or self._session_id:
-                    self._record_session_end()
-                if self.is_connected:
-                    # Detected disconnection
-                    self.is_connected = False
-                    self.perf_monitor.set_connection_status("None", _("Disconnected"), False)
-                    self.perf_monitor.set_peer(None)
-                    self.perf_monitor.stop_monitoring()
-                    self.session_box.set_visible(False)
-
-                    self.show_toast(_("Moonlight closed"))
-
-            # Update UI visibility
-            self.update_ui_state()
-            self._announce_state()
-
-        return True  # Continue polling
+    def _stream_ended(self) -> None:
+        if self._connection_timer:
+            GLib.source_remove(self._connection_timer)
+            self._connection_timer = 0
+        self._record_session_end()
+        self.is_connected = False
+        self.perf_monitor.set_connection_status("None", _("Disconnected"), False)
+        self.perf_monitor.set_peer(None)
+        self.perf_monitor.stop_monitoring()
+        self.session_box.set_visible(False)
+        for button in self.apply_settings_buttons:
+            button.set_visible(False)
+        self._update_all_buttons_state()
+        self._announce_state()
 
     # A delay this long means data piles up on the way: the stream asks for
     # more than the network between the two computers carries.
@@ -871,6 +884,7 @@ class GuestView(Gtk.Box):
         bitrate follows this computer's link to its router, not the internet
         path to a game PC reached through a private network.
         """
+        host = self.current_host  # Moonlight may be closed before the answer
         rate = self.bitrate_scale.get_value()
         # the rate that failed: lower than the slider when the game PC capped it
         effective = getattr(self, "_stream_bitrate_kbps", None)
@@ -902,7 +916,7 @@ class GuestView(Gtk.Box):
             # Saved as a manual value (the scale's own handlers): automatic
             # quality chose the rate that failed.
             self.bitrate_scale.set_value(lower)
-            self.check_reconnect()
+            self.reconnect(host)
 
         dialog.connect("response", respond)
         dialog.present(self)
@@ -935,7 +949,7 @@ class GuestView(Gtk.Box):
         def work() -> None:
             try:
                 result = moonlight_audio.check_playback(AudioManager(), report, alive=alive)
-            except Exception as exc:  # a failed check must not affect the stream
+            except Exception as exc:  # noqa: BLE001 - a failed check must not affect the stream
                 _log.warning("Could not check the stream's sound: %s", exc)
                 return
             GLib.idle_add(show, result)
@@ -946,7 +960,7 @@ class GuestView(Gtk.Box):
         """The computer being played on: its name, then measured quality."""
         from big_remote_play.utils.connection_health import ConnectionInfo, valid_address
 
-        host = (getattr(self, "current_host_ctx", {}) or {}).get("host", {}) or {}
+        host = self.current_host or {}
         address = valid_address(str(getattr(self.moonlight, "connected_host", None) or host.get("ip") or "")) or ""
         name = str(host.get("name") or address or _("Other computer"))
         self.perf_monitor.set_peer(address or None, name)
@@ -958,20 +972,11 @@ class GuestView(Gtk.Box):
         if self.is_connected and infos:
             self.session_card.update(infos[0])
 
-    def update_ui_state(self):
-        c = self.is_connected
-        # The card must remain visible so the "Stop" button is accessible
-        if hasattr(self, "connect_card"):
-            self.connect_card.set_visible(True)
-        for button in getattr(self, "apply_settings_buttons", []):
-            button.set_visible(c)
-
-        # Update connection buttons state
-        self._update_all_buttons_state()
-
     def _update_all_buttons_state(self):
-        is_connecting = getattr(self, "is_connecting", False)
+        is_connecting = self.is_connecting
         connected = self.is_connected
+        for button in self.apply_settings_buttons:
+            button.set_sensitive(not self._stopping)
         if self._stopping:
             for name in ("main_connect_btn", "manual_connect_btn", "pin_connect_btn"):
                 button = getattr(self, name, None)
@@ -980,14 +985,14 @@ class GuestView(Gtk.Box):
             return
 
         # Helper to update a button
-        def update_btn(btn, label_widget, spinner, default_text, default_sensitive=True):
+        def update_btn(btn, label_widget, spinner, default_text):
             button = getattr(self, btn, None)
             label = getattr(self, label_widget, None)
             progress = getattr(self, spinner, None)
             if button is None or label is None or progress is None:
                 return  # construction or teardown: no half-built state update
             active = connected or is_connecting
-            button.set_sensitive(True if active else default_sensitive)
+            button.set_sensitive(True)
             button.remove_css_class("suggested-action" if active else "destructive-action")
             button.add_css_class("destructive-action" if active else "suggested-action")
             label.set_label(_("Stop") if active else default_text)
@@ -999,38 +1004,27 @@ class GuestView(Gtk.Box):
 
         # Discover: a computer card connects; this button stops the attempt
         # or the stream and exists only while there is one.
-        selected_host = self.selected_host_card_data
-        has_host = selected_host is not None
-        update_btn(
-            "main_connect_btn",
-            "connect_btn_label",
-            "connect_btn_spinner",
-            _("Connect"),
-            default_sensitive=has_host,
-        )
-
-        if hasattr(self, "main_connect_btn"):
-            active = connected or is_connecting
-            self.main_connect_btn.set_visible(active)
-            name = str(selected_host.get("name") or selected_host.get("ip")) if selected_host else ""
-            self.main_connect_btn.update_property([Gtk.AccessibleProperty.DESCRIPTION], [_("Stop") if active else _("Pick the PC that is sharing the game.")])
-            status = getattr(self, "connect_status", None)
-            if status is not None:
-                if connected:
-                    text = _("Playing on {name}").format(name=name) if name else ""
-                elif is_connecting:
-                    text = _("Connecting to {name}…").format(name=name) if name else _("Connecting…")
-                else:
-                    text = ""
-                status.set_label(text)
-                status.set_visible(bool(text))
-            for card, host in getattr(self, "_host_cards", []):
-                # One computer at a time; the one in use says so.
-                card.set_sensitive(not active)
-                if active and selected_host is not None and host.get("ip") == selected_host.get("ip"):
-                    card.add_css_class("selected")
-                else:
-                    card.remove_css_class("selected")
+        update_btn("main_connect_btn", "connect_btn_label", "connect_btn_spinner", _("Connect"))
+        active = connected or is_connecting
+        host = self.current_host or {}
+        name = str(host.get("name") or host.get("ip") or "")
+        if connected:
+            status = _("Playing on {name}").format(name=name)
+        elif is_connecting:
+            status = _("Connecting to {name}…").format(name=name) if name else _("Connecting…")
+        else:
+            status = ""
+        self._discover_action.set_visible(active)
+        self.main_connect_btn.set_visible(active)
+        self.connect_status.set_label(status)
+        self.connect_status.set_visible(active)
+        for card, listed in self._host_cards:
+            # One computer at a time; the one in use says so.
+            card.set_sensitive(not active)
+            if active and listed.get("ip") == host.get("ip"):
+                card.add_css_class("selected")
+            else:
+                card.remove_css_class("selected")
 
         # Update Manual Button
         update_btn("manual_connect_btn", "manual_btn_label", "manual_btn_spinner", _("Connect"))
@@ -1038,29 +1032,12 @@ class GuestView(Gtk.Box):
         # Update PIN Button
         update_btn("pin_connect_btn", "pin_btn_label", "pin_btn_spinner", _("Find by code"))
 
-    def check_reconnect(self):
-        if self.is_connected and hasattr(self, "current_host_ctx"):
-            self.show_toast(_("Applying settings…"))
-            ctx = self.current_host_ctx
-            if self.is_connected:
-                self.moonlight.disconnect()
-            if ctx["type"] == "auto":
-                self.connect_to_host(ctx["host"])
-            elif ctx["type"] == "manual":
-                self.connect_manual(ctx["ip"], str(ctx["port"]), ctx["ipv6"])
-
-    def check_reconnect_debounced(self):
-        """Checks if reconnection is needed (with debounce)"""
-        # Cancel previous
-        if hasattr(self, "_reconnect_timer") and self._reconnect_timer:
-            GLib.source_remove(self._reconnect_timer)
-
-        self._reconnect_timer = GLib.timeout_add(1000, self._do_reconnect_timer)
-
-    def _do_reconnect_timer(self):
-        self._reconnect_timer = None
-        self.check_reconnect()
-        return False
+    def reconnect(self, host: dict | None) -> None:
+        """Connect to ``host`` with the settings on screen, ending a running stream first."""
+        if host is None:
+            return
+        self.show_toast(_("Applying settings…"))
+        self._stop_connection(then=lambda: self.connect_to_host(host))
 
     def _go_to_private_network(self) -> None:
         root = self._root_window()
@@ -1103,7 +1080,6 @@ class GuestView(Gtk.Box):
         return box
 
     def create_discover_page(self):
-        self.selected_host_card_data = None
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
         header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
         for m in ["top", "bottom", "start", "end"]:
@@ -1246,9 +1222,9 @@ class GuestView(Gtk.Box):
     def _auto_discover(self) -> bool:
         """Keep looking while the page is on screen, so the other PC shows up
         by itself once sharing starts there."""
-        if getattr(self, "_closed", False):
+        if self._closed:
             return False
-        busy = getattr(self, "is_connecting", False) or self.is_connected
+        busy = self.is_connecting or self.is_connected
         if self.get_mapped() and not busy:
             self.discover_hosts(silent=True)
             if time.monotonic() - self._private_refreshed_at >= PRIVATE_REFRESH_SECONDS:
@@ -1258,38 +1234,32 @@ class GuestView(Gtk.Box):
     def discover_hosts(self, silent: bool = False):
         from big_remote_play.utils.network import NetworkDiscovery
 
-        if getattr(self, "_discovery_running", False) or self.is_connected or getattr(self, "is_connecting", False) or self._closed:
+        if getattr(self, "_discovery_running", False) or self.is_connected or self.is_connecting or self._closed:
             return
         self._discovery_running = True
 
         if silent:
-            # A background refresh must not steal the selection or blank the
-            # list the person is reading.
+            # A background refresh must not blank the list the person is reading.
             def on_silent_result(hosts):
                 self._discovery_running = False
-                if not self._closed and not self.is_connected and not getattr(self, "is_connecting", False):
-                    self.update_hosts_list(hosts, keep_selection=True)
+                if not self._closed and not self.is_connected and not self.is_connecting:
+                    self.update_hosts_list(hosts)
                 return False
 
             NetworkDiscovery().discover_hosts(callback=on_silent_result, allow_scan=False)
             return
 
-        self.selected_host_card_data = None
-        self._update_all_buttons_state()
         # Scanning shows the spinner in the list scroller, not the empty state.
         if hasattr(self, "_empty_container"):
             self._empty_container.set_visible(False)
             self._host_scroll.set_visible(True)
-            self._discover_action.set_visible(True)
         self._clear_host_cards()
         self._searching.set_visible(True)
 
         def on_hosts_discovered(hosts):
             self._discovery_running = False
-            if self._closed or self.is_connected or getattr(self, "is_connecting", False):
-                return False
-            self._searching.set_visible(False)
-            self.update_hosts_list(hosts)
+            if not self._closed:
+                self.update_hosts_list(hosts)
             return False
 
         NetworkDiscovery().discover_hosts(callback=on_hosts_discovered)
@@ -1349,7 +1319,7 @@ class GuestView(Gtk.Box):
             with ThreadPoolExecutor(max_workers=4) as pool:
                 identify = getattr(service, "sunshine_identity", None) or (lambda address, port: (service.sunshine_ready(address, port), ""))
                 answers = list(pool.map(lambda c: identify(c.address, c.port) if c.online is not False else (False, ""), candidates))
-            for candidate, (sharing, identity) in zip(candidates, answers):
+            for candidate, (sharing, identity) in zip(candidates, answers, strict=True):
                 host = candidate.as_host()
                 if identity:
                     host["uniqueid"] = identity
@@ -1363,10 +1333,10 @@ class GuestView(Gtk.Box):
             return hosts
 
         def apply(hosts) -> None:
-            if self._closed or self.is_connected or getattr(self, "is_connecting", False):
+            if self._closed or self.is_connected or self.is_connecting:
                 return
             self._private_hosts = hosts
-            self.update_hosts_list(list(self._lan_hosts), keep_selection=True)
+            self.update_hosts_list(list(self._lan_hosts))
 
         self._private_worker.submit(load, apply)
 
@@ -1387,11 +1357,11 @@ class GuestView(Gtk.Box):
                 first["addresses"] = [*first.get("addresses", []), host["ip"], *host.get("addresses", [])]
                 first.setdefault("routes", [first.get("provider", "")]).append(host.get("provider", ""))
                 continue
-            host = dict(host)
+            card = dict(host)
             if identity:
-                by_identity[identity] = host
-            known.add(str(host.get("ip")))
-            merged.append(host)
+                by_identity[identity] = card
+            known.add(str(card.get("ip")))
+            merged.append(card)
         return merged
 
     def _clear_host_cards(self) -> None:
@@ -1399,34 +1369,30 @@ class GuestView(Gtk.Box):
             self.hosts_list.remove(child)
         self._host_cards = []
 
-    def update_hosts_list(self, hosts, keep_selection: bool = False):
+    def update_hosts_list(self, hosts):
         self._lan_hosts = [host for host in hosts if host.get("source") not in ("provider", "found")]
         hosts = self._merge_private(self._lan_hosts)
-        previous = self.selected_host_card_data if keep_selection else None
-        if keep_selection and (hosts or self._empty_container.get_visible()) and hosts == self.listed_hosts():
+        if (hosts or self._empty_container.get_visible()) and hosts == self.listed_hosts():
             return  # nothing changed; leave the cards and the keyboard focus alone
 
         focused = self.get_root().get_focus() if isinstance(self.get_root(), Gtk.Window) else None
         had_focus = focused is not None and focused.is_ancestor(self.hosts_list)
-        self.selected_host_card_data = previous if previous is not None and any(host.get("ip") == previous.get("ip") for host in hosts) else None
+        focused_ip = next((host.get("ip") for card, host in self._host_cards if card is focused), None)
         self._clear_host_cards()
         self._searching.set_visible(False)
         self._update_all_buttons_state()
 
         if not hosts:
-            # Show the uncapped guidance card; hide the grid and the stop
-            # button, which only make sense with computers.
+            # Show the uncapped guidance card in place of the grid.
             while child := self._empty_container.get_first_child():
                 self._empty_container.remove(child)
             self._empty_container.append(self._build_discover_empty_state())
             self._empty_container.set_visible(True)
             self._host_scroll.set_visible(False)
-            self._discover_action.set_visible(False)
             return
 
         self._empty_container.set_visible(False)
         self._host_scroll.set_visible(True)
-        self._discover_action.set_visible(True)
         for host in hosts:
             card = self.create_host_row_custom(host)
             self.hosts_list.append(card)
@@ -1436,14 +1402,13 @@ class GuestView(Gtk.Box):
         self._update_all_buttons_state()
         if had_focus and self._host_cards:
             # A refresh never strands keyboard focus on a removed card.
-            index = next((i for i, (_card, host) in enumerate(self._host_cards) if previous is not None and host.get("ip") == previous.get("ip")), 0)
+            index = next((i for i, (_card, host) in enumerate(self._host_cards) if host.get("ip") == focused_ip), 0)
             self._host_cards[index][0].grab_focus()
 
     def _on_host_chosen(self, host: dict) -> None:
         """Choosing a computer is the whole decision: it connects."""
-        if getattr(self, "is_connecting", False) or self.is_connected or self._stopping:
+        if self.is_connecting or self.is_connected or self._stopping:
             return
-        self.selected_host_card_data = host
         self.connect_to_host(dict(host))
 
     @staticmethod
@@ -1492,7 +1457,6 @@ class GuestView(Gtk.Box):
             [Gtk.AccessibleProperty.LABEL, Gtk.AccessibleProperty.DESCRIPTION],
             [_("Connect to {name}").format(name=name), description],
         )
-        card._brp_host = host
         card.connect("clicked", lambda _card, chosen=host: self._on_host_chosen(chosen))
         return card
 
@@ -1538,20 +1502,11 @@ class GuestView(Gtk.Box):
         port.set_title(_("Port"))
         port.set_text("47989")
 
-        ipv6 = Adw.SwitchRow()
-        ipv6.set_title(_("Use IPv6"))
-
         self.manual_ip_entry = ip
         self.manual_port_entry = port
-        self.manual_ipv6_switch = ipv6
 
         grp.add(ip)
-        # Named for what it holds: "Advanced Settings" already names the host
-        # sheet and the Moonlight page, and this one is two fields.
-        advanced = Adw.ExpanderRow(title=_("Port and IPv6"))
-        advanced.add_row(port)
-        advanced.add_row(ipv6)
-        grp.add(advanced)
+        grp.add(port)
 
         box.append(grp)
 
@@ -1627,20 +1582,17 @@ class GuestView(Gtk.Box):
 
     def on_main_button_clicked(self, source):
         # If connecting (loading) or connected, button becomes "Stop"
-        if getattr(self, "is_connecting", False) or self.is_connected:
+        if self.is_connecting or self.is_connected:
             self.on_cancel_connection(None)
         else:
             # Start connection based on source
-            if source == "discover":
-                if self.selected_host_card_data:
-                    self.connect_to_host(dict(self.selected_host_card_data))
-            elif source == "manual":
-                self.connect_manual(self.manual_ip_entry.get_text(), self.manual_port_entry.get_text(), self.manual_ipv6_switch.get_active())
+            if source == "manual":
+                self.connect_manual(self.manual_ip_entry.get_text(), self.manual_port_entry.get_text())
             elif source == "pin":
                 self.connect_pin(self.pin_entry.get_text())
 
-    _RESOLUTION_BY_INDEX = {0: "1280x720", 1: "1920x1080", 2: "2560x1440", 3: "3840x2160"}
-    _FPS_BY_INDEX = {0: "30", 1: "60", 2: "120"}
+    _RESOLUTION_BY_INDEX: ClassVar[dict[int, str]] = {0: "1280x720", 1: "1920x1080", 2: "2560x1440", 3: "3840x2160"}
+    _FPS_BY_INDEX: ClassVar[dict[int, str]] = {0: "30", 1: "60", 2: "120"}
 
     def _attempt_valid(self, attempt: int) -> bool:
         return not self._closed and attempt == self._attempt_id
@@ -1679,9 +1631,12 @@ class GuestView(Gtk.Box):
         GLib.idle_add(apply)
 
     def connect_to_host(self, host, paired_retry=False, override_check=False):
-        if self._stopping or self._closed:
+        continued = paired_retry or override_check  # the same attempt goes on
+        if self._closed or (self._stopping if continued else self.is_connecting):
             return
-        if getattr(self, "is_connecting", False) and not paired_retry and not override_check:
+        if self.is_connected or self._stopping:
+            # Another computer, or this one again from the history: the running stream ends first.
+            self._stop_connection(then=lambda: self.connect_to_host(host))
             return
         if not paired_retry and not override_check:
             self._attempt_id += 1
@@ -1713,7 +1668,7 @@ class GuestView(Gtk.Box):
         self.perf_monitor.set_target_bandwidth(opts["bitrate"] / 1000)
         # what this stream really asks for (a software-encoding host lowers it)
         self._stream_bitrate_kbps = opts["bitrate"]
-        self.current_host_ctx = {"type": "auto", "host": dict(host)}
+        self.current_host = dict(host)
         self.show_loading(True)
 
         def start_pairing(resolved_host):
@@ -1734,9 +1689,7 @@ class GuestView(Gtk.Box):
 
         def succeeded():
             if self._attempt_valid(attempt):
-                self.show_loading(False)
-                self.perf_monitor.set_connection_status(host["name"], _("Active Stream"), True)
-                self._show_session_card()
+                self._stream_started(host)
                 self._record_session_start(host, requested)
                 self._check_stream_sound(attempt)
             return False
@@ -1747,7 +1700,7 @@ class GuestView(Gtk.Box):
                 self.show_pair_again_dialog(host)
             return False
 
-        def run(host=dict(host)):
+        def run(host: dict) -> None:
             from big_remote_play.private_network.diagnostics import probe_sunshine
             from big_remote_play.utils.moonlight_config import paired_host_certificate
 
@@ -1802,11 +1755,11 @@ class GuestView(Gtk.Box):
                     return
                 self.moonlight.disconnect()
                 GLib.idle_add(not_started)
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - told to the person as a failed connection
                 _log.warning("Connection attempt failed: %s", exc)
                 GLib.idle_add(failed, _("Check that sharing is running on the game PC and that both computers can reach each other."))
 
-        self._connect_thread = threading.Thread(target=run, daemon=True)
+        self._connect_thread = threading.Thread(target=run, args=(dict(host),), daemon=True)
         self._connect_thread.start()
 
     def start_pairing_flow(self, host, attempt=None):
@@ -1853,7 +1806,17 @@ class GuestView(Gtk.Box):
         self._update_all_buttons_state()
         self._announce_state()
 
-    def on_cancel_connection(self, btn):
+    def on_cancel_connection(self, _button) -> None:
+        self._stop_connection()
+
+    def _stop_connection(self, then: Callable[[], object] | None = None) -> None:
+        """End the attempt or the stream off the GTK thread, then call ``then``.
+
+        Asked again while it stops, only what follows changes.
+        """
+        self._after_stop = then
+        if self._stopping:
+            return
         self._attempt_cancel.set()
         self._attempt_id += 1
         self._stopping = True
@@ -1861,28 +1824,35 @@ class GuestView(Gtk.Box):
         self.close_pairing_dialog()
         self.main_connect_btn.set_sensitive(False)
 
-        def stop():
-            self.moonlight.disconnect()
-            # Wait for a process being launched concurrently before permitting
-            # another attempt. The old attempt cannot stop a newer one.
-            for attr in ("_connect_thread", "_pair_thread"):
-                thread = getattr(self, attr, None)
-                if thread is not None:
-                    thread.join(timeout=6)
-
-            def finish():
-                self._stopping = False
-                if not self._closed:
-                    self._update_all_buttons_state()
+        def finish():
+            self._stopping = False
+            if self._closed:
                 return False
+            if self.is_connected:
+                self._stream_ended()
+            self._update_all_buttons_state()
+            after, self._after_stop = self._after_stop, None
+            if after is not None:
+                after()
+            return False
 
-            GLib.idle_add(finish)
+        def stop():
+            try:
+                self.moonlight.disconnect()
+                # Wait for a process being launched concurrently before permitting
+                # another attempt. The old attempt cannot stop a newer one.
+                for attr in ("_connect_thread", "_pair_thread"):
+                    thread = getattr(self, attr, None)
+                    if thread is not None:
+                        thread.join(timeout=6)
+            finally:
+                GLib.idle_add(finish)  # whatever went wrong, Connect works again
 
         threading.Thread(target=stop, daemon=True).start()
 
     def show_pairing_dialog(self, host_ip, pin=None, on_confirm=None, hostname=None):
         self.close_pairing_dialog()
-        body = _("On the game PC:\n1. Open Share my game.\n2. Enter this code under Connect the other PC.\n3. Choose Pair.\n\nKeep this window open. Connection continues after approval.")
+        body = _("On the game PC:\n1. Open Share.\n2. Enter this code under Pair a new device.\n3. Choose Approve.\n\nKeep this window open. Connection continues after approval.")
         dialog = Adw.AlertDialog(heading=_("Approve on the game PC"), body=body)
         dialog.set_body_use_markup(False)
         code = Gtk.Label(label=str(pin or ""), selectable=True, xalign=0.5)
@@ -1914,9 +1884,8 @@ class GuestView(Gtk.Box):
             if display is None:
                 return "1920x1080"
             monitor = None
-            if native := self.get_native():
-                if surface := native.get_surface():
-                    monitor = display.get_monitor_at_surface(surface)
+            if (native := self.get_native()) and (surface := native.get_surface()):
+                monitor = display.get_monitor_at_surface(surface)
             if not monitor:
                 monitors = display.get_monitors()
                 if monitors.get_n_items() > 0:
@@ -1924,12 +1893,12 @@ class GuestView(Gtk.Box):
             if monitor:
                 width, height = physical_size(monitor)
                 return f"{width}x{height}"
-        except Exception:
+        except Exception:  # noqa: BLE001, S110 - the default size below serves a screen that cannot be read
             pass
         return "1920x1080"
 
-    def connect_manual(self, ip, port, ipv6=False):
-        ip = str(ip).strip()
+    def connect_manual(self, ip, port):
+        ip = str(ip).strip().removeprefix("[").removesuffix("]")
         if not ip or any(char.isspace() for char in ip) or "/" in ip or ip.startswith("-"):
             self.show_error_dialog(_("Invalid address"), _("Enter a hostname or IP address, without a URL or spaces."))
             self.manual_ip_entry.grab_focus()
@@ -1941,9 +1910,7 @@ class GuestView(Gtk.Box):
         except ValueError:
             self.show_error_dialog(_("Invalid port"), _("Use a number between 1 and 65535."))
             return
-        port = str(port_number)
-        self.current_host_ctx = {"type": "manual", "ip": ip, "port": port, "ipv6": ipv6}
-        self.connect_to_host({"name": ip, "ip": ip, "port": int(port) if port else 47989})
+        self.connect_to_host({"name": ip, "ip": ip, "port": port_number, "provider": "manual"})
 
     def connect_pin(self, _widget):
         # Reverse Connection via PIN (Custom Feature)
@@ -1953,11 +1920,12 @@ class GuestView(Gtk.Box):
             self.pin_entry.grab_focus()
             return
 
-        if self._stopping or getattr(self, "is_connecting", False):
+        if self._stopping or self.is_connecting:
             return
         self._attempt_id += 1
         self._attempt_cancel = threading.Event()
         attempt = self._attempt_id
+        self.current_host = None  # not known yet
         self.show_loading(True)
         # 1. Resolve PIN to IP via Utils
         from big_remote_play.utils.network import resolve_pin_to_ip
@@ -1978,7 +1946,7 @@ class GuestView(Gtk.Box):
         threading.Thread(target=run_resolve, daemon=True).start()
 
     def _on_pin_resolved(self, ip_info, pin):
-        if not getattr(self, "is_connecting", False):
+        if not self.is_connecting:
             return
         ip = ip_info.get("ip")
         port = ip_info.get("port", 47989)
@@ -1988,7 +1956,7 @@ class GuestView(Gtk.Box):
         self.connect_to_host({"name": hostname, "ip": ip, "port": port}, override_check=True)
 
     def _on_pin_failed(self):
-        if not getattr(self, "is_connecting", False):
+        if not self.is_connecting:
             return
         self.show_loading(False)
         self.show_error_dialog(
@@ -2006,8 +1974,7 @@ class GuestView(Gtk.Box):
         """Record a stream that really started (Moonlight is running)."""
         import socket
 
-        context = getattr(self, "current_host_ctx", {}) or {}
-        provider = str(host.get("provider") or ("manual" if context.get("type") == "manual" else "lan"))
+        provider = str(host.get("provider") or "lan")
         codec = _CODEC_NAMES.get(str(self.moonlight_config.get("videocfg") or "0"), "")
         fields = {
             "host_name": str(host.get("name") or host.get("ip")),
@@ -2020,7 +1987,7 @@ class GuestView(Gtk.Box):
             "fps": int(str(requested.get("fps") or 0)) if str(requested.get("fps") or "0").isdigit() else 0,
             "bitrate_kbps": int(requested.get("bitrate") or 0),
             "codec": codec,
-            "connection_path": "lan" if provider in ("lan", "manual") else "unknown",
+            "connection_path": "lan" if provider == "lan" else "unknown",
         }
         history = self._history()
         moonlight = self.moonlight
@@ -2034,6 +2001,8 @@ class GuestView(Gtk.Box):
 
         def done(session_id: str) -> None:
             self._session_id = session_id
+            if not self.is_connected:
+                self._record_session_end()  # it ended while its start was being written
 
         self._history_worker.submit(work, done, failed=lambda error: _log.warning("History not recorded: %s", error))
 
@@ -2090,6 +2059,7 @@ class GuestView(Gtk.Box):
     def diagnose_host(self, host: dict) -> None:
         from big_remote_play.private_network.models import HostCandidate
         from big_remote_play.private_network.service import default_service
+
         from .network_common import loading_row, message_row
 
         candidate = HostCandidate(
@@ -2102,9 +2072,9 @@ class GuestView(Gtk.Box):
         dialog.connect("closed", lambda *_args: worker.close())
 
         def apply(result) -> None:
-            def check(ok, good, bad, unknown=_("Not checked")):
+            def check(ok, good, bad, unknown=""):
                 if ok is None:
-                    return message_row(unknown, "", "brp-network-idle-symbolic")
+                    return message_row(unknown or _("Not checked"), "", "brp-network-idle-symbolic")
                 return message_row(good if ok else bad, "", "brp-emblem-ok-symbolic" if ok else "dialog-warning-symbolic")
 
             rows = [
@@ -2131,7 +2101,7 @@ class GuestView(Gtk.Box):
             rows.append(technical)
             group.replace(rows)
 
-        worker.submit(lambda: default_service().diagnose(candidate), apply, failed=lambda _error: group.replace([message_row(_("The checks could not run."), "", "dialog-warning-symbolic")]))
+        worker.submit(lambda: default_service().diagnose(candidate), apply, failed=lambda _error: group.replace([message_row(_("The checks could not run"), "", "dialog-warning-symbolic")]))
         dialog.present(self)
 
     def show_pairing_failed_dialog(self, host: dict) -> None:
@@ -2139,7 +2109,7 @@ class GuestView(Gtk.Box):
         dialog = Adw.AlertDialog(
             heading=_("Pairing Error"),
             body=_(
-                "Could not pair with the game PC. Check that the code was entered on the game PC, under Share → 3. Connect the other PC. If Moonlight said that a pairing session already exists, wait a few seconds and try again: the game PC clears the earlier attempt by itself."
+                "Could not pair with the game PC. Check that the code was entered on the game PC, in Share, under Pair a new device. If Moonlight said that a pairing session already exists, wait a few seconds and try again: the game PC clears the earlier attempt by itself."
             ),
         )
         dialog.set_body_use_markup(False)
@@ -2178,7 +2148,7 @@ class GuestView(Gtk.Box):
     _RESOLUTION_RE = re.compile(r"^\s*(\d{3,5})\s*[xX]\s*(\d{3,5})\s*$")
 
     def on_resolution_changed(self, row, _pspec):
-        if getattr(self, "loading_settings", False):
+        if self.loading_settings:
             return
         if row.get_selected() != self._CUSTOM_RESOLUTION_INDEX:
             self._last_res_idx = row.get_selected()
@@ -2205,7 +2175,7 @@ class GuestView(Gtk.Box):
         )
 
     def on_fps_changed(self, row, _pspec):
-        if getattr(self, "loading_settings", False):
+        if self.loading_settings:
             return
         if row.get_selected() != self._CUSTOM_FPS_INDEX:
             self._last_fps_idx = row.get_selected()
@@ -2214,8 +2184,9 @@ class GuestView(Gtk.Box):
 
         def apply_custom(text: str) -> None:
             digits = text.strip()
-            if not digits.isdigit() or not (1 <= int(digits) <= 480):
-                self.show_error_dialog(_("Invalid Frame Rate"), _("Enter a whole number of frames per second (1–480)."))
+            low, high = MOONLIGHT_FPS_RANGE
+            if not digits.isdecimal() or not low <= int(digits) <= high:
+                self.show_error_dialog(_("Invalid Frame Rate"), _("Enter a whole number of frames per second ({low}–{high}).").format(low=low, high=high))
                 self.fps_row.set_selected(self._last_fps_idx)
                 return
             self.custom_fps_val = str(int(digits))
@@ -2273,19 +2244,16 @@ class GuestView(Gtk.Box):
 
     def cleanup(self):
         self._closed = True
-        cancel = getattr(self, "_zerotier_cancel", None)
-        if cancel is not None:
-            cancel.set()
-        for worker in (getattr(self, "_private_worker", None), getattr(self, "_history_worker", None), getattr(self, "_zerotier_worker", None)):
-            if worker is not None:
-                worker.close()
+        self._zerotier_cancel.set()
+        for worker in (self._private_worker, self._history_worker, self._zerotier_worker, self._screen_worker):
+            worker.close()
         self._attempt_cancel.set()
         self._attempt_id += 1
         for attribute in ("_connection_timer", "_discovery_timer"):
             source = getattr(self, attribute, None)
             if source:
                 GLib.source_remove(source)
-                setattr(self, attribute, None)
+                setattr(self, attribute, 0)
         (self.perf_monitor.stop_monitoring() if hasattr(self, "perf_monitor") else None)
 
     def connect_settings_signals(self):
@@ -2305,14 +2273,13 @@ class GuestView(Gtk.Box):
     def _on_manual_quality_change(self, *_args) -> None:
         if self.loading_settings or getattr(self, "_updating_profile", False):
             return
-        settings = self.config.get("guest", {})
-        settings = dict(settings) if isinstance(settings, dict) else {}
+        settings = self._guest_settings()
         settings.update({"auto_quality": False, "quality_profile": self._CUSTOM_PROFILE})
         self.config.set("guest", settings)
         self._sync_quality_summary()
 
     def save_guest_settings(self):
-        if getattr(self, "loading_settings", False):
+        if self.loading_settings:
             return
         # 1. Save to Moonlight.conf (Global Sync)
 
@@ -2327,11 +2294,10 @@ class GuestView(Gtk.Box):
             w, h = "2560", "1440"
         elif idx == 3:
             w, h = "3840", "2160"
-        elif idx == 4:
-            if hasattr(self, "custom_resolution_val") and "x" in str(self.custom_resolution_val):
-                parts = str(self.custom_resolution_val).split("x")
-                if len(parts) >= 2:
-                    w, h = parts[0], parts[1]
+        elif idx == 4 and hasattr(self, "custom_resolution_val") and "x" in str(self.custom_resolution_val):
+            parts = str(self.custom_resolution_val).split("x")
+            if len(parts) >= 2:
+                w, h = parts[0], parts[1]
 
         # FPS
         f_idx = self.fps_row.get_selected()
@@ -2366,65 +2332,69 @@ class GuestView(Gtk.Box):
             self.show_toast(_("Could not save the connection settings. Check file permissions."))
 
         # 2. Save Local Settings (Not in Moonlight.conf or specific to GuestView)
-        s = self.config.get("guest", {})
-        if not isinstance(s, dict):
-            s = {}
+        s = self._guest_settings()
+        s["auto_quality"] = self._is_automatic()
         s["scale_native"] = self.scale_row.get_active()
         s["audio"] = self.audio_row.get_active()
-        s["auto_quality"] = bool(s.get("auto_quality", True))
         s["auto_signature"] = getattr(self, "_auto_signature", "")
         chosen = self._chosen_local_screen()
         if chosen is not None:
-            # A screen that is unplugged now keeps the saved choice for later.
             s["local_screen"] = chosen
         self.config.set("guest", s)
 
     # ── the screen of this computer where Moonlight opens ─────────────────
     def refresh_local_screens(self) -> None:
-        from big_remote_play.guest.local_screens import local_screens, placement_supported
+        from big_remote_play.guest.local_screens import local_screens, placement_supported, primary_connector
 
-        row = self.local_screen_row
-        stored = self.config.get("guest", {})
-        settings: dict = stored if isinstance(stored, dict) else {}
-        self._saved_local_screen = str(settings.get("local_screen", "") or "")
-        supported = placement_supported()
-        try:
-            screens = local_screens() if supported else []
-        except Exception:
-            screens = []
+        if not placement_supported():
+            self.local_screen_row.set_sensitive(False)
+            self.local_screen_row.set_subtitle(_("On this desktop (Wayland) Moonlight opens on the screen you are using."))
+            return
+        self._screen_worker.submit(primary_connector, lambda primary: self._show_local_screens(local_screens(primary=primary)))
+
+    def _show_local_screens(self, screens: list) -> None:
         self._local_screens = screens
-        labels = [_("Automatic")]
+        names, labels = [""], [_("Automatic")]
         for number, screen in enumerate(screens, start=1):
             # TRANSLATORS: one choice of screen, e.g. "2 · DisplayPort-1 · 2560×1080 · main".
             parts = [str(number), screen.connector, f"{screen.width}×{screen.height}"]
             if screen.primary:
                 parts.append(pgettext("screen", "main"))
+            names.append(screen.connector)
             labels.append(" · ".join(parts))
-        missing = bool(self._saved_local_screen) and supported and not any(screen.connector == self._saved_local_screen for screen in screens)
-        loading, self.loading_settings = getattr(self, "loading_settings", False), True
+        saved = str(self._guest_settings().get("local_screen") or "")
+        if saved not in names:
+            # An unplugged screen stays chosen until the person picks another.
+            names.append(saved)
+            labels.append(_("{name} (not connected)").format(name=saved))
+        self._local_screen_names = names
+        loading, self.loading_settings = self.loading_settings, True
         try:
-            row.set_model(Gtk.StringList.new(labels))
-            index = next((i for i, screen in enumerate(screens, start=1) if screen.connector == self._saved_local_screen), 0)
-            row.set_selected(index)
+            self.local_screen_row.set_model(Gtk.StringList.new(labels))
+            self.local_screen_row.set_selected(names.index(saved))
         finally:
             self.loading_settings = loading
-        row.set_sensitive(supported and bool(screens))
-        if not supported:
-            row.set_subtitle(_("On this desktop (Wayland) Moonlight opens on the screen you are using."))
-        elif missing:
-            row.set_subtitle(_("The saved screen ({name}) is not connected; Moonlight opens on the main screen.").format(name=self._saved_local_screen))
+        self.local_screen_row.set_sensitive(bool(screens))
+        self._sync_local_screen_subtitle()
+
+    def _on_local_screen_chosen(self, *_args) -> None:
+        if not self.loading_settings:
+            self.save_guest_settings()
+            self._sync_local_screen_subtitle()
+
+    def _sync_local_screen_subtitle(self) -> None:
+        name = self._local_screen_names[self.local_screen_row.get_selected()]
+        if name and not any(screen.connector == name for screen in self._local_screens):
+            text = _("The saved screen ({name}) is not connected; Moonlight opens on the main screen.").format(name=name)
         else:
-            row.set_subtitle(_("The screen of this computer where the game appears"))
-        if not getattr(self, "_local_screen_signal", 0):
-            self._local_screen_signal = row.connect("notify::selected", lambda *_a: self.save_guest_settings())
+            text = _("The screen of this computer where the game appears")
+        self.local_screen_row.set_subtitle(text)
 
     def _chosen_local_screen(self) -> str | None:
         """The connector chosen, "" for Automatic, ``None`` when nothing can be chosen."""
         if not self.local_screen_row.get_sensitive():
             return None
-        index = self.local_screen_row.get_selected()
-        screens = self._local_screens
-        return screens[index - 1].connector if 1 <= index <= len(screens) else ""
+        return self._local_screen_names[self.local_screen_row.get_selected()]
 
     def local_window_geometry(self) -> str:
         from big_remote_play.guest.local_screens import find_screen, placement_supported
@@ -2493,15 +2463,13 @@ class GuestView(Gtk.Box):
             dec = self.moonlight_config.get("videodec", "0")
             self.hw_decode_row.set_active(dec != "2")
 
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - one bad value never keeps the page from opening
             _log.error(f"Error loading Moonlight global settings: {e}")
 
         # 2. Load Local Settings and the native Moonlight preferences used by
         # the task-specific dialogs.
         try:
-            s = self.config.get("guest", {})
-            if not isinstance(s, dict):
-                s = {}
+            s = self._guest_settings()
             self.scale_row.set_active(bool(s.get("scale_native", True)))
             self.audio_row.set_active(
                 self.moonlight_config.get(
@@ -2520,14 +2488,13 @@ class GuestView(Gtk.Box):
             for key, (row, choices, default) in self._moonlight_combo_rows.items():
                 current = self.moonlight_config.get(key, default)
                 row.set_selected(next((index for index, (value, _label) in enumerate(choices) if value == current), 0))
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - one bad value never keeps the page from opening
             _log.error(f"Error loading guest settings: {exc}")
         finally:
             self._last_res_idx = self.resolution_row.get_selected()
             self._last_fps_idx = self.fps_row.get_selected()
             self.loading_settings = False
-            settings = self.config.get("guest", {})
-            settings = dict(settings) if isinstance(settings, dict) else {}
+            settings = self._guest_settings()
             profile = settings.get("quality_profile")
             if type(profile) is int and 1 <= profile <= len(self._QUALITY_PROFILES) and not self._is_automatic():
                 current = (self.resolution_row.get_selected(), self.fps_row.get_selected(), self.bitrate_scale.get_value())
@@ -2588,8 +2555,7 @@ class GuestView(Gtk.Box):
         if not self.moonlight_config.set_many(defaults):
             self.show_toast(_("Could not reset the connection settings. Check file permissions."))
             return
-        settings = self.config.get("guest", {})
-        settings = settings if isinstance(settings, dict) else {}
+        settings = self._guest_settings()
         settings.update({"scale_native": True, "audio": True, "auto_quality": True, "quality_profile": self._AUTOMATIC_PROFILE, "auto_signature": ""})
         self.config.set("guest", settings)
         self.custom_resolution_val = ""

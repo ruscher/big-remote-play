@@ -10,7 +10,7 @@ import logging
 import os
 import threading
 from pathlib import Path
-from typing import Any
+from typing import Any, ClassVar
 
 from .secure_io import secure_write_text
 
@@ -122,7 +122,7 @@ def _settings_path() -> Path:
 
 
 class MoonlightConfigManager:
-    _shared_state: dict[str, Any] = {}
+    _shared_state: ClassVar[dict[str, Any]] = {}
     _lock = threading.RLock()
 
     def __init__(self) -> None:

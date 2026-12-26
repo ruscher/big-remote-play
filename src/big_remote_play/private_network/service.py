@@ -7,10 +7,10 @@ sees a subprocess, an HTTP header or a credential.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable
-from concurrent.futures import ThreadPoolExecutor
 import logging
 import time
+from collections.abc import Callable, Iterable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from functools import cached_property
 from types import SimpleNamespace
@@ -21,20 +21,20 @@ from big_remote_play.utils.secret_store import SecretStoreUnavailable
 from big_remote_play.utils.system_check import SystemCheck
 from big_remote_play.utils.vpn_accounts import CommandResult, TailscaleProfile, VPNAccountManager
 
+from . import device_list
 from . import tailscale as tailscale_provider
 from . import zerotier as zerotier_provider
+from .cards import CardSummary, summarize
 from .credentials import CredentialInfo, CredentialKind, CredentialStore, validate_client_id, validate_secret
+from .device_list import DeviceListing
 from .diagnostics import NetworkFacts, local_network_facts, probe_sunshine, valid_host
+from .discovery import FoundComputer, FoundStore, SearchResult, find_computers
 from .headscale_api import HeadscaleApi
 from .history import SessionHistory
 from .http import ApiErrorKind, ApiResult, Transport, normalize_base_url
+from .models import ConnectionState, HostCandidate, HostDiagnosis, PeerDevice, ProviderCapabilities, ProviderId, ProviderStatus, Recovery
 from .tailscale_api import TailscaleApi
 from .zerotier_api import ZeroTierCentral
-from . import device_list
-from .cards import CardSummary, summarize
-from .device_list import DeviceListing
-from .discovery import FoundComputer, FoundStore, SearchResult, find_computers
-from .models import ConnectionState, HostCandidate, HostDiagnosis, PeerDevice, ProviderCapabilities, ProviderId, ProviderStatus, Recovery
 
 _log = logging.getLogger("big-remoteplay")
 
@@ -67,14 +67,14 @@ class ReplacementRefused(Exception):
 def _installed(check: Callable[[], bool]) -> bool:
     try:
         return bool(check())
-    except Exception:
+    except Exception:  # noqa: BLE001 - an installation that cannot be checked is not offered as ready
         return False
 
 
 def _tailscale_profiles(manager: VPNAccountManager) -> tuple[TailscaleProfile, ...]:
     try:
         return manager.list_tailscale_profiles().profiles
-    except Exception:
+    except Exception:  # noqa: BLE001 - the overview works without the accounts
         return ()
 
 
@@ -199,7 +199,7 @@ class PrivateNetworkService:
         selected = next((profile for profile in reading.profiles if profile.selected), None)
         try:
             recorded = self.manager._metadata()["tailscale_profiles"].get(selected.profile_id, {}) if selected else {}
-        except Exception:
+        except Exception:  # noqa: BLE001 - the client itself still says which product it is
             selected, recorded = None, {}
         explicit = recorded.get("provider") if isinstance(recorded, dict) else None
         control = reading.control_url
@@ -210,7 +210,7 @@ class PrivateNetworkService:
                 # typed on the Tailscale page) is recorded right from now on.
                 try:
                     self.manager.set_tailscale_metadata(selected.profile_id, provider=owner.value, login_server=control if owner is ProviderId.HEADSCALE else "")
-                except Exception:
+                except Exception:  # noqa: BLE001 - read again, and corrected, at the next status
                     _log.debug("could not correct the recorded product of the Tailscale profile")
                 else:
                     reading.forget_profiles()
@@ -334,7 +334,7 @@ class PrivateNetworkService:
         joined = {network.network_id for network in status.networks if network.state is ConnectionState.CONNECTED}
         try:
             remembered = self.found_store.load()
-        except Exception:
+        except Exception:  # noqa: BLE001 - computers found earlier are a convenience
             return []
         candidates = []
         for network_id in sorted(joined):
@@ -351,7 +351,7 @@ class PrivateNetworkService:
     def zerotier_found(self, network_id: str) -> list[FoundComputer]:
         try:
             return self.found_store.for_network(network_id)
-        except Exception:
+        except Exception:  # noqa: BLE001 - computers found earlier are a convenience
             return []
 
     def find_zerotier_computers(self, network_id: str = "", *, cancel=None, progress=None) -> SearchResult:
@@ -605,7 +605,7 @@ class PrivateNetworkService:
         statuses = self.overview(reading)
         try:
             setup = SetupStore().load()
-        except Exception:
+        except Exception:  # noqa: BLE001 - the cards are shown without the setup
             setup = None
         cards: list[CardSummary] = []
         for status in statuses:
@@ -624,7 +624,7 @@ class PrivateNetworkService:
         """Central's member list, or its refusal, remembered for a minute; never asked without a token."""
         try:
             token = self.credentials.info(CredentialKind.ZEROTIER_API_TOKEN)
-        except Exception:
+        except Exception:  # noqa: BLE001 - an unreadable token is treated as none
             token = None
         if token is None:
             chosen = device_list.zerotier_listing(status, network_id).network_id
@@ -657,7 +657,7 @@ class PrivateNetworkService:
                 # Refusing this user proves the service answers; access is the next step.
                 return bool(node.address) or node.needs_privilege
             return self._tailscale_cli().status(provider).recovery is not Recovery.START_SERVICE
-        except Exception:
+        except Exception:  # noqa: BLE001 - a client that fails does not answer
             return False
 
     # ── ZeroTier local actions ─────────────────────────────────────────────

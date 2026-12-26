@@ -9,11 +9,11 @@ import pytest
 
 pytest.importorskip("gi")
 
-from big_remote_play.host import window_capture  # noqa: E402
-from big_remote_play.ui import host_view  # noqa: E402
-from big_remote_play.utils.network import NetworkDiscovery  # noqa: E402
-from test_performance_monitor import wait  # noqa: E402
-from test_ui_task_flows import ui as _ui_fixture  # noqa: E402
+from big_remote_play.host import window_capture
+from big_remote_play.ui import host_view
+from big_remote_play.utils.network import NetworkDiscovery
+from test_performance_monitor import wait
+from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
 

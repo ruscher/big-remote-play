@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import os
-from pathlib import Path
 import subprocess
 import threading
 import time
+from pathlib import Path
 from types import SimpleNamespace
+from typing import ClassVar
 
 import pytest
 
@@ -120,7 +121,7 @@ def test_cancelled_flatpak_pairing_ends(flatpak):
 class Stubborn:
     """A Moonlight that ignores the stop request."""
 
-    started: list[Stubborn] = []
+    started: ClassVar[list[Stubborn]] = []
 
     def __init__(self, argv, **_kwargs):
         self.args = argv
@@ -156,6 +157,20 @@ def stubborn(monkeypatch):
 
 def test_stream_that_ignores_the_stop_is_killed(stubborn):
     assert stubborn.connect(GAME_PC)
+    stubborn.disconnect()
+    assert Stubborn.started[0].killed and not stubborn.is_connected()
+
+
+def test_a_stream_that_ends_during_the_stop(stubborn, monkeypatch):
+    """The thread that watches the stream forgets it while disconnect() waits."""
+    assert stubborn.connect(GAME_PC)
+    stop = stubborn._stop
+
+    def ends_meanwhile(process, **options):
+        stubborn.process = None
+        stop(process, **options)
+
+    monkeypatch.setattr(stubborn, "_stop", ends_meanwhile)
     stubborn.disconnect()
     assert Stubborn.started[0].killed and not stubborn.is_connected()
 

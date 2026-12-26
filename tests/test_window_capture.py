@@ -15,12 +15,13 @@ import subprocess
 import sys
 import time
 from types import SimpleNamespace
+from typing import ClassVar
 
 import pytest
 from gi.repository import GLib
 
-from big_remote_play.host import game_windows, window_capture as wc
-from big_remote_play.host import x11_windows
+from big_remote_play.host import game_windows, x11_windows
+from big_remote_play.host import window_capture as wc
 
 UUID = "{11111111-2222-3333-4444-555555555555}"
 SOCKET = "brp-game-0123456789ab"
@@ -843,7 +844,7 @@ def test_helper_counts_as_running_while_it_looks_for_the_new_window(monkeypatch)
 
 
 class FakePortal:
-    instances: list = []
+    instances: ClassVar[list] = []
 
     def __init__(self, *_args):
         self.closed = False

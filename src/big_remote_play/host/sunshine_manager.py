@@ -1,20 +1,23 @@
-import logging
-import subprocess, signal, os
 import base64
 import hashlib
 import http.client
 import json
+import logging
+import os
 import re
 import select
+import signal
 import socket
 import ssl
+import subprocess
 import time
-from pathlib import Path
 from collections.abc import Callable
+from pathlib import Path
 from typing import NamedTuple
+
 from big_remote_play import paths
 from big_remote_play.host.controllers import tail
-from big_remote_play.integration_contracts import SUNSHINE_DEFAULT_BASE_PORT, sunshine_web_ui_port
+from big_remote_play.integration_contracts import SUNSHINE_DEFAULT_BASE_PORT, SUNSHINE_SERVICE_UNITS, sunshine_web_ui_port
 from big_remote_play.utils import sunshine_conf
 from big_remote_play.utils.i18n import _
 from big_remote_play.utils.secure_io import secure_write_text
@@ -101,6 +104,17 @@ def _own_sunshine_pids() -> list[int]:
     if result.returncode != 0:
         return []
     return [int(pid) for pid in (result.stdout or "").split() if pid.isdigit() and _is_live_sunshine(int(pid))]
+
+
+def _stop_sunshine_unit() -> None:
+    """Ask systemd to stop a Sunshine it started, which it would start again if it were killed.
+
+    With no such unit, or none running, nothing happens.
+    """
+    try:
+        subprocess.run(["systemctl", "--user", "stop", *SUNSHINE_SERVICE_UNITS], capture_output=True, timeout=STOP_GRACE_SECONDS, check=False)
+    except (OSError, subprocess.SubprocessError) as error:
+        _log.warning("systemd was not asked to stop Sunshine: %s", error)
 
 
 def end_sunshine_process(pid: int, grace: float | None = None) -> bool:
@@ -327,6 +341,7 @@ class SunshineHost:
         sc = sunshine_executable()
         if not sc:
             return False, _("Sunshine executable not found")
+        _stop_sunshine_unit()  # one that waits to start would take the port later
         if self._api_is_reachable():
             # No Sunshine of this user runs, so what answers is another program or another person's Sunshine.
             return False, _("Another program on this computer already uses port {port}, which Sunshine needs. Close it, then start sharing again.").format(port=self.api_port)
@@ -367,7 +382,7 @@ class SunshineHost:
             log_path = self.config_dir / "sunshine.log"
             if log_path.exists() and log_path.stat().st_size > LOG_LIMIT:
                 log_path.unlink()  # a new file, not a shorter one, tells its readers to start again
-            self.log_file = open(log_path, "a", encoding="utf-8")
+            self.log_file = open(log_path, "a", encoding="utf-8")  # noqa: SIM115 - Sunshine writes to it for as long as it runs
 
             process = self.process = subprocess.Popen(
                 cmd,
@@ -410,7 +425,7 @@ class SunshineHost:
             _log.info("Sunshine started (PID: %s)", process.pid)
             return True, None
 
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - told to the person as the reason sharing did not start
             _log.error("Error starting Sunshine: %s", e)
             return False, str(e)  # Return tuple (success, error_message)
 
@@ -420,6 +435,7 @@ class SunshineHost:
         The server this object started comes first, then the one of the PID
         file. Only when neither exists is a Sunshine looked for by its name.
         """
+        _stop_sunshine_unit()
         pids = self._running_pids()
         if not pids:
             _log.info("Sunshine is not running")
@@ -428,7 +444,8 @@ class SunshineHost:
         if process is not None:
             stopped = self._stop_child(process)
         else:
-            stopped = all([end_sunshine_process(pid) for pid in pids])
+            ended = [end_sunshine_process(pid) for pid in pids]
+            stopped = all(ended)
         if not stopped:
             return False
         if hasattr(self, "log_file"):
@@ -487,38 +504,6 @@ class SunshineHost:
             _log.info("The Sunshine of the last start has exited")
         pid_file.unlink(missing_ok=True)
         return _own_sunshine_pids()
-
-    def get_status(self) -> dict:
-        """Gets server status"""
-        return {
-            "running": self.is_running(),
-            "pid": self.pid,
-            "config_dir": str(self.config_dir),
-        }
-
-    def update_apps(self, apps_list: list) -> bool:
-        """
-        Updates application list (apps.json)
-
-        Args:
-            apps_list: List of dictionaries describing apps
-                       Ex: [{'name': 'Steam', 'cmd': 'steam', ...}]
-        """
-        try:
-            import json
-
-            apps_file = self.config_dir / "apps.json"
-
-            # Sunshine apps.json format
-            data = {"env": {"PATH": "$(PATH):$(HOME)/.local/bin"}, "apps": apps_list}
-
-            with open(apps_file, "w") as f:
-                json.dump(data, f, indent=4)
-
-            return True
-        except Exception as e:
-            _log.error(f"Error saving apps.json: {e}")
-            return False
 
     def configure(self, settings: dict) -> bool:
         """Set these options in ``sunshine.conf`` (``None`` removes one); every other line stays.
@@ -648,7 +633,7 @@ class SunshineHost:
             conn.request(method, path, body=body, headers=headers)
             response = conn.getresponse()
             return response.status, response.read()
-        except Exception as exc:
+        except (OSError, http.client.HTTPException) as exc:
             _log.error("Sunshine API request failed: %s", exc)
             return 0, b""
         finally:
@@ -802,7 +787,7 @@ class SunshineHost:
             try:
                 if not json.loads(data).get("status", True):
                     return False, _("Sunshine rejected the credentials")
-            except Exception:
+            except (ValueError, AttributeError):
                 pass
             return True, _("Credentials updated successfully")
         return False, _("API error: {status}").format(status=status)
@@ -826,7 +811,7 @@ class SunshineHost:
         env = os.environ.copy()
         try:
             # argv array, no shell; credentials are not logged.
-            res = subprocess.run([sc, "--creds", new_username, new_password], capture_output=True, text=True, env=env, timeout=15)
+            res = subprocess.run([sc, "--creds", new_username, new_password], check=False, capture_output=True, text=True, env=env, timeout=15)
         except subprocess.TimeoutExpired:
             # Never the exception's own text: it holds the command, password included.
             return False, _("Reset failed: {error}").format(error=_("Sunshine did not answer in time."))
@@ -909,17 +894,6 @@ class SunshineHost:
         match = _CURRENT_GAME_RE.search(body)
         return int(match.group(1)) if response.status == 200 and match else None
 
-    def get_apps(self, auth: tuple[str, str] | None = None) -> list:
-        """Lists configured Sunshine apps (GET /api/apps)."""
-        status, data = self._api_request("GET", "/api/apps", auth=auth)
-        if status != 200 or not data:
-            return []
-        try:
-            obj = json.loads(data)
-        except Exception:
-            return []
-        return obj.get("apps", []) if isinstance(obj, dict) else []
-
     def apps_with_status(self, auth: tuple[str, str] | None = None) -> tuple[int, list[dict] | None]:
         """GET /api/apps with its HTTP status (0: no answer); ``None`` if unusable."""
         status, data = self._api_request("GET", "/api/apps", auth=auth)
@@ -951,27 +925,6 @@ class SunshineHost:
         status, _data = self._api_request("DELETE", f"/api/apps/{index}", auth=auth)
         return status == 200
 
-    def upload_cover(self, key: str, url: str | None = None, data_b64: str | None = None, auth: tuple[str, str] | None = None) -> str:
-        """Uploads box art for an app (POST /api/covers/upload).
-
-        Provide either a url (images.igdb.com only) or base64 image data.
-        Returns the saved cover path, or "" on failure.
-        """
-        if not key or (not url and not data_b64):
-            return ""
-        payload = {"key": key}
-        if url:
-            payload["url"] = url
-        if data_b64:
-            payload["data"] = data_b64
-        status, data = self._api_request("POST", "/api/covers/upload", payload, auth)
-        if status != 200 or not data:
-            return ""
-        try:
-            return json.loads(data).get("path", "")
-        except Exception:
-            return ""
-
     def get_config(self, auth: tuple[str, str] | None = None) -> dict:
         """Fetches the canonical Sunshine config incl. defaults (GET /api/config).
 
@@ -982,7 +935,7 @@ class SunshineHost:
             return {}
         try:
             obj = json.loads(data)
-        except Exception:
+        except ValueError:
             return {}
         return obj if isinstance(obj, dict) else {}
 

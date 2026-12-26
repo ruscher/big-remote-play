@@ -11,6 +11,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from tests.test_game_library import FakeSunshine
+
 from big_remote_play.host.game_library import FILE, SERVER, GameLibrary
 from big_remote_play.host.moonlight_entries import (
     DEFAULT_SETTINGS,
@@ -23,7 +25,6 @@ from big_remote_play.host.moonlight_entries import (
     sunshine_supports_app_overrides,
     wanted_entries,
 )
-from tests.test_game_library import FakeSunshine
 
 SCREENS = [Screen("DP-1", "LG ULTRAWIDE"), Screen("DP-2", "LG HDR WFHD"), Screen("HDMI-A-1", "LG ULTRAWIDE")]
 HELPER = '[{"do":"\\"/usr/bin/python3\\" -I \\"/usr/lib/big-remote-play/big_remote_play/host/stream_display.py\\" prepare --output DP-1 --sdr","undo":"\\"/usr/bin/python3\\" -I \\"/usr/lib/big-remote-play/big_remote_play/host/stream_display.py\\" restore","elevated":false}]'

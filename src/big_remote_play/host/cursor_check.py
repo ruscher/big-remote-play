@@ -31,9 +31,9 @@ user) — see :func:`big_remote_play.host.controllers.unusable_devices`.
 
 from __future__ import annotations
 
+import os
 from collections.abc import Mapping
 from dataclasses import dataclass
-import os
 from pathlib import Path
 
 # What Sunshine writes when the cursor cannot be captured with KMS.

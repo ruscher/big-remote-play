@@ -5,21 +5,23 @@ import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 
-from gi.repository import Gtk, Adw, GLib  # type: ignore
 import logging
+
+from gi.repository import Adw, GLib, Gtk
 
 _log = logging.getLogger("big-remoteplay")
 
-import shutil, threading
+import shutil
+import threading
 from datetime import datetime
 from pathlib import Path
 
-from big_remote_play import __version__
-import big_remote_play.utils.logger as logger
+from big_remote_play import __version__, paths
+from big_remote_play.utils import logger
 from big_remote_play.utils.backup_restore import BackupManager, BackupValidationError
 from big_remote_play.utils.i18n import _
 from big_remote_play.utils.secret_store import SecretStoreUnavailable, retry_keyring
-from big_remote_play import paths
+
 from .components import action_row, weakly
 
 
@@ -128,7 +130,7 @@ class PreferencesWindow(Adw.Window):
             error = None
             try:
                 operation()
-            except Exception as caught:
+            except Exception as caught:  # noqa: BLE001 - reported by finish on the main loop
                 error = caught
             GLib.idle_add(finish, error)
 
@@ -154,7 +156,7 @@ class PreferencesWindow(Adw.Window):
         self._run_storage_task(replace, progress=progress, error_heading=error_heading, on_success=application.quit)
 
     def on_create_backup_clicked(self) -> None:
-        dialog = Gtk.FileDialog(title=_("Create a backup"), initial_name=f"big-remote-play-{datetime.now():%Y-%m-%d}.tar.gz")
+        dialog = Gtk.FileDialog(title=_("Create a backup"), initial_name=f"big-remote-play-{datetime.now().astimezone():%Y-%m-%d}.tar.gz")
 
         def on_chosen(file_dialog, result):
             try:
@@ -227,23 +229,6 @@ class PreferencesWindow(Adw.Window):
         dialog.add_response("ok", _("OK"))
         dialog.present(self)
 
-    def on_verbose_toggled(self, row, _param):
-        enabled = row.get_active()
-        self.config.set("verbose_logging", enabled)
-        self.logger = logger.Logger(force_new=True)
-        self.logger.set_verbose(enabled)
-        self.logger.info(f"Verbose logging {'enabled' if enabled else 'disabled'}")
-
-    def on_clear_logs_clicked(self, button):
-        self.logger.clear_old_logs()
-        diag = Adw.AlertDialog(heading=_("Logs Cleared"), body=_("Old log files have been removed."))
-        diag.add_response("ok", _("OK"))
-        diag.present(self)
-
-    def copy_config_path(self, btn):
-        self.get_clipboard().set(str(paths.CONFIG_DIR))
-        self.add_toast(Adw.Toast.new(_("Path copied!")))
-
     def on_restore_defaults_clicked(self):
         # Updated text as requested
         msg = _("All your changes in Big Remote Play will be restored! This includes Sunshine and Moonlight settings.")
@@ -279,7 +264,7 @@ class PreferencesWindow(Adw.Window):
 
                     self.add_toast(Adw.Toast.new(_("Settings restored! Restart the application to apply all changes.")))
                     self.close()
-                except Exception as e:
+                except Exception as e:  # noqa: BLE001 - told to the person
                     _log.error(f"Error resetting configs: {e}")
                     self.add_toast(Adw.Toast.new(_("Error restoring: {error}").format(error=e)))
 

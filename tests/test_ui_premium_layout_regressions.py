@@ -1,8 +1,7 @@
 """Static guards for the adaptive premium shell and primary user journeys."""
 
-from pathlib import Path
 import re
-
+from pathlib import Path
 
 MAIN = Path("src/big_remote_play/ui/main_window.py")
 HOST = Path("src/big_remote_play/ui/host_view.py")
@@ -12,8 +11,9 @@ STYLE = Path("usr/share/big-remote-play/ui/style.css")
 
 def test_application_menu_preserves_button_accessibility_roles() -> None:
     import pytest
-    from big_remote_play.ui.main_window import MainWindow
     from gi.repository import Adw, Gdk, Gtk
+
+    from big_remote_play.ui.main_window import MainWindow
 
     if Gdk.Display.get_default() is None:
         pytest.skip("GTK display required")
@@ -178,7 +178,6 @@ def test_share_and_access_keep_native_view_stacks_and_distinct_task_icons() -> N
     assert 'self.view_stack.add_titled_with_icon(overview_page, "overview", _("Overview"), "brp-host-symbolic")' in host_source
     assert 'self.view_stack.add_titled_with_icon(config_page, "config", _("Preferences"), "brp-preferences-symbolic")' in host_source
     assert 'self.view_stack.add_titled_with_icon(support_page, "support", _("Support"), "brp-support-symbolic")' in host_source
-    assert "brp-preferences-symbolic" != "brp-support-symbolic"
     assert "support_page.append(self.summary_box)" in host_source
     assert "support_page.append(server_tools_group)" in host_source
     assert "support_page.append(self.support_center)" in host_source

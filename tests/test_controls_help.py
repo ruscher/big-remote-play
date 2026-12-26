@@ -8,7 +8,8 @@ Moonlight's guide and the Android and iOS sources).
 from __future__ import annotations
 
 from big_remote_play.ui import controls_help as help_
-from test_ui_task_flows import drain, ui as _ui_fixture  # noqa: F401
+from test_ui_task_flows import drain
+from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
 

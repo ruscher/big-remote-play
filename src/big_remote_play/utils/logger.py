@@ -25,7 +25,7 @@ class Logger:
         self.log_dir.mkdir(parents=True, exist_ok=True)
 
         # Log file
-        log_file = self.log_dir / f"{name}_{datetime.now().strftime('%Y%m%d')}.log"
+        log_file = self.log_dir / f"{name}_{datetime.now().astimezone().strftime('%Y%m%d')}.log"
 
         # One pair of handlers per logger: every Logger() used to open the log
         # file again and leak the new handle when handlers already existed.

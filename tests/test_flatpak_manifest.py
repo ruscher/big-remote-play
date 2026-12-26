@@ -25,7 +25,7 @@ def _manifest() -> str:
 
 
 def _wrapped_tools() -> set[str]:
-    block = re.search(r"for tool in (.+?); do", _manifest(), re.S)
+    block = re.search(r"for tool in (.+?); do", _manifest(), re.DOTALL)
     assert block, "the host-tool loop is missing from the manifest"
     return set(block.group(1).replace("\\\n", " ").split())
 
@@ -93,7 +93,7 @@ def test_every_host_program_has_a_wrapper() -> None:
 @pytest.mark.parametrize("version,date", [("26.09.19", "2026-09-19"), ("2026.09.19", "2026-09-19")])
 def test_the_bundle_names_its_version_and_date(tmp_path: Path, version: str, date: str) -> None:
     step = next(block for block in re.findall(r"      - \|\n((?:        .*\n)+)", _manifest()) if "1970-01-01" in block)
-    script = re.sub(r"^        ", "", step, flags=re.M).replace("/app/", f"{tmp_path}/")
+    script = re.sub(r"^        ", "", step, flags=re.MULTILINE).replace("/app/", f"{tmp_path}/")
 
     subprocess.run(["sh", "-c", script], cwd=ROOT, env={**os.environ, "BRP_BUILD_VERSION": version}, check=True)
 

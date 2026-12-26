@@ -11,13 +11,13 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw  # noqa: E402
+from gi.repository import Adw
 
-from big_remote_play.ui.host_view import HostView  # noqa: E402
-from big_remote_play.utils.audio import AudioStatus, CapturePlan  # noqa: E402
-from big_remote_play.utils.config import Config  # noqa: E402
-
-from test_ui_task_flows import drain, ui as _ui_fixture  # noqa: E402
+from big_remote_play.ui.host_view import HostView
+from big_remote_play.utils.audio import AudioStatus, CapturePlan
+from big_remote_play.utils.config import Config
+from test_ui_task_flows import drain
+from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
 

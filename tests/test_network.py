@@ -1,8 +1,9 @@
 """NetworkDiscovery.parse_avahi_output (pure parsing, no network)."""
 
-from pathlib import Path
 import socket
+import subprocess
 import threading
+from pathlib import Path
 
 import pytest
 
@@ -109,14 +110,7 @@ def test_parse_ignores_malformed_lines(fake_home: Path) -> None:
 
 def test_parse_drops_virtual_interfaces(fake_home: Path) -> None:
     # Same host announced over physical + docker veth ifaces: only physical kept.
-    lines = "\n".join(
-        [
-            '=;eth0;IPv4;MyHost;_nvstream._tcp;local;;192.168.1.50;47989;"x"',
-            '=;veth71621c2;IPv6;MyHost;_nvstream._tcp;local;;fe80::1;47989;"x"',
-            '=;docker0;IPv6;MyHost;_nvstream._tcp;local;;fe80::2;47989;"x"',
-            '=;br-abc123;IPv6;MyHost;_nvstream._tcp;local;;fe80::3;47989;"x"',
-        ]
-    )
+    lines = '=;eth0;IPv4;MyHost;_nvstream._tcp;local;;192.168.1.50;47989;"x"\n=;veth71621c2;IPv6;MyHost;_nvstream._tcp;local;;fe80::1;47989;"x"\n=;docker0;IPv6;MyHost;_nvstream._tcp;local;;fe80::2;47989;"x"\n=;br-abc123;IPv6;MyHost;_nvstream._tcp;local;;fe80::3;47989;"x"'
     hosts = NetworkDiscovery().parse_avahi_output(lines)
     assert len(hosts) == 1
     assert hosts[0]["ip"] == "192.168.1.50"
@@ -124,25 +118,14 @@ def test_parse_drops_virtual_interfaces(fake_home: Path) -> None:
 
 def test_parse_caps_link_local_to_one_per_host(fake_home: Path) -> None:
     # Two physical interfaces, both link-local: only one entry survives.
-    lines = "\n".join(
-        [
-            '=;eth0;IPv6;V6Host;_nvstream._tcp;local;;fe80::1;47989;"x"',
-            '=;wlan0;IPv6;V6Host;_nvstream._tcp;local;;fe80::2;47989;"x"',
-        ]
-    )
+    lines = '=;eth0;IPv6;V6Host;_nvstream._tcp;local;;fe80::1;47989;"x"\n=;wlan0;IPv6;V6Host;_nvstream._tcp;local;;fe80::2;47989;"x"'
     hosts = NetworkDiscovery().parse_avahi_output(lines)
     assert len(hosts) == 1
     assert hosts[0]["name"] == "V6Host"
 
 
 def test_parse_prefers_ipv4_then_global_then_link_local(fake_home: Path) -> None:
-    lines = "\n".join(
-        [
-            '=;eth0;IPv6;Multi;_nvstream._tcp;local;;fe80::9;47989;"x"',
-            '=;eth0;IPv6;Multi;_nvstream._tcp;local;;2001:db8::5;47989;"x"',
-            '=;eth0;IPv4;Multi;_nvstream._tcp;local;;192.168.1.7;47989;"x"',
-        ]
-    )
+    lines = '=;eth0;IPv6;Multi;_nvstream._tcp;local;;fe80::9;47989;"x"\n=;eth0;IPv6;Multi;_nvstream._tcp;local;;2001:db8::5;47989;"x"\n=;eth0;IPv4;Multi;_nvstream._tcp;local;;192.168.1.7;47989;"x"'
     hosts = NetworkDiscovery().parse_avahi_output(lines)
     # One row per PC: retain alternative addresses for bounded fallback attempts.
     assert len(hosts) == 1
@@ -218,3 +201,14 @@ def test_mdns_name_asks_only_for_ip_literals_and_tolerates_failures():
     assert mdns_name("host.example", runner=never) == ""
     assert mdns_name("10.0.0.5", runner=lambda *a, **k: SimpleNamespace(returncode=1, stdout="")) == ""
     assert mdns_name("10.0.0.5", runner=lambda *a, **k: SimpleNamespace(returncode=0, stdout="10.0.0.5\tbad name;x.local\n")) == ""
+
+
+@pytest.mark.parametrize("port", ["0", "65536", "-1", "http"])
+def test_an_impossible_port_is_no_computer(fake_home: Path, port: str) -> None:
+    assert NetworkDiscovery().parse_avahi_output(_IPV4_LINE.replace(";47989;", f";{port};")) == []
+
+
+@pytest.mark.parametrize("answer, name", [("sala.local", "sala"), ("sala\x1b[2J.local", ""), ("<b>sala</b>.local", "")])
+def test_only_a_plain_mdns_name_is_shown(answer: str, name: str) -> None:
+    reply = subprocess.CompletedProcess([], 0, f"192.0.2.7\t{answer}\n", "")
+    assert network.mdns_name("192.0.2.7", runner=lambda *_args, **_kwargs: reply) == name

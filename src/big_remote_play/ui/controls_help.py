@@ -16,11 +16,11 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gtk  # type: ignore  # noqa: E402
+from gi.repository import Adw, Gtk
 
-from big_remote_play.utils.i18n import _  # noqa: E402
+from big_remote_play.utils.i18n import _
 
-from .components import intro  # noqa: E402
+from .components import intro
 
 # The guide, readable on the phone itself (static page, no service).
 GUIDE_URL = "https://github.com/biglinux/big-remote-play/blob/main/docs/mobile-controls.md"

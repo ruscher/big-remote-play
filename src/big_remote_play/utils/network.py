@@ -6,11 +6,10 @@ import re
 import socket
 import subprocess
 import time
-from typing import List, Dict
-from big_remote_play.utils.i18n import _
 
-from big_remote_play.utils.logger import Logger
 from big_remote_play.integration_contracts import BRP_DISCOVERY_CODE_LENGTH
+from big_remote_play.utils.i18n import _
+from big_remote_play.utils.logger import Logger
 
 # Virtual/container interface prefixes that pollute discovery: a host running
 # Docker (or VPN/bridges) exposes its Sunshine service over every one of these
@@ -69,7 +68,7 @@ def mdns_name(address: str, *, runner=subprocess.run, timeout: float = 1.5) -> s
         parts = line.split()
         if len(parts) == 2 and parts[0] == address:
             name = parts[1].rstrip(".")
-            name = name[: -len(".local")] if name.endswith(".local") else name
+            name = name.removesuffix(".local")
             if name and all(character.isalnum() or character in "-_." for character in name):
                 return name
     return ""
@@ -91,17 +90,17 @@ class NetworkDiscovery:
                 hosts = self.browse_avahi()
                 if not hosts and allow_scan:
                     hosts = self.manual_scan()
-            except Exception:
+            except Exception:  # noqa: BLE001 - the search always answers
                 hosts = self.manual_scan() if allow_scan else []
             hosts = self.drop_this_machine(hosts)
             if callback:
-                from gi.repository import GLib  # type: ignore
+                from gi.repository import GLib
 
                 GLib.idle_add(callback, hosts)
 
         threading.Thread(target=run, daemon=True).start()
 
-    def browse_avahi(self, *, runner=subprocess.run, timeout: float = 5) -> List[Dict]:
+    def browse_avahi(self, *, runner=subprocess.run, timeout: float = 5) -> list[dict]:
         """Computers announcing Sunshine over mDNS.
 
         ``avahi-browse`` resolves every announcement before it exits; one
@@ -126,7 +125,7 @@ class NetworkDiscovery:
         """Every address this machine answers on, plus loopback."""
         addresses = {"127.0.0.1", "::1"}
         try:
-            res = subprocess.run(["ip", "-o", "addr", "show"], capture_output=True, text=True, timeout=3)
+            res = subprocess.run(["ip", "-o", "addr", "show"], check=False, capture_output=True, text=True, timeout=3)
             for line in res.stdout.splitlines():
                 parts = line.split()
                 if len(parts) > 3 and parts[2] in ("inet", "inet6"):
@@ -147,7 +146,7 @@ class NetworkDiscovery:
                 names.add(name.lower().rstrip("."))
         return names
 
-    def drop_this_machine(self, hosts: List[Dict]) -> List[Dict]:
+    def drop_this_machine(self, hosts: list[dict]) -> list[dict]:
         """Remove the local PC: streaming to itself is never the intent.
 
         Sunshine announces itself over mDNS and answers on loopback, so the PC
@@ -164,11 +163,11 @@ class NetworkDiscovery:
             remaining.append(host)
         return remaining
 
-    def parse_avahi_output(self, output: str) -> List[Dict]:
+    def parse_avahi_output(self, output: str) -> list[dict]:
         """
         One computer per service endpoint, with alternative addresses retained.
         """
-        host_map: Dict[tuple[str, str, int], dict] = {}
+        host_map: dict[tuple[str, str, int], dict] = {}
 
         for line in output.split("\n"):
             p = line.split(";")
@@ -230,7 +229,7 @@ class NetworkDiscovery:
             )
         return final_hosts
 
-    def manual_scan(self) -> List[Dict]:
+    def manual_scan(self) -> list[dict]:
         from concurrent.futures import ThreadPoolExecutor
 
         hosts = []
@@ -246,7 +245,7 @@ class NetworkDiscovery:
         # IPv6 Radical Scan: Check neighbor cache and active interfaces
         try:
             # 1. Check neighbor cache
-            res = subprocess.run(["ip", "-6", "neigh", "show"], capture_output=True, text=True, timeout=2)
+            res = subprocess.run(["ip", "-6", "neigh", "show"], check=False, capture_output=True, text=True, timeout=2)
             if res.returncode == 0:
                 for line in res.stdout.splitlines():
                     parts = line.split()
@@ -259,7 +258,7 @@ class NetworkDiscovery:
                                     dev = parts[dev_idx + 1]
                                     if not _is_virtual_iface(dev):
                                         targets.append(f"{ip}%{dev}")
-                            except Exception:
+                            except (OSError, ValueError):
                                 pass
                         else:
                             targets.append(ip)
@@ -267,7 +266,7 @@ class NetworkDiscovery:
             # The neighbour table is used as-is: an `ip -6 neigh flush` needs root
             # (silently fails otherwise) and a loopback multicast ping populates
             # nothing useful, so both were removed.
-        except Exception:
+        except (OSError, subprocess.SubprocessError):
             pass
 
         def check(ip):
@@ -286,7 +285,7 @@ class NetworkDiscovery:
         try:
             with socket.create_connection((ip, port), timeout=timeout):
                 return True
-        except Exception:
+        except (OSError, ValueError):
             return False
 
     def get_local_ip(self) -> str:
@@ -295,14 +294,14 @@ class NetworkDiscovery:
             with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
                 s.connect(("8.8.8.8", 80))
                 return s.getsockname()[0]
-        except Exception:
+        except OSError:
             pass
         # Try IPv6
         try:
             with socket.socket(socket.AF_INET6, socket.SOCK_DGRAM) as s:
                 s.connect(("2001:4860:4860::8888", 80))
                 return s.getsockname()[0]
-        except Exception:
+        except OSError:
             pass
         return ""
 
@@ -323,7 +322,7 @@ class NetworkDiscovery:
         threads = [threading.Thread(target=ask, args=target, daemon=True) for target in _PIN_TARGETS]
         for thread in threads:
             thread.start()
-        for thread, (family, _destination) in zip(threads, _PIN_TARGETS):
+        for thread, (family, _destination) in zip(threads, _PIN_TARGETS, strict=True):
             thread.join(timeout + _PORT_ANSWER_SECONDS)
             if found := answers.get(family):
                 return found
@@ -380,7 +379,7 @@ class NetworkDiscovery:
                         # Ensure IPv6 socket doesn't block IPv4
                         try:
                             s.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 1)
-                        except Exception:
+                        except OSError:
                             pass
                         s.bind(("::", 48011))
                     else:
@@ -396,12 +395,12 @@ class NetworkDiscovery:
                                     sock.sendto(f"I_HAVE_PIN {name}".encode(), addr)
                                 elif text == QUESTION:
                                     sock.sendto(answer_for(name, port), addr)
-                            except Exception:
+                            except Exception:  # noqa: BLE001, S110 - one bad datagram never ends the listener
                                 pass
                         sock.close()
 
                     threading.Thread(target=listener, args=(s,), daemon=True).start()
-                except Exception:
+                except OSError:
                     pass
 
         run()
@@ -414,10 +413,10 @@ class NetworkDiscovery:
         """
         for url in ["ipinfo.io/ip", "checkip.amazonaws.com"]:
             try:
-                res = subprocess.run(["curl", "-fsS", "-4", "--connect-timeout", "3", "--max-time", "5", "https://" + url], capture_output=True, text=True, timeout=6)
+                res = subprocess.run(["curl", "-fsS", "-4", "--connect-timeout", "3", "--max-time", "5", "https://" + url], check=False, capture_output=True, text=True, timeout=6)
                 if res.returncode == 0 and res.stdout.strip():
                     return res.stdout.strip()
-            except Exception:
+            except (OSError, subprocess.SubprocessError):
                 pass
         return ""
 
@@ -425,10 +424,10 @@ class NetworkDiscovery:
         """Public IPv6, or "" if it cannot be determined."""
         for url in ["ifconfig.me", "icanhazip.com"]:
             try:
-                res = subprocess.run(["curl", "-fsS", "-6", "--connect-timeout", "3", "--max-time", "5", "https://" + url], capture_output=True, text=True, timeout=6)
+                res = subprocess.run(["curl", "-fsS", "-6", "--connect-timeout", "3", "--max-time", "5", "https://" + url], check=False, capture_output=True, text=True, timeout=6)
                 if res.returncode == 0 and res.stdout.strip():
                     return res.stdout.strip()
-            except Exception:
+            except (OSError, subprocess.SubprocessError):
                 pass
         return ""
 

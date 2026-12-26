@@ -28,19 +28,19 @@ Contract (see docs/audio-architecture.md):
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Mapping
-from dataclasses import dataclass, field, replace
 import array
 import json
 import logging
 import math
 import os
-from pathlib import Path
 import re
 import secrets
 import subprocess
 import threading
 import time
+from collections.abc import Callable, Iterable, Mapping
+from dataclasses import dataclass, field, replace
+from pathlib import Path
 
 from big_remote_play.utils.i18n import _
 
@@ -226,9 +226,6 @@ class AudioGraph:
             if source is not None and source.monitor_of == output_name:
                 return source.name
         return None
-
-    def microphones(self) -> list[AudioSource]:
-        return [s for s in self.sources if not s.is_monitor]
 
     def recorded_output(self, stream: AudioStream) -> str:
         """The output whose monitor ``stream`` records, ``""`` for a microphone."""
@@ -871,10 +868,6 @@ class AudioManager:
     def get_passive_sinks(self) -> list[dict[str, str]]:
         """Outputs that may be chosen explicitly, as ``{"id", "name", "description"}``."""
         return [{"id": o.index, "name": o.name, "description": o.description} for o in manual_outputs(self.snapshot(streams=False))]
-
-    def get_default_sink(self) -> str | None:
-        result = self._pactl("get-default-sink")
-        return result.stdout.strip() if result is not None and result.returncode == 0 else None
 
     def set_default_sink(self, sink_name: str) -> bool:
         result = self._pactl("set-default-sink", sink_name)
@@ -1608,7 +1601,7 @@ class AudioRoutingSession:
             return []
         try:
             family = self.game_family(scope.pid) if scope.pid > 1 else frozenset()
-        except Exception as exc:  # /proc unreadable: names still work
+        except Exception as exc:  # noqa: BLE001 - /proc unreadable: names still work
             _log.warning("[AUDIO] Could not read the game's processes: %s", exc)
             family = frozenset()
         names = {name.casefold() for name in scope.names if len(name) >= 3}
@@ -1636,12 +1629,12 @@ class AudioRoutingSession:
                 moved = True
         if moved:
             graph = self.manager.snapshot() or graph
-        if self.mix_module and not any(graph.recorded_output(c) == CALL_MIX_SINK for c in graph.sunshine_captures()):
-            if self.manager.unload_owned_module(self.mix_module, self.token) or graph.output(CALL_MIX_SINK) is None:
-                self.mix_module = ""
-                self.capture_origins = {}
-                self._save()
-                graph = self.manager.snapshot() or graph
+        recording = any(graph.recorded_output(c) == CALL_MIX_SINK for c in graph.sunshine_captures())
+        if self.mix_module and not recording and (self.manager.unload_owned_module(self.mix_module, self.token) or graph.output(CALL_MIX_SINK) is None):
+            self.mix_module = ""
+            self.capture_origins = {}
+            self._save()
+            graph = self.manager.snapshot() or graph
         return graph
 
     def remember_feeders(self) -> None:
@@ -1686,9 +1679,8 @@ class AudioRoutingSession:
         default = graph.output(graph.default_sink)
         if default is None or default.kind not in (SUNSHINE, LEGACY):
             return  # the person's own choice, or already restored by Sunshine
-        if self.original_sink and graph.output(self.original_sink) is not None:
-            if self.manager.set_default_sink(self.original_sink):
-                _log.info("Restored the audio output Sunshine left on its virtual output.")
+        if self.original_sink and graph.output(self.original_sink) is not None and self.manager.set_default_sink(self.original_sink):
+            _log.info("Restored the audio output Sunshine left on its virtual output.")
 
     def _relink_feeders(self, settle: float) -> None:
         """Reconnect ports Sunshine's exit left linked to nothing, into the default device.
@@ -1832,5 +1824,5 @@ class AudioWatcher:
                 return
             try:
                 self._on_change()
-            except Exception as exc:  # a failed check must not end the watcher
+            except Exception as exc:  # noqa: BLE001 - a failed check must not end the watcher
                 _log.error("Audio check failed: %s", exc)

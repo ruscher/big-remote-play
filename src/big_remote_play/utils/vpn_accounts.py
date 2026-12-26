@@ -13,20 +13,20 @@ system keyring through :mod:`big_remote_play.utils.secret_store`.
 
 from __future__ import annotations
 
-from collections.abc import Iterator
-from contextlib import contextmanager
-from dataclasses import dataclass
 import getpass
 import json
 import logging
 import os
-from pathlib import Path
 import re
 import subprocess
 import threading
-from typing import Any, Callable, Sequence
 import urllib.parse
 import uuid
+from collections.abc import Callable, Generator, Sequence
+from contextlib import contextmanager
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
 
 from big_remote_play import paths
 from big_remote_play.utils.secure_io import read_json_object, secure_write_text
@@ -153,10 +153,6 @@ class ZeroTierNetwork:
     def ready(self) -> bool:
         return self.status.upper() == "OK"
 
-    @property
-    def awaiting_authorization(self) -> bool:
-        return self.status.upper() in {"ACCESS_DENIED", "REQUESTING_CONFIGURATION", "NOT_FOUND"}
-
 
 @dataclass(frozen=True)
 class ZeroTierNetworks:
@@ -176,10 +172,6 @@ class ZeroTierNode:
 
 def valid_zerotier_network_id(value: str) -> bool:
     return _ZEROTIER_NETWORK_ID_RE.fullmatch((value or "").strip()) is not None
-
-
-def valid_zerotier_node_id(value: str) -> bool:
-    return _ZEROTIER_NODE_ID_RE.fullmatch((value or "").strip().lower()) is not None
 
 
 def _write_private_file(path: Path, text: str) -> None:
@@ -389,7 +381,7 @@ class VPNAccountManager:
             return {"version": 1, "tailscale_profiles": {}, "zerotier_networks": {}}
 
     @contextmanager
-    def _changing_metadata(self) -> Iterator[dict[str, Any]]:
+    def _changing_metadata(self) -> Generator[dict[str, Any]]:
         """Read, change and write as one step; ``OSError`` when the names could not be read or saved."""
         with _METADATA_LOCK:
             payload = _load_metadata(self.metadata_file)
@@ -586,10 +578,6 @@ class VPNAccountManager:
             result = self._run([*base, *settings], timeout=45)
         state = self.tailscale_backend_state()
         return TailscaleConnection(state == "Running", backend_state=state, detail=(result.stderr or result.stdout).strip()[-500:])
-
-    def logout_tailscale(self) -> CommandResult:
-        """Expire the current node key; a later connection requires login."""
-        return self._run([*self.system_check.tailscale_cmd(), "logout"], timeout=45)
 
     def tailscale_backend_state(self) -> str:
         """The daemon's own verdict: ``Running`` only when actually connected."""
@@ -934,9 +922,3 @@ class VPNAccountManager:
         if result.returncode == 0:
             self._forget_name("zerotier_networks", value)
         return result
-
-
-def metadata_snapshot(path: Path = _METADATA_FILE) -> dict[str, Any]:
-    """Read-only helper used by release diagnostics and tests."""
-    payload = _load_metadata(path)
-    return json.loads(json.dumps(payload))

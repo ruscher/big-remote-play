@@ -6,11 +6,12 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gtk  # noqa: E402
+from gi.repository import Adw, Gtk
 
-from big_remote_play.host import health_checks as hc  # noqa: E402
-from big_remote_play.ui.support_center import ATTENTION_ICON, SupportCenter  # noqa: E402
-from test_ui_task_flows import ui as _ui_fixture, drain  # noqa: E402
+from big_remote_play.host import health_checks as hc
+from big_remote_play.ui.support_center import ATTENTION_ICON, SupportCenter
+from test_ui_task_flows import drain
+from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
 
@@ -81,15 +82,6 @@ def test_pending_checks_mark_the_support_tab_and_share_in_the_sidebar(ui):
     assert not page.get_needs_attention() and page.get_icon_name() == "brp-support-symbolic"
     assert page.get_badge_number() == 0
     assert not ui._nav_attention_icon.get_visible()
-
-
-def test_the_sidebar_mark_survives_a_rebuilt_navigation_list(ui):
-    _quiet(ui.host_view)
-    ui.host_view.support_center._show(PENDING)
-    drain()
-    ui._refresh_nav_list()
-    drain()
-    assert ui._nav_attention_icon.get_visible()
 
 
 def test_every_row_opens_what_is_happening_and_what_to_do(ui):

@@ -19,16 +19,13 @@ a pause started or ended. See docs/host-input-priority.md.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Mapping
 import ctypes
 import ctypes.util
-from dataclasses import dataclass
 import errno
 import fcntl
 import json
 import logging
 import os
-from pathlib import Path
 import select
 import shutil
 import signal
@@ -37,6 +34,9 @@ import subprocess
 import sys
 import threading
 import time
+from collections.abc import Callable, Iterable, Mapping
+from dataclasses import dataclass
+from pathlib import Path
 
 _log = logging.getLogger("big-remoteplay")
 
@@ -641,10 +641,6 @@ def helper_argv(
     if exists(launcher) and which("pkexec"):
         return ["pkexec", launcher]
     return None
-
-
-def has_remote_devices(devices: Iterable[DeviceInfo] | None = None) -> bool:
-    return any(classify(device) == "remote" for device in (list_devices() if devices is None else devices))
 
 
 class PriorityProcess:

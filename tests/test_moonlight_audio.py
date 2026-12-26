@@ -12,8 +12,7 @@ import logging
 from big_remote_play.guest import moonlight_audio
 from big_remote_play.guest.moonlight_audio import MoonlightAudioReport, check_playback, classify_line, moonlight_playback
 from big_remote_play.utils.audio import AudioManager
-
-from test_audio import HDMI, FakePulse, Stream  # noqa: E402  (the fake sound server)
+from test_audio import HDMI, FakePulse, Stream
 
 MOONLIGHT = {"application.name": "Moonlight", "application.process.binary": "moonlight", "media.name": "Playback"}
 

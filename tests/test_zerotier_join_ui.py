@@ -8,18 +8,17 @@ from __future__ import annotations
 
 import time
 
-import pytest
 import gi
+import pytest
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gdk, GLib, Gtk  # noqa: E402
+from gi.repository import Adw, Gdk, GLib, Gtk
 
-from big_remote_play.private_network.zerotier_join import JoinPhase, JoinSnapshot, ZeroTierJoiner  # noqa: E402
-from big_remote_play.ui import zerotier_join as panel_module  # noqa: E402
-from big_remote_play.utils.vpn_accounts import CommandResult  # noqa: E402
-
-from test_zerotier_join import NETWORK, NODE, FakeZeroTier  # noqa: E402
+from big_remote_play.private_network.zerotier_join import JoinPhase, JoinSnapshot, ZeroTierJoiner
+from big_remote_play.ui import zerotier_join as panel_module
+from big_remote_play.utils.vpn_accounts import CommandResult
+from test_zerotier_join import NETWORK, NODE, FakeZeroTier
 
 
 @pytest.fixture(autouse=True)

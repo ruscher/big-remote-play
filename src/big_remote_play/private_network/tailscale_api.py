@@ -15,10 +15,10 @@ An OAuth access token is cached only in memory.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
 import re
 import threading
 import time
+from dataclasses import dataclass, replace
 from typing import Any
 
 from .http import ApiErrorKind, ApiResult, AuthLookupFailed, JsonHttpClient, Transport, json_list, path_segment

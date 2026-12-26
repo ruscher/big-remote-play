@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-from contextlib import contextmanager
-import io
 import hashlib
+import io
 import json
-from pathlib import Path
 import stat
 import tarfile
 import tracemalloc
+from contextlib import contextmanager
+from pathlib import Path
 
 import pytest
 
@@ -338,7 +338,7 @@ HOSTILE = {
     "total size": (lambda: modern({"application/a.json": b"x" * 600, "application/b.json": b"x" * 600}), {"MAX_CONTENT_SIZE": 1000}, "uncompressed backup is too large"),
     "stream size": (lambda: modern(CONFIG), {"MAX_STREAM_SIZE": 1000}, "uncompressed backup is too large"),
     "entry count": (lambda: {f"big-remote-play/{number}": b"" for number in range(70)}, {"MAX_ENTRIES": 1}, "number of entries"),
-    "no entry": (lambda: {}, {}, "number of entries"),
+    "no entry": (dict, {}, "number of entries"),
     "absolute name": (lambda: modern({"/application/config.json": b"{}"}), {}, "invalid path"),
     "backslash name": (lambda: modern({"application\\config.json": b"{}"}), {}, "invalid path"),
     "parent name": (lambda: modern({"application/../config.json": b"{}"}), {}, "invalid path"),
@@ -410,9 +410,8 @@ def test_giant_header_refused_unread(tmp_path, kind):
         output.write(raw_header(b"long", 64 * 1024 * 1024, kind))
         for _ in range(64):
             output.write(bytes(1024 * 1024))
-    with traced_memory(8):
-        with pytest.raises(BackupValidationError, match="header that is too large"):
-            manager(tmp_path).inspect(archive)
+    with traced_memory(8), pytest.raises(BackupValidationError, match="header that is too large"):
+        manager(tmp_path).inspect(archive)
 
 
 def test_global_attributes_refused(tmp_path):
@@ -420,9 +419,8 @@ def test_global_attributes_refused(tmp_path):
     with tarfile.open(archive, "w:gz", format=tarfile.PAX_FORMAT, pax_headers={f"k{number}": "v" for number in range(4000)}) as handle:
         for number in range(4100):
             handle.addfile(tarfile.TarInfo(f"big-remote-play/{number}"))
-    with traced_memory(16):
-        with pytest.raises(BackupValidationError, match="global attributes"):
-            manager(tmp_path).inspect(archive)
+    with traced_memory(16), pytest.raises(BackupValidationError, match="global attributes"):
+        manager(tmp_path).inspect(archive)
 
 
 def test_member_attributes_released(tmp_path):
@@ -481,7 +479,7 @@ def test_failed_backup_closes_only_its_file(tmp_path, monkeypatch):
     opened = []
 
     def refuse(_path):
-        opened.append(open(tmp_path / "of another thread", "wb"))
+        opened.append(open(tmp_path / "of another thread", "wb"))  # noqa: SIM115 - left open on purpose
         raise BackupValidationError("incomplete")
 
     monkeypatch.setattr(backup, "inspect", refuse)

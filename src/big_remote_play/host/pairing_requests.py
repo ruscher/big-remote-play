@@ -15,9 +15,9 @@ it is never stored, logged or sent anywhere but to this computer's Sunshine.
 
 from __future__ import annotations
 
+import time
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
-import time
 
 from big_remote_play.host.connection_notices import clean_name
 from big_remote_play.host.sunshine_manager import PendingPairing
@@ -57,7 +57,7 @@ def friendly_name(item: PendingPairing, resolve: Callable[[str], str] | None = N
     if resolve is not None and address:
         try:
             resolved = clean_name(resolve(address))
-        except Exception:  # a name is a nicety; the address is still shown
+        except Exception:  # noqa: BLE001 - a name is a nicety; the address is still shown
             resolved = ""
         if resolved:
             return resolved
@@ -138,4 +138,4 @@ def countdown_text(seconds: float) -> str:
     return _("This request expires in {time}").format(time=f"{whole // 60}:{whole % 60:02d}")
 
 
-__all__ = ["PairRequest", "REQUEST_TIMEOUT_SECONDS", "RequestTracker", "TrackerEvents", "countdown_text", "friendly_name", "valid_pin"]
+__all__ = ["REQUEST_TIMEOUT_SECONDS", "PairRequest", "RequestTracker", "TrackerEvents", "countdown_text", "friendly_name", "valid_pin"]

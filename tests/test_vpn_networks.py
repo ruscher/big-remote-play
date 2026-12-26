@@ -22,7 +22,7 @@ def _gtk_or_skip():
 def _window(**extra):
     calls = []
     window = types.SimpleNamespace(
-        system_check=types.SimpleNamespace(tailscale_cmd=lambda: ["tailscale"], zerotier_cmd=lambda: ["zerotier-cli"], has_pacman=lambda: True),
+        system_check=types.SimpleNamespace(tailscale_cmd=lambda: ["tailscale"], zerotier_cmd=lambda: ["zerotier-cli"]),
         network_return_label=lambda: "Access shared game",
         return_from_network=lambda: calls.append("return"),
         navigate_to=lambda page: calls.append(("navigate", page)),
@@ -44,35 +44,35 @@ def _window(**extra):
     ],
     ids=["approval", "sign-in", "failure"],
 )
-def test_a_join_that_did_not_end_connected_says_why(monkeypatch, connection, expected):
-    monkeypatch.setattr(pnv, "_load_history", lambda: [])
+def test_a_join_that_did_not_end_connected_says_why(navigator, monkeypatch, connection, expected):
+    monkeypatch.setattr(pnv, "_load_history", list)
     said = []
-    page = pnv.ConnectPage("tailscale", _window(show_toast=said.append))
+    page = pnv.ConnectPage("tailscale", _window(show_toast=said.append), navigator=navigator)
     page._c_done(False, connection)
     assert len(said) == 1 and expected in said[0]
 
 
-def test_settings_of_the_old_network_offer_the_way_out_on_this_page(monkeypatch):
-    monkeypatch.setattr(pnv, "_load_history", lambda: [])
+def test_settings_of_the_old_network_offer_the_way_out_on_this_page(navigator, monkeypatch):
+    monkeypatch.setattr(pnv, "_load_history", list)
     monkeypatch.setattr(pnv, "provider_connected", lambda *_args: False)  # Headscale holds the shared app
     said = []
-    page = pnv.ConnectPage("tailscale", _window(show_toast=said.append))
+    page = pnv.ConnectPage("tailscale", _window(show_toast=said.append), navigator=navigator)
     row = page._accounts.another_row
     assert not row.get_visible()
     page._c_done(False, TailscaleConnection(False, "Running", other_network=True))
     assert row.get_visible() and row.get_title() in said[0]
 
 
-def test_a_page_without_accounts_names_the_row_of_the_method(monkeypatch):
-    monkeypatch.setattr(pnv, "_load_history", lambda: [])
+def test_a_page_without_accounts_names_the_row_of_the_method(navigator, monkeypatch):
+    monkeypatch.setattr(pnv, "_load_history", list)
     said = []
-    pnv.ConnectPage("tailscale", _window(show_toast=said.append), add_account=True)._c_done(False, TailscaleConnection(False, "Running", other_network=True))
+    pnv.ConnectPage("tailscale", _window(show_toast=said.append), navigator=navigator, add_account=True)._c_done(False, TailscaleConnection(False, "Running", other_network=True))
     assert "Use another account" in said[0]
 
 
-def test_waiting_for_approval_stays_on_screen(monkeypatch):
-    monkeypatch.setattr(pnv, "_load_history", lambda: [])
-    page = pnv.ConnectPage("tailscale", _window())
+def test_waiting_for_approval_stays_on_screen(navigator, monkeypatch):
+    monkeypatch.setattr(pnv, "_load_history", list)
+    page = pnv.ConnectPage("tailscale", _window(), navigator=navigator)
     said = []
     monkeypatch.setattr(page._c_progress, "update", lambda _fraction, text: said.append(text))
     for line in ("To approve your machine, visit (as admin):", "https://login.tailscale.com/admin/machines"):

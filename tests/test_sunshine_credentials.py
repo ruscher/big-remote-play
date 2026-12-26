@@ -1,7 +1,7 @@
 """Sunshine API credentials use the system secret store, not sunshine.conf."""
 
-from pathlib import Path
 import stat
+from pathlib import Path
 
 from pytest import MonkeyPatch
 
@@ -68,12 +68,12 @@ def test_sunshine_config_manager_save_filters_legacy_secrets(tmp_path: Path, mon
 
 # ── SunshineCredentials: one owner, read once, never blocking the window ───
 
-import threading  # noqa: E402
+import threading
 
-import pytest  # noqa: E402
+import pytest
 
-from big_remote_play.utils.secret_store import SecretServiceMissing, SecretStoreUnavailable  # noqa: E402
-from big_remote_play.utils.sunshine_credentials import (  # noqa: E402
+from big_remote_play.utils.secret_store import SecretServiceMissing, SecretStoreUnavailable
+from big_remote_play.utils.sunshine_credentials import (
     KEYRING_AVAILABLE,
     KEYRING_UNAVAILABLE,
     KEYRING_UNRESPONSIVE,
@@ -84,7 +84,6 @@ from big_remote_play.utils.sunshine_credentials import (  # noqa: E402
     SESSION_ONLY,
     SunshineCredentials,
     default_local_password_path,
-    ensure_sunshine_api_config,
     read_local_credentials,
     write_local_credentials,
 )
@@ -222,7 +221,6 @@ def test_an_unresponsive_keyring_is_reported_and_tried_again_later(tmp_path: Pat
     class Hanging(InMemorySecretBackend):
         def lookup(self, key):
             release.wait(5)
-            return None
 
     (tmp_path / "sunshine.conf").write_text("sunshine_user = sunshine\n")
     creds = SunshineCredentials(lambda: tmp_path / "sunshine.conf", store_factory=lambda: SecretStore(Hanging(), timeout=0.2))
@@ -263,7 +261,7 @@ def test_a_configuration_without_legacy_secrets_is_left_untouched(tmp_path: Path
     conf = tmp_path / "sunshine.conf"
     conf.write_text("port = 47989\n# comment kept\n")
     before = (conf.read_bytes(), conf.stat().st_mtime_ns)
-    ensure_sunshine_api_config(conf_path=conf, secret_store=SecretStore(InMemorySecretBackend()))
+    load_sunshine_credentials(conf_path=conf, secret_store=SecretStore(InMemorySecretBackend()))
     assert (conf.read_bytes(), conf.stat().st_mtime_ns) == before
 
 

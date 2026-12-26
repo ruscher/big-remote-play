@@ -2,20 +2,21 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
 import threading
+from collections.abc import Callable
 
 import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 
-from gi.repository import Adw, GLib, Gtk  # type: ignore
+from gi.repository import Adw, GLib, Gtk
 
 from big_remote_play.private_network.redaction import redact
 from big_remote_play.utils.i18n import _
 from big_remote_play.utils.icons import create_icon_widget
 from big_remote_play.utils.vpn_accounts import CommandResult, TailscaleProfile, TailscaleProfiles, VPNAccountManager, ZeroTierNetwork, ZeroTierNetworks
+
 from .components import content_dialog, content_page, name_icon_button, weakly
 from .network_common import RowGroup, Worker, ask_name, loading_row, message_row, push_page, unreadable_rows
 
@@ -248,7 +249,7 @@ class VPNAccountsDialog:
         def run() -> None:
             try:
                 result = work()
-            except Exception as error:  # a broken client must not leave the lists off
+            except Exception as error:  # noqa: BLE001 - a broken client must not leave the lists off
                 result = CommandResult(1, "", str(error))
             GLib.idle_add(self._operation_finished, result.returncode == 0, success, result.stderr or result.stdout)
 

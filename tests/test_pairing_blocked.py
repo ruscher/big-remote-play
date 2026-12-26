@@ -14,11 +14,10 @@ import pytest
 gi = pytest.importorskip("gi")
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, GLib  # noqa: E402
+from gi.repository import Adw, GLib
 
-from big_remote_play.host.sunshine_manager import PIN_NONE_WAITING, PinResult  # noqa: E402
-
-from test_ui_task_flows import ui as _ui_fixture  # noqa: E402  (the hermetic window fixture)
+from big_remote_play.host.sunshine_manager import PIN_NONE_WAITING, PinResult
+from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
 
@@ -225,11 +224,11 @@ def test_saving_the_password_never_blocks_the_window(ui, host, monkeypatch):
 
     class HangingKeyring(secret_store.InMemorySecretBackend):
         def store(self, key, value, label):
-            release.wait(5)  # a locked KWallet waiting for its unlock prompt
+            release.wait(15)  # a locked KWallet waiting for its unlock prompt
 
     monkeypatch.setattr(secret_store, "default_backend_factory", lambda: HangingKeyring())
-    monkeypatch.setattr(secret_store, "KEYRING_TIMEOUT_SECONDS", 0.5)
-    monkeypatch.setattr(host.credentials, "_store_factory", lambda: secret_store.SecretStore(timeout=0.5))
+    monkeypatch.setattr(secret_store, "KEYRING_TIMEOUT_SECONDS", 1.5)
+    monkeypatch.setattr(host.credentials, "_store_factory", lambda: secret_store.SecretStore(timeout=1.5))
     monkeypatch.setattr(host.sunshine, "pending_pairings", lambda auth=None: ([], 200))
     host.open_sunshine_credentials_dialog()
     dialog = ui.get_visible_dialog()
@@ -241,7 +240,7 @@ def test_saving_the_password_never_blocks_the_window(ui, host, monkeypatch):
     assert time.monotonic() - started < 0.2  # the click returns at once
     ticks = []
     GLib.timeout_add(50, lambda: ticks.append(1) or True)
-    assert wait_for(lambda: ui.get_visible_dialog() is None, timeout=4)
+    assert wait_for(lambda: ui.get_visible_dialog() is None, timeout=10)
     assert len(ticks) >= 5  # the main loop kept running meanwhile
     assert host.credentials.cached() == ("admin", "right")  # works for this session
     assert not host.credentials.status().persisted

@@ -43,7 +43,7 @@ Only one installation runs at a time in the whole application; a second button w
 
 Package names are resolved to the **repository** package that provides them, with the read-only `pacman -Sp --print-format %n <name>`. This matters for Sunshine on BigLinux: the repositories have `sunshine-bin` (`provides=sunshine`) while the AUR has a source package literally named `sunshine`. An AUR helper would pick that source build, a long compilation that can conflict with `sunshine-bin`. A name no repository provides (Sunshine on Arch Linux) is reported before anything runs, with where it comes from, and nothing is installed; the `pkexec` helper refuses it the same way.
 
-After the transaction the components are looked up again, and that decides the result, not the exit code. A package manager that reports success for something still missing is a failure; a noisy transaction that installed the program is a success. With everything there, the services the components need are enabled through the same allowlisted `pkexec /usr/bin/systemctl enable --now <unit>` the network pages use.
+After the transaction the components are looked up again, and that decides the result, not the exit code. A package manager that reports success for something still missing is a failure; a noisy transaction that installed the program is a success. With everything there, the services the components need are enabled through the same `vpn-service-helper.sh` the network pages use ([no repeated passwords](zerotier-permissions.md)); a source checkout without it runs `pkexec /usr/bin/systemctl enable --now <unit>`.
 
 | Result | What the person sees | Next |
 |---|---|---|

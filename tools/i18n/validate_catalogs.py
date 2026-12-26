@@ -14,8 +14,8 @@ import gettext
 import json
 import re
 import shutil
-import subprocess
 import struct
+import subprocess
 import sys
 import tempfile
 from collections import Counter
@@ -66,7 +66,7 @@ EXPECTED_PLURAL_COUNTS = {
 def _unquote(value: str) -> str:
     parsed = ast.literal_eval(value.strip())
     if not isinstance(parsed, str):
-        raise ValueError(f"expected quoted string, got {value!r}")
+        raise ValueError(f"expected quoted string, got {value!r}")  # noqa: TRY004 - a damaged catalog is a ValueError to the callers
     return parsed
 
 

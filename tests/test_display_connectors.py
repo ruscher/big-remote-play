@@ -11,7 +11,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from big_remote_play.host.display_connectors import drm_connector_edids, kms_connector_names, parse_xrandr_edids
-from test_ui_task_flows import ui as _ui_fixture  # noqa: F401
+from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
 

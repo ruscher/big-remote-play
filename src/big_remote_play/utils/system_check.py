@@ -3,8 +3,9 @@ System component verification
 """
 
 import os
-import subprocess
 import shutil
+import subprocess
+
 from big_remote_play.utils.i18n import _
 
 
@@ -13,10 +14,6 @@ class SystemCheck:
 
     def __init__(self):
         pass
-
-    def has_pacman(self) -> bool:
-        """True on Arch-family distros where we install VPN packages via pacman."""
-        return shutil.which("pacman") is not None
 
     def flatpak_app_id(self, keyword: str) -> str | None:
         """First installed Flatpak app id whose id contains `keyword`, or None.
@@ -28,6 +25,7 @@ class SystemCheck:
         try:
             r = subprocess.run(
                 ["flatpak", "list", "--app", "--columns=application"],
+                check=False,
                 capture_output=True,
                 text=True,
                 timeout=5,
@@ -38,7 +36,7 @@ class SystemCheck:
                     app = line.strip()
                     if key in app.lower():
                         return app
-        except Exception:
+        except (OSError, subprocess.SubprocessError):
             pass
         return None
 
@@ -64,10 +62,6 @@ class SystemCheck:
 
         return find_executable(COMPONENTS["moonlight"].executables) is not None or moonlight_command() is not None
 
-    def has_avahi(self) -> bool:
-        """Checks if Avahi is installed"""
-        return shutil.which("avahi-browse") is not None
-
     def zerotier_cmd(self) -> list[str]:
         """Argv prefix to invoke the ZeroTier CLI (native or Flatpak)."""
         if shutil.which("zerotier-cli") is not None:
@@ -90,21 +84,21 @@ class SystemCheck:
         try:
             result = subprocess.run(["pgrep", "-u", str(os.getuid()), "-x", "sunshine"], capture_output=True, timeout=2, check=False)
             return result.returncode == 0
-        except Exception:
+        except (OSError, subprocess.SubprocessError):
             return False
 
     def is_tailscale_running(self) -> bool:
         """Checks if Tailscale daemon is running"""
         try:
-            return subprocess.run(["systemctl", "is-active", "--quiet", "tailscaled"], timeout=5).returncode == 0
-        except Exception:
+            return subprocess.run(["systemctl", "is-active", "--quiet", "tailscaled"], check=False, timeout=5).returncode == 0
+        except (OSError, subprocess.SubprocessError):
             return False
 
     def is_zerotier_running(self) -> bool:
         """Checks if ZeroTier daemon is running"""
         try:
-            return subprocess.run(["systemctl", "is-active", "--quiet", "zerotier-one"], timeout=5).returncode == 0
-        except Exception:
+            return subprocess.run(["systemctl", "is-active", "--quiet", "zerotier-one"], check=False, timeout=5).returncode == 0
+        except (OSError, subprocess.SubprocessError):
             return False
 
     def is_moonlight_running(self) -> bool:
@@ -114,6 +108,7 @@ class SystemCheck:
                 # Get PIDs
                 result = subprocess.run(
                     ["pgrep", "-u", str(os.getuid()), "-x", process_name],
+                    check=False,
                     capture_output=True,
                     text=True,  # Important to read output as text
                     timeout=2,
@@ -124,41 +119,28 @@ class SystemCheck:
                     for pid in pids:
                         # Check process state
                         try:
-                            state_check = subprocess.run(["ps", "-o", "state=", "-p", pid], capture_output=True, text=True, timeout=1)
+                            state_check = subprocess.run(["ps", "-o", "state=", "-p", pid], check=False, capture_output=True, text=True, timeout=1)
                             if state_check.returncode == 0:
                                 state = state_check.stdout.strip()
                                 # If state is not Z (Zombie) or T (Stopped), consider running
                                 if state and state not in ["Z", "T", "Z+"]:
                                     return True
-                        except Exception:
+                        except (OSError, subprocess.SubprocessError):
                             continue
 
             return False
-        except Exception:
+        except (OSError, subprocess.SubprocessError):
             return False
-
-    def get_sunshine_version(self) -> str:
-        """Gets Sunshine version"""
-        try:
-            result = subprocess.run(["sunshine", "--version"], capture_output=True, text=True, timeout=2)
-
-            if result.returncode == 0:
-                return result.stdout.strip()
-            else:
-                return _("Unknown")
-
-        except Exception:
-            return _("Unknown")
 
     def check_sunshine_runtime(self) -> tuple[bool, str]:
         """Verify that the installed Sunshine binary can start far enough to print its version."""
         if not self.has_sunshine():
             return False, _("Sunshine executable not found")
         try:
-            result = subprocess.run(["sunshine", "--version"], capture_output=True, text=True, timeout=5)
+            result = subprocess.run(["sunshine", "--version"], check=False, capture_output=True, text=True, timeout=5)
             detail = (result.stdout or result.stderr or "").strip()
             if result.returncode == 0:
                 return True, detail or _("Sunshine runtime is available")
             return False, detail or _("Sunshine failed to report its version")
-        except Exception as exc:
+        except (OSError, subprocess.SubprocessError) as exc:
             return False, str(exc)

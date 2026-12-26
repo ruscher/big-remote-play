@@ -5,6 +5,7 @@ from __future__ import annotations
 import subprocess
 
 import pytest
+
 from root_sandbox import LANGUAGES, SCRIPTS, RootSandbox, needs_sandbox
 
 SCRIPT = "configure_firewall.sh"

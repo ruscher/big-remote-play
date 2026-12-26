@@ -6,22 +6,22 @@ plays on. A worker thread reads Sunshine's log and pings; GTK only shows it.
 
 from __future__ import annotations
 
-from collections import deque
-from collections.abc import Callable
-from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeoutError
 import logging
 import socket
 import threading
 import time
+from collections import deque
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FutureTimeoutError
 
 import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 gi.require_version("PangoCairo", "1.0")
-from gi.repository import Adw, Gdk, GLib, Gtk, Pango, PangoCairo  # type: ignore
-from big_remote_play.utils.i18n import _
-from big_remote_play.utils.sunshine_credentials import SunshineCredentials
+from gi.repository import Adw, Gdk, GLib, Gtk, Pango, PangoCairo
+
 from big_remote_play.utils.connection_health import (
     SAMPLE_INTERVAL_SECONDS,
     ConnectionInfo,
@@ -33,6 +33,8 @@ from big_remote_play.utils.connection_health import (
     route_to,
     transport_for,
 )
+from big_remote_play.utils.i18n import _
+from big_remote_play.utils.sunshine_credentials import SunshineCredentials
 
 CHART_MAX_HISTORY = 60
 _log = logging.getLogger("big-remoteplay")
@@ -123,7 +125,7 @@ class LatencyChart(Gtk.DrawingArea):
         try:
             self._draw_chart(cr, width, height)
             self._draw_failed = False
-        except Exception:
+        except Exception:  # noqa: BLE001 - logged with its traceback
             # Logged once per failure streak; the values stay readable as labels.
             if not self._draw_failed:
                 _log.exception("Could not draw the latency chart")
@@ -342,7 +344,7 @@ class PerformanceMonitor(Gtk.Box):
                 try:
                     infos = self._measure()
                     failed = False
-                except Exception:
+                except Exception:  # noqa: BLE001 - logged with its traceback
                     if not failed:
                         _log.exception("Could not measure the connections")
                     failed = True
@@ -443,7 +445,7 @@ class PerformanceMonitor(Gtk.Box):
                 auth = self._sunshine_auth()  # may wait for the keyring
                 unpaired = unpaired or self.sunshine.unpair_client(unpair, auth=auth)
                 closed = self.sunshine.close_app(auth=auth)
-            except Exception:
+            except Exception:  # noqa: BLE001 - logged with its traceback
                 _log.exception("Could not end the game")
             GLib.idle_add(self._game_ended, closed, unpaired, bool(unpair))
 
@@ -537,7 +539,7 @@ class PerformanceMonitor(Gtk.Box):
                 for peer in status.peers:
                     if address in peer.addresses and peer.name:
                         return peer.name
-        except Exception:  # a name is a nicety; never break the monitor for it
+        except Exception:  # noqa: BLE001 - a name is a nicety; never break the monitor for it
             return ""
         return ""
 
@@ -564,7 +566,7 @@ class PerformanceMonitor(Gtk.Box):
 
             if default_service().status(ProviderId.HEADSCALE).connected:
                 kind = Transport.HEADSCALE
-        except Exception:
+        except Exception:  # noqa: BLE001, S110 - a connection that cannot be named keeps its general name
             pass
         self._tailnet = (kind, now)
         return kind

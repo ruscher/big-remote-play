@@ -15,18 +15,16 @@ Sources are listed in docs/private-network-architecture.md.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import ipaddress
 import random
 import time
+from dataclasses import dataclass
 from typing import Any
 
 from .http import ApiErrorKind, ApiResult, JsonHttpClient, Transport, json_list, parse_timestamp, path_segment
 
 LEGACY_BASE = "https://api.zerotier.com/api/v1"
 CENTRAL_BASE = "https://central.zerotier.com/api/v2"
-LEGACY_CONSOLE = "https://my.zerotier.com"
-CENTRAL_CONSOLE = "https://central.zerotier.com"
 RECENTLY_SEEN_SECONDS = 5 * 60
 
 # Small /24 pools in ranges ZeroTier itself suggests for managed networks.
@@ -97,15 +95,6 @@ class ZeroTierCentral:
             return JsonHttpClient(CENTRAL_BASE, auth_headers=lambda: {"Authorization": f"Bearer {self._token}"}, transport=self._transport, timeout=self._timeout)
         return JsonHttpClient(LEGACY_BASE, auth_headers=lambda: {"Authorization": f"token {self._token}"}, transport=self._transport, timeout=self._timeout)
 
-    @property
-    def console_url(self) -> str:
-        return CENTRAL_CONSOLE if self.flavor == "central" else LEGACY_CONSOLE
-
-    def network_console_url(self, network_id: str) -> str:
-        if self.flavor == "central":
-            return CENTRAL_CONSOLE
-        return f"{LEGACY_CONSOLE}/network/{path_segment(network_id)}"
-
     def detect(self) -> ApiResult:
         """Find which Central accepts the token; ``flavor`` is set on success."""
         legacy = self._client("legacy").get("/status")
@@ -133,14 +122,6 @@ class ZeroTierCentral:
         return None if result.ok else result
 
     # ── networks ───────────────────────────────────────────────────────────
-    def list_networks(self) -> tuple[list[CentralNetwork], ApiResult]:
-        failure = self._ensure()
-        if failure is not None:
-            return [], failure
-        result = self._client(self.flavor).get("/network")
-        if not result.ok:
-            return [], result
-        return [network for network in (self._network(item) for item in json_list(result.data, "networks")) if network is not None], result
 
     def _network(self, item: Any) -> CentralNetwork | None:
         if not isinstance(item, dict):
@@ -193,10 +174,6 @@ class ZeroTierCentral:
         updated = client.post(f"/network/{path_segment(network.network_id)}", json_body=body)
         return (self._network(updated.data) or network) if updated.ok else network, updated
 
-    def delete_network(self, network_id: str) -> ApiResult:
-        failure = self._ensure()
-        return failure or self._client(self.flavor).delete(f"/network/{path_segment(network_id)}")
-
     # ── members ────────────────────────────────────────────────────────────
     def list_members(self, network_id: str) -> tuple[list[CentralMember], ApiResult]:
         failure = self._ensure()
@@ -246,13 +223,6 @@ class ZeroTierCentral:
         if self.flavor == "central":
             return client.post(base + ("/authorize" if authorized else "/de-authorize"))
         return client.post(base, json_body={"config": {"authorized": bool(authorized)}})
-
-    def rename_member(self, network_id: str, node_id: str, name: str) -> ApiResult:
-        failure = self._ensure()
-        if failure is not None:
-            return failure
-        clean = "".join(character for character in name if character.isprintable()).strip()[:64]
-        return self._client(self.flavor).post(f"/network/{path_segment(network_id)}/member/{path_segment(node_id)}", json_body={"name": clean})
 
     def remove_member(self, network_id: str, node_id: str) -> ApiResult:
         failure = self._ensure()

@@ -11,21 +11,21 @@ import threading
 import time
 from types import SimpleNamespace
 
-import pytest
 import gi
+import pytest
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gdk, GLib, Gtk  # noqa: E402
+from gi.repository import Adw, Gdk, GLib, Gtk
 
-from big_remote_play.private_network import service as service_module  # noqa: E402
-from big_remote_play.private_network.credentials import CredentialKind, CredentialStore  # noqa: E402
-from big_remote_play.private_network.headscale_api import HeadscaleUser  # noqa: E402
-from big_remote_play.private_network.history import SessionHistory  # noqa: E402
-from big_remote_play.private_network.http import ApiErrorKind, ApiResult  # noqa: E402
-from big_remote_play.private_network.models import ConnectionState, OverlayNetwork, PeerDevice, ProviderCapabilities, ProviderId, ProviderStatus  # noqa: E402
-from big_remote_play.private_network.zerotier_api import CentralMember  # noqa: E402
-from big_remote_play.utils.secret_store import InMemorySecretBackend, SecretStore, SecretStoreUnavailable  # noqa: E402
+from big_remote_play.private_network import service as service_module
+from big_remote_play.private_network.credentials import CredentialKind, CredentialStore
+from big_remote_play.private_network.headscale_api import HeadscaleUser
+from big_remote_play.private_network.history import SessionHistory
+from big_remote_play.private_network.http import ApiErrorKind, ApiResult
+from big_remote_play.private_network.models import ConnectionState, OverlayNetwork, PeerDevice, ProviderCapabilities, ProviderId, ProviderStatus
+from big_remote_play.private_network.zerotier_api import CentralMember
+from big_remote_play.utils.secret_store import InMemorySecretBackend, SecretStore, SecretStoreUnavailable
 
 FAKE_TOKEN = "tskey-api-kFAKE1CNTRL-abcdefghijklmnop3FxQ"
 
@@ -702,7 +702,7 @@ def test_one_time_key_follows_the_api(status, api):
     assert len(offers) == int(api)
     if api:
         assert not offers[0].get_expanded()
-        press(page, "Create one-time key")
+        press(page, "Create a one-time key")
         assert wait_for(lambda: "Key created" in texts(page))
         key = "tskey-auth-1" if status is TS_CONNECTED else "hskey-auth-1"
         assert key not in texts(page)  # copied, never drawn
@@ -746,10 +746,63 @@ def test_history_dialog_groups_sessions_and_clears_only_after_confirmation(tmp_p
     window.close()
 
 
+def test_an_unreadable_history_is_not_shown_as_empty(tmp_path):
+    from big_remote_play.ui.history_dialog import HistoryDialog
+
+    path = tmp_path / "sessions.json"
+    path.write_text("[1]")
+    history = SessionHistory(path)
+    assert history.recent_hosts() == []
+    window = Adw.ApplicationWindow()
+    dialog = HistoryDialog(window, history)
+    dialog.present()
+    assert wait_for(lambda: "The connection history could not be read" in texts(dialog.sessions))
+    assert not dialog.retention.get_sensitive() and path.read_text() == "[1]"
+    history.clear()
+    dialog.refresh()
+    assert wait_for(lambda: "No connections yet" in texts(dialog.sessions)) and dialog.retention.get_sensitive()
+    window.destroy()
+
+
+def test_opening_the_history_saves_no_choice(tmp_path, monkeypatch):
+    from big_remote_play.ui.history_dialog import HistoryDialog
+
+    history = SessionHistory(tmp_path / "sessions.json")
+    history.set_retention(30)
+    saved = []
+    monkeypatch.setattr(history, "set_retention", saved.append)
+    window = Adw.ApplicationWindow()
+    dialog = HistoryDialog(window, history)
+    dialog.present()
+    assert wait_for(lambda: "No connections yet" in texts(dialog.sessions))
+    assert dialog.retention.get_selected() == 0 and saved == []
+    window.destroy()
+
+
+def test_a_retention_that_cannot_be_saved_goes_back(tmp_path, monkeypatch):
+    from big_remote_play.private_network import history as history_module
+    from big_remote_play.ui.history_dialog import HistoryDialog
+
+    def full(*_args):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(history_module, "secure_write_text", full)
+    said = []
+    window = Adw.ApplicationWindow()
+    dialog = HistoryDialog(window, SessionHistory(tmp_path / "sessions.json"), show_toast=said.append)
+    dialog.present()
+    assert wait_for(lambda: "No connections yet" in texts(dialog.sessions))
+    before = dialog.retention.get_selected()
+    dialog.retention.set_selected(2)
+    assert wait_for(lambda: said)
+    assert said == ["This choice could not be saved."] and dialog.retention.get_selected() == before
+    window.destroy()
+
+
 # ── Connect and Share integration ─────────────────────────────────────────
 
 
-from test_ui_task_flows import ui as _ui_fixture  # noqa: E402  (the hermetic window fixture)
+from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
 
@@ -777,6 +830,7 @@ def test_connect_records_only_streams_that_started_and_offers_them_again(ui, tmp
     service_module.set_default_factory(lambda: service)
     guest = ui.guest_view
     guest.moonlight = SimpleNamespace(wait_for_stream=lambda timeout: True, process=None)
+    guest.is_connected = True
     guest._record_session_start({"name": "notebook", "ip": "100.64.0.2", "port": 47989, "provider": "tailscale"}, {"resolution": "1920x1080", "fps": "60", "bitrate": 20000})
     assert wait_for(lambda: bool(guest._session_id))
     guest.moonlight.process = None
@@ -842,12 +896,12 @@ class HubService(FakeService):
         return self._act("start_service", provider)
 
 
-def test_the_join_form_uses_the_network_code(ui):
+def test_the_join_form_uses_the_network_code(ui, navigator):
     from big_remote_play.ui.private_network_view import ConnectPage
 
-    zerotier = ConnectPage("zerotier", ui)
+    zerotier = ConnectPage("zerotier", ui, navigator=navigator)
     assert zerotier._e_netid.get_title() == "Network code"
-    tailscale = ConnectPage("tailscale", ui)
+    tailscale = ConnectPage("tailscale", ui, navigator=navigator)
     log_buttons = [button for button in _buttons(tailscale) if button.get_tooltip_text()]
     assert any(button.get_tooltip_text() == "Connection Log" for button in log_buttons)
 
@@ -915,8 +969,8 @@ class FakeMoonlight:
 def test_connect_decides_with_fast_real_signals(ui, monkeypatch, answers, certificate, streams, expected):
     """Reachability from /serverinfo, pairing from Moonlight's stored certificate,
     success only when video starts — never from the slow `moonlight list`."""
-    import big_remote_play.private_network.diagnostics as diagnostics
-    import big_remote_play.utils.moonlight_config as moonlight_config
+    from big_remote_play.private_network import diagnostics
+    from big_remote_play.utils import moonlight_config
 
     monkeypatch.setattr(
         diagnostics,
@@ -968,10 +1022,10 @@ def test_status_polling_checks_only_the_services_the_page_shows(ui, monkeypatch)
     assert "tailscale" not in probed and "zerotier" not in probed
 
 
-def test_simple_join_pages_ask_for_one_thing_in_plain_words(ui):
+def test_simple_join_pages_ask_for_one_thing_in_plain_words(ui, navigator):
     import big_remote_play.ui.private_network_view as pnv
 
-    zerotier = pnv.ConnectPage("zerotier", ui)
+    zerotier = pnv.ConnectPage("zerotier", ui, navigator=navigator)
     content = texts(zerotier)
     assert "Type the network code you received." in content
     assert "The person who created the network gives you this code." in content
@@ -1019,32 +1073,31 @@ def _tailscale_missing(monkeypatch, installed: set[str]):
 
     def run(plan, *, on_line=None, start_unit=None, probe=None):
         installed.update(plan.components)
-        for unit in plan.units:
-            started.append(unit)
+        started.extend(plan.units)
         return dependencies.InstallOutcome(tuple(probe(plan.components)), 0)
 
     monkeypatch.setattr(dependencies, "_RUN", run)
     return started
 
 
-def test_browser_sign_in_is_not_offered_while_tailscale_is_missing(ui, monkeypatch):
+def test_browser_sign_in_is_not_offered_while_tailscale_is_missing(ui, navigator, monkeypatch):
     import big_remote_play.ui.private_network_view as pnv
 
     _tailscale_missing(monkeypatch, set())
-    page = pnv.ConnectPage("tailscale", ui)
+    page = pnv.ConnectPage("tailscale", ui, navigator=navigator)
     assert wait_for(lambda: page._install_slot.get_visible())
     assert not page._connect_form.get_visible()
     content = texts(page._install_slot)
     assert "Tailscale is not installed yet" in content and "Install and continue" in content and "Not now" in content
 
 
-def test_after_installing_tailscale_the_sign_in_starts_by_itself(ui, monkeypatch):
+def test_after_installing_tailscale_the_sign_in_starts_by_itself(ui, navigator, monkeypatch):
     import big_remote_play.ui.private_network_view as pnv
 
     started = _tailscale_missing(monkeypatch, set())
     signed_in = []
     monkeypatch.setattr(pnv.ConnectPage, "_sign_in_with_browser", lambda self: signed_in.append(True))
-    page = pnv.ConnectPage("tailscale", ui)
+    page = pnv.ConnectPage("tailscale", ui, navigator=navigator)
     assert wait_for(lambda: page._install_slot.get_visible())
     section = page._install_slot.get_first_child()
     assert wait_for(lambda: section.checklist.button.get_visible())

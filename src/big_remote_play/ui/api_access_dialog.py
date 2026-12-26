@@ -13,7 +13,7 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gtk  # type: ignore
+from gi.repository import Adw, Gtk
 
 from big_remote_play.private_network.credentials import CredentialError, CredentialInfo, CredentialKind, CredentialsUnreadable
 from big_remote_play.private_network.http import ApiResult, normalize_base_url
@@ -232,7 +232,7 @@ class ApiAccessDialog:
         return self.ts_status, self.ts_form, self.ts_buttons
 
     def _show_form(self, kind: CredentialKind, visible: bool) -> None:
-        _status, form, (save, test, replace, remove) = self._widgets(kind)
+        _status, form, (save, _test, replace, _remove) = self._widgets(kind)
         form.set_visible(visible)
         save.set_visible(visible)
         replace.set_visible(not visible)

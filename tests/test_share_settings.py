@@ -8,13 +8,13 @@ import pytest
 
 pytest.importorskip("gi")
 
-from gi.repository import Gio, Gtk  # noqa: E402
+from gi.repository import Gio, Gtk
 
-from big_remote_play import paths  # noqa: E402
-from big_remote_play.ui import host_view, sunshine_preferences  # noqa: E402
-from big_remote_play.utils import sunshine_conf  # noqa: E402
-from test_performance_monitor import wait  # noqa: E402
-from test_ui_task_flows import ui as _ui_fixture  # noqa: E402
+from big_remote_play import paths
+from big_remote_play.ui import host_view, sunshine_preferences
+from big_remote_play.utils import sunshine_conf
+from test_performance_monitor import wait
+from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
 
@@ -147,7 +147,7 @@ def test_a_position_saved_for_one_source_never_chooses_from_another(host, monkey
     settings = saved(host)
     settings.pop("game_key")
     host.config.set("host", settings | {"source": "steam", "game_list_idx": 1})
-    monkeypatch.setattr(host.game_detector, "detect_steam", lambda: [])
+    monkeypatch.setattr(host.game_detector, "detect_steam", list)
     monkeypatch.setattr(host.game_detector, "detect_lutris", lambda: [game("Alpha"), game("Beta")])
     host.load_settings()
     assert wait(lambda: host.detected_games.get("Steam") == [])

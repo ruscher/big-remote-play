@@ -2,11 +2,11 @@
 Application configuration management
 """
 
-from collections.abc import Callable
 import json
 import logging
 import threading
-from typing import Any
+from collections.abc import Callable
+from typing import Any, ClassVar
 
 from big_remote_play import paths
 from big_remote_play.utils.secure_io import read_json_object, secure_write_text
@@ -20,7 +20,7 @@ class Config:
     _write_lock = threading.RLock()
     # Shared by every instance: the settings that did not reach the disk, saved
     # with the next one that does.
-    _unsaved: dict[str, Any] = {}
+    _unsaved: ClassVar[dict[str, Any]] = {}
     # Called when settings stop reaching the disk, once until they do again;
     # may run on a worker thread.
     on_save_failed: Callable[[], object] | None = None
@@ -98,6 +98,7 @@ class Config:
             },
             "guest": {
                 "quality": "auto",
+                "auto_quality": True,
                 "audio": True,
                 "hw_decode": True,
                 "fullscreen": False,

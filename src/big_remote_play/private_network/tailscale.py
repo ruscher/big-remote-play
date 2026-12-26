@@ -8,9 +8,9 @@ Connecting, account switching and sign-in stay in
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
 import json
 import re
+from collections.abc import Callable, Sequence
 from typing import Any
 
 from big_remote_play.utils.vpn_accounts import CommandResult
@@ -87,7 +87,6 @@ def parse_status(payload: str, *, provider: ProviderId = ProviderId.TAILSCALE) -
 
     backend = _text(data.get("BackendState"))
     state = _STATE_MAP.get(backend, ConnectionState.ERROR)
-    auth_url = _text(data.get("AuthURL"))
     raw_users = data.get("User")
     users = raw_users if isinstance(raw_users, dict) else {}
     raw_self = data.get("Self")
@@ -124,7 +123,6 @@ def parse_status(payload: str, *, provider: ProviderId = ProviderId.TAILSCALE) -
         # A stopped client still lists the peers it knew; they are not reachable.
         peers=tuple(peers) if state is ConnectionState.CONNECTED else (),
         technical_detail=detail,
-        auth_url=auth_url if state is ConnectionState.NEEDS_AUTHENTICATION else "",
         recovery=recovery,
     )
 
@@ -168,12 +166,12 @@ def is_tailscale_control(url: str) -> bool:
     return host == "tailscale.com" or host.endswith(".tailscale.com")
 
 
-TAILSCALE_CAPABILITIES_BASE = dict(
-    can_join_network=True,
-    can_leave_network=True,
-    can_switch_account=True,
-    can_measure_path=True,
-)
+TAILSCALE_CAPABILITIES_BASE = {
+    "can_join_network": True,
+    "can_leave_network": True,
+    "can_switch_account": True,
+    "can_measure_path": True,
+}
 
 
 def capabilities(*, api_configured: bool, user_token: bool = False, provider: ProviderId = ProviderId.TAILSCALE) -> ProviderCapabilities:

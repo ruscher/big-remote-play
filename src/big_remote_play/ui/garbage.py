@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import gc
 
-from gi.repository import GLib  # type: ignore
+from gi.repository import GLib
 
 CHECK_SECONDS = 30
 # As in Python's own thresholds: young objects first, everything every tenth time.

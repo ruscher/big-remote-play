@@ -8,14 +8,15 @@ found them.
 from __future__ import annotations
 
 import fcntl
-from pathlib import Path
 import signal
 import xml.etree.ElementTree as ET
+from pathlib import Path
 
 import pytest
-from root_sandbox import LANGUAGES, RootSandbox, markers, needs_sandbox
 
-from big_remote_play.private_network.headscale_server import HELPER as INSTALLED, pinned_names
+from big_remote_play.private_network.headscale_server import HELPER as INSTALLED
+from big_remote_play.private_network.headscale_server import pinned_names
+from root_sandbox import LANGUAGES, RootSandbox, markers, needs_sandbox
 
 pytestmark = needs_sandbox
 

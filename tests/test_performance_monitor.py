@@ -10,13 +10,12 @@ import pytest
 gi = pytest.importorskip("gi")
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import GLib, Gtk  # noqa: E402
+from gi.repository import GLib, Gtk
 
-from big_remote_play.ui import performance_monitor as pm  # noqa: E402
-from big_remote_play.utils.connection_health import ConnectionInfo, Health, Quality  # noqa: E402
-
-from test_connection_history import draw  # noqa: E402
-from test_ui_task_flows import ui as _ui_fixture  # noqa: E402
+from big_remote_play.ui import performance_monitor as pm
+from big_remote_play.utils.connection_health import ConnectionInfo, Health, Quality
+from test_connection_history import draw
+from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
 

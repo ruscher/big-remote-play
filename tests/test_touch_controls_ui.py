@@ -3,18 +3,18 @@
 from __future__ import annotations
 
 import time
+from typing import ClassVar
 
 import pytest
 
 gi = pytest.importorskip("gi")
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import GLib  # noqa: E402
+from gi.repository import GLib
 
-from big_remote_play.host import touch_control as backend  # noqa: E402
-from big_remote_play.ui.touch_controls import TouchControls, check_text, mode_description, mode_label  # noqa: E402
-
-from test_ui_task_flows import ui as _ui_fixture  # noqa: E402
+from big_remote_play.host import touch_control as backend
+from big_remote_play.ui.touch_controls import TouchControls, check_text, mode_description, mode_label
+from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
 
@@ -33,7 +33,7 @@ def wait(predicate, timeout=3.0):
 class FakeKeyboard:
     """Stands in for big-keyboard: records what Big Remote Play asks of it."""
 
-    log: list[tuple] = []
+    log: ClassVar[list[tuple]] = []
 
     def __init__(self, running=True, supports=True):
         self._running = running

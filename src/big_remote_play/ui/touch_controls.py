@@ -16,7 +16,7 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gtk  # type: ignore
+from gi.repository import Adw, Gtk
 
 from big_remote_play.host import touch_control as backend
 from big_remote_play.utils.i18n import _
@@ -315,7 +315,7 @@ class TouchControls:
             if action == "release":
                 if keyboard.running():
                     keyboard.release()
-                return None
+                return
             if action == "close":
                 if keyboard.running():
                     keyboard.release()
@@ -325,19 +325,19 @@ class TouchControls:
                     if nobody_plays and self._applied_remote == "mouse":
                         keyboard.configure(remote_touch="exclusive", output="")
                         self._applied_remote = "exclusive"
-                return None
+                return
             if not keyboard.start():
                 raise RuntimeError(_("Big WM Virtual Keyboard did not start"))
             self._applied_remote = keyboard.configure(remote_touch=remote, output=output) or remote
             if action == "pointer":
-                return None
+                return
             if action == "edit":
                 keyboard.edit()
             else:
                 keyboard.show(True)
                 if with_keyboard:
                     keyboard.show_keyboard(True)
-            return None
+            return
 
         def failed(error: BaseException) -> None:
             text = _("Could not use the on-screen controller: {error}").format(error=error)

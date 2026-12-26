@@ -8,20 +8,20 @@ restoring on a new computer may require signing in again.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from datetime import datetime, timezone
 import gzip
 import hashlib
 import io
 import json
 import os
-from pathlib import Path, PurePosixPath
 import stat
 import tarfile
 import tempfile
-from typing import IO, Iterable, cast
 import zlib
-
+from collections.abc import Iterable
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from pathlib import Path, PurePosixPath
+from typing import IO, cast
 
 FORMAT_NAME = "big-remote-play-backup"
 FORMAT_VERSION = 1
@@ -238,7 +238,7 @@ class BackupManager:
         document = {
             "format": FORMAT_NAME,
             "version": FORMAT_VERSION,
-            "created_at": datetime.now(timezone.utc).isoformat(),
+            "created_at": datetime.now(UTC).isoformat(),
             "app_version": app_version,
             "components": sorted({entry.component for entry in entries}),
             "files": [
@@ -430,12 +430,11 @@ class BackupManager:
             sanitized = _sanitized_data(component, Path(relative), data)
             if sanitized is None:
                 continue
-            data = sanitized
             key = (component, relative)
             previous = merged.get(key)
-            if previous is not None and previous != data:
+            if previous is not None and previous != sanitized:
                 raise BackupValidationError("The legacy backup contains conflicting duplicate settings.")
-            merged[key] = data
+            merged[key] = sanitized
         if not recognized or not merged:
             raise BackupValidationError("This file is not a Big Remote Play backup.")
         return [_Entry(f"{component}/{relative}", component, relative, data) for (component, relative), data in sorted(merged.items())]
@@ -552,7 +551,7 @@ class BackupManager:
                         target.unlink(missing_ok=True)
                     else:
                         self._atomic_write(target, original[0], original[1])
-                except Exception as rollback_error:  # pragma: no cover - catastrophic filesystem failure
+                except Exception as rollback_error:  # pragma: no cover  # noqa: BLE001 - every other file is still put back
                     rollback_errors.append(str(rollback_error))
             if rollback_errors:
                 raise BackupError(f"Restore failed and rollback was incomplete: {error}; {'; '.join(rollback_errors)}") from error

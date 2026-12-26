@@ -11,9 +11,9 @@ import subprocess
 from types import SimpleNamespace
 
 import pytest
-from root_sandbox import RootSandbox, markers, needs_sandbox
 
 from big_remote_play.utils import dependencies as deps
+from root_sandbox import RootSandbox, markers, needs_sandbox
 
 
 def _only(available):
@@ -45,14 +45,14 @@ def test_a_moonlight_flatpak_counts(monkeypatch, tmp_path):
 def test_sunshine_installed_after_the_first_look_is_seen_at_once():
     """The bug: Sunshine installed, the app still asked for it. Nothing is cached."""
     installed: set[str] = set()
-    which = lambda name: f"/usr/bin/{name}" if name in installed else None  # noqa: E731
+    which = lambda name: f"/usr/bin/{name}" if name in installed else None
     assert not deps.detect("sunshine", which=which).installed
     installed.add("sunshine")
     assert deps.detect("sunshine", which=which).installed
 
 
 def test_a_vpn_client_installed_as_flatpak_counts_but_sunshine_flatpak_does_not():
-    flatpak = lambda keyword: {"tailscale": "com.tailscale.Tailscale", "sunshine": "dev.lizardbyte.app.Sunshine"}.get(keyword)  # noqa: E731
+    flatpak = lambda keyword: {"tailscale": "com.tailscale.Tailscale", "sunshine": "dev.lizardbyte.app.Sunshine"}.get(keyword)
     assert deps.detect("tailscale", which=_only(set()), flatpak=flatpak).location == "com.tailscale.Tailscale"
     # Big Remote Play starts Sunshine itself with its own configuration: a
     # Flatpak it cannot start is not reported as ready to share.
@@ -81,7 +81,7 @@ def test_virtual_name_resolves_to_the_repository_provider_without_privileges():
 
 
 def test_an_exact_package_name_wins_over_its_dependencies():
-    runner = lambda argv, **kwargs: SimpleNamespace(returncode=0, stdout="qt6-base\nmoonlight-qt\nsdl2\n")  # noqa: E731
+    runner = lambda argv, **kwargs: SimpleNamespace(returncode=0, stdout="qt6-base\nmoonlight-qt\nsdl2\n")
     assert deps.resolve_package("moonlight-qt", runner=runner) == "moonlight-qt"
 
 

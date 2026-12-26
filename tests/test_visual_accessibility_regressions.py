@@ -1,7 +1,7 @@
 """Guards for the low-cognitive-load icon and accessibility pass."""
 
-from pathlib import Path
 import xml.etree.ElementTree as ET
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ICONS = ROOT / "usr/share/big-remote-play/icons"

@@ -5,10 +5,10 @@ from __future__ import annotations
 import pytest
 
 pytest.importorskip("gi")
-from gi.repository import Adw, Gtk  # noqa: E402
+from gi.repository import Adw, Gtk
 
-from test_performance_monitor import wait  # noqa: E402
-from test_ui_task_flows import ui as _ui_fixture  # noqa: E402
+from test_performance_monitor import wait
+from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
 

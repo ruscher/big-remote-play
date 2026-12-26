@@ -28,8 +28,8 @@ def _sunshine_keys_written_by_the_sharing_page() -> set[str]:
 
 def _sunshine_keys_offered_by_the_advanced_sheet() -> set[str]:
     source = SUNSHINE_SHEET.read_text()
-    inline = set(re.findall(r'^\s*\(\s*"([a-z0-9_.]+)"\s*,', source, re.M))
-    wrapped = set(re.findall(r'^\s*"([a-z0-9_.]+)",\s*$', source, re.M))
+    inline = set(re.findall(r'^\s*\(\s*"([a-z0-9_.]+)"\s*,', source, re.MULTILINE))
+    wrapped = set(re.findall(r'^\s*"([a-z0-9_.]+)",\s*$', source, re.MULTILINE))
     # Values of choice lists are not keys; only tuples that start an option are.
     return {key for key in inline | wrapped if key not in {"auto"}}
 

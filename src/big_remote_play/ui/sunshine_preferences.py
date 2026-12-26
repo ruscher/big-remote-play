@@ -2,25 +2,28 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Gtk, Adw  # type: ignore
-from collections.abc import Callable
 import ipaddress
 import logging
 import re
+from collections.abc import Callable
+
+from gi.repository import Adw, Gtk
 
 _log = logging.getLogger("big-remoteplay")
 
+from html import unescape
+
 from big_remote_play import paths
+from big_remote_play.host.sunshine_manager import SunshineHost
 from big_remote_play.utils import sunshine_conf
 from big_remote_play.utils.i18n import _
 from big_remote_play.utils.icons import create_icon_widget
+from big_remote_play.utils.sunshine_credentials import LEGACY_SECRET_KEYS, load_sunshine_credentials
+from big_remote_play.utils.system_check import SystemCheck
+from big_remote_play.utils.uri import open_path
+
 from .components import set_row_icon, sidebar_dialog
 from .network_common import Worker, confirm
-from big_remote_play.utils.sunshine_credentials import LEGACY_SECRET_KEYS, load_sunshine_credentials
-from html import unescape
-from big_remote_play.utils.system_check import SystemCheck
-from big_remote_play.host.sunshine_manager import SunshineHost
-from big_remote_play.utils.uri import open_path
 
 
 def live_apply_blocked() -> str | None:
@@ -318,7 +321,7 @@ class SunshineSettings:
                 _("The certificate used for the web UI and Moonlight client pairing. For best compatibility, this should have an RSA-2048 public key."),
             ),
             (_("State File"), self.sunshine.data_file("file_state"), _("The file that stores Sunshine's current state.")),
-            (_("Configuration File"), self.config.config_file, _("The main configuration file for Sunshine.")),
+            (_("Configuration file"), self.config.config_file, _("The main configuration file for Sunshine.")),
         ]
 
         for name, path, desc in files:

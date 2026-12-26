@@ -20,7 +20,7 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gtk, Pango  # type: ignore
+from gi.repository import Adw, Gtk, Pango
 
 from big_remote_play.host import health_checks as hc
 from big_remote_play.utils.i18n import _, ngettext
@@ -205,7 +205,7 @@ class SupportCenter(Gtk.Box):
         self.checks_spinner.set_visible(True)
         try:
             job = self._gather()
-        except Exception as error:  # reported in words, never raised into GTK
+        except Exception as error:  # noqa: BLE001 - reported in words, never raised into GTK
             self._failed(error)
             return
         self._worker.submit(job, self._show, failed=self._failed)

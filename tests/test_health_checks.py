@@ -203,7 +203,7 @@ def test_a_flatpak_only_moonlight_is_started_through_flatpak(tmp_path):
     from big_remote_play.guest.moonlight_client import moonlight_command
 
     (tmp_path / ".local/share/flatpak/app/com.moonlight_stream.Moonlight").mkdir(parents=True)
-    flatpak_only = lambda name: "/usr/bin/flatpak" if name == "flatpak" else None  # noqa: E731
+    flatpak_only = lambda name: "/usr/bin/flatpak" if name == "flatpak" else None
     assert moonlight_command(flatpak_only, home=tmp_path) == ["/usr/bin/flatpak", "run", "com.moonlight_stream.Moonlight"]
-    both = lambda name: f"/usr/bin/{name}"  # noqa: E731
+    both = lambda name: f"/usr/bin/{name}"
     assert moonlight_command(both, home=tmp_path) == "moonlight-qt"

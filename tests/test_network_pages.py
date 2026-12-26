@@ -15,20 +15,21 @@ import pytest
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gtk  # noqa: E402
+from gi.repository import Adw, Gtk
 
-import big_remote_play.ui.private_network_view as pnv  # noqa: E402
-from big_remote_play.private_network import service as service_module  # noqa: E402
-from big_remote_play.private_network.http import ApiResult  # noqa: E402
-from big_remote_play.private_network.models import ConnectionState as S, ProviderId as P, ProviderStatus  # noqa: E402
-from big_remote_play.ui import vpn_accounts_dialog  # noqa: E402
-from big_remote_play.ui.components import WrapRow  # noqa: E402
-from big_remote_play.utils.vpn_accounts import CommandResult, TailscaleConnection, TailscaleProfile, TailscaleProfiles, ZeroTierNetworks  # noqa: E402
-
-from test_connect_cards import CardService, hub  # noqa: E402
-from test_connect_your_devices import TS_CONNECTED, TS_OFF, ZT_CONNECTED, Service, buttons, open_page, texts, wait  # noqa: E402
-from test_private_network_ui import _tailscale_missing  # noqa: E402
-from test_ui_task_flows import ui as _ui_fixture  # noqa: E402
+import big_remote_play.ui.private_network_view as pnv
+from big_remote_play.private_network import service as service_module
+from big_remote_play.private_network.http import ApiResult
+from big_remote_play.private_network.models import ConnectionState as S
+from big_remote_play.private_network.models import ProviderId as P
+from big_remote_play.private_network.models import ProviderStatus
+from big_remote_play.ui import vpn_accounts_dialog
+from big_remote_play.ui.components import WrapRow
+from big_remote_play.utils.vpn_accounts import CommandResult, TailscaleConnection, TailscaleProfile, TailscaleProfiles, ZeroTierNetworks
+from test_connect_cards import CardService, hub
+from test_connect_your_devices import TS_CONNECTED, TS_OFF, ZT_CONNECTED, Service, buttons, open_page, texts, wait
+from test_private_network_ui import _tailscale_missing
+from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
 
@@ -417,8 +418,8 @@ PROFILES = TailscaleProfiles((TailscaleProfile("one", "me@example.com", "me.ts.n
 
 
 class Accounts:
-    def __init__(self, profiles=PROFILES, networks=ZeroTierNetworks(())):
-        self.profiles, self.networks = profiles, networks
+    def __init__(self, profiles=PROFILES, networks=None):
+        self.profiles, self.networks = profiles, networks or ZeroTierNetworks(())
         self.names = []
         self.switching = threading.Event()
         self.switching.set()
@@ -451,7 +452,7 @@ def accounts_group(manager, toasts, changed=lambda: None):
 
 
 def accounts_page(ui, manager, toasts):
-    nothing = lambda: None  # noqa: E731
+    nothing = lambda: None
     page = vpn_accounts_dialog.VPNAccountsDialog(ui, manager, on_add_tailscale=nothing, on_add_headscale=nothing, on_join_zerotier=nothing, show_toast=toasts.append)
     page.refresh()
     return page

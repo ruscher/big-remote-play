@@ -17,10 +17,10 @@ What can be checked:
 
 from __future__ import annotations
 
-from collections.abc import Iterable
-from dataclasses import dataclass
 import ipaddress
 import re
+from collections.abc import Iterable
+from dataclasses import dataclass
 
 from .http import ApiResult, JsonHttpClient, Transport, json_list
 
@@ -194,8 +194,8 @@ def check_nameservers(domain: str, *, expected: Iterable[str] = (), client: DnsC
 def parse_nameservers(text: str) -> tuple[str, ...]:
     """Nameserver names pasted by a person: any separator, trailing dots removed."""
     names = []
-    for part in re.split(r"[\s,;]+", text or ""):
-        part = part.strip().rstrip(".").lower()
+    for word in re.split(r"[\s,;]+", text or ""):
+        part = word.strip().rstrip(".").lower()
         if part:
             try:
                 names.append(normalize_domain(part))

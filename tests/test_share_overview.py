@@ -10,13 +10,15 @@ import pytest
 
 pytest.importorskip("gi")
 
-from big_remote_play.host.sunshine_manager import PendingPairing  # noqa: E402
-from big_remote_play.private_network import service as service_module  # noqa: E402
-from big_remote_play.utils.connection_health import ConnectionInfo, Transport  # noqa: E402
-from big_remote_play.utils.audio import AudioStatus, CapturePlan  # noqa: E402
-from test_performance_monitor import wait  # noqa: E402
-from test_private_network_ui import TS_CONNECTED, FakeService, texts  # noqa: E402
-from test_ui_task_flows import _game, _refreshed, drain, open_games as _open_games, ui as _ui_fixture  # noqa: E402
+from big_remote_play.host.sunshine_manager import PendingPairing
+from big_remote_play.private_network import service as service_module
+from big_remote_play.utils.audio import AudioStatus, CapturePlan
+from big_remote_play.utils.connection_health import ConnectionInfo, Transport
+from test_performance_monitor import wait
+from test_private_network_ui import TS_CONNECTED, FakeService, texts
+from test_ui_task_flows import _game, _refreshed, drain
+from test_ui_task_flows import open_games as _open_games
+from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
 open_games = _open_games
@@ -55,8 +57,8 @@ def test_quiet_readings_ask_less(sharing):
 
 def test_a_waiting_device_is_asked_about_at_every_reading(sharing, monkeypatch):
     monkeypatch.setattr(sharing.sunshine, "discard_abandoned_pairings", lambda _auth=None: 0)
-    monkeypatch.setattr(sharing.sunshine, "pending_pairings", lambda _auth=None: sharing.asked.append("who waits") or waiting)
     for waiting in ((None, 0), ([PendingPairing("aaaa1111", "TV", "192.0.2.1")], 200)):  # no answer, and somebody
+        monkeypatch.setattr(sharing.sunshine, "pending_pairings", lambda _auth=None, answer=waiting: sharing.asked.append("who waits") or answer)
         for _reading in range(4):
             sharing.asked.clear()
             read(sharing)

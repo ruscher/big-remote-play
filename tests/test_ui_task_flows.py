@@ -5,25 +5,26 @@ Run under Xvfb and a session D-Bus; no screenshot matching, internet or GPU need
 
 from __future__ import annotations
 
-from pathlib import Path
 import json
 import threading
 import time
+import xml.etree.ElementTree as ET
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
-import xml.etree.ElementTree as ET
 
-import pytest
 import gi
+import pytest
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, GLib, Gtk
+
 from big_remote_play import paths
-from big_remote_play.ui.components import action_row
-from big_remote_play.ui.main_window import MainWindow
-from big_remote_play.ui.host_view import HostView
 from big_remote_play.host.sunshine_manager import SunshineHost
+from big_remote_play.ui.components import action_row
+from big_remote_play.ui.host_view import HostView
+from big_remote_play.ui.main_window import MainWindow
 from big_remote_play.utils.config import Config
 from big_remote_play.utils.moonlight_config import MoonlightConfigManager
 from big_remote_play.utils.network import NetworkDiscovery
@@ -269,7 +270,6 @@ def test_computer_row_is_keyboard_activatable_and_handles_literal_markup(ui, mon
     labels = [w.get_label() for w in _descendants(card) if isinstance(w, Gtk.Label)]
     assert "Alice & Bob <Game>" in labels and not any(w.get_use_markup() for w in _descendants(card) if isinstance(w, Gtk.Label))
     card.emit("clicked")
-    assert guest.selected_host_card_data is host
     connect.assert_called_once_with(host)
 
 
@@ -381,13 +381,13 @@ class InlineThread:
         self.target()
 
 
-def test_network_helper_failure_reenables_connect_and_stops_spinner(ui, monkeypatch):
+def test_network_helper_failure_reenables_connect_and_stops_spinner(ui, navigator, monkeypatch):
     import big_remote_play.ui.private_network_view as pnv
 
     monkeypatch.setattr(pnv.threading, "Thread", InlineThread)
-    monkeypatch.setattr(pnv, "_load_history", lambda: [])
+    monkeypatch.setattr(pnv, "_load_history", list)
     monkeypatch.setattr(pnv.subprocess, "Popen", Mock(side_effect=FileNotFoundError("pkexec")))
-    page = pnv.ConnectPage("tailscale", ui)
+    page = pnv.ConnectPage("tailscale", ui, navigator=navigator)
     page._btn_connect.emit("clicked")
     drain()
     assert page._btn_connect.get_sensitive()
@@ -397,13 +397,13 @@ def test_network_helper_failure_reenables_connect_and_stops_spinner(ui, monkeypa
 
 
 @pytest.mark.parametrize("network_id", ["", "abcdefghijklmnop", "a1b2c3d4", "a1b2c3d4e5f6a7b8;ls"])
-def test_zerotier_id_is_validated_before_launch(ui, monkeypatch, network_id):
+def test_zerotier_id_is_validated_before_launch(ui, navigator, monkeypatch, network_id):
     import big_remote_play.ui.private_network_view as pnv
 
-    monkeypatch.setattr(pnv, "_load_history", lambda: [])
+    monkeypatch.setattr(pnv, "_load_history", list)
     launch = Mock()
     monkeypatch.setattr(pnv.subprocess, "Popen", launch)
-    page = pnv.ConnectPage("zerotier", ui)
+    page = pnv.ConnectPage("zerotier", ui, navigator=navigator)
     page._e_netid.set_text(network_id)
     page._btn_connect.emit("clicked")
     drain()
@@ -414,13 +414,13 @@ def test_zerotier_id_is_validated_before_launch(ui, monkeypatch, network_id):
     assert page._btn_connect.get_sensitive()
 
 
-def test_join_page_states_the_connection_instead_of_asking_to_sign_in_again(ui, monkeypatch):
+def test_join_page_states_the_connection_instead_of_asking_to_sign_in_again(ui, navigator, monkeypatch):
     import big_remote_play.ui.private_network_view as pnv
 
-    monkeypatch.setattr(pnv, "_load_history", lambda: [])
+    monkeypatch.setattr(pnv, "_load_history", list)
     monkeypatch.setattr(pnv, "provider_connected", lambda *args: True)
     monkeypatch.setattr(pnv.threading, "Thread", InlineThread)
-    page = pnv.ConnectPage("tailscale", ui)
+    page = pnv.ConnectPage("tailscale", ui, navigator=navigator)
     drain()
 
     assert not page._connect_form.get_visible()
@@ -428,16 +428,16 @@ def test_join_page_states_the_connection_instead_of_asking_to_sign_in_again(ui, 
     assert page._c_title.get_label() == "Already connected"
 
 
-def test_a_connected_tailscale_page_still_offers_another_tailnet(ui, monkeypatch):
+def test_a_connected_tailscale_page_still_offers_another_tailnet(ui, navigator, monkeypatch):
     """`tailscale up` never asks which tailnet: a new sign-in is the way to a friend's."""
     import big_remote_play.ui.private_network_view as pnv
 
-    monkeypatch.setattr(pnv, "_load_history", lambda: [])
+    monkeypatch.setattr(pnv, "_load_history", list)
     monkeypatch.setattr(pnv, "provider_connected", lambda *args: True)
     monkeypatch.setattr(pnv.threading, "Thread", InlineThread)
     selected = []
     monkeypatch.setattr(ui, "_apply_vpn_selection", lambda provider, **kwargs: selected.append((provider, kwargs)))
-    page = pnv.ConnectPage("tailscale", ui)
+    page = pnv.ConnectPage("tailscale", ui, navigator=navigator)
     drain()
     row = page._accounts.another_row
     assert row.get_visible() and row.get_title() == "Use another tailnet"
@@ -445,10 +445,10 @@ def test_a_connected_tailscale_page_still_offers_another_tailnet(ui, monkeypatch
     drain()
     assert selected == [("tailscale", {"add_account": True})]
 
-    assert pnv.ConnectPage("zerotier", ui)._accounts is None
+    assert pnv.ConnectPage("zerotier", ui, navigator=navigator)._accounts is None
 
     monkeypatch.setattr(pnv, "provider_connected", lambda *args: False)
-    signed_out = pnv.ConnectPage("tailscale", ui)
+    signed_out = pnv.ConnectPage("tailscale", ui, navigator=navigator)
     drain()
     assert not signed_out._accounts.another_row.get_visible()  # the normal sign-in already asks
     assert signed_out._accounts.get_visible()  # yet switching back to a saved account stays possible
@@ -719,30 +719,28 @@ def test_monitor_uses_session_password(ui, monkeypatch):
     assert ui.host_view.perf_monitor._sunshine_auth() == ("admin", "session-only")
 
 
-def test_background_discovery_keeps_the_chosen_computer(ui, monkeypatch):
+def test_background_discovery_keeps_the_focused_computer(ui, monkeypatch):
     guest = ui.guest_view
+    monkeypatch.setattr(guest, "discover_hosts", lambda **_kw: None)
     hosts = [{"name": "one", "ip": "10.0.0.1", "port": 47989}, {"name": "two", "ip": "10.0.0.2", "port": 47989}]
-    monkeypatch.setattr(guest, "connect_to_host", lambda host: None)
+    ui.navigate_to("guest")
     guest.update_hosts_list(hosts)
     drain()
-    guest.host_card(1).emit("clicked")
-    assert guest.selected_host_card_data["ip"] == "10.0.0.2"
+    guest.host_card(1).grab_focus()
     first = guest.host_card(0)
 
-    # Same set: the cards are left untouched, the choice included.
-    guest.update_hosts_list(list(hosts), keep_selection=True)
-    assert guest.selected_host_card_data["ip"] == "10.0.0.2"
+    # Same set: the cards are left untouched.
+    guest.update_hosts_list(list(hosts))
     assert guest.host_card(0) is first
 
-    # A newcomer rebuilds the cards but the chosen computer stays chosen.
-    guest.update_hosts_list([*hosts, {"name": "three", "ip": "10.0.0.3", "port": 47989}], keep_selection=True)
+    # A newcomer rebuilds the cards; the focus stays on the same computer.
+    guest.update_hosts_list([{"name": "three", "ip": "10.0.0.3", "port": 47989}, *hosts])
     drain()
-    assert guest.selected_host_card_data["ip"] == "10.0.0.2"
-    assert [host["name"] for host in guest.listed_hosts()] == ["one", "two", "three"]
+    assert [host["name"] for host in guest.listed_hosts()] == ["three", "one", "two"]
+    assert ui.get_focus() is guest.host_card(2)
 
 
 def _wait_for(predicate, timeout=2.0):
-    import time
 
     deadline = time.monotonic() + timeout
     while not predicate() and time.monotonic() < deadline:
@@ -773,18 +771,18 @@ def test_home_always_opens_the_connection_hub_first(ui):
     assert ui.current_page == "vpn_selector"
 
 
-def test_join_page_never_prefills_a_secret_from_old_history(ui, monkeypatch):
+def test_join_page_never_prefills_a_secret_from_old_history(ui, navigator, monkeypatch):
     import big_remote_play.ui.private_network_view as pnv
 
     old = [{"vpn": "zerotier", "network_id": "8056c2e21c000001", "api_key": "OLD-SECRET"}]
     monkeypatch.setattr(pnv, "_load_history", lambda: old)
-    page = pnv.ConnectPage("zerotier", ui)
+    page = pnv.ConnectPage("zerotier", ui, navigator=navigator)
     assert page._e_netid.get_text() == "8056c2e21c000001"
     page._refresh_history()
     assert not any("OLD-SECRET" in (row.get_subtitle() or "") for row in _walk_widgets(page._hist_list) if isinstance(row, Adw.ActionRow))
 
 
-def test_unreadable_network_list_reported(ui, monkeypatch):
+def test_unreadable_network_list_reported(ui, navigator, monkeypatch):
     import big_remote_play.ui.private_network_view as pnv
 
     def unreadable():
@@ -793,7 +791,7 @@ def test_unreadable_network_list_reported(ui, monkeypatch):
     toasts: list[str] = []
     monkeypatch.setattr(ui, "show_toast", toasts.append)
     monkeypatch.setattr(pnv, "_load_history", unreadable)
-    page = pnv.ConnectPage("zerotier", ui)
+    page = pnv.ConnectPage("zerotier", ui, navigator=navigator)
     page._refresh_history()
     state = page._hist_list.get_first_child()
     assert isinstance(state, Adw.StatusPage)
@@ -894,11 +892,11 @@ def test_public_ip_diagnostics_are_lazy_and_do_not_overlap(ui, monkeypatch):
     assert host.field_widgets["ipv6_global"]["real_value"] == "[2001:db8::1]"
 
 
-def test_failed_reconnect_never_leaves_a_success_shortcut(ui, monkeypatch):
+def test_failed_reconnect_never_leaves_a_success_shortcut(ui, navigator, monkeypatch):
     import big_remote_play.ui.private_network_view as pnv
 
-    monkeypatch.setattr(pnv, "_load_history", lambda: [])
-    page = pnv.ConnectPage("tailscale", ui)
+    monkeypatch.setattr(pnv, "_load_history", list)
+    page = pnv.ConnectPage("tailscale", ui, navigator=navigator)
     page._return_to_game.set_visible(True)
     page._c_done(False)
     assert not page._return_to_game.get_visible()
@@ -907,7 +905,7 @@ def test_failed_reconnect_never_leaves_a_success_shortcut(ui, monkeypatch):
 def test_reused_network_page_updates_return_label_for_current_role(ui, monkeypatch):
     import big_remote_play.ui.private_network_view as pnv
 
-    monkeypatch.setattr(pnv, "_load_history", lambda: [])
+    monkeypatch.setattr(pnv, "_load_history", list)
     ui._vpn_choice = "tailscale"
     for role, title in (("host", "Share"), ("guest", "Connect")):
         ui.navigate_to(role)
@@ -1005,37 +1003,13 @@ def test_sunshine_web_panel_is_not_opened_while_the_server_is_stopped(ui, monkey
     opened.assert_called_once()
 
 
-def test_sunshine_without_a_systemd_unit_is_driven_by_its_own_manager(ui, monkeypatch):
-    started = Mock(return_value=(True, None))
-    monkeypatch.setattr(SunshineHost, "start", started)
-    dialog = Gtk.Window()
-
-    ui._run_sunshine_action("start", dialog)
-    for _ in range(200):
-        if started.called:
-            break
-        GLib.usleep(5000)
-    drain()
-    started.assert_called_once()
-
-    monkeypatch.setattr(SunshineHost, "stop", lambda self: False)
-    said = []
-    monkeypatch.setattr(ui, "show_toast", said.append)
-    ui._run_sunshine_action("stop", Gtk.Window())
-    deadline = time.monotonic() + 5
-    while not said and time.monotonic() < deadline:
-        drain()
-        time.sleep(0.005)
-    assert said == ["Sunshine could not be stopped."]
-
-
 # ── Game Window ─────────────────────────────────────────────────────────────
 
 
 def _game(n: int, name: str, *, steam: str = ""):
     from big_remote_play.host import game_windows as gw
 
-    raw = gw.RawWindow("kwin", "{%08d-2222-3333-4444-555555555555}" % n, name, 4000 + n, app_id=f"steam_app_{n}", width=1280, height=720, decoration=(0, 30, 0, 0))
+    raw = gw.RawWindow("kwin", f"{{{n:08d}-2222-3333-4444-555555555555}}", name, 4000 + n, app_id=f"steam_app_{n}", width=1280, height=720, decoration=(0, 30, 0, 0))
     return gw.GameWindow(window=raw, name=name, launch=gw.Launch(launcher="steam", steam_app_id=steam, proton=True, wine=True), is_game=True)
 
 

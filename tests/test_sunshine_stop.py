@@ -15,8 +15,11 @@ import pytest
 
 from big_remote_play.host import sunshine_manager
 from big_remote_play.host.sunshine_manager import SunshineHost, _own_sunshine_pids
+from big_remote_play.integration_contracts import SUNSHINE_SERVICE_UNITS
 
-REAL_OWN_SUNSHINE_PIDS = _own_sunshine_pids  # conftest replaces it: no test may reach the developer's Sunshine
+# conftest replaces them: no test may reach the developer's Sunshine
+REAL_OWN_SUNSHINE_PIDS = _own_sunshine_pids
+REAL_STOP_SUNSHINE_UNIT = sunshine_manager._stop_sunshine_unit
 
 SLOW = """
 import ctypes, signal, sys, time
@@ -117,6 +120,16 @@ def test_a_stale_pid_file_does_not_hide_a_running_server(tmp_path, monkeypatch):
     assert _host(tmp_path, ended.pid).is_running()
 
 
+def test_systemd_is_told_first_or_it_starts_its_server_again(tmp_path, servers, monkeypatch):
+    server = servers(sys.executable, "-c", SLOW, "0", wait_ready=True)
+    asked = []
+    monkeypatch.setattr(sunshine_manager, "_stop_sunshine_unit", REAL_STOP_SUNSHINE_UNIT)
+    monkeypatch.setattr(sunshine_manager.subprocess, "run", lambda argv, **_kw: asked.append((argv, server.poll())) or subprocess.CompletedProcess(argv, 5))
+    assert _host(tmp_path, server.pid).stop()
+    assert server.wait(timeout=1) == 0
+    assert asked[0] == (["systemctl", "--user", "stop", *SUNSHINE_SERVICE_UNITS], None)
+
+
 def test_another_persons_server_is_never_looked_for(monkeypatch):
     calls = []
     monkeypatch.setattr(sunshine_manager.os, "getuid", lambda: 4321)
@@ -138,6 +151,16 @@ def test_start_refuses_a_port_another_program_holds(tmp_path, monkeypatch):
     monkeypatch.setattr(sunshine_manager.subprocess, "Popen", lambda *a, **k: pytest.fail("started a second server"))
     ok, message = host.start()
     assert not ok and "47990" in message
+
+
+def test_a_unit_waiting_to_start_does_not_start_a_second_server(tmp_path, monkeypatch):
+    order = []
+    host = _host(tmp_path)
+    monkeypatch.setattr(sunshine_manager, "sunshine_executable", lambda: "/usr/bin/sunshine")
+    monkeypatch.setattr(sunshine_manager, "_stop_sunshine_unit", lambda: order.append("unit stopped"))
+    monkeypatch.setattr(host, "_api_is_reachable", lambda: order.append("port checked") or True)
+    host.start()
+    assert order == ["unit stopped", "port checked"]
 
 
 def test_a_game_window_never_reuses_the_server_of_the_desktop(tmp_path, monkeypatch):

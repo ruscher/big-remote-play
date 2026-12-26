@@ -10,13 +10,16 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw  # noqa: E402
+from gi.repository import Adw
 
-from big_remote_play.private_network import service as service_module  # noqa: E402
-from big_remote_play.private_network.credentials import CredentialInfo  # noqa: E402
-from big_remote_play.private_network.models import ConnectionState as S, PeerDevice, ProviderId as P, ProviderStatus, Recovery as R  # noqa: E402
-from test_connect_your_devices import HS_OFF, TS_CONNECTED, TS_MISSING, TS_OFF, ZT_CONNECTED, FakeCentral, Service, texts, wait  # noqa: E402
-from test_ui_task_flows import ui as _ui_fixture  # noqa: E402
+from big_remote_play.private_network import service as service_module
+from big_remote_play.private_network.credentials import CredentialInfo
+from big_remote_play.private_network.models import ConnectionState as S
+from big_remote_play.private_network.models import PeerDevice, ProviderStatus
+from big_remote_play.private_network.models import ProviderId as P
+from big_remote_play.private_network.models import Recovery as R
+from test_connect_your_devices import HS_OFF, TS_CONNECTED, TS_MISSING, TS_OFF, ZT_CONNECTED, FakeCentral, Service, texts, wait
+from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
 
@@ -161,7 +164,7 @@ def test_zerotier_turns_on_next_to_tailscale_or_headscale_without_asking(ui, mon
         service = CardService([other, ZT_OFF], after={P.ZEROTIER: ZT_CONNECTED})
         page = hub(ui, service)
         page.cards[P.ZEROTIER].switch.set_active(True)
-        assert wait(lambda: not page.cards[P.ZEROTIER].busy)
+        assert wait(lambda card=page.cards[P.ZEROTIER]: not card.busy)
         assert service.calls == [("start", P.ZEROTIER)] and dialogs == []
         assert page.cards[P.ZEROTIER].switch.get_active() and page.cards[other.provider].switch.get_active()
 

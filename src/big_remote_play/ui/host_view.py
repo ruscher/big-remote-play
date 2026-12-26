@@ -3,35 +3,41 @@ import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 
+import logging
 from collections.abc import Callable
 from typing import TYPE_CHECKING
-from gi.repository import Gtk, Gdk, Adw, GLib, Pango  # type: ignore
-import logging
+
+from gi.repository import Adw, Gdk, GLib, Gtk, Pango
 
 _log = logging.getLogger("big-remoteplay")
 
-import subprocess, random, string, json, socket, os, time
+import json
+import os
+import random
 import shlex
+import socket
+import string
+import subprocess
+import threading
+import time
 from pathlib import Path
-from big_remote_play.utils.game_detector import GameDetector
 
+from big_remote_play import paths
+from big_remote_play.host import touch_control
+from big_remote_play.host.sunshine_manager import PIN_CHOOSE, PIN_NONE_WAITING
+from big_remote_play.integration_contracts import BRP_DISCOVERY_CODE_LENGTH
 from big_remote_play.utils import auto_quality
 from big_remote_play.utils.config import Config
-import threading
+from big_remote_play.utils.game_detector import GameDetector
 from big_remote_play.utils.i18n import _, ngettext, pgettext
 from big_remote_play.utils.icons import create_icon_widget, set_icon
-from big_remote_play.integration_contracts import BRP_DISCOVERY_CODE_LENGTH
-from big_remote_play import paths
-from big_remote_play.host.sunshine_manager import PIN_CHOOSE, PIN_NONE_WAITING
 from big_remote_play.utils.sunshine_credentials import DEFAULT_SUNSHINE_USER, SAVED, SAVED_LOCAL, SunshineCredentials
-from big_remote_play.utils.uri import open_uri, open_path
-from big_remote_play.host import touch_control
+from big_remote_play.utils.uri import open_path, open_uri
 
 if TYPE_CHECKING:
     from big_remote_play.host.health_checks import Facts
+from .components import action_row, boxed_rows, content_dialog, intro, name_icon_button, physical_size, preferences_dialog, set_row_icon
 from .connection_cards import DeviceConnectionCard, SessionKey, update_device_cards
-from .components import physical_size, action_row, boxed_rows, intro, preferences_dialog, set_row_icon, content_dialog, name_icon_button
-
 
 # Source row order. Saved as the key, so a new source never shifts old choices.
 # Full Desktop and Game Window share what is open; the others start something.
@@ -178,7 +184,7 @@ def controller_connection_text(report, now=None) -> tuple[str, str] | None:
         return None
     import datetime as _dt
 
-    now = now or _dt.datetime.now()
+    now = now or _dt.datetime.now().astimezone()
     if (now - connection.connected_at).total_seconds() < CONTROLLER_GRACE_SECONDS:
         return None
     return (
@@ -431,7 +437,7 @@ class HostView(Gtk.Box):
         def work() -> None:
             try:
                 session = AudioRoutingSession.recover(self.audio_manager, sunshine_running=sharing)
-            except Exception as exc:  # pragma: no cover - defensive
+            except Exception as exc:  # pragma: no cover  # noqa: BLE001 - sharing works without the recovery
                 _log.error("Audio recovery failed: %s", exc)
                 session = None
             GLib.idle_add(self._adopt_audio_session, session)
@@ -522,7 +528,7 @@ class HostView(Gtk.Box):
                         full_label = _monitor_choice_label(len(monitors), label, conn)
                         monitors.append((full_label, val))
                         names.append(conn)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - the lists below are tried next
             _log.error(f"Error detecting GDK monitors: {e}")
 
         # Fallback for X11/DRM if GDK didn't find everything
@@ -536,7 +542,7 @@ class HostView(Gtk.Box):
                         self._monitor_names[n] = label
                         monitors.append((_monitor_choice_label(len(monitors), label, n), n))
                         names.append(n)
-            except Exception:
+            except (OSError, subprocess.SubprocessError):
                 pass
 
             # DRM (Reinforcement for KMS/DRM): only screens X11 does not
@@ -550,7 +556,7 @@ class HostView(Gtk.Box):
                     self._monitor_names[name] = label
                     monitors.append((_monitor_choice_label(len(monitors), label, name), name))
                     names.append(name)
-            except Exception:
+            except OSError:
                 pass
 
         return monitors
@@ -1351,8 +1357,9 @@ class HostView(Gtk.Box):
         self.share_controls.append(self.overview_start_button)
         hero.append(self.share_controls)
         # A device asking to pair comes first: it waits for an answer here.
-        from .pairing_prompt import PairingRequestsGroup
         from big_remote_play.host.pairing_requests import RequestTracker
+
+        from .pairing_prompt import PairingRequestsGroup
 
         self._pair_tracker = RequestTracker()
         self._pair_dialog = None
@@ -1478,6 +1485,7 @@ class HostView(Gtk.Box):
         support_page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=24)
         support_page.append(intro(_("Help and diagnostics"), _("Check this computer, or choose a problem to see what to try."), "brp-support-symbolic"))
         from big_remote_play.host import health_checks
+
         from .support_center import SupportCenter
 
         self.support_center = SupportCenter(
@@ -2145,7 +2153,7 @@ class HostView(Gtk.Box):
                 width, height = physical_size(monitor)
                 # get_refresh_rate() is in milli-Hz.
                 return width, height, round((monitor.get_refresh_rate() or 60000) / 1000)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - the default size below serves a screen that cannot be read
             _log.debug(f"Cannot read monitor metrics: {exc}")
         return 1920, 1080, 60
 
@@ -2298,6 +2306,7 @@ class HostView(Gtk.Box):
     def _trust_new_certificate(self) -> None:
         """Ask, then talk to the Sunshine that shows the new certificate."""
         from big_remote_play.host.health_checks import certificate_changed_texts, certificate_trust_condition
+
         from .network_common import confirm
 
         fingerprint = self.sunshine.refused_certificate
@@ -2748,9 +2757,8 @@ class HostView(Gtk.Box):
             return app_id, "" if self.credentials.cached() else "rejected", None, {}
         if status == 200:
             self.credentials.mark_accepted(credentials)
-        if status == 200 and pending:
-            if self.sunshine.discard_abandoned_pairings(credentials):
-                pending, status = self.sunshine.pending_pairings(credentials)
+        if status == 200 and pending and self.sunshine.discard_abandoned_pairings(credentials):
+            pending, status = self.sunshine.pending_pairings(credentials)
         if status != 200 or pending is None:
             return app_id, "certificate" if self.sunshine.refused_certificate else "", None, {}
         pending = list(pending)
@@ -2907,7 +2915,7 @@ class HostView(Gtk.Box):
         if root is not None and not root.is_active():
             application = root.get_application()
             if application is not None:
-                from gi.repository import Gio  # type: ignore
+                from gi.repository import Gio
 
                 notification = Gio.Notification.new(_("A computer wants to connect"))
                 notification.set_body(_("{name} wants to play on this computer. Open Big Remote Play to approve it.").format(name=request.name))
@@ -2920,7 +2928,7 @@ class HostView(Gtk.Box):
             self._open_pair_request(request)
 
     def _install_pairing_action(self, application) -> None:
-        from gi.repository import Gio  # type: ignore
+        from gi.repository import Gio
 
         if application.lookup_action("show-pairing-request") is not None:
             return
@@ -3337,7 +3345,7 @@ class HostView(Gtk.Box):
                 )
                 name = getattr(self, "_monitor_names", {}).get(connector) or _("Monitor / Display")
                 specs.append((monitor, f"{number:02d}", name, connector))
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - sharing works without the numbers on the screens
             _log.error("Error preparing monitor identifiers: %s", exc)
         return specs
 
@@ -3463,9 +3471,7 @@ class HostView(Gtk.Box):
 
     def _report_credentials_saved(self, kept: bool, *, wanted: bool = True) -> None:
         """GTK thread: say where the password is, never what it is."""
-        from big_remote_play.utils.sunshine_credentials import KEYRING_UNRESPONSIVE
-
-        from big_remote_play.utils.sunshine_credentials import LOCATION_FILE
+        from big_remote_play.utils.sunshine_credentials import KEYRING_UNRESPONSIVE, LOCATION_FILE
 
         if kept and self.credentials.status().location == LOCATION_FILE:
             self.show_toast(_("Password saved in a file only your user can read. Devices are approved with their PIN alone."))
@@ -3752,7 +3758,7 @@ class HostView(Gtk.Box):
         application = root.get_application() if root is not None else None
         if application is None:
             return
-        from gi.repository import Gio  # type: ignore
+        from gi.repository import Gio
 
         # The title is plain text by specification; the body holds only
         # our own words and a validated address, never a device's text.
@@ -3967,8 +3973,9 @@ class HostView(Gtk.Box):
 
     def on_configure_firewall_clicked(self, _widget):
         """Say exactly which ports open, and for how long, first."""
-        from .network_common import confirm
         from big_remote_play.integration_contracts import BRP_DISCOVERY_UDP_PORT, sunshine_stream_ports, sunshine_web_ui_port
+
+        from .network_common import confirm
 
         base = self.sunshine.api_port - 1
         try:
@@ -4008,14 +4015,14 @@ class HostView(Gtk.Box):
             def run():
                 try:
                     # Generous bound: pkexec waits on the user's polkit dialog.
-                    res = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
+                    res = subprocess.run(cmd, check=False, capture_output=True, text=True, timeout=300)
                     GLib.idle_add(on_done, res.returncode == 0, res.stdout + res.stderr)
-                except Exception as e:
+                except Exception as e:  # noqa: BLE001 - the end of the worker is always reported
                     GLib.idle_add(on_done, False, str(e))
 
             threading.Thread(target=run, daemon=True).start()
 
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - told to the person
             self.show_toast(_("Error executing script: {error}").format(error=e))
 
     def create_masked_row(self, title: str, key: str, icon_name: str = "brp-text-x-generic-symbolic", default_revealed: bool = False) -> None:
@@ -4074,7 +4081,7 @@ class HostView(Gtk.Box):
             display = Gdk.Display.get_default()
             if display is not None:
                 display.get_clipboard().set(val)
-            self.show_toast(_("Copied!"))
+            self.show_toast(_("Copied"))
 
     def toggle_hosting(self, button: Gtk.Widget) -> None:
         if self.sharing_transition is not None:
@@ -4281,13 +4288,13 @@ class HostView(Gtk.Box):
         public = ""
         try:
             public = cached_public_addresses().ipv4
-        except Exception:
+        except Exception:  # noqa: BLE001 - the address is left out
             public = ""
         blocked: tuple[str, ...] = ()
         try:
             report = check_firewall(base)
             blocked = tuple(report.blocked.get("local", ())) if report.blocked else ()
-        except Exception:
+        except Exception:  # noqa: BLE001 - a check that cannot run claims nothing
             blocked = ()
         return outcome, public, blocked, self._domain_for(outcome.state.external_ip)
 
@@ -4317,7 +4324,7 @@ class HostView(Gtk.Box):
                 return
             try:
                 self._close_forwards(list(self._router_ports_open))
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - the ports left open are told below
                 _log.warning("Router ports not removed: %s", exc)
             GLib.idle_add(self._tell_ports_left_open, tuple(self._router_ports_open))
 
@@ -4457,7 +4464,9 @@ class HostView(Gtk.Box):
             self._show_sharing_words()
 
     def populate_summary_fields(self):
-        import socket, threading
+        import socket
+        import threading
+
         from big_remote_play.utils.network import NetworkDiscovery
 
         self.update_field("hostname", socket.gethostname())
@@ -4550,7 +4559,7 @@ class HostView(Gtk.Box):
                 if session is not None:
                     status = session.decorate(status, graph)
                 status = self._with_sunshine_log(status)
-            except Exception as exc:  # pragma: no cover - defensive
+            except Exception as exc:  # pragma: no cover  # noqa: BLE001 - the card then says the status is unknown
                 _log.error("Could not read audio status: %s", exc)
                 status = None
             GLib.idle_add(self._apply_audio_status, status, generation, True)
@@ -4741,7 +4750,7 @@ class HostView(Gtk.Box):
                     session.allow_level_restore()
                     session.reconcile()
                 result = self.audio_manager.test_tone(manual, game_only=session is not None and session.game is not None)
-            except Exception as exc:  # pragma: no cover - defensive
+            except Exception as exc:  # pragma: no cover  # noqa: BLE001 - told to the person as a test that did not play
                 _log.error("Audio test failed: %s", exc)
                 result = {"played": False, "detected": False, "level_db": None, "monitor": None, "output": ""}
             GLib.idle_add(self._apply_audio_test, button, result, generation)
@@ -4787,7 +4796,7 @@ class HostView(Gtk.Box):
         # stop/audio/start sequence (~4s of subprocess + sleeps) off it.
         try:
             cfg = self._collect_hosting_config()
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - told to the person
             self._on_hosting_error(str(e))
             return
         self._set_sharing_transition(TRANSITION_STARTING)
@@ -5000,7 +5009,7 @@ class HostView(Gtk.Box):
             # chosen in Preferences → Game library (none for a Game Window).
             try:
                 self._sync_moonlight_entries(cfg.get("moonlight_entries"))
-            except Exception as exc:  # the entries are a convenience; sharing still starts
+            except Exception as exc:  # noqa: BLE001 - the entries are a convenience; sharing still starts
                 _log.warning("Moonlight entries not updated: %s", exc)
             success, msg = self.sunshine.start(wayland_display=wayland_display) if wayland_display else self.sunshine.start()
             if self._closed:
@@ -5020,7 +5029,7 @@ class HostView(Gtk.Box):
                     "game_window_relaunch": game_window.get("relaunch") if game_window else None,
                 },
             )
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - whatever failed, the start is undone and told
             self._rollback_start()
             GLib.idle_add(self._on_hosting_error, str(e))
 
@@ -5038,7 +5047,7 @@ class HostView(Gtk.Box):
         if session is not None:
             try:
                 session.end(sunshine_stopped=True)
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - the rest of the undo still runs
                 _log.warning("Could not restore audio after failed start: %s", exc)
 
     def _on_hosting_started(self, result: dict) -> bool:
@@ -5117,7 +5126,7 @@ class HostView(Gtk.Box):
                     try:
                         subprocess.Popen([*steam, f"steam://rungameid/{app_id}"], env=env, start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                         GLib.idle_add(self.show_toast, _("Launching {game}…").format(game=game_name))
-                    except Exception as e:
+                    except OSError as e:
                         _log.error(f"Error launching game: {e}")
                         GLib.idle_add(self.show_toast, _("Error launching game: {error}").format(error=e))
 
@@ -5147,7 +5156,7 @@ class HostView(Gtk.Box):
                 subprocess.Popen(argv, env=env, start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 self.show_toast(_("Launching {game}…").format(game=game_name))
 
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - told to the person
             _log.error(f"Error in _launch_game_direct: {e}")
             self.show_toast(_("Error launching game: {error}").format(error=e))
 
@@ -5191,12 +5200,12 @@ class HostView(Gtk.Box):
             try:
                 # Who plays into Sunshine's outputs, to reconnect after they go.
                 session.remember_feeders()
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - stopping always goes on
                 _log.warning("Could not read the audio links: %s", exc)
         stopped = False
         try:
             stopped = ended or self.sunshine.stop()
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - stopping always goes on
             _log.error("Error stopping Sunshine: %s", exc)
         if not stopped:
             # It still needs its private screen, its audio and the search listener; the next stop ends them.
@@ -5216,21 +5225,21 @@ class HostView(Gtk.Box):
             process, self._capture_process = self._capture_process, None
             if process is not None:
                 process.poll()
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - stopping always goes on
             _log.error("Error stopping the game window capture: %s", exc)
         try:
             # Normally Sunshine's "undo" already did this; after a crash it did not.
             from big_remote_play.host.stream_display import StreamDisplay
 
             StreamDisplay().restore()
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - stopping always goes on
             _log.error("Error restoring the shared screen: %s", exc)
         if session is not None:
             try:
                 # After Sunshine exited: remove our bridges and, if Sunshine
                 # could not, put back the output it had switched away from.
                 session.end(sunshine_stopped=not self.sunshine.is_running())
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - stopping always goes on
                 _log.error("Error restoring audio: %s", exc)
         # One running after it ended by itself was started by someone else: it is followed, not ended.
         GLib.idle_add(self._on_hosting_stopped, True, ended and self.sunshine.is_running())
@@ -5281,10 +5290,10 @@ class HostView(Gtk.Box):
             with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
                 s.connect(("1.1.1.1", 80))
                 ipv4 = s.getsockname()[0]
-        except Exception:
+        except OSError:
             pass
         try:
-            res = subprocess.run(["ip", "-j", "addr"], capture_output=True, text=True, timeout=5)
+            res = subprocess.run(["ip", "-j", "addr"], check=False, capture_output=True, text=True, timeout=5)
             if res.returncode == 0:
                 for iface in json.loads(res.stdout):
                     name = iface["ifname"]
@@ -5307,7 +5316,7 @@ class HostView(Gtk.Box):
                             elif ipv6 == "None":
                                 # Fallback to link-local with scope ID
                                 ipv6 = f"{addr['local']}%{name}"
-        except Exception:
+        except (OSError, subprocess.SubprocessError, ValueError, KeyError):
             pass
 
         return ipv4, ipv6
@@ -5330,7 +5339,7 @@ class HostView(Gtk.Box):
                 try:
                     log_path = self.sunshine.config_dir / "sunshine.log"
                     open_path(self, log_path)
-                except Exception:
+                except Exception:  # noqa: BLE001, S110 - the dialog closes even when the log cannot be opened
                     pass
             elif r == "support":
                 self.view_stack.set_visible_child_name("support")
@@ -5479,7 +5488,7 @@ class HostView(Gtk.Box):
         threading.Thread(target=work, daemon=True).start()
 
     def _after_device_change(self, ok: bool) -> bool:
-        self.show_toast(_("Devices updated") if ok else _("Operation failed"))
+        self.show_toast(_("Devices updated") if ok else _("The operation failed."))
         self._refresh_paired_devices()
         return False
 
@@ -5554,7 +5563,7 @@ class HostView(Gtk.Box):
         display = Gdk.Display.get_default()
         if display is not None:
             display.get_clipboard().set(text)
-        self.show_toast(_("Copied!"))
+        self.show_toast(_("Copied"))
 
     # --- Game library (Sunshine apps API) --------------------------------
 
@@ -5961,7 +5970,7 @@ class HostView(Gtk.Box):
             if not scm.update(sunshine_settings):
                 self._tell_sunshine_settings_not_saved(scm.load_error)
 
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - the settings of this app are already saved
             _log.error(f"Error syncing to Sunshine config: {e}")
 
     @staticmethod
@@ -6027,7 +6036,7 @@ class HostView(Gtk.Box):
                 h["bandwidth_mbps"] = bw_kbps / 1000.0
 
                 self.config.set("host", h)
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - one bad value never keeps the page from opening
                 _log.error(f"Error syncing from Sunshine config: {e}")
 
             h = self.config.get("host", {})
@@ -6247,7 +6256,7 @@ class HostView(Gtk.Box):
         for record in [record for record in getattr(self, "_history_sessions", {}).values() if record]:
             try:
                 self.share_history_card.history.finish(record)
-            except Exception as error:  # a history line never blocks closing
+            except Exception as error:  # noqa: BLE001 - a history line never blocks closing
                 _log.warning("Could not close a connection history entry: %s", error)
         if hasattr(self, "_history_sessions"):
             self._history_sessions.clear()

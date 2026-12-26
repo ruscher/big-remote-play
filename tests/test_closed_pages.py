@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import gc
+import json
 import weakref
 from dataclasses import replace
 
@@ -11,37 +12,37 @@ import pytest
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gtk  # noqa: E402
+from gi.repository import Adw, Gtk
 
-import big_remote_play.ui.private_network_view as pnv  # noqa: E402
-from big_remote_play.host import health_checks as hc  # noqa: E402
-from big_remote_play.host.game_library import GameLibrary  # noqa: E402
-from big_remote_play.host.pairing_requests import PairRequest  # noqa: E402
-from big_remote_play.host.sunshine_manager import SunshineHost  # noqa: E402
-from big_remote_play.private_network.http import ApiResult  # noqa: E402
-from big_remote_play.private_network.headscale_api import HeadscaleNode  # noqa: E402
-from big_remote_play.private_network.history import SessionHistory  # noqa: E402
-from big_remote_play.private_network.models import ProviderCapabilities  # noqa: E402
-from big_remote_play.private_network.zerotier_api import CentralMember  # noqa: E402
-from big_remote_play.ui import components, network_common, support_center  # noqa: E402
-from big_remote_play.ui.api_access_dialog import ApiAccessDialog  # noqa: E402
-from big_remote_play.ui.dependency_installer import InstallDialog  # noqa: E402
-from big_remote_play.ui.game_library_dialog import GameLibraryDialog  # noqa: E402
-from big_remote_play.ui.history_dialog import HistoryDialog  # noqa: E402
-from big_remote_play.ui.network_devices import AddDeviceFlow, ManageNetworkFlow  # noqa: E402
-from big_remote_play.ui.pairing_prompt import PairingRequestDialog  # noqa: E402
-from big_remote_play.ui.preferences import PreferencesWindow  # noqa: E402
-from big_remote_play.ui.vpn_accounts_dialog import VPNAccountsDialog  # noqa: E402
-from big_remote_play.utils.game_detector import GameDetector  # noqa: E402
-
-from test_connect_cards import HS_CONNECTED  # noqa: E402
-from test_connect_your_devices import TS_CONNECTED, TS_OFF, ZT_CONNECTED, Service, open_page, wait  # noqa: E402
-from test_guided_setup import HubService, choose, start, visible_tag  # noqa: E402
-from test_headscale_wizard import fake_api as _fake_api, wizard  # noqa: E402
-from test_network_pages import PROFILES, Accounts  # noqa: E402
-from test_private_network_ui import FakeCentral, FakeHeadscale, FakeService, FakeTailscaleApi  # noqa: E402
-from test_sunshine_settings_page import wait_for_freed, widgets  # noqa: E402
-from test_ui_task_flows import ui as _ui_fixture  # noqa: E402
+import big_remote_play.ui.private_network_view as pnv
+from big_remote_play.host import health_checks as hc
+from big_remote_play.host.game_library import GameLibrary
+from big_remote_play.host.pairing_requests import PairRequest
+from big_remote_play.host.sunshine_manager import SunshineHost
+from big_remote_play.private_network.headscale_api import HeadscaleNode
+from big_remote_play.private_network.history import SessionHistory
+from big_remote_play.private_network.http import ApiResult
+from big_remote_play.private_network.models import ProviderCapabilities
+from big_remote_play.private_network.zerotier_api import CentralMember
+from big_remote_play.ui import components, network_common, support_center
+from big_remote_play.ui.api_access_dialog import ApiAccessDialog
+from big_remote_play.ui.dependency_installer import InstallDialog
+from big_remote_play.ui.game_library_dialog import GameLibraryDialog
+from big_remote_play.ui.history_dialog import HistoryDialog
+from big_remote_play.ui.network_devices import AddDeviceFlow, ManageNetworkFlow
+from big_remote_play.ui.pairing_prompt import PairingRequestDialog
+from big_remote_play.ui.preferences import PreferencesWindow
+from big_remote_play.ui.vpn_accounts_dialog import VPNAccountsDialog
+from big_remote_play.utils.game_detector import GameDetector
+from test_connect_cards import HS_CONNECTED
+from test_connect_your_devices import TS_CONNECTED, TS_OFF, ZT_CONNECTED, Service, open_page, wait
+from test_guided_setup import HubService, choose, start, visible_tag
+from test_headscale_wizard import fake_api as _fake_api
+from test_headscale_wizard import wizard
+from test_network_pages import PROFILES, Accounts
+from test_private_network_ui import FakeCentral, FakeHeadscale, FakeService, FakeTailscaleApi
+from test_sunshine_settings_page import wait_for_freed, widgets
+from test_ui_task_flows import ui as _ui_fixture
 
 ui = _ui_fixture
 fake_api = _fake_api
@@ -86,7 +87,7 @@ def test_a_method_page(ui, provider, status):
 @pytest.mark.parametrize("provider", ["tailscale", "zerotier"])
 def test_a_set_up_page(ui, monkeypatch, tmp_path, provider):
     history = tmp_path / "history.json"
-    history.write_text('{"history": [{"id": 1, "vpn": "%s", "network_id": "8056c2e21c000001"}]}' % provider)
+    history.write_text(json.dumps({"history": [{"id": 1, "vpn": provider, "network_id": "8056c2e21c000001"}]}))
     monkeypatch.setattr(pnv, "HISTORY_FILE", str(history))
     owner = open_page(ui, Service([TS_OFF]), provider)
     owner.show_setup()
@@ -247,7 +248,7 @@ def test_the_guided_setup(ui, answer):
     start(ui, HubService())
     navigation, left = ui.home_navigation, []
     for tag, choice in (("guided-role", "Share my game"), ("guided-place", "Somewhere else"), ("guided-method", answer)):
-        assert wait(lambda: visible_tag(ui) == tag)
+        assert wait(lambda tag=tag: visible_tag(ui) == tag)
         left += parts(navigation)
         choose(ui, choice)
     if answer != "Tailscale":

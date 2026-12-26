@@ -9,10 +9,10 @@ import pytest
 
 gi = pytest.importorskip("gi")
 gi.require_version("Gtk", "4.0")
-from gi.repository import GLib, Gtk  # noqa: E402
+from gi.repository import GLib, Gtk
 
-from big_remote_play.app import BigRemotePlayApp  # noqa: E402
-from big_remote_play.ui import garbage  # noqa: E402
+from big_remote_play.app import BigRemotePlayApp
+from big_remote_play.ui import garbage
 
 
 @pytest.fixture
