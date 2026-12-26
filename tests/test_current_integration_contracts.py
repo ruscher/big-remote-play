@@ -402,7 +402,7 @@ def test_pairing_is_confirmed_by_the_certificate_moonlight_stores(tmp_path, monk
     ],
 )
 def test_stream_start_is_read_from_moonlight_protocol_log(monkeypatch, lines, started):
-    """Output captured from a real session and from an unpaired attempt (2026-09-28)."""
+    """Output captured from a real session and from an unpaired attempt."""
     import io
 
     import big_remote_play.guest.moonlight_client as mc
