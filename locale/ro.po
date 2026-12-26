@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: big-remote-play\n"
 "Report-Msgid-Bugs-To: https://github.com/biglinux/big-remote-play/issues\n"
-"POT-Creation-Date: 2026-12-26 01:53+0000\n"
+"POT-Creation-Date: 2026-12-26 05:17+0000\n"
 "PO-Revision-Date: 2026-09-16 00:00-0300\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Romanian\n"
@@ -418,7 +418,6 @@ msgid "Actions for {name}"
 msgstr "Acțiuni pentru {name}"
 
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Active"
 msgstr "Activ"
 
@@ -709,7 +708,6 @@ msgstr ""
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/remote_connection.py
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 #: src/big_remote_play/ui/zerotier_join.py
 msgid "Allow"
 msgstr "Permite"
@@ -764,7 +762,6 @@ msgstr ""
 "ți se ceară parola."
 
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid ""
 "Allow it once. Your password is requested; afterwards Tailscale works "
 "without it."
@@ -1701,11 +1698,9 @@ msgstr "Se poate conecta fără un cod PIN nou"
 #: src/big_remote_play/ui/headscale_wizard.py
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
 #: src/big_remote_play/ui/performance_monitor.py
-#: src/big_remote_play/ui/preferences.py
 #: src/big_remote_play/ui/private_network_view.py
 #: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/remote_connection.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Cancel"
 msgstr "Anulează"
 
@@ -2689,6 +2684,7 @@ msgstr ""
 # line: 720
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 365
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
+#: src/big_remote_play/ui/network_devices.py
 msgid "Copy"
 msgstr "Copiază"
 
@@ -2842,10 +2838,8 @@ msgstr ""
 msgid "Could not restore the backup"
 msgstr "Nu s-a putut restaura copia de rezervă"
 
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
 #: src/big_remote_play/ui/private_network_view.py
-#: src/big_remote_play/ui/provider_page.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Could not save the change."
 msgstr "Modificarea nu a putut fi salvată."
 
@@ -2957,11 +2951,12 @@ msgstr "Fișier de acreditive"
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid ""
-"Credentials are kept in the system keyring. They are never shown again after "
-"saving."
+"Credentials are kept in the system keyring, or in a file only your user can "
+"read when there is none. They are never shown again after saving."
 msgstr ""
-"Datele de acces sunt păstrate în inelul de chei al sistemului. După salvare, "
-"nu mai sunt afișate niciodată."
+"Datele de acces sunt păstrate în inelul de chei al sistemului sau, dacă nu "
+"există unul, într-un fișier pe care doar utilizatorul dumneavoastră îl poate "
+"citi. După salvare, nu mai sunt afișate niciodată."
 
 # #-#-#-#-#  big-remote-play.pot (big-remote-play)  #-#-#-#-#
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 601
@@ -4326,10 +4321,6 @@ msgstr ""
 "O calitate mai bună a imaginii necesită mai multă putere de procesare, "
 "memorie și viteză a conexiunii. Dacă unul dintre computere sau rețeaua nu "
 "ține pasul, fluxul poate sacada sau întârzia."
-
-#: src/big_remote_play/ui/game_library_dialog.py
-msgid "Highest video bitrate of Desktop Low."
-msgstr "Rata maximă de biți video pentru Desktop Low."
 
 #: src/big_remote_play/ui/history_dialog.py
 msgid "History"
@@ -5961,6 +5952,10 @@ msgstr "Numele în rețea"
 msgid "Nameserver"
 msgstr "Server de nume"
 
+#: src/big_remote_play/ui/headscale_wizard.py
+msgid "Nameservers (optional)"
+msgstr "Servere de nume (opțional)"
+
 #: src/big_remote_play/ui/main_window.py
 msgid "Navigation"
 msgstr "Navigare"
@@ -6494,7 +6489,7 @@ msgstr "Neinstalat"
 msgid "Not known: the picture could not start."
 msgstr "Nu se știe: imaginea nu a putut porni."
 
-#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/pairing_prompt.py
+#: src/big_remote_play/ui/pairing_prompt.py
 #: src/big_remote_play/ui/private_network_view.py
 msgid "Not now"
 msgstr "Nu acum"
@@ -7414,10 +7409,6 @@ msgstr ""
 msgid "Paste the credential first."
 msgstr "Mai întâi lipiți datele de acces."
 
-#: src/big_remote_play/ui/headscale_wizard.py
-msgid "Paste the two nameservers (optional)"
-msgstr "Lipește cele două servere de nume (opțional)"
-
 #: src/big_remote_play/ui/network_devices.py
 msgid "Paste the whole sign-in link shown on the other computer."
 msgstr "Lipiți întregul link de autentificare afișat pe celălalt computer."
@@ -7459,7 +7450,6 @@ msgid "Permission granted"
 msgstr "Permisiune acordată"
 
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Permission is needed to see your Tailscale accounts"
 msgstr "Este nevoie de permisiune pentru a vedea conturile tale Tailscale"
 
@@ -9122,12 +9112,9 @@ msgid "Sign-in expired"
 msgstr "Autentificarea a expirat"
 
 #: src/big_remote_play/ui/headscale_wizard.py
+#: src/big_remote_play/ui/network_devices.py
 msgid "Sign-in link"
 msgstr "Link de autentificare"
-
-#: src/big_remote_play/ui/network_devices.py
-msgid "Sign-in link shown on that computer"
-msgstr "Linkul de autentificare afișat pe acel computer"
 
 #: src/big_remote_play/ui/network_common.py
 msgid "Sign-in needed"
@@ -10068,7 +10055,6 @@ msgstr "Glisați de la marginea din stânga a ecranului"
 #: src/big_remote_play/ui/headscale_wizard.py
 #: src/big_remote_play/ui/remote_connection.py
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Switch"
 msgstr "Schimbă"
 
@@ -10097,7 +10083,6 @@ msgid "Switch the mouse between game mode and desktop mode"
 msgstr "Comută mouse-ul între modul joc și modul desktop"
 
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 #, python-brace-format
 msgid "Switch to {name}"
 msgstr "Comută la {name}"
@@ -10137,8 +10122,8 @@ msgid "TCP ports in use: {ports}"
 msgstr "Porturi TCP în uz: {ports}"
 
 #: src/big_remote_play/ui/api_access_dialog.py
-msgid "Tags for new devices (for example tag:gaming)"
-msgstr "Etichete pentru dispozitive noi (de exemplu tag:gaming)"
+msgid "Tags for new devices"
+msgstr "Etichete pentru dispozitive noi"
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid "Tags look like tag:name, using lowercase letters, digits and hyphens."
@@ -11477,12 +11462,6 @@ msgstr ""
 "Remote Play."
 
 #: src/big_remote_play/ui/api_access_dialog.py
-msgid "The system keyring is locked or unavailable. Nothing was saved."
-msgstr ""
-"Inelul de chei al sistemului este blocat sau indisponibil. Nu s-a salvat "
-"nimic."
-
-#: src/big_remote_play/ui/api_access_dialog.py
 #: src/big_remote_play/ui/preferences.py
 msgid "The system keyring is locked or unavailable. Unlock it and try again."
 msgstr ""
@@ -11736,6 +11715,10 @@ msgstr ""
 "Limita de aici plafonează o solicitare mai mare; 0 înseamnă fără limită. "
 "Codecul și HDR depind, de asemenea, de ambele computere. Modificările se "
 "aplică după repornirea partajării."
+
+#: src/big_remote_play/ui/dependency_installer.py
+msgid "This computer could not be checked."
+msgstr "Acest computer nu a putut fi verificat."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "This computer could not join."
@@ -12311,6 +12294,7 @@ msgstr "Origini web de încredere"
 
 #: src/big_remote_play/host/health_checks.py
 #: src/big_remote_play/ui/dependency_installer.py
+#: src/big_remote_play/ui/game_library_dialog.py
 #: src/big_remote_play/ui/guest_view.py
 #: src/big_remote_play/ui/network_common.py
 #: src/big_remote_play/ui/private_network_view.py
@@ -13571,10 +13555,6 @@ msgstr "un tip de sesiune necunoscut"
 #: build-aux/i18n/br.com.biglinux.remoteplay.desktop.in
 msgid "game;remote;play;stream;streaming;Sunshine;Moonlight;VPN;"
 msgstr "joc;distanță;juca;transmisie;flux;streaming;Sunshine;Moonlight;VPN;"
-
-#: src/big_remote_play/ui/controls_help.py
-msgid "iPhone and iPad"
-msgstr "iPhone și iPad"
 
 #: src/big_remote_play/ui/provider_page.py
 msgid "journalctl -u headscale"

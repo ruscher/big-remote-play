@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: big-remote-play\n"
 "Report-Msgid-Bugs-To: https://github.com/biglinux/big-remote-play/issues\n"
-"POT-Creation-Date: 2026-12-26 01:53+0000\n"
+"POT-Creation-Date: 2026-12-26 05:17+0000\n"
 "PO-Revision-Date: 2026-09-16 00:00-0300\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Hebrew\n"
@@ -411,7 +411,6 @@ msgid "Actions for {name}"
 msgstr "פעולות עבור {name}"
 
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Active"
 msgstr "פעיל"
 
@@ -692,7 +691,6 @@ msgstr ""
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/remote_connection.py
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 #: src/big_remote_play/ui/zerotier_join.py
 msgid "Allow"
 msgstr "לאפשר"
@@ -744,7 +742,6 @@ msgstr ""
 "אשרו פעם אחת כדי להשתמש ב־ZeroTier במחשב הזה. ייתכן שתתבקשו להזין סיסמה."
 
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid ""
 "Allow it once. Your password is requested; afterwards Tailscale works "
 "without it."
@@ -1637,11 +1634,9 @@ msgstr "ניתן להתחבר ללא PIN חדש"
 #: src/big_remote_play/ui/headscale_wizard.py
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
 #: src/big_remote_play/ui/performance_monitor.py
-#: src/big_remote_play/ui/preferences.py
 #: src/big_remote_play/ui/private_network_view.py
 #: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/remote_connection.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Cancel"
 msgstr "ביטול"
 
@@ -2587,6 +2582,7 @@ msgstr "מעתיק את השם ואת הכתובת הפרטית של המחשב 
 
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 356
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
+#: src/big_remote_play/ui/network_devices.py
 msgid "Copy"
 msgstr "העתקה"
 
@@ -2728,10 +2724,8 @@ msgstr "לא ניתן לאפס את הגדרות החיבור. יש לבדוק �
 msgid "Could not restore the backup"
 msgstr "לא ניתן לשחזר את הגיבוי"
 
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
 #: src/big_remote_play/ui/private_network_view.py
-#: src/big_remote_play/ui/provider_page.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Could not save the change."
 msgstr "לא ניתן היה לשמור את השינוי."
 
@@ -2835,11 +2829,11 @@ msgstr "קובץ אישורים"
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid ""
-"Credentials are kept in the system keyring. They are never shown again after "
-"saving."
+"Credentials are kept in the system keyring, or in a file only your user can "
+"read when there is none. They are never shown again after saving."
 msgstr ""
-"פרטי הגישה נשמרים במחזיק המפתחות של המערכת. הם לעולם אינם מוצגים שוב לאחר "
-"השמירה."
+"פרטי הגישה נשמרים במחזיק המפתחות של המערכת, ואם אין כזה, בקובץ שרק המשתמש "
+"שלכם יכול לקרוא. הם לעולם אינם מוצגים שוב לאחר השמירה."
 
 # #-#-#-#-#  big-remote-play.pot (big-remote-play)  #-#-#-#-#
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 595
@@ -4158,10 +4152,6 @@ msgid ""
 msgstr ""
 "איכות תמונה גבוהה יותר דורשת יותר כוח עיבוד, זיכרון ומהירות חיבור. אם אחד "
 "המחשבים או הרשת אינם עומדים בעומס, ההזרמה עלולה להיתקע או להתעכב."
-
-#: src/big_remote_play/ui/game_library_dialog.py
-msgid "Highest video bitrate of Desktop Low."
-msgstr "קצב סיביות הווידאו המרבי של Desktop Low."
 
 #: src/big_remote_play/ui/history_dialog.py
 msgid "History"
@@ -5731,6 +5721,10 @@ msgstr "שם ברשת"
 msgid "Nameserver"
 msgstr "שרת שמות"
 
+#: src/big_remote_play/ui/headscale_wizard.py
+msgid "Nameservers (optional)"
+msgstr "שרתי שמות (אופציונלי)"
+
 #: src/big_remote_play/ui/main_window.py
 msgid "Navigation"
 msgstr "ניווט"
@@ -6241,7 +6235,7 @@ msgstr "לא מותקן"
 msgid "Not known: the picture could not start."
 msgstr "לא ידוע: לא ניתן היה להפעיל את התמונה."
 
-#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/pairing_prompt.py
+#: src/big_remote_play/ui/pairing_prompt.py
 #: src/big_remote_play/ui/private_network_view.py
 msgid "Not now"
 msgstr "לא עכשיו"
@@ -7122,10 +7116,6 @@ msgstr ""
 msgid "Paste the credential first."
 msgstr "הדביקו תחילה את פרטי הגישה."
 
-#: src/big_remote_play/ui/headscale_wizard.py
-msgid "Paste the two nameservers (optional)"
-msgstr "יש להדביק את שני שרתי השמות (אופציונלי)"
-
 #: src/big_remote_play/ui/network_devices.py
 msgid "Paste the whole sign-in link shown on the other computer."
 msgstr "הדביקו את קישור ההתחברות המלא שמוצג במחשב השני."
@@ -7158,7 +7148,6 @@ msgid "Permission granted"
 msgstr "ההרשאה ניתנה"
 
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Permission is needed to see your Tailscale accounts"
 msgstr "נדרשת הרשאה כדי לראות את חשבונות Tailscale שלכם"
 
@@ -8767,12 +8756,9 @@ msgid "Sign-in expired"
 msgstr "תוקף ההתחברות פג"
 
 #: src/big_remote_play/ui/headscale_wizard.py
+#: src/big_remote_play/ui/network_devices.py
 msgid "Sign-in link"
 msgstr "קישור התחברות"
-
-#: src/big_remote_play/ui/network_devices.py
-msgid "Sign-in link shown on that computer"
-msgstr "קישור ההתחברות שמוצג במחשב ההוא"
 
 #: src/big_remote_play/ui/network_common.py
 msgid "Sign-in needed"
@@ -9676,7 +9662,6 @@ msgstr "החלקה מהקצה השמאלי של המסך"
 #: src/big_remote_play/ui/headscale_wizard.py
 #: src/big_remote_play/ui/remote_connection.py
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Switch"
 msgstr "החלפה"
 
@@ -9703,7 +9688,6 @@ msgid "Switch the mouse between game mode and desktop mode"
 msgstr "החלפת העכבר בין מצב משחק למצב שולחן עבודה"
 
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 #, python-brace-format
 msgid "Switch to {name}"
 msgstr "מעבר אל {name}"
@@ -9740,8 +9724,8 @@ msgid "TCP ports in use: {ports}"
 msgstr "יציאות TCP בשימוש: {ports}"
 
 #: src/big_remote_play/ui/api_access_dialog.py
-msgid "Tags for new devices (for example tag:gaming)"
-msgstr "תגים למכשירים חדשים (לדוגמה tag:gaming)"
+msgid "Tags for new devices"
+msgstr "תגים למכשירים חדשים"
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid "Tags look like tag:name, using lowercase letters, digits and hyphens."
@@ -11010,10 +10994,6 @@ msgstr ""
 "מחזיק המפתחות של המערכת לא שמר אותה. היא תעבוד עד לסגירת Big Remote Play."
 
 #: src/big_remote_play/ui/api_access_dialog.py
-msgid "The system keyring is locked or unavailable. Nothing was saved."
-msgstr "מחזיק המפתחות של המערכת נעול או אינו זמין. שום דבר לא נשמר."
-
-#: src/big_remote_play/ui/api_access_dialog.py
 #: src/big_remote_play/ui/preferences.py
 msgid "The system keyring is locked or unavailable. Unlock it and try again."
 msgstr "מחזיק המפתחות של המערכת נעול או אינו זמין. שחררו את הנעילה ונסו שוב."
@@ -11250,6 +11230,10 @@ msgstr ""
 "רזולוציה, קצב פריימים וקצב סיביות וידאו. הגבול העליון כאן מגביל בקשה גבוהה "
 "יותר; 0 פירושו ללא גבול. המקודד ו־HDR תלויים גם בשני המחשבים. השינויים יחולו "
 "כשהשיתוף יופעל מחדש."
+
+#: src/big_remote_play/ui/dependency_installer.py
+msgid "This computer could not be checked."
+msgstr "לא ניתן היה לבדוק את המחשב הזה."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "This computer could not join."
@@ -11794,6 +11778,7 @@ msgstr "מקורות מהימנים של ממשק האינטרנט"
 
 #: src/big_remote_play/host/health_checks.py
 #: src/big_remote_play/ui/dependency_installer.py
+#: src/big_remote_play/ui/game_library_dialog.py
 #: src/big_remote_play/ui/guest_view.py
 #: src/big_remote_play/ui/network_common.py
 #: src/big_remote_play/ui/private_network_view.py
@@ -13002,10 +12987,6 @@ msgstr "סוג הפעלה לא ידוע"
 #: build-aux/i18n/br.com.biglinux.remoteplay.desktop.in
 msgid "game;remote;play;stream;streaming;Sunshine;Moonlight;VPN;"
 msgstr "משחק;מרחוק;לשחק;הזרמה;שידור;streaming;Sunshine;Moonlight;VPN;"
-
-#: src/big_remote_play/ui/controls_help.py
-msgid "iPhone and iPad"
-msgstr "iPhone ו־iPad"
 
 #: src/big_remote_play/ui/provider_page.py
 msgid "journalctl -u headscale"

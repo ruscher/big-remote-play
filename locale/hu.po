@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: big-remote-play\n"
 "Report-Msgid-Bugs-To: https://github.com/biglinux/big-remote-play/issues\n"
-"POT-Creation-Date: 2026-12-26 01:53+0000\n"
+"POT-Creation-Date: 2026-12-26 05:17+0000\n"
 "PO-Revision-Date: 2026-09-16 00:00-0300\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Hungarian\n"
@@ -417,7 +417,6 @@ msgid "Actions for {name}"
 msgstr "{name}: műveletek"
 
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Active"
 msgstr "Aktív"
 
@@ -706,7 +705,6 @@ msgstr ""
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/remote_connection.py
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 #: src/big_remote_play/ui/zerotier_join.py
 msgid "Allow"
 msgstr "Engedélyezés"
@@ -761,7 +759,6 @@ msgstr ""
 "Előfordulhat, hogy meg kell adnia a jelszavát."
 
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid ""
 "Allow it once. Your password is requested; afterwards Tailscale works "
 "without it."
@@ -1711,11 +1708,9 @@ msgstr "Új PIN-kód nélkül is csatlakozhat"
 #: src/big_remote_play/ui/headscale_wizard.py
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
 #: src/big_remote_play/ui/performance_monitor.py
-#: src/big_remote_play/ui/preferences.py
 #: src/big_remote_play/ui/private_network_view.py
 #: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/remote_connection.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Cancel"
 msgstr "Mégse"
 
@@ -2707,6 +2702,7 @@ msgstr ""
 
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 365
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
+#: src/big_remote_play/ui/network_devices.py
 msgid "Copy"
 msgstr "Másolás"
 
@@ -2854,10 +2850,8 @@ msgstr ""
 msgid "Could not restore the backup"
 msgstr "Nem sikerült visszaállítani a biztonsági mentést"
 
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
 #: src/big_remote_play/ui/private_network_view.py
-#: src/big_remote_play/ui/provider_page.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Could not save the change."
 msgstr "A módosítást nem sikerült menteni."
 
@@ -2967,11 +2961,12 @@ msgstr "Hitelesítő adatok fájl"
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid ""
-"Credentials are kept in the system keyring. They are never shown again after "
-"saving."
+"Credentials are kept in the system keyring, or in a file only your user can "
+"read when there is none. They are never shown again after saving."
 msgstr ""
-"A hitelesítési adatok a rendszer kulcstartójában vannak tárolva. Mentés után "
-"soha többé nem jelennek meg."
+"A hitelesítési adatok a rendszer kulcstartójában vannak tárolva, vagy ha "
+"nincs ilyen, egy olyan fájlban, amelyet csak az Ön felhasználója olvashat. "
+"Mentés után soha többé nem jelennek meg."
 
 # #-#-#-#-#  big-remote-play.pot (big-remote-play)  #-#-#-#-#
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 601
@@ -4338,10 +4333,6 @@ msgstr ""
 "A jobb képminőség több számítási teljesítményt, memóriát és nagyobb "
 "kapcsolati sebességet igényel. Ha valamelyik számítógép vagy a hálózat nem "
 "bírja, a stream akadozhat vagy késhet."
-
-#: src/big_remote_play/ui/game_library_dialog.py
-msgid "Highest video bitrate of Desktop Low."
-msgstr "A Desktop Low legnagyobb videó-adatsebessége."
 
 #: src/big_remote_play/ui/history_dialog.py
 msgid "History"
@@ -5976,6 +5967,10 @@ msgstr "Név a hálózaton"
 msgid "Nameserver"
 msgstr "Névkiszolgáló"
 
+#: src/big_remote_play/ui/headscale_wizard.py
+msgid "Nameservers (optional)"
+msgstr "Névkiszolgálók (nem kötelező)"
+
 #: src/big_remote_play/ui/main_window.py
 msgid "Navigation"
 msgstr "Navigáció"
@@ -6506,7 +6501,7 @@ msgstr "Nincs telepítve"
 msgid "Not known: the picture could not start."
 msgstr "Nem tudni: a kép nem tudott elindulni."
 
-#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/pairing_prompt.py
+#: src/big_remote_play/ui/pairing_prompt.py
 #: src/big_remote_play/ui/private_network_view.py
 msgid "Not now"
 msgstr "Most nem"
@@ -7429,10 +7424,6 @@ msgstr ""
 msgid "Paste the credential first."
 msgstr "Előbb illessze be a hitelesítési adatot."
 
-#: src/big_remote_play/ui/headscale_wizard.py
-msgid "Paste the two nameservers (optional)"
-msgstr "Illessze be a két névkiszolgálót (nem kötelező)"
-
 #: src/big_remote_play/ui/network_devices.py
 msgid "Paste the whole sign-in link shown on the other computer."
 msgstr ""
@@ -7462,7 +7453,6 @@ msgid "Permission granted"
 msgstr "Engedély megadva"
 
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Permission is needed to see your Tailscale accounts"
 msgstr "Engedély szükséges a Tailscale-fiókjai megtekintéséhez"
 
@@ -9128,12 +9118,9 @@ msgid "Sign-in expired"
 msgstr "A bejelentkezés lejárt"
 
 #: src/big_remote_play/ui/headscale_wizard.py
+#: src/big_remote_play/ui/network_devices.py
 msgid "Sign-in link"
 msgstr "Bejelentkezési hivatkozás"
-
-#: src/big_remote_play/ui/network_devices.py
-msgid "Sign-in link shown on that computer"
-msgstr "Az azon a számítógépen megjelenő bejelentkezési hivatkozás"
 
 #: src/big_remote_play/ui/network_common.py
 msgid "Sign-in needed"
@@ -10079,7 +10066,6 @@ msgstr "Húzás a képernyő bal szélétől"
 #: src/big_remote_play/ui/headscale_wizard.py
 #: src/big_remote_play/ui/remote_connection.py
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Switch"
 msgstr "Átváltás"
 
@@ -10108,7 +10094,6 @@ msgid "Switch the mouse between game mode and desktop mode"
 msgstr "Az egér váltása játékmód és asztali mód között"
 
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 #, python-brace-format
 msgid "Switch to {name}"
 msgstr "Váltás erre: {name}"
@@ -10145,8 +10130,8 @@ msgid "TCP ports in use: {ports}"
 msgstr "Használatban lévő TCP-portok: {ports}"
 
 #: src/big_remote_play/ui/api_access_dialog.py
-msgid "Tags for new devices (for example tag:gaming)"
-msgstr "Címkék az új eszközökhöz (például tag:gaming)"
+msgid "Tags for new devices"
+msgstr "Címkék az új eszközökhöz"
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid "Tags look like tag:name, using lowercase letters, digits and hyphens."
@@ -11490,12 +11475,6 @@ msgstr ""
 "működik."
 
 #: src/big_remote_play/ui/api_access_dialog.py
-msgid "The system keyring is locked or unavailable. Nothing was saved."
-msgstr ""
-"A rendszer kulcstartója zárolva van vagy nem érhető el. Semmi sem lett "
-"mentve."
-
-#: src/big_remote_play/ui/api_access_dialog.py
 #: src/big_remote_play/ui/preferences.py
 msgid "The system keyring is locked or unavailable. Unlock it and try again."
 msgstr ""
@@ -11750,6 +11729,10 @@ msgstr ""
 "Az itt megadott felső korlát korlátozza a nagyobb kérést; a 0 korlátlanságot "
 "jelent. A kodek és a HDR mindkét számítógéptől függ. A változtatások a "
 "megosztás újbóli indításakor lépnek életbe."
+
+#: src/big_remote_play/ui/dependency_installer.py
+msgid "This computer could not be checked."
+msgstr "Ezt a számítógépet nem sikerült ellenőrizni."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "This computer could not join."
@@ -12330,6 +12313,7 @@ msgstr "Megbízható webes felület eredetek"
 
 #: src/big_remote_play/host/health_checks.py
 #: src/big_remote_play/ui/dependency_installer.py
+#: src/big_remote_play/ui/game_library_dialog.py
 #: src/big_remote_play/ui/guest_view.py
 #: src/big_remote_play/ui/network_common.py
 #: src/big_remote_play/ui/private_network_view.py
@@ -13595,10 +13579,6 @@ msgstr "ismeretlen munkamenettípus"
 #: build-aux/i18n/br.com.biglinux.remoteplay.desktop.in
 msgid "game;remote;play;stream;streaming;Sunshine;Moonlight;VPN;"
 msgstr "játék;távoli;játszani;stream;streamelés;streaming;Sunshine;Moonlight;VPN;"
-
-#: src/big_remote_play/ui/controls_help.py
-msgid "iPhone and iPad"
-msgstr "iPhone és iPad"
 
 #: src/big_remote_play/ui/provider_page.py
 msgid "journalctl -u headscale"

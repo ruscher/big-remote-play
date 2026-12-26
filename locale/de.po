@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: big-remote-play\n"
 "Report-Msgid-Bugs-To: https://github.com/biglinux/big-remote-play/issues\n"
-"POT-Creation-Date: 2026-12-26 01:53+0000\n"
+"POT-Creation-Date: 2026-12-26 05:17+0000\n"
 "PO-Revision-Date: 2026-09-16 00:00-0300\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: German\n"
@@ -420,7 +420,6 @@ msgid "Actions for {name}"
 msgstr "Aktionen für {name}"
 
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Active"
 msgstr "Aktiv"
 
@@ -713,7 +712,6 @@ msgstr ""
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/remote_connection.py
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 #: src/big_remote_play/ui/zerotier_join.py
 msgid "Allow"
 msgstr "Erlauben"
@@ -768,7 +766,6 @@ msgstr ""
 "Möglicherweise wird Ihr Passwort abgefragt."
 
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid ""
 "Allow it once. Your password is requested; afterwards Tailscale works "
 "without it."
@@ -1710,11 +1707,9 @@ msgstr "Kann sich ohne neue PIN verbinden"
 #: src/big_remote_play/ui/headscale_wizard.py
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
 #: src/big_remote_play/ui/performance_monitor.py
-#: src/big_remote_play/ui/preferences.py
 #: src/big_remote_play/ui/private_network_view.py
 #: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/remote_connection.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Cancel"
 msgstr "Abbrechen"
 
@@ -2176,7 +2171,7 @@ msgstr "Der Proxy von Cloudflare ist für diesen Eintrag aktiv."
 
 #: src/big_remote_play/ui/network_devices.py
 msgid "Code shown on the other device"
-msgstr "Auf dem anderen Gerät angezeigter Code"
+msgstr "Code auf dem anderen Gerät"
 
 #: src/big_remote_play/ui/guest_view.py
 msgid "Codec, HDR, data limit and connection warnings"
@@ -2703,6 +2698,7 @@ msgstr ""
 
 # File: big-remote-play/usr/share/big-remote-play/ui/guest_view.py, line: 356
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
+#: src/big_remote_play/ui/network_devices.py
 msgid "Copy"
 msgstr "Kopieren"
 
@@ -2851,10 +2847,8 @@ msgstr ""
 msgid "Could not restore the backup"
 msgstr "Sicherung konnte nicht wiederhergestellt werden"
 
-#: src/big_remote_play/ui/host_view.py
+#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/network_common.py
 #: src/big_remote_play/ui/private_network_view.py
-#: src/big_remote_play/ui/provider_page.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Could not save the change."
 msgstr "Die Änderung konnte nicht gespeichert werden."
 
@@ -2967,10 +2961,11 @@ msgstr "Datei mit Zugangsdaten"
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid ""
-"Credentials are kept in the system keyring. They are never shown again after "
-"saving."
+"Credentials are kept in the system keyring, or in a file only your user can "
+"read when there is none. They are never shown again after saving."
 msgstr ""
-"Zugangsdaten werden im Schlüsselbund des Systems aufbewahrt. Nach dem "
+"Zugangsdaten werden im Schlüsselbund des Systems aufbewahrt oder, wenn es "
+"keinen gibt, in einer Datei, die nur Ihr Benutzerkonto lesen kann. Nach dem "
 "Speichern werden sie nie wieder angezeigt."
 
 # #-#-#-#-#  big-remote-play.pot (big-remote-play)  #-#-#-#-#
@@ -4350,10 +4345,6 @@ msgstr ""
 "Eine höhere Bildqualität benötigt mehr Rechenleistung, Arbeitsspeicher und "
 "Verbindungsgeschwindigkeit. Wenn einer der Computer oder das Netzwerk nicht "
 "mithalten kann, kann der Stream ruckeln oder verzögert sein."
-
-#: src/big_remote_play/ui/game_library_dialog.py
-msgid "Highest video bitrate of Desktop Low."
-msgstr "Höchste Videobitrate von Desktop Low."
 
 #: src/big_remote_play/ui/history_dialog.py
 msgid "History"
@@ -5994,6 +5985,10 @@ msgstr "Name im Netzwerk"
 msgid "Nameserver"
 msgstr "Nameserver"
 
+#: src/big_remote_play/ui/headscale_wizard.py
+msgid "Nameservers (optional)"
+msgstr "Nameserver (optional)"
+
 #: src/big_remote_play/ui/main_window.py
 msgid "Navigation"
 msgstr "Navigation"
@@ -6532,7 +6527,7 @@ msgstr "Nicht installiert"
 msgid "Not known: the picture could not start."
 msgstr "Nicht bekannt: Das Bild konnte nicht gestartet werden."
 
-#: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/pairing_prompt.py
+#: src/big_remote_play/ui/pairing_prompt.py
 #: src/big_remote_play/ui/private_network_view.py
 msgid "Not now"
 msgstr "Nicht jetzt"
@@ -7461,10 +7456,6 @@ msgstr ""
 msgid "Paste the credential first."
 msgstr "Fügen Sie zuerst die Zugangsdaten ein."
 
-#: src/big_remote_play/ui/headscale_wizard.py
-msgid "Paste the two nameservers (optional)"
-msgstr "Die beiden Nameserver einfügen (optional)"
-
 #: src/big_remote_play/ui/network_devices.py
 msgid "Paste the whole sign-in link shown on the other computer."
 msgstr ""
@@ -7513,7 +7504,6 @@ msgid "Permission granted"
 msgstr "Erlaubnis erteilt"
 
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Permission is needed to see your Tailscale accounts"
 msgstr "Zum Anzeigen Ihrer Tailscale-Konten ist eine Berechtigung nötig"
 
@@ -9189,12 +9179,9 @@ msgid "Sign-in expired"
 msgstr "Anmeldung abgelaufen"
 
 #: src/big_remote_play/ui/headscale_wizard.py
+#: src/big_remote_play/ui/network_devices.py
 msgid "Sign-in link"
 msgstr "Anmeldelink"
-
-#: src/big_remote_play/ui/network_devices.py
-msgid "Sign-in link shown on that computer"
-msgstr "Auf diesem Computer angezeigter Anmeldelink"
 
 #: src/big_remote_play/ui/network_common.py
 msgid "Sign-in needed"
@@ -10154,7 +10141,6 @@ msgstr "Vom linken Bildschirmrand wischen"
 #: src/big_remote_play/ui/headscale_wizard.py
 #: src/big_remote_play/ui/remote_connection.py
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Switch"
 msgstr "Wechseln"
 
@@ -10183,7 +10169,6 @@ msgid "Switch the mouse between game mode and desktop mode"
 msgstr "Maus zwischen Spielmodus und Desktop-Modus umschalten"
 
 #: src/big_remote_play/ui/tailscale_accounts.py
-#: src/big_remote_play/ui/vpn_accounts_dialog.py
 #, python-brace-format
 msgid "Switch to {name}"
 msgstr "Wechseln zu {name}"
@@ -10220,8 +10205,8 @@ msgid "TCP ports in use: {ports}"
 msgstr "Verwendete TCP-Ports: {ports}"
 
 #: src/big_remote_play/ui/api_access_dialog.py
-msgid "Tags for new devices (for example tag:gaming)"
-msgstr "Tags für neue Geräte (zum Beispiel tag:gaming)"
+msgid "Tags for new devices"
+msgstr "Tags für neue Geräte"
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid "Tags look like tag:name, using lowercase letters, digits and hyphens."
@@ -11595,12 +11580,6 @@ msgstr ""
 "Sie Big Remote Play schließen."
 
 #: src/big_remote_play/ui/api_access_dialog.py
-msgid "The system keyring is locked or unavailable. Nothing was saved."
-msgstr ""
-"Der Schlüsselbund des Systems ist gesperrt oder nicht verfügbar. Es wurde "
-"nichts gespeichert."
-
-#: src/big_remote_play/ui/api_access_dialog.py
 #: src/big_remote_play/ui/preferences.py
 msgid "The system keyring is locked or unavailable. Unlock it and try again."
 msgstr ""
@@ -11855,6 +11834,10 @@ msgstr ""
 "Obergrenze hier begrenzt höhere Anforderungen; 0 setzt keine Grenze. Codec "
 "und HDR hängen ebenfalls von beiden Computern ab. Änderungen gelten nach "
 "einem Neustart der Freigabe."
+
+#: src/big_remote_play/ui/dependency_installer.py
+msgid "This computer could not be checked."
+msgstr "Dieser Computer konnte nicht überprüft werden."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "This computer could not join."
@@ -12446,6 +12429,7 @@ msgstr "Vertrauenswürdige Web-UI-Ursprünge"
 
 #: src/big_remote_play/host/health_checks.py
 #: src/big_remote_play/ui/dependency_installer.py
+#: src/big_remote_play/ui/game_library_dialog.py
 #: src/big_remote_play/ui/guest_view.py
 #: src/big_remote_play/ui/network_common.py
 #: src/big_remote_play/ui/private_network_view.py
@@ -13723,10 +13707,6 @@ msgstr "ein unbekannter Sitzungstyp"
 #: build-aux/i18n/br.com.biglinux.remoteplay.desktop.in
 msgid "game;remote;play;stream;streaming;Sunshine;Moonlight;VPN;"
 msgstr "Spiel;Fernspiel;spielen;Stream;Streaming;Sunshine;Moonlight;VPN;"
-
-#: src/big_remote_play/ui/controls_help.py
-msgid "iPhone and iPad"
-msgstr "iPhone und iPad"
 
 #: src/big_remote_play/ui/provider_page.py
 msgid "journalctl -u headscale"
