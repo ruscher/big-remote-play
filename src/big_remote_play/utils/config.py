@@ -42,6 +42,16 @@ class Config:
             saved = None
         return self.default_config() if saved is None else saved
 
+    def reload(self) -> None:
+        """Take what another instance saved; a file that cannot be read changes nothing."""
+        with self._write_lock:
+            try:
+                saved = read_json_object(self.config_file)
+            except OSError as e:
+                _log.error(f"Error loading configuration: {e}")
+                return
+            self.config = {**(self.default_config() if saved is None else saved), **self._unsaved}
+
     def save(self):
         """Saves the configuration atomically; False when nothing was written"""
         try:

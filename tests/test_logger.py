@@ -69,6 +69,23 @@ def test_the_app_starts_with_the_saved_setting(fake_home, enabled, level):
         logger.setLevel(before)
 
 
+def test_damaged_settings_are_named_in_the_log_file(fake_home, monkeypatch):
+    from big_remote_play import app
+
+    app.paths.CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+    (app.paths.CONFIG_DIR / "config.json").write_text("{ damaged")
+    logger = logging.getLogger("big-remoteplay")
+    before, level = logger.handlers[:], logger.level
+    logger.handlers.clear()
+    try:
+        assert "config.json" in written(app.BigRemotePlayApp().logger)
+    finally:
+        for handler in logger.handlers:
+            handler.close()
+        logger.handlers[:] = before
+        logger.setLevel(level)
+
+
 def test_settings_left_behind_are_named_in_the_log_file(fake_home, monkeypatch):
     """The old folder is taken over before the log opens."""
     from big_remote_play import app

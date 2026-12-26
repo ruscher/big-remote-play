@@ -578,6 +578,29 @@ def preferences(ui, monkeypatch):
     drain()
 
 
+def test_restored_defaults_survive_closing_preferences(ui, monkeypatch):
+    """Share and Connect hold the older choices when the window closes."""
+    from big_remote_play.app import BigRemotePlayApp
+
+    ui.host_view.custom_name_entry.set_text("My game")
+    ui.host_view.audio_microphone_row.set_active(True)
+    ui.host_view.save_host_settings()
+    ui.guest_view.config.set("guest", {**ui.guest_view.config.get("guest"), "scale_native": False})
+    dialogs = []
+    monkeypatch.setattr(Adw.AlertDialog, "present", lambda dialog, _parent: dialogs.append(dialog))
+    app = BigRemotePlayApp()
+    app.window = ui
+    app.show_preferences()
+    window = next(top for top in Gtk.Window.list_toplevels() if top.get_transient_for() is ui)
+    window.on_restore_defaults_clicked()
+    dialogs[-1].emit("response", "restore")
+    drain()
+    saved = json.loads(Path(ui.config.config_file).read_text())
+    assert not saved["host"].get("custom_name") and not saved["host"].get("audio_send_microphone")
+    assert "scale_native" not in saved["guest"]
+    assert not ui.host_view.audio_microphone_row.get_active() and ui.guest_view.scale_row.get_active()
+
+
 def test_preferences_stay_open_during_restore(preferences, monkeypatch, tmp_path):
     release = threading.Event()
     monkeypatch.setattr(preferences.window, "_restore_backup", lambda _path: release.wait(5))
