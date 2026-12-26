@@ -98,6 +98,8 @@ histories. A keyring that is locked or refuses stops it before any file is
 removed; only a session without any Secret Service goes on without it. It does
 not delete Moonlight's directory: only managed streaming preferences are reset,
 so an external application's identity and paired hosts are not destroyed.
+It also ends **Start with the session**, whose settings point into the removed
+folder.
 
 ## Portability
 

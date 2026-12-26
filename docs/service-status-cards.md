@@ -43,7 +43,8 @@ installed, and never in the Flatpak. It enables that unit and adds
 Sunshine with Share's settings, paired devices and certificate, and its log
 goes to the file the app reads; **Stop starting with the session** disables the
 unit and removes that file. A unit enabled outside the app, without that file,
-still shows **Start with the session**. Activating a
+shows both: one takes Share's settings, the other turns the unit off.
+**Clear Everything** also disables the unit and removes the file. Activating a
 network card opens that method's page in **Connect your devices**
 (**Devices | Advanced**), which remembers Share or Connect and offers **Back
 to Share** or **Back to Connect** once the method works. Sign-in, approval

@@ -39,6 +39,7 @@ class ServiceState(NamedTuple):
     running: bool
     unit: str = ""  # Sunshine's systemd user unit; empty when it has none
     enabled: bool = False
+    own_settings: bool = False  # enabled outside this program: Sunshine starts without Share's settings
 
 
 def _user_systemctl(*arguments: str) -> bool:
@@ -55,8 +56,9 @@ def read_state(service_id: str, system: SystemCheck) -> ServiceState:
         return ServiceState(system.is_sunshine_running())  # systemd reads no file this sandbox can write
     unit = next((name for name in SUNSHINE_SERVICE_UNITS if _user_systemctl("cat", name)), "")
     # A unit enabled without our settings would not start the Sunshine that Share shows.
-    enabled = bool(unit) and _settings_file(unit).exists() and _user_systemctl("is-enabled", "--quiet", unit)
-    return ServiceState(system.is_sunshine_running(), unit, enabled)
+    starts = bool(unit) and _user_systemctl("is-enabled", "--quiet", unit)
+    ours = starts and _settings_file(unit).exists()
+    return ServiceState(system.is_sunshine_running(), unit, enabled=ours, own_settings=starts and not ours)
 
 
 def run_sunshine(action: str) -> str:
@@ -152,6 +154,15 @@ def set_starts_with_session(unit: str, enabled: bool) -> str:
     return _("Sunshine will start when you sign in to this computer.") if enabled else _("Sunshine will no longer start by itself.")
 
 
+def forget_session_start() -> None:
+    """Undo **Start with the session**: its settings name files of a folder that is being cleared."""
+    for unit in SUNSHINE_SERVICE_UNITS:
+        settings = _settings_file(unit)
+        if settings.exists():
+            _user_systemctl("disable", unit)  # refused when Sunshine was uninstalled meanwhile
+            _forget_unit_settings(settings)
+
+
 class StreamingServiceDialog(Adw.Dialog):
     def __init__(self, window, service_id: str, title: str, description: str, icon_name: str, state: ServiceState) -> None:
         super().__init__(title=title, content_width=400)
@@ -182,8 +193,10 @@ class StreamingServiceDialog(Adw.Dialog):
         else:
             self._add_button(_("Start"), weakly(self._on_action, "start"), "suggested-action")
         if state.unit:
-            label = _("Stop starting with the session") if state.enabled else _("Start with the session")
-            self._add_button(label, weakly(self._on_session_choice, state.unit, not state.enabled))
+            if not state.enabled:
+                self._add_button(_("Start with the session"), weakly(self._on_session_choice, state.unit, True))
+            if state.enabled or state.own_settings:
+                self._add_button(_("Stop starting with the session"), weakly(self._on_session_choice, state.unit, False))
         content.append(self.actions)
 
         scroll = Gtk.ScrolledWindow(child=content, propagate_natural_height=True)

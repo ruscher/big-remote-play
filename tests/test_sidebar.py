@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import subprocess
 import threading
+from types import SimpleNamespace
 
 import gi
 import pytest
@@ -17,6 +18,7 @@ from big_remote_play import paths
 from big_remote_play.host.sunshine_manager import SunshineHost
 from big_remote_play.ui import main_window
 from big_remote_play.ui import streaming_service_dialog as service_dialog
+from big_remote_play.ui.preferences import PreferencesWindow
 from big_remote_play.utils import dependencies
 from big_remote_play.utils.config import Config
 from test_connect_your_devices import TS_CONNECTED, Service, open_page
@@ -233,11 +235,24 @@ def test_the_session_starts_sunshine_with_the_settings_of_share(opened, monkeypa
     assert paths.SUNSHINE_CONFIG_DIR.is_dir()
 
 
-def test_a_unit_enabled_elsewhere_can_take_the_settings_of_share(opened, monkeypatch):
+def test_a_unit_enabled_elsewhere_can_be_taken_or_turned_off(opened, monkeypatch):
     system = System(monkeypatch, units=[NEW_UNIT])
     system.enabled = True
-    _dialog, buttons, _said = opened("sunshine", system)
+    _dialog, buttons, said = opened("sunshine", system)
     assert "Start with the session" in buttons
+    buttons["Stop starting with the session"].emit("clicked")
+    wait_for(lambda: said)
+    assert ["systemctl", "--user", "disable", NEW_UNIT] in system.commands
+
+
+@pytest.mark.parametrize("installed", [True, False])
+def test_clearing_everything_ends_the_session_start(ui, monkeypatch, installed):
+    system = System(monkeypatch, units=[NEW_UNIT] if installed else [])
+    unit_settings().parent.mkdir(parents=True)
+    unit_settings().write_text("[Service]\n")
+    PreferencesWindow._clear_all_data(SimpleNamespace(_wipe_keyring_secrets=lambda: None))
+    assert system.commands[-2:] == [["systemctl", "--user", "disable", NEW_UNIT], ["systemctl", "--user", "daemon-reload"]]
+    assert not unit_settings().exists() and not paths.CONFIG_DIR.exists()
 
 
 def test_no_longer_starting_with_the_session_leaves_the_unit_as_it_came(opened, monkeypatch):
@@ -273,7 +288,7 @@ def test_without_an_answer_from_systemd_there_is_no_unit(monkeypatch, error):
         raise error
 
     monkeypatch.setattr(service_dialog.subprocess, "run", run)
-    assert service_dialog.read_state("sunshine", system) == (False, "", False)
+    assert service_dialog.read_state("sunshine", system) == (False, "", False, False)
 
 
 def test_without_a_unit_only_sunshine_itself_is_controlled(opened, monkeypatch):

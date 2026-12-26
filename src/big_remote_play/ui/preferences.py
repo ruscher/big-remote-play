@@ -304,6 +304,10 @@ class PreferencesWindow(Adw.Window):
             if not MoonlightConfigManager().reset_streaming_settings():
                 raise OSError("Could not reset Moonlight preferences")
 
+            from big_remote_play.ui.streaming_service_dialog import forget_session_start
+
+            forget_session_start()
+
             # 1. Config Dir (canonical + any leftover legacy dir)
             for config_dir in (paths.CONFIG_DIR, paths.legacy_config_dir()):
                 if config_dir.exists():
