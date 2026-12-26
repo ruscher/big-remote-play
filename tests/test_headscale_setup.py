@@ -217,7 +217,8 @@ def test_a_domain_not_delegated_yet_is_not_judged_by_the_zone_above():
 
 
 @pytest.mark.parametrize(
-    "zone,registry", [("com", True), ("com.br", True), ("co.uk", True), ("dpdns.org", True), ("example.com", False), ("me.dpdns.org", False), ("example.br", False), ("com.example.net", False)]
+    "zone,registry",
+    [("com", True), ("com.br", True), ("co.uk", True), ("dpdns.org", True), ("qzz.io", True), ("example.com", False), ("me.dpdns.org", False), ("example.br", False), ("com.example.net", False)],
 )
 def test_zones_people_register_below_are_told_apart(zone, registry):
     assert dns_check.is_registry(zone) is registry
