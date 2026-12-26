@@ -32,6 +32,7 @@ user) — see :func:`big_remote_play.host.controllers.unusable_devices`.
 from __future__ import annotations
 
 import os
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -59,6 +60,8 @@ _BACKENDS = {
 KMS_ON_X11 = "kms-on-x11"
 
 LOG_TAIL_BYTES = 256 * 1024
+# Sunshine probes again when a device connects: an encoder found later ends the failure.
+_ENCODER_FOUND = re.compile(r"Found (?:H\.264|HEVC|AV1) encoder")
 IMPORT_FAILED_MARKER = "Couldn't import RGB Image"
 # One failure can happen while a stream resizes; dozens mean no frame is sent.
 IMPORT_FAILED_REPEATS = 20
@@ -122,8 +125,8 @@ def read_cursor_report(log_text: str, *, session: str, desktop: str, configured:
     not reported after it was fixed.
     """
     log_text = latest_run(log_text)
-    no_picture = any(marker in log_text for marker in NO_PICTURE_MARKERS)
-    if no_picture:
+    failure = max(log_text.rfind(marker) for marker in NO_PICTURE_MARKERS)
+    if failure >= 0 and _ENCODER_FOUND.search(log_text, failure) is None:
         return CursorReport(no_picture=True)
     if log_text.count(IMPORT_FAILED_MARKER) >= IMPORT_FAILED_REPEATS:
         return CursorReport(no_picture=True, import_failed=True)
