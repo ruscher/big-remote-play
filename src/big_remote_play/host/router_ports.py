@@ -244,9 +244,9 @@ def read_state(url: str, model: str = "", *, runner: Runner | None = None) -> Ro
         return RouterState(found=True, url=url, model=model, problem="refused", listed_all=False)
     external = re.search(r"ExternalIPAddress = ([\d.]+)", status)
     external_ip = external.group(1) if external else ""
-    if external_ip == "0.0.0.0":  # no internet link, or bridge mode: the router has no address of its own
-        external_ip = ""
     connected = bool(re.search(r"Status : Connected", status)) if "Status :" in status else bool(external_ip)
+    if external_ip == "0.0.0.0":  # no internet link, or bridge mode, whatever the status says
+        external_ip, connected = "", False
     return RouterState(
         found=True,
         url=url,

@@ -1321,7 +1321,7 @@ class ProviderPage(Adw.NavigationPage):
         dialog.present(self)
 
     def _run_create(self, name: str) -> None:
-        from big_remote_play.private_network.diagnostics import local_network_facts
+        from big_remote_play.private_network.diagnostics import UNREADABLE, local_network_facts
         from big_remote_play.private_network.zerotier_api import choose_subnet
 
         from .network_common import api_error_message, confirm
@@ -1366,7 +1366,10 @@ class ProviderPage(Adw.NavigationPage):
                 self.main_window.show_toast(_("Network created") if approved else _("Network created. This computer still needs approval: open Manage network to approve it."))
             self.changed()
 
-        self._action_worker.submit(work, done, failed=lambda _error: self.main_window.show_toast(_("The network could not be created.")), keep_previous=True)
+        def failed(error: BaseException) -> None:
+            self.main_window.show_toast(_("The network interfaces could not be read.") if isinstance(error, UNREADABLE) else _("The network could not be created."))
+
+        self._action_worker.submit(work, done, failed=failed, keep_previous=True)
 
 
 __all__ = ["ProviderPage", "connection_words", "device_lines", "last_seen_text", "method_summary", "method_tag", "state_text"]

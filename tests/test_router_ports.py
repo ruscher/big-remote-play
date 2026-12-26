@@ -107,7 +107,7 @@ def test_cgnat_and_missing_router_are_told_apart():
 
 def test_a_router_without_an_internet_address_gives_none():
     state = rp.locate(**Router(external="0.0.0.0").kwargs())[0]
-    assert state.external_ip == "" and not state.cgnat
+    assert (state.external_ip, state.cgnat, state.problem) == ("", False, "not_connected")
 
 
 def test_mappings_are_parsed_from_upnpc():
