@@ -1811,6 +1811,7 @@ class AudioWatcher:
 
     def _read_events(self) -> None:
         delay = self._resubscribe
+        lost = False
         while True:
             with self._lock:
                 if self._stop.is_set():
@@ -1819,6 +1820,9 @@ class AudioWatcher:
                     process = self._process = self._spawn()
                 except OSError:
                     return  # the safety check still runs
+            if lost:
+                self._pending.set()  # what changed in between raised no event here
+            lost = True
             for line in process.stdout if process.stdout is not None else ():
                 if self._stop.is_set():
                     return

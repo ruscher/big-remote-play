@@ -387,7 +387,7 @@ def test_no_loopback_into_a_virtual_output_that_would_feed_itself(pulse, manager
 
 
 def test_explicit_output_with_a_host_muting_client_bridges_into_the_recorded_output(pulse, manager):
-    """Measured: with audio_sink set, Sunshine still switches the default to its
+    """With audio_sink set, Sunshine still switches the default to its
     null sink for such a client, but keeps recording audio_sink -> silence."""
     graph = graph_after(pulse, manager, host_audio=False, audio_sink=USB)
     assert graph.default_sink == SUNSHINE_STEREO_SINK
@@ -692,7 +692,7 @@ def muted_session_with_effects(pulse, manager, tmp_path):
 def test_an_effects_program_left_unlinked_by_sunshine_exit_is_reconnected(pulse, manager, tmp_path):
     session = muted_session_with_effects(pulse, manager, tmp_path)
     assert json.loads((tmp_path / "audio-session.json").read_text())["feeders"] == [JDSP_FL, JDSP_FR]
-    # Measured on 2026-09-29: JamesDSP missed the change when the default
+    # JamesDSP missed the change when the default
     # went back and Sunshine's output vanished at the same moment.
     pulse.sunshine_exits(HDMI)
     session.end(settle=0)
@@ -871,6 +871,22 @@ def test_the_safety_check_is_seldom_while_events_arrive(subscribed):
         assert len(checks) > 3 and 2 <= len(subscriptions) <= 4  # 0.05 s, 0.1 s, 0.2 s and 0.4 s apart
 
 
+def test_audio_is_checked_when_the_sound_server_returns():
+    checks, subscriptions = [], []
+
+    def spawn():
+        subscriptions.append(Subscription())
+        return subscriptions[-1]
+
+    watcher = AudioWatcher(lambda: checks.append(True), debounce=0.01, safety_interval=30, resubscribe=0.05, spawn=spawn)
+    watcher.start()
+    time.sleep(0.2)
+    subscriptions[0].closed.set()  # the server restarts, and changes before anyone listens again
+    time.sleep(0.4)
+    watcher.stop()
+    assert len(subscriptions) == 2 and len(checks) == 2
+
+
 def test_watcher_event_filter():
     match = AudioWatcher._EVENT.match
     assert match("Event 'change' on server #1").group(2) in AudioWatcher.RELEVANT
@@ -932,7 +948,7 @@ def test_test_tone_plays_the_generated_tone_and_measures_the_recorded_monitor(pu
 
 # ------------------------------------------- Sunshine's recording level
 #
-# Measured on 2026-10-02 (docs/audio-architecture.md#sunshines-recording-level): the
+# docs/audio-architecture.md#sunshines-recording-level: the
 # session manager saved mute=true at 62 % for application.name "sunshine" and
 # applied it to every new sunshine-record. The game played on this computer,
 # Sunshine opened the right monitor, and the other computer heard silence.

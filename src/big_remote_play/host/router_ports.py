@@ -7,11 +7,11 @@ A router that supports UPnP can still look absent: the firewall of this
 computer (ufw) drops its SSDP answers, and ``upnpc`` and Sunshine then find "no
 IGD". Asking the router directly at its description address works without
 opening anything in the firewall, so discovery tries SSDP first, then the
-description addresses common routers use, on the default gateway only. Every mapping is then read back from the
-router: "open" is said only when the router lists it pointing at this
-computer. Mappings have a lease and carry the description
-:data:`DESCRIPTION`; only those are ever removed. Sunshine's web UI port is
-never mapped.
+description addresses common routers use, on the default gateway only. Every
+mapping is then read back from the router: "open" is said only when the router
+lists it pointing at this computer. Mappings have a lease and carry the
+description :data:`DESCRIPTION`; only those are ever removed. Sunshine's web UI
+port is never mapped.
 
 The router's external address is compared with the public address seen from
 outside: when they differ (CGNAT, two routers), opening ports here cannot
@@ -85,7 +85,7 @@ class RouterState:
             address = ipaddress.ip_address(self.external_ip)
         except ValueError:
             return False
-        return (address.is_private and not address.is_unspecified) or address in ipaddress.ip_network("100.64.0.0/10")
+        return address.is_private or address in ipaddress.ip_network("100.64.0.0/10")
 
 
 @dataclass(frozen=True)
@@ -243,12 +243,15 @@ def read_state(url: str, model: str = "", *, runner: Runner | None = None) -> Ro
     if not listed_all and not mappings:
         return RouterState(found=True, url=url, model=model, problem="refused", listed_all=False)
     external = re.search(r"ExternalIPAddress = ([\d.]+)", status)
-    connected = bool(re.search(r"Status : Connected", status)) if "Status :" in status else bool(external)
+    external_ip = external.group(1) if external else ""
+    if external_ip == "0.0.0.0":  # no internet link, or bridge mode: the router has no address of its own
+        external_ip = ""
+    connected = bool(re.search(r"Status : Connected", status)) if "Status :" in status else bool(external_ip)
     return RouterState(
         found=True,
         url=url,
         model=model,
-        external_ip=external.group(1) if external else "",
+        external_ip=external_ip,
         connected=connected,
         mappings=mappings,
         problem="" if connected else "not_connected",

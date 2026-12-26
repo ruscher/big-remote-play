@@ -53,7 +53,7 @@ SUNSHINE_LOG_TAIL = 256 * 1024
 class ConnectionControllers:
     """What Sunshine's log says about the controllers of the latest connection."""
 
-    connected_at: _dt.datetime | None  # local time of the last CLIENT CONNECTED
+    connected_at: _dt.datetime | None  # local time its first device came
     arrived: tuple[str, ...] = ()  # the virtual controllers Sunshine created
     failed: bool = False  # Sunshine could not create a controller
 
@@ -67,12 +67,16 @@ class ControllerReport:
 
 
 def connection_controllers(log_text: str) -> ConnectionControllers | None:
-    """The latest connection in Sunshine's log, or ``None`` when nobody is connected."""
+    """The connection in Sunshine's log, since its first device came, or ``None`` when nobody is connected."""
     log_text = latest_run(log_text)
-    start = log_text.rfind("CLIENT CONNECTED")
-    connected = 0
+    start = connected = 0
     for event in _CLIENT_EVENT.finditer(log_text):  # the log's cut start may hold an end without its beginning
-        connected = max(0, connected - 1) if event.group(1) else connected + 1
+        if event.group(1):
+            connected = max(0, connected - 1)
+            continue
+        if not connected:
+            start = event.start()
+        connected += 1
     if not connected:
         return None
     line_start = log_text.rfind("\n", 0, start) + 1
