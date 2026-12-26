@@ -262,6 +262,19 @@ def test_legacy_plain_zerotier_token_moves_into_the_keyring(tmp_path, monkeypatc
     assert backend.lookup(SecretKey("zerotier", "api_token", "default")) == FAKE_ZT_TOKEN
 
 
+def test_a_removed_zerotier_token_does_not_come_back_from_the_old_file(tmp_path, monkeypatch):
+    from big_remote_play import paths
+
+    monkeypatch.setitem(paths.__dict__, "CONFIG_DIR", tmp_path)
+    store, _backend = make_store(tmp_path)
+    store.save(CredentialKind.ZEROTIER_API_TOKEN, FAKE_ZT_TOKEN)
+    legacy = tmp_path / "zerotier" / "api_token.txt"
+    legacy.parent.mkdir()
+    legacy.write_text(FAKE_ZT_TOKEN)
+    store.remove(CredentialKind.ZEROTIER_API_TOKEN)
+    assert store.secret(CredentialKind.ZEROTIER_API_TOKEN) == ""
+
+
 def test_plain_zerotier_token_stays_while_the_keyring_refuses(tmp_path, monkeypatch):
     from big_remote_play import paths
 

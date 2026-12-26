@@ -153,6 +153,7 @@ def test_unsaved_settings_last_until_saved(monkeypatch):
         disk.setattr(config_module, "secure_write_text", full)
         assert config.set("theme", "gamer") is False
         assert config.set("last_page", "host") is False
+        config.reload()  # as when Backup and restore closes
         assert (config.get("theme"), config.get("last_page")) == ("gamer", "host")
     assert other_page.set("home_role", "guest") is True
     saved = Config()
