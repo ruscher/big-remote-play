@@ -37,6 +37,18 @@ def _secure_dir(path: str) -> None:
             pass
 
 
+def sync_directory(directory: str | os.PathLike[str]) -> None:
+    """Wait for the disk to hold the names in ``directory``: a file replaced there stays replaced after a power cut."""
+    try:
+        descriptor = os.open(directory, os.O_RDONLY | os.O_DIRECTORY)
+    except OSError:
+        return
+    try:
+        os.fsync(descriptor)
+    finally:
+        os.close(descriptor)
+
+
 def secure_write_text(path: str, text: str, *, durable: bool = False) -> None:
     """Atomically write text to a 0o600 file; a symbolic link stays one and its target is written.
 
@@ -54,6 +66,8 @@ def secure_write_text(path: str, text: str, *, durable: bool = False) -> None:
                 f.flush()
                 os.fsync(f.fileno())
         os.replace(tmp, path)
+        if durable:
+            sync_directory(os.path.dirname(path))
     except Exception:
         try:
             os.unlink(tmp)

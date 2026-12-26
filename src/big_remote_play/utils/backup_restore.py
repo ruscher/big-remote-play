@@ -23,6 +23,8 @@ from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
 from typing import IO, cast
 
+from .secure_io import sync_directory
+
 FORMAT_NAME = "big-remote-play-backup"
 FORMAT_VERSION = 1
 MAX_ARCHIVE_SIZE = 64 * 1024 * 1024
@@ -109,17 +111,6 @@ def _sanitized_data(component: str, relative: Path, data: bytes) -> bytes | None
                 kept.append(line)
         return "".join(kept).encode("utf-8")
     return data
-
-
-def _fsync_directory(directory: Path) -> None:
-    try:
-        descriptor = os.open(directory, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
-    except OSError:
-        return
-    try:
-        os.fsync(descriptor)
-    finally:
-        os.close(descriptor)
 
 
 def _safe_relative(name: str) -> PurePosixPath:
@@ -287,7 +278,7 @@ class BackupManager:
             self.inspect(temporary)
             os.replace(temporary, destination)
             os.chmod(destination, 0o600)
-            _fsync_directory(destination.parent)
+            sync_directory(destination.parent)
             return BackupSummary(tuple(sorted({entry.component for entry in entries})), len(entries))
         finally:
             temporary.unlink(missing_ok=True)
@@ -489,7 +480,7 @@ class BackupManager:
                 os.fsync(output.fileno())
             os.chmod(temporary_name, mode)
             os.replace(temporary_name, target)
-            _fsync_directory(target.parent)
+            sync_directory(target.parent)
         finally:
             Path(temporary_name).unlink(missing_ok=True)
 
@@ -512,11 +503,17 @@ class BackupManager:
         targets: dict[tuple[str, str], Path] = {}
         snapshot_size = 0
 
+        links = [key for key in _LINKABLE if key[0] in components and self._target(*key).is_symlink()]
+        linked = {self._target(*key).resolve(): key for key in links}
+
         # Complete every read and path check before the first mutation.
         for key in sorted(affected):
             path = self._target(*key)
             if path.is_symlink() and key not in desired:
                 continue  # an archive without it says nothing: older versions left links out
+            link = linked.get(path.resolve(), key)
+            if link != key and (link in desired or key not in desired):
+                continue  # the same file as that link's, which is restored under the link's name
             target = targets[key] = path.resolve() if key in _LINKABLE and path.is_symlink() else path
             if target.exists():
                 if target.is_symlink() or not target.is_file():
@@ -546,7 +543,7 @@ class BackupManager:
                     self._atomic_write(target, desired[key].data)
                 elif target.exists():
                     target.unlink()
-                    _fsync_directory(target.parent)
+                    sync_directory(target.parent)
         except Exception as error:
             rollback_errors: list[str] = []
             for key in reversed(changed):

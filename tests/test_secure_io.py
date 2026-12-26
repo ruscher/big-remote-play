@@ -99,12 +99,13 @@ def test_damaged_file_that_cannot_be_kept_aside_is_an_error(tmp_path: Path, monk
     "save,syncs",
     [
         (lambda folder: Config().set("theme", "dark"), 0),
-        (lambda folder: sunshine_conf.update(folder / "sunshine.conf", {"fps": "60"}), 1),
-        (lambda folder: SunshineHost(cdir=folder).ensure_desktop_app(), 1),
+        (lambda folder: sunshine_conf.update(folder / "sunshine.conf", {"fps": "60"}), 2),
+        (lambda folder: SunshineHost(cdir=folder).ensure_desktop_app(), 2),
     ],
     ids=["settings", "Sunshine's settings", "game library"],
 )
 def test_only_what_cannot_be_made_again_waits_for_the_disk(tmp_path, monkeypatch, save, syncs) -> None:
+    """For the content and then for its new name in the folder."""
     synced, fsync = [], os.fsync
     monkeypatch.setattr(os, "fsync", lambda fd: synced.append(fd) or fsync(fd))
     save(tmp_path)

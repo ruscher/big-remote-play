@@ -340,6 +340,30 @@ def test_an_archive_without_a_linked_file_leaves_it(tmp_path):
     assert (backup.config_dir / "guest_history.json").exists()
 
 
+@pytest.mark.parametrize("archived", [True, False])
+def test_a_link_to_a_file_beside_it_keeps_the_file(tmp_path, archived):
+    backup = manager(tmp_path)
+    library = backup.sunshine_dir / "apps.json"
+    settings(backup, {library: "saved"} if archived else {})
+    backup.create(tmp_path / "settings.tar.gz")
+    beside = library.with_name("apps.work.json")
+    beside.write_text("later")
+    library.unlink(missing_ok=True)
+    library.symlink_to(beside.name)
+    backup.restore(tmp_path / "settings.tar.gz")
+    assert library.is_symlink() and beside.read_text() == ("saved" if archived else "later")
+
+
+def test_a_link_and_the_file_beside_it_come_back_as_the_link_said(tmp_path):
+    backup = manager(tmp_path)
+    settings(backup, {backup.sunshine_dir / "apps.json": "link", backup.sunshine_dir / "apps.work.json": "other"})
+    backup.create(tmp_path / "settings.tar.gz")
+    (backup.sunshine_dir / "apps.json").unlink()
+    (backup.sunshine_dir / "apps.json").symlink_to("apps.work.json")
+    backup.restore(tmp_path / "settings.tar.gz")
+    assert (backup.sunshine_dir / "apps.work.json").read_text() == "link"
+
+
 def test_settings_too_large_to_undo_stay(tmp_path, monkeypatch):
     backup = manager(tmp_path)
     archive = write_archive(tmp_path / "valid.tar.gz", modern(CONFIG))
