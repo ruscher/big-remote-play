@@ -17,7 +17,8 @@ from gi.repository import Adw, Gtk
 
 from big_remote_play.host import stream_display, window_capture
 from big_remote_play.host.pairing_requests import PairRequest
-from big_remote_play.host.sunshine_manager import PIN_CHOOSE, PendingPairing, PinResult
+from big_remote_play.host.sunshine_manager import PIN_CHOOSE, PendingPairing, PinResult, SunshineHost
+from big_remote_play.ui.host_view import HostView
 from big_remote_play.utils.audio import AudioRoutingSession
 from big_remote_play.utils.network import NetworkDiscovery
 from test_performance_monitor import wait
@@ -34,7 +35,7 @@ def steps(ui, monkeypatch):
     """What a start and a stop did, in order; ``steps.after[name]`` runs right after a step."""
     host = ui.host_view
     done: list[str] = []
-    steps = SimpleNamespace(host=host, done=done, after={}, answers={}, told=[])
+    steps = SimpleNamespace(host=host, done=done, after={}, answers={}, told=[], stopped=[])
 
     def step(name, answer=None):
         def run(*_args, **_kwargs):
@@ -60,7 +61,7 @@ def steps(ui, monkeypatch):
     monkeypatch.setattr(host, "_sync_moonlight_entries", lambda _entries: None)
     monkeypatch.setattr(host, "_on_hosting_error", lambda message, running=False: steps.told.append(message) and False)
     monkeypatch.setattr(host, "_on_hosting_started", lambda result: False)
-    monkeypatch.setattr(host, "_on_hosting_stopped", lambda stopped: False)
+    monkeypatch.setattr(host, "_on_hosting_stopped", lambda stopped, came_back=False: steps.stopped.append(stopped) and False)
     yield steps
     host._closed = False
 
@@ -92,6 +93,61 @@ def test_a_failed_start_ends_the_private_screen(steps):
     steps.after["start"] = lambda: setattr(steps.host, "_capture_process", Mock())
     steps.host._run_start_hosting(steps.host._collect_hosting_config())
     assert "private screen gone" in steps.done[steps.done.index("start") :]
+
+
+def broken():
+    raise RuntimeError("broken")
+
+
+def test_a_start_that_breaks_gives_everything_back(steps):
+    steps.after["configure"] = broken
+    steps.host._run_start_hosting(steps.host._collect_hosting_config())
+    assert steps.done[-2:] == ["no more searches", "audio back"]
+    assert wait(lambda: steps.told == ["broken"])
+
+
+def test_a_window_closed_before_a_start_begins_shares_nothing(steps):
+    config = steps.host._collect_hosting_config()
+    steps.host._closed = True
+    steps.host._run_start_hosting(config)
+    assert steps.done == []
+
+
+def test_a_window_closed_meanwhile_ends_the_wait_for_the_game_window(steps, monkeypatch):
+    host = steps.host
+    waits = []
+
+    def start_helper(_spec, *, cancelled):
+        waits.append(cancelled())
+        host._closed = True
+        waits.append(cancelled())
+        raise window_capture.CaptureError("portal-cancelled")
+
+    monkeypatch.setattr(window_capture, "start_helper", start_helper)
+    monkeypatch.setattr("big_remote_play.host.game_relaunch.resolve", lambda _item: None)
+    config = host._collect_hosting_config() | {"game_window": {"spec": None, "name": "Alpha", "item": None}}
+    host._run_start_hosting(config)
+    assert waits == [False, True] and "start" not in steps.done
+
+
+def test_a_stop_that_breaks_is_told_as_one_that_failed(steps):
+    steps.after["stop"] = broken
+    steps.host._run_stop_hosting()
+    assert steps.done == ["stop"]
+    assert wait(lambda: steps.stopped == [False])
+
+
+@pytest.mark.parametrize("running", [True, False])
+def test_after_a_failed_stop_only_a_living_game_window_is_watched(ui, monkeypatch, running):
+    host = ui.host_view
+    watch = Mock()
+    monkeypatch.setattr(host, "_watch_capture", watch)
+    monkeypatch.setattr(host, "_start_audio_watch", lambda: None)
+    monkeypatch.setattr(window_capture, "helper_running", lambda state=None: running)
+    host._game_window_session = {"name": "Alpha"}
+    host._watch_again()
+    host._game_window_session = None
+    assert watch.called is running
 
 
 def test_a_stop_gives_everything_back_after_sunshine_ends(steps):
@@ -129,12 +185,15 @@ def test_a_game_window_never_names_a_real_screen(ui, open_games):
     host.available_monitors = [("Automatic", "auto"), ("Desk", "DP-1")]
     host.monitor_row.set_model(Gtk.StringList.new(["Automatic", "Desk"]))
     host.monitor_row.set_selected(1)
-    assert host._collect_hosting_config()["sunshine_config"]["output_name"] == "DP-1"
+    desktop = host._collect_hosting_config()
+    assert desktop["sunshine_config"]["output_name"] == "DP-1" and desktop["moonlight_entries"] is not None
     host._select_source("game_window")
     open_games["windows"] = [_game(1, "Alpha")]
     _refreshed(host)
     _choose(host, "Alpha")
-    config = host._collect_hosting_config()["sunshine_config"]
+    config = host._collect_hosting_config()
+    assert config["moonlight_entries"] is None
+    config = config["sunshine_config"]
     assert config["output_name"] is None and config["adapter_name"] is None and config["capture"] == "kwin"
     assert "DP-1" not in str(config)
 
@@ -164,6 +223,38 @@ def test_a_game_window_never_opens_the_router(ui, monkeypatch):
     assert wait(lambda: "open" in asked)
     host.is_hosting = False
     host._sync_router_ports()
+
+
+def test_a_window_opened_during_a_game_window_share_leaves_the_router_alone(ui, monkeypatch):
+    asked = []
+    ui.host_view.config.set("host", ui.host_view.config.get("host", {}) | {"upnp": True})
+    monkeypatch.setattr(HostView, "_open_router_ports", lambda _self: asked.append("open"))
+    monkeypatch.setattr(HostView, "_close_router_ports", lambda _self: asked.append("close"))
+    monkeypatch.setattr(HostView, "_watch_capture", lambda _self: None)
+    monkeypatch.setattr(HostView, "_answer_searches", lambda _self: None)
+    monkeypatch.setattr(SunshineHost, "is_running", lambda _self: True)
+    monkeypatch.setattr(window_capture, "read_state", lambda path=None: {"state": "running", "name": "Alpha"})
+    host = HostView()
+    try:
+        assert host.is_hosting and host.upnp_row.get_active() and host._game_window_session
+        assert not wait(lambda: asked, 0.3)
+    finally:
+        host.cleanup()
+
+
+def test_a_sunshine_started_elsewhere_is_not_called_a_game_window(ui, open_games, monkeypatch):
+    host = ui.host_view
+    host._select_source("game_window")
+    open_games["windows"] = [_game(1, "Alpha")]
+    _refreshed(host)
+    _choose(host, "Alpha")
+    monkeypatch.setattr(host.perf_monitor, "start_monitoring", lambda: None)
+    host.is_hosting = True
+    assert "Game Window" not in host._describe_session() and "Alpha" not in host._describe_session()
+    assert host._shared_source() == "desktop"
+    host._game_window_session = {"name": "Alpha"}
+    assert "Alpha" in host._describe_session() and host._shared_source() == "game_window"
+    host.is_hosting, host._game_window_session = False, None
 
 
 def test_an_answer_about_an_ended_game_window_is_not_told(ui, monkeypatch):
@@ -223,6 +314,44 @@ def test_the_pin_goes_to_the_device_the_person_picked(ui, pairing):
     buttons[1].emit("clicked")
     assert wait(lambda: len(pairing.sent) == 2)
     assert pairing.sent[1] == ("1234", "bbbb2222", "Phone")
+
+
+def shown_texts(widget) -> list[str]:
+    return [child.get_text() for child in widget_tree(widget) if isinstance(child, Gtk.Label)]
+
+
+def test_a_device_cannot_disguise_its_name(ui, pairing):
+    name = "<span size='1'>TV</span>"
+    pairing.host._choose_pending_pairing("1234", None, (PendingPairing("aaaa1111", name, "192.0.2.1"),))
+    assert wait(lambda: ui.get_visible_dialog() is not None)
+    assert name in shown_texts(ui.get_visible_dialog())
+    ui.get_visible_dialog().force_close()
+    pairing.host._devices_dialog_group = group = Adw.PreferencesGroup()
+    pairing.host._populate_paired_devices([{"uuid": "u", "name": name}])
+    assert name in shown_texts(group)
+
+
+def test_abandoned_requests_go_before_a_pin_for_nobody_in_particular(pairing, monkeypatch):
+    monkeypatch.setattr(pairing.host.sunshine, "discard_abandoned_pairings", lambda _auth=None: pairing.sent.append("discard"))
+    monkeypatch.setattr(pairing.host, "_check_pairing_busy", lambda **_options: None)  # it discards too
+    pairing.host.pair_entry.set_text("1234")
+    pairing.host.pair_with_entered_pin()
+    assert wait(lambda: len(pairing.sent) == 2)
+    pairing.host._send_pin_async("5678", ("admin", "new"))  # again, with another password
+    assert wait(lambda: len(pairing.sent) == 4)
+    assert [sent if sent == "discard" else sent[0] for sent in pairing.sent] == ["discard", "1234", "discard", "5678"]
+
+
+@pytest.mark.parametrize(("saved", "status", "steps"), [(False, 200, ["save"]), (True, 401, ["save", "create", "forget"]), (True, 200, ["save", "create"])])
+def test_a_first_password_is_kept_only_with_sunshine(ui, monkeypatch, saved, status, steps):
+    host = ui.host_view
+    done = []
+    monkeypatch.setattr(host.credentials, "save_local", lambda *_args: done.append("save") or saved)
+    monkeypatch.setattr(host.credentials, "forget_local", lambda: done.append("forget"))
+    monkeypatch.setattr(host.sunshine, "create_user", lambda *_args: done.append("create") or (status == 200, ""))
+    monkeypatch.setattr(host.sunshine, "pending_pairings", lambda _auth=None: (None, status))
+    answer = host._create_sunshine_user_locally("sunshine", "pw")
+    assert done == steps and (answer == ("sunshine", "pw")) is (steps == ["save", "create"])
 
 
 def test_a_refused_password_keeps_the_chosen_request(ui, pairing, monkeypatch):
@@ -436,6 +565,42 @@ def test_another_capture_waits_for_yes(ui, monkeypatch):
     host._apply_cursor_fix()
     ui.get_visible_dialog().emit("response", "cancel")
     assert not stop.called and not host.config.get("pointer_capture", "")
+    for sharing, transition, restarts in ((False, None, False), (True, "stopping", False), (True, None, True)):
+        host._cursor_report = SimpleNamespace(recommended="kwin")
+        host.is_hosting, host.sharing_transition = sharing, transition
+        host._apply_cursor_fix()
+        ui.get_visible_dialog().emit("response", "restart")
+        assert host.config.get("pointer_capture") == "kwin"
+        assert stop.called is restarts and bool(getattr(host, "_restart_after_stop", False)) is restarts
+    host.is_hosting, host._restart_after_stop = False, False
+
+
+def test_a_port_outside_the_range_is_told(ui, monkeypatch):
+    host = ui.host_view
+    told = Mock()
+    monkeypatch.setattr(type(host.sunshine), "api_port", property(lambda _self: 65536))
+    monkeypatch.setattr(host, "show_error_dialog", told)
+    host.on_configure_firewall_clicked(None)
+    assert told.called and ui.get_visible_dialog() is None
+
+
+def test_the_firewall_and_the_guide_serve_while_sharing(ui):
+    host = ui.host_view
+    host._lock_choices(True)
+    guide = next(row for row in widget_tree(host.advanced_group) if isinstance(row, Adw.ActionRow) and row.get_title() == "Connect without a VPN")
+    assert host.firewall_row.is_sensitive() and guide.is_sensitive()
+    assert not any(row.is_sensitive() for row in (host.upnp_row, host.ipv6_row, host.webui_anyone_row))
+    host._lock_choices(False)
+    assert host.upnp_row.is_sensitive()
+
+
+def test_each_share_counts_its_own_missed_answers(ui):
+    host = ui.host_view
+    host._unanswered = 3
+    host.sync_ui_state()
+    host.is_hosting = True
+    host._show_server_answering(False)
+    assert not host.overview_state_label.has_css_class("attention")
     host.is_hosting = False
 
 

@@ -242,6 +242,15 @@ def test_ports_wanted_again_are_not_closed(host, monkeypatch):
     assert router.open
 
 
+def test_a_port_missing_from_half_a_list_is_not_called_closed(host):
+    state = RouterState(found=True, url="u", external_ip="203.0.113.9", connected=True, listed_all=False)
+    host._show_router_ports((Outcome(state, PORTS[1:], PORTS[:1], PORTS), "", (), ""))
+    content = texts(host.direct_access_group)
+    assert "did not confirm" in content and "Still closed" not in content
+    host._show_router_ports((Outcome(state, PORTS[1:], PORTS[:1], PORTS[1:]), "", (), ""))
+    assert "Still closed" in texts(host.direct_access_group)
+
+
 def test_a_router_that_lists_nothing_is_not_called_silent(host):
     state = RouterState(found=True, url="u", problem="refused")
     host._show_router_ports((Outcome(state, (), PORTS, PORTS), "", (), ""))
