@@ -190,8 +190,9 @@ def test_create_user_uses_password_endpoint(host) -> None:
     assert call["auth"] is None  # first-run: no credentials yet
 
 
-def test_create_user_rejected(host) -> None:
-    _capture(host, 200, b'{"status": false}')
+@pytest.mark.parametrize("answer", [b'{"status": false}', b"<html>", b"[]", b"{}"])
+def test_create_user_rejected(host, answer) -> None:
+    _capture(host, 200, answer)
     ok, _msg = host.create_user("admin", "secret")
     assert ok is False
 

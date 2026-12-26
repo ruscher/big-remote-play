@@ -8,8 +8,8 @@ the session ends: when it started, when it ended and the device's name, so
 last days. Nothing else is stored: no address, no key, no code.
 
 The file is ``$XDG_CONFIG_HOME/big-remote-play/history/shared.json`` (0600).
-A malformed or future entry is skipped, never repaired by rewriting the
-user's file from scratch; an unreadable file records nothing new.
+A malformed or future entry is not shown and goes away with the next session
+recorded; an unreadable file is left as it is and records nothing new.
 """
 
 from __future__ import annotations

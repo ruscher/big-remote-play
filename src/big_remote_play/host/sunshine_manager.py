@@ -10,6 +10,7 @@ import signal
 import socket
 import ssl
 import subprocess
+import threading
 import time
 from collections.abc import Callable
 from pathlib import Path
@@ -186,6 +187,9 @@ def game_window_screen() -> tuple[bool, str | None]:
     return True, socket or None
 
 
+_apps_file_lock = threading.Lock()  # the library and a start of sharing both edit it
+
+
 class SunshineHost:
     def __init__(self, cdir: Path | None = None):
         self.config_dir = cdir or paths.SUNSHINE_CONFIG_DIR
@@ -305,15 +309,16 @@ class SunshineHost:
         that is not a valid library is never replaced.
         """
         app_file = self.apps_file()
-        try:
-            data = json.loads(app_file.read_text(encoding="utf-8")) if app_file.exists() else {"env": {}, "apps": []}
-            if not isinstance(data, dict) or not isinstance(data.get("apps"), list):
+        with _apps_file_lock:
+            try:
+                data = json.loads(app_file.read_text(encoding="utf-8")) if app_file.exists() else {"env": {}, "apps": []}
+                if not isinstance(data, dict) or not isinstance(data.get("apps"), list):
+                    return False
+                if change(data["apps"]):
+                    secure_write_text(str(app_file), json.dumps(data, indent=2))
+                return True
+            except (OSError, ValueError):
                 return False
-            if change(data["apps"]):
-                secure_write_text(str(app_file), json.dumps(data, indent=2))
-            return True
-        except (OSError, ValueError):
-            return False
 
     def start(self, *, wayland_display: str | None = None, **kwargs):
         """Start Sunshine; ``wayland_display`` makes it see only that compositor.
@@ -785,11 +790,10 @@ class SunshineHost:
             return False, _("Authentication Failed. Check the current password.")
         if status == 200:
             try:
-                if not json.loads(data).get("status", True):
-                    return False, _("Sunshine rejected the credentials")
+                accepted = json.loads(data).get("status") is True
             except (ValueError, AttributeError):
-                pass
-            return True, _("Credentials updated successfully")
+                accepted = False
+            return (True, _("Credentials updated successfully")) if accepted else (False, _("Sunshine rejected the credentials"))
         return False, _("API error: {status}").format(status=status)
 
     def create_user(self, username: str, password: str) -> tuple[bool, str]:

@@ -198,9 +198,9 @@ def test_a_native_program_opens_again_with_the_same_arguments_and_folder(tmp_pat
     exe = folder / "game.x86_64"
     exe.write_text("#!/bin/sh\n")
     exe.chmod(0o755)
-    proc = fake_proc(tmp_path, 4242, [b"./game.x86_64", b"--level", b"two words"], exe, folder)
+    proc = fake_proc(tmp_path, 4242, [b"./game.x86_64", b"--name", b"", b"--level", b"two words"], exe, folder)
     recipe = game_relaunch.recipe_for(game(pid=4242), proc=proc)
-    assert recipe.argv == ("./game.x86_64", "--level", "two words")  # one argument each: never a shell line
+    assert recipe.argv == ("./game.x86_64", "--name", "", "--level", "two words")  # one argument each: never a shell line
     assert recipe.executable == str(exe) and recipe.cwd == str(folder)
     assert recipe.describe() == "program game.x86_64"  # the arguments never reach the log
 

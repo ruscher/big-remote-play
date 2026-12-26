@@ -49,6 +49,26 @@ def test_a_missing_server_is_no_closed_window() -> None:
     assert x11_windows.list_windows(":brp-no-such-display") is None
 
 
+def test_the_error_handler_of_gtk_returns_after_the_last_session(monkeypatch) -> None:
+    class Library:
+        XOpenDisplay = XDefaultScreen = XRootWindow = staticmethod(lambda *_arguments: 1)
+        XCloseDisplay = staticmethod(lambda _display: 0)
+        handler = 7
+
+        def XSetErrorHandler(self, new):
+            earlier, self.handler = self.handler, new
+            return earlier
+
+    library = Library()
+    monkeypatch.setattr(x11_windows, "_load", lambda: library)
+    first, second = x11_windows.X11Session(":0"), x11_windows.X11Session(":0")
+    first.close()
+    assert library.handler != 7
+    second.close()
+    second.close()
+    assert library.handler == 7
+
+
 def test_libraries_are_looked_up_once(monkeypatch) -> None:
     asked = []
     find = ctypes.util.find_library

@@ -144,6 +144,27 @@ def test_an_absolute_library_path_is_used_as_written(tmp_path):
     assert json.loads(library.read_text())["apps"] == [{"name": "Desktop", "cmd": ""}]
 
 
+def test_two_changes_of_the_library_at_once_are_both_kept(tmp_path):
+    reading, go_on = threading.Event(), threading.Event()
+
+    def slow(apps):
+        reading.set()
+        go_on.wait(5)
+        apps.append({"name": "Cover"})
+        return True
+
+    first = threading.Thread(target=SunshineHost(cdir=tmp_path).edit_apps_file, args=(slow,))
+    second = threading.Thread(target=SunshineHost(cdir=tmp_path).edit_apps_file, args=(lambda apps: apps.append({"name": "Game"}) or True,))
+    first.start()
+    assert reading.wait(5)
+    second.start()
+    second.join(0.2)
+    go_on.set()
+    first.join(5)
+    second.join(5)
+    assert [app["name"] for app in json.loads(SunshineHost(cdir=tmp_path).apps_file().read_text())["apps"]] == ["Cover", "Game"]
+
+
 @pytest.mark.parametrize("body", ["broken", "[]", '{"apps":null}', '{"apps":{}}'])
 def test_invalid_game_library_is_left_untouched(tmp_path, body, monkeypatch):
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))

@@ -45,6 +45,7 @@ def test_only_sunshines_own_controller_counts_as_the_phones():
     # The on-screen controller and Sunshine's absolute mouse (it has a js node) are not it.
     assert not touch_control.sunshine_gamepad_present(OTHERS)
     assert not touch_control.sunshine_gamepad_present("")
+    assert not touch_control.sunshine_gamepad_present('N: Name="Sunshine Mouse"\nH: Handlers=mouse0 event5\n')
 
 
 def test_sharing_writes_the_chosen_controller_type(ui):
