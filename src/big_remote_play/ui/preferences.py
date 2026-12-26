@@ -18,7 +18,7 @@ from pathlib import Path
 
 from big_remote_play import __version__, paths
 from big_remote_play.utils import logger
-from big_remote_play.utils.backup_restore import BackupManager, BackupValidationError
+from big_remote_play.utils.backup_restore import BackupError, BackupManager, BackupValidationError
 from big_remote_play.utils.i18n import _
 from big_remote_play.utils.secret_store import SecretStoreUnavailable, retry_keyring
 
@@ -119,6 +119,8 @@ class PreferencesWindow(Adw.Window):
                     body = _("Choose a file created by “Create a backup”.")
                 elif isinstance(error, SecretStoreUnavailable):
                     body = _("The system keyring is locked or unavailable. Unlock it and try again.")
+                elif isinstance(error, BackupError):
+                    body = _("A file or folder on this computer prevented it: {details}").format(details=error)
                 self._show_error(error_heading, body)
             elif on_success is not None:
                 on_success()

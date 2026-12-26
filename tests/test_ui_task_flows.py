@@ -25,6 +25,7 @@ from big_remote_play.host.sunshine_manager import SunshineHost
 from big_remote_play.ui.components import action_row
 from big_remote_play.ui.host_view import HostView
 from big_remote_play.ui.main_window import MainWindow
+from big_remote_play.utils.backup_restore import BackupError
 from big_remote_play.utils.config import Config
 from big_remote_play.utils.moonlight_config import MoonlightConfigManager
 from big_remote_play.utils.network import NetworkDiscovery
@@ -683,6 +684,17 @@ def test_pages_save_after_failed_restore(ui, preferences, monkeypatch, tmp_path)
     assert not preferences.quits
     ui.host_view.bandwidth_row.set_value(44)
     assert _wait_for(lambda: json.loads(Path(ui.config.config_file).read_text())["host"].get("bandwidth_mbps") == 44)
+
+
+def test_restore_explains_what_is_in_the_way(preferences, monkeypatch, tmp_path):
+    def refuse(_path):
+        raise BackupError("/home/me/apps")
+
+    monkeypatch.setattr(preferences.window, "_restore_backup", refuse)
+    preferences.window._start_restore(tmp_path / "backup.tar.gz")
+    assert _wait_for(lambda: preferences.errors)
+    [body] = preferences.errors
+    assert body.endswith("/home/me/apps") and body != "/home/me/apps"
 
 
 LEGACY_CONF = "port = 1\nsunshine_user = me\nsunshine_password = SUN\n"
