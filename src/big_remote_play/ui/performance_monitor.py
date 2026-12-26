@@ -454,9 +454,9 @@ class PerformanceMonitor(Gtk.Box):
     def _game_ended(self, closed: bool, unpaired: bool, asked_to_unpair: bool) -> bool:
         self._ending = False
         if not closed and not unpaired:
-            self._notify(_("Sunshine did not close it, and the pairing was not removed. Try again, or stop sharing and start it again."))
+            self._notify(_("Sunshine did not end the game, and the pairing was not removed. Try again, or stop sharing and start it again."))
         elif not closed:
-            self._notify(_("Sunshine did not close it. Try again, or stop sharing and start it again."))
+            self._notify(_("Sunshine did not end the game. Try again, or stop sharing and start it again."))
         elif not unpaired:
             self._notify(_("The game ended, but the pairing was not removed. Remove it in Paired devices."))
         if asked_to_unpair and unpaired:

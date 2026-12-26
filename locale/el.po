@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: big-remote-play\n"
 "Report-Msgid-Bugs-To: https://github.com/biglinux/big-remote-play/issues\n"
-"POT-Creation-Date: 2026-12-26 01:19+0000\n"
+"POT-Creation-Date: 2026-12-26 01:53+0000\n"
 "PO-Revision-Date: 2026-09-16 00:00-0300\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Greek\n"
@@ -19,7 +19,7 @@ msgstr ""
 #: usr/share/big-remote-play/scripts/headscale-server-helper.sh
 #, sh-format
 msgid "${program} did not start."
-msgstr ""
+msgstr "Το ${program} δεν ξεκίνησε."
 
 #: src/big_remote_play/ui/remote_connection.py
 #, python-brace-format
@@ -32,6 +32,8 @@ msgstr[1] "+ {count} ακόμη δίκτυα"
 #, python-brace-format
 msgid "/etc/hosts still says that {server} runs on this computer."
 msgstr ""
+"Το /etc/hosts εξακολουθεί να δηλώνει ότι ο διακομιστής {server} εκτελείται "
+"σε αυτόν τον υπολογιστή."
 
 #: src/big_remote_play/ui/host_view.py
 msgid ""
@@ -779,12 +781,16 @@ msgid ""
 "Allow ports 80 and {port} (TCP) in the server's firewall and in your VPS "
 "provider's panel."
 msgstr ""
+"Επιτρέψτε τις θύρες 80 και {port} (TCP) στο τείχος προστασίας του διακομιστή "
+"και στον πίνακα ελέγχου του παρόχου VPS σας."
 
 #: src/big_remote_play/ui/host_view.py
 msgid ""
 "Allow them in Share → Preferences → Network and access, or the router's "
 "forward stops here."
 msgstr ""
+"Επιτρέψτε τις από το «Μοιραστείτε → Προτιμήσεις → Δίκτυο και πρόσβαση», "
+"αλλιώς η προώθηση του δρομολογητή σταματά εδώ."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Allow web connections in the firewall"
@@ -907,7 +913,7 @@ msgstr "Κινούμενα σχέδια"
 
 #: src/big_remote_play/ui/network_common.py
 msgid "Another change to the server is still running."
-msgstr ""
+msgstr "Μια άλλη αλλαγή στον διακομιστή είναι ακόμη σε εξέλιξη."
 
 #: src/big_remote_play/host/pairing_requests.py
 msgid "Another computer"
@@ -949,6 +955,8 @@ msgid ""
 "Another program on this PC, such as a key remapper, holds them, so they "
 "can't be paused."
 msgstr ""
+"Τα δεσμεύει κάποιο άλλο πρόγραμμα σε αυτόν τον υπολογιστή, π.χ. ένα "
+"πρόγραμμα αντιστοίχισης πλήκτρων, οπότε δεν μπορεί να γίνει παύση τους."
 
 #: src/big_remote_play/host/sunshine_manager.py
 #, python-brace-format
@@ -956,6 +964,9 @@ msgid ""
 "Another program on this computer already uses port {port}, which Sunshine "
 "needs. Close it, then start sharing again."
 msgstr ""
+"Κάποιο άλλο πρόγραμμα σε αυτόν τον υπολογιστή χρησιμοποιεί ήδη τη θύρα "
+"{port}, την οποία χρειάζεται το Sunshine. Κλείστε το και μετά ξεκινήστε ξανά "
+"την κοινή χρήση."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Another server"
@@ -1533,12 +1544,18 @@ msgid ""
 "here. The certificate is not the one in your Sunshine folder: another "
 "program may be answering."
 msgstr ""
+"Το Big Remote Play σταμάτησε να επικοινωνεί με το Sunshine, οπότε δεν είναι "
+"δυνατή η έγκριση συσκευών εδώ. Το πιστοποιητικό δεν είναι αυτό που υπάρχει "
+"στον φάκελο του Sunshine σας: ίσως απαντά κάποιο άλλο πρόγραμμα."
 
 #: src/big_remote_play/host/health_checks.py
 msgid ""
 "Big Remote Play stopped talking to Sunshine, so devices cannot be approved "
 "here. This happens after Sunshine was reinstalled or reset."
 msgstr ""
+"Το Big Remote Play σταμάτησε να επικοινωνεί με το Sunshine, οπότε δεν είναι "
+"δυνατή η έγκριση συσκευών εδώ. Αυτό συμβαίνει μετά από επανεγκατάσταση ή "
+"επαναφορά του Sunshine."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Big Remote Play will configure HTTPS for you."
@@ -1676,11 +1693,12 @@ msgstr "Το Caddy έχει ήδη έναν ιστότοπο με το ίδιο 
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Caddy did not start."
-msgstr ""
+msgstr "Το Caddy δεν ξεκίνησε."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Caddy obtains the HTTPS certificate from Let's Encrypt automatically."
 msgstr ""
+"Το Caddy λαμβάνει αυτόματα το πιστοποιητικό HTTPS από το Let's Encrypt."
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Calls kept out of the stream"
@@ -1822,6 +1840,8 @@ msgid ""
 "Check that this computer is connected to your Headscale network, then try "
 "again."
 msgstr ""
+"Βεβαιωθείτε ότι αυτός ο υπολογιστής είναι συνδεδεμένος στο δίκτυο Headscale "
+"σας και δοκιμάστε ξανά."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Check that you copied all of it."
@@ -1980,7 +2000,7 @@ msgstr ""
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Choose Set up the server to try again."
-msgstr ""
+msgstr "Επιλέξτε «Ρύθμιση του διακομιστή» για να δοκιμάσετε ξανά."
 
 #: src/big_remote_play/ui/guest_view.py
 msgid "Choose a computer"
@@ -2826,6 +2846,11 @@ msgid ""
 "session already exists, wait a few seconds and try again: the game PC clears "
 "the earlier attempt by itself."
 msgstr ""
+"Δεν ήταν δυνατή η σύζευξη με τον υπολογιστή του παιχνιδιού. Βεβαιωθείτε ότι "
+"ο κωδικός εισήχθη στον υπολογιστή του παιχνιδιού, στο «Μοιραστείτε», στην "
+"ενότητα «Σύζευξη νέας συσκευής». Αν το Moonlight ανέφερε ότι υπάρχει ήδη "
+"συνεδρία σύζευξης, περιμένετε λίγα δευτερόλεπτα και δοκιμάστε ξανά: ο "
+"υπολογιστής του παιχνιδιού διαγράφει μόνος του την προηγούμενη προσπάθεια."
 
 #: src/big_remote_play/ui/sunshine_preferences.py
 msgid "Could not read server configuration."
@@ -3063,6 +3088,9 @@ msgid ""
 "Debian 12, Ubuntu 24.04 and newer have Caddy. On an older system, add "
 "Caddy's own repository first (caddyserver.com)."
 msgstr ""
+"Τα Debian 12, Ubuntu 24.04 και οι νεότερες εκδόσεις τους διαθέτουν το Caddy. "
+"Σε παλαιότερο σύστημα, προσθέστε πρώτα το αποθετήριο του ίδιου του Caddy "
+"(caddyserver.com)."
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Default microphone"
@@ -3278,12 +3306,12 @@ msgstr "Απενεργοποιημένο"
 #: src/big_remote_play/ui/connection_cards.py
 #, python-brace-format
 msgid "Disconnect {device}"
-msgstr ""
+msgstr "Αποσύνδεση: {device}"
 
 #: src/big_remote_play/ui/performance_monitor.py
 #, python-brace-format
 msgid "Disconnect {device}?"
-msgstr ""
+msgstr "Αποσύνδεση της συσκευής {device};"
 
 # #-#-#-#-#  big-remote-play.pot (big-remote-play)  #-#-#-#-#
 # File: big-remote-play/usr/share/big-remote-play/ui/performance_monitor.py,
@@ -3343,6 +3371,8 @@ msgid ""
 "Done. The network name changed from {old} to {new}, because the server's own "
 "address ends with {old}."
 msgstr ""
+"Έτοιμο. Το όνομα του δικτύου άλλαξε από {old} σε {new}, επειδή η διεύθυνση "
+"του ίδιου του διακομιστή τελειώνει σε {old}."
 
 #: src/big_remote_play/ui/network_devices.py
 msgid ""
@@ -3545,7 +3575,7 @@ msgstr "Εισαγάγετε μια έγκυρη διεύθυνση email."
 #: src/big_remote_play/ui/guest_view.py
 #, python-brace-format
 msgid "Enter a whole number of frames per second ({low}–{high})."
-msgstr ""
+msgstr "Εισαγάγετε έναν ακέραιο αριθμό καρέ ανά δευτερόλεπτο ({low}–{high})."
 
 #: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Enter another 16-character Network ID"
@@ -3659,12 +3689,16 @@ msgstr ""
 #: src/big_remote_play/ui/host_view.py
 msgid "Every choice of these preferences goes back to automatic"
 msgstr ""
+"Όλες οι επιλογές σε αυτές τις προτιμήσεις επιστρέφουν στην αυτόματη ρύθμιση"
 
 #: src/big_remote_play/ui/sunshine_preferences.py
 msgid ""
 "Every device playing now is disconnected and can reconnect right after. "
 "Without a restart, the saved settings apply the next time Sunshine starts."
 msgstr ""
+"Όλες οι συσκευές που παίζουν τώρα αποσυνδέονται και μπορούν να "
+"επανασυνδεθούν αμέσως μετά. Χωρίς επανεκκίνηση, οι αποθηκευμένες ρυθμίσεις "
+"θα ισχύσουν την επόμενη φορά που θα ξεκινήσει το Sunshine."
 
 #: src/big_remote_play/ui/host_view.py
 msgid ""
@@ -3788,7 +3822,7 @@ msgstr "Ταχύτερη απόκριση ή καλύτερη εικόνα"
 #: src/big_remote_play/ui/headscale_wizard.py
 #, python-brace-format
 msgid "Files: {files} (the original of the first one is kept as {backup})."
-msgstr ""
+msgstr "Αρχεία: {files} (το πρωτότυπο του πρώτου διατηρείται ως {backup})."
 
 #. TRANSLATORS: x264 tuning presets for kinds of picture.
 #: src/big_remote_play/ui/sunshine_preferences.py
@@ -3948,6 +3982,8 @@ msgid ""
 "From then on, Sunshine's password is sent to the program that shows this "
 "certificate."
 msgstr ""
+"Από εκεί και πέρα, ο κωδικός του Sunshine θα στέλνεται στο πρόγραμμα που "
+"παρουσιάζει αυτό το πιστοποιητικό."
 
 # File: big-remote-play/usr/share/big-remote-play/ui/host_view.py, line: 128
 #: src/big_remote_play/ui/host_view.py
@@ -4118,6 +4154,7 @@ msgstr "Ο επισκέπτης ξαναπαίρνει τον έλεγχο με�
 #: src/big_remote_play/ui/input_priority.py
 msgid "Guests can still use the mouse and keyboard"
 msgstr ""
+"Οι επισκέπτες μπορούν ακόμη να χρησιμοποιούν το ποντίκι και το πληκτρολόγιο"
 
 #: src/big_remote_play/ui/input_priority.py
 msgid "Guests can use the mouse and keyboard"
@@ -4209,6 +4246,9 @@ msgid ""
 "Headscale listens on this computer only (127.0.0.1, port 8080 or the first "
 "free of 18080-18089). Caddy serves it at {address} (ports 80 and 443 TCP)."
 msgstr ""
+"Το Headscale δέχεται συνδέσεις μόνο από αυτόν τον υπολογιστή (127.0.0.1, "
+"θύρα 8080 ή η πρώτη ελεύθερη από τις 18080-18089). Το Caddy το διαθέτει στη "
+"διεύθυνση {address} (θύρες 80 και 443 TCP)."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Headscale may work better on a VPS."
@@ -4556,6 +4596,8 @@ msgstr ""
 #: src/big_remote_play/host/health_checks.py
 msgid "If other computers can connect, there is nothing to do."
 msgstr ""
+"Αν οι άλλοι υπολογιστές μπορούν να συνδεθούν, δεν χρειάζεται να κάνετε "
+"τίποτα."
 
 #: src/big_remote_play/ui/support_center.py
 msgid ""
@@ -4607,6 +4649,9 @@ msgid ""
 "discovery ports are opened; its administration page stays closed. Your "
 "password is asked once."
 msgstr ""
+"Αν δεν μπορούν, πατήστε «Να επιτραπεί» και επιβεβαιώστε. Ανοίγουν μόνο οι "
+"θύρες ροής και εντοπισμού του Sunshine· η σελίδα διαχείρισής του παραμένει "
+"κλειστή. Ο κωδικός σας ζητείται μία φορά."
 
 #: src/big_remote_play/host/health_checks.py
 msgid ""
@@ -4760,7 +4805,7 @@ msgstr ""
 #: src/big_remote_play/ui/headscale_wizard.py
 #, python-brace-format
 msgid "In use by: {programs}"
-msgstr ""
+msgstr "Χρησιμοποιούνται από: {programs}"
 
 #: src/big_remote_play/ui/provider_page.py
 msgid "In use now"
@@ -4882,7 +4927,7 @@ msgstr "Εγκαταστάθηκε με: {method}"
 
 #: usr/share/big-remote-play/scripts/install-components.sh
 msgid "Installed, but a background service did not start."
-msgstr ""
+msgstr "Εγκαταστάθηκε, αλλά μια υπηρεσία παρασκηνίου δεν ξεκίνησε."
 
 #: src/big_remote_play/ui/dependency_installer.py
 msgid ""
@@ -4914,11 +4959,11 @@ msgstr "Διαδίκτυο"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Internet address (IPv4)"
-msgstr ""
+msgstr "Διεύθυνση διαδικτύου (IPv4)"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Internet address (IPv6)"
-msgstr ""
+msgstr "Διεύθυνση διαδικτύου (IPv6)"
 
 #: src/big_remote_play/ui/connection_guides.py
 msgid "Internet protocols"
@@ -4973,6 +5018,9 @@ msgid ""
 "It accepted the request, but does not let this computer list its open ports. "
 "Test it from another network, such as the phone on mobile data."
 msgstr ""
+"Αποδέχτηκε το αίτημα, αλλά δεν επιτρέπει σε αυτόν τον υπολογιστή να δει "
+"ποιες θύρες έχει ανοιχτές. Κάντε μια δοκιμή από άλλο δίκτυο, π.χ. με το "
+"κινητό σε δεδομένα κινητής."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid ""
@@ -5040,6 +5088,8 @@ msgstr ""
 msgid ""
 "It joined this network before. Turn on Tailscale on it, then check again."
 msgstr ""
+"Είχε συνδεθεί και παλαιότερα σε αυτό το δίκτυο. Ενεργοποιήστε το Tailscale "
+"σε αυτήν και μετά κάντε ξανά έλεγχο."
 
 #: src/big_remote_play/ui/host_view.py
 msgid ""
@@ -5112,6 +5162,8 @@ msgid ""
 "It was left as it is, and new connections are not added to it. Clear the "
 "history to start again."
 msgstr ""
+"Έμεινε ως έχει και δεν προστίθενται νέες συνδέσεις σε αυτό. Κάντε εκκαθάριση "
+"του ιστορικού για να ξεκινήσει από την αρχή."
 
 #: src/big_remote_play/ui/provider_page.py
 msgid "It will need to be added again before it can connect."
@@ -5121,11 +5173,13 @@ msgstr "Θα πρέπει να προστεθεί ξανά πριν μπορέσ
 #, python-brace-format
 msgid "Its code is {code}. Join it now, or later with this code."
 msgstr ""
+"Ο κωδικός του είναι {code}. Συνδεθείτε σε αυτό τώρα ή αργότερα με αυτόν τον "
+"κωδικό."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 #, python-brace-format
 msgid "Its log says why: {command}"
-msgstr ""
+msgstr "Το αρχείο καταγραφής του δείχνει την αιτία: {command}"
 
 #: src/big_remote_play/ui/zerotier_join.py
 msgid ""
@@ -5140,6 +5194,8 @@ msgid ""
 "Its rules could not be read, so it is not known whether other computers can "
 "connect."
 msgstr ""
+"Δεν ήταν δυνατή η ανάγνωση των κανόνων του, οπότε δεν είναι γνωστό αν οι "
+"άλλοι υπολογιστές μπορούν να συνδεθούν."
 
 #: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "Join a ZeroTier network"
@@ -5217,6 +5273,9 @@ msgid ""
 "Keep off for normal play. From outside your network it is reached only if "
 "you forward its port on the router yourself."
 msgstr ""
+"Για κανονικό παιχνίδι, αφήστε το απενεργοποιημένο. Η πρόσβαση έξω από το "
+"δίκτυό σας είναι δυνατή μόνο αν προωθήσετε εσείς τη θύρα της διαχείρισης "
+"στον δρομολογητή."
 
 #: src/big_remote_play/ui/host_view.py
 msgid ""
@@ -5365,6 +5424,8 @@ msgstr "Αποχώρηση από το δίκτυο"
 #: src/big_remote_play/ui/host_view.py
 msgid "Leave the current password empty to use the saved one."
 msgstr ""
+"Αφήστε κενό τον τρέχοντα κωδικό πρόσβασης για να χρησιμοποιηθεί ο "
+"αποθηκευμένος."
 
 #: src/big_remote_play/ui/controls_help.py
 msgid "Leave the game. It keeps running on the game PC."
@@ -5817,15 +5878,15 @@ msgstr ""
 
 #: src/big_remote_play/ui/streaming_service_dialog.py
 msgid "Moonlight restarted."
-msgstr ""
+msgstr "Έγινε επανεκκίνηση του Moonlight."
 
 #: src/big_remote_play/ui/streaming_service_dialog.py
 msgid "Moonlight started."
-msgstr ""
+msgstr "Το Moonlight ξεκίνησε."
 
 #: src/big_remote_play/ui/streaming_service_dialog.py
 msgid "Moonlight stopped."
-msgstr ""
+msgstr "Το Moonlight σταμάτησε."
 
 #: src/big_remote_play/ui/touch_controls.py
 msgid "Moonlight's on-screen controls"
@@ -6028,6 +6089,8 @@ msgid ""
 "Network created. This computer still needs approval: open Manage network to "
 "approve it."
 msgstr ""
+"Το δίκτυο δημιουργήθηκε. Αυτός ο υπολογιστής χρειάζεται ακόμη έγκριση: "
+"ανοίξτε τη «Διαχείριση δικτύου» για να τον εγκρίνετε."
 
 #: src/big_remote_play/ui/network_devices.py
 msgid "Network left"
@@ -6203,7 +6266,7 @@ msgstr "Δεν αναφέρθηκαν λεπτομέρειες."
 
 #: src/big_remote_play/ui/performance_monitor.py
 msgid "No device"
-msgstr ""
+msgstr "Καμία συσκευή"
 
 #: src/big_remote_play/ui/host_view.py
 msgid ""
@@ -6459,7 +6522,7 @@ msgstr "Αποσυνδεδεμένο"
 #: src/big_remote_play/ui/sunshine_preferences.py
 #, python-brace-format
 msgid "Not created yet: {path}"
-msgstr ""
+msgstr "Δεν έχει δημιουργηθεί ακόμη: {path}"
 
 #: src/big_remote_play/ui/connection_guides.py
 msgid "Not detected on this computer. The router may still be behind CGNAT."
@@ -6469,7 +6532,7 @@ msgstr ""
 
 #: usr/share/big-remote-play/scripts/install-components.sh
 msgid "Not in the repositories of this system"
-msgstr ""
+msgstr "Δεν υπάρχει στα αποθετήρια αυτού του συστήματος"
 
 #: src/big_remote_play/ui/dependency_installer.py
 #: src/big_remote_play/ui/provider_page.py
@@ -6479,7 +6542,7 @@ msgstr "Δεν είναι εγκατεστημένο"
 
 #: src/big_remote_play/host/health_checks.py
 msgid "Not known: the picture could not start."
-msgstr ""
+msgstr "Δεν είναι γνωστό: η εικόνα δεν μπόρεσε να ξεκινήσει."
 
 #: src/big_remote_play/ui/host_view.py src/big_remote_play/ui/pairing_prompt.py
 #: src/big_remote_play/ui/private_network_view.py
@@ -6489,7 +6552,7 @@ msgstr "Όχι τώρα"
 #: src/big_remote_play/ui/headscale_wizard.py
 #, python-brace-format
 msgid "Not public, ignored: {addresses}"
-msgstr ""
+msgstr "Μη δημόσιες, αγνοήθηκαν: {addresses}"
 
 #: src/big_remote_play/ui/touch_controls.py
 msgid "Not ready yet"
@@ -6514,6 +6577,8 @@ msgid ""
 "Not saved: write each origin as https://name or https://name:port, separated "
 "by commas."
 msgstr ""
+"Δεν αποθηκεύτηκε: γράψτε κάθε προέλευση ως https://name ή https://name:port, "
+"χωρισμένες με κόμμα."
 
 #: src/big_remote_play/ui/network_devices.py
 #: src/big_remote_play/ui/provider_page.py
@@ -6641,7 +6706,7 @@ msgstr ""
 
 #: src/big_remote_play/ui/network_common.py
 msgid "Nothing was changed. Wait a minute and try again."
-msgstr ""
+msgstr "Δεν άλλαξε τίποτα. Περιμένετε ένα λεπτό και δοκιμάστε ξανά."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Nothing was enabled. See the technical details."
@@ -6756,6 +6821,12 @@ msgid ""
 "\n"
 "Keep this window open. Connection continues after approval."
 msgstr ""
+"Στον υπολογιστή του παιχνιδιού:\n"
+"1. Ανοίξτε το «Μοιραστείτε».\n"
+"2. Εισαγάγετε αυτόν τον κωδικό στην ενότητα «Σύζευξη νέας συσκευής».\n"
+"3. Επιλέξτε «Έγκριση».\n"
+"\n"
+"Κρατήστε αυτό το παράθυρο ανοιχτό. Η σύνδεση συνεχίζεται μετά την έγκριση."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 #: src/big_remote_play/ui/network_devices.py
@@ -6816,7 +6887,7 @@ msgstr "Τώρα σε αυτόν τον υπολογιστή"
 #: src/big_remote_play/ui/headscale_wizard.py
 #, python-brace-format
 msgid "On this computer: {addresses}"
-msgstr ""
+msgstr "Σε αυτόν τον υπολογιστή: {addresses}"
 
 #: src/big_remote_play/ui/guest_view.py
 msgid "On this desktop (Wayland) Moonlight opens on the screen you are using."
@@ -7040,7 +7111,7 @@ msgstr "Άνοιγμα εκδόσεων Headscale"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Open Support"
-msgstr ""
+msgstr "Άνοιγμα της Υποστήριξης"
 
 #: src/big_remote_play/host/health_checks.py
 msgid ""
@@ -7245,6 +7316,9 @@ msgid ""
 "Otherwise do not trust it: another program, or another person using this "
 "computer, may be answering instead of your Sunshine."
 msgstr ""
+"Διαφορετικά, μην το εμπιστευτείτε: ίσως, αντί για το δικό σας Sunshine, "
+"απαντά κάποιο άλλο πρόγραμμα ή κάποιο άλλο άτομο που χρησιμοποιεί αυτόν τον "
+"υπολογιστή."
 
 #: src/big_remote_play/ui/connection_guides.py
 msgid ""
@@ -7253,6 +7327,10 @@ msgid ""
 "streaming ports only, after you confirm; the administration panel stays "
 "closed."
 msgstr ""
+"Σε ιδιωτικό δίκτυο, οι θύρες ροής πρέπει να επιτρέπονται στη διεπαφή VPN. "
+"Από το «Μοιραστείτε → Προτιμήσεις → Δίκτυο και πρόσβαση» μπορούν να "
+"προστεθούν κανόνες μόνο για τις θύρες ροής, αφού το επιβεβαιώσετε· ο πίνακας "
+"διαχείρισης παραμένει κλειστός."
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Over the internet without a VPN"
@@ -8095,7 +8173,7 @@ msgstr "Αφαίρεση παλιών αρχείων καταγραφής"
 
 #: src/big_remote_play/ui/performance_monitor.py
 msgid "Remove the pairing of"
-msgstr ""
+msgstr "Κατάργηση σύζευξης για"
 
 #: src/big_remote_play/ui/provider_page.py
 msgid "Remove the server setup"
@@ -8120,7 +8198,7 @@ msgstr "Αφαίρεση αυτής της συσκευής;"
 #: src/big_remote_play/ui/headscale_wizard.py
 #, python-brace-format
 msgid "Remove this file yourself, then try again: {path}"
-msgstr ""
+msgstr "Αφαιρέστε εσείς αυτό το αρχείο και μετά δοκιμάστε ξανά: {path}"
 
 # File: big-remote-play/usr/share/big-remote-play/ui/private_network_view.py,
 # line: 1702
@@ -8150,7 +8228,7 @@ msgstr "Αφαίρεση του «{name}»; Θα χρειαστεί νέα σύ�
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid "Removing…"
-msgstr ""
+msgstr "Αφαίρεση…"
 
 #: src/big_remote_play/ui/provider_page.py
 msgid "Rename"
@@ -8207,6 +8285,8 @@ msgid ""
 "Requests appear here once Sunshine's new certificate is trusted (see Needs "
 "attention)."
 msgstr ""
+"Τα αιτήματα θα εμφανίζονται εδώ μόλις δηλώσετε ότι εμπιστεύεστε το νέο "
+"πιστοποιητικό του Sunshine (δείτε «Χρειάζεται προσοχή»)."
 
 #: src/big_remote_play/ui/host_view.py
 msgid ""
@@ -8294,7 +8374,7 @@ msgstr "Επανεκκίνηση"
 
 #: src/big_remote_play/ui/sunshine_preferences.py
 msgid "Restart Sunshine now?"
-msgstr ""
+msgstr "Επανεκκίνηση του Sunshine τώρα;"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Restart sharing"
@@ -8379,7 +8459,7 @@ msgstr "Δρομολογητής"
 #: src/big_remote_play/ui/headscale_wizard.py
 #, python-brace-format
 msgid "Router (UPnP): {address}"
-msgstr ""
+msgstr "Δρομολογητής (UPnP): {address}"
 
 #: src/big_remote_play/ui/network_devices.py
 msgid "Routes approved"
@@ -8461,7 +8541,7 @@ msgstr ""
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid "Saving…"
-msgstr ""
+msgstr "Αποθήκευση…"
 
 #: src/big_remote_play/ui/network_common.py
 msgid "Scan it with the camera of the other device."
@@ -8899,7 +8979,7 @@ msgstr "Γίνεται κοινή χρήση"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Sharing ended"
-msgstr ""
+msgstr "Η κοινή χρήση τερματίστηκε"
 
 #: src/big_remote_play/ui/guest_view.py
 msgid "Sharing found"
@@ -9126,7 +9206,7 @@ msgstr ""
 #: src/big_remote_play/ui/headscale_wizard.py
 #: src/big_remote_play/ui/private_network_view.py
 msgid "Sign-in cancelled."
-msgstr ""
+msgstr "Η σύνδεση ακυρώθηκε."
 
 #: src/big_remote_play/ui/network_devices.py
 msgid "Sign-in expired"
@@ -9197,7 +9277,7 @@ msgstr "Λογισμικό (CPU)"
 
 #: src/big_remote_play/host/health_checks.py
 msgid "Solve the picture first, then press Check again."
-msgstr ""
+msgstr "Λύστε πρώτα το πρόβλημα της εικόνας και μετά πατήστε «Έλεγχος ξανά»."
 
 # File: big-remote-play/usr/share/big-remote-play/ui/sunshine_preferences.py,
 # line: 325
@@ -9230,6 +9310,9 @@ msgid ""
 "Some systems show the firewall's rules only to the administrator. That alone "
 "is not a problem: if other computers can connect, the firewall lets them in."
 msgstr ""
+"Ορισμένα συστήματα εμφανίζουν τους κανόνες του τείχους προστασίας μόνο στον "
+"διαχειριστή. Αυτό από μόνο του δεν είναι πρόβλημα: αν οι άλλοι υπολογιστές "
+"μπορούν να συνδεθούν, το τείχος προστασίας τούς επιτρέπει την είσοδο."
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Something answers there, but it is not a Headscale server."
@@ -9355,7 +9438,7 @@ msgstr "Ξεκινήστε με την καθοδηγούμενη ρύθμιση
 
 #: src/big_remote_play/ui/streaming_service_dialog.py
 msgid "Start with the session"
-msgstr ""
+msgstr "Έναρξη μαζί με τη συνεδρία"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Starting Sunshine and preparing the picture and sound…"
@@ -9491,11 +9574,11 @@ msgstr "Διακοπή της κοινής χρήσης του παιχνιδι�
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Stop sharing the game window first."
-msgstr ""
+msgstr "Διακόψτε πρώτα την κοινή χρήση του παραθύρου του παιχνιδιού."
 
 #: src/big_remote_play/ui/streaming_service_dialog.py
 msgid "Stop starting with the session"
-msgstr ""
+msgstr "Κατάργηση έναρξης μαζί με τη συνεδρία"
 
 #: src/big_remote_play/ui/provider_page.py
 #, python-brace-format
@@ -9671,11 +9754,11 @@ msgstr ""
 
 #: src/big_remote_play/host/sunshine_manager.py
 msgid "Sunshine did not answer in time."
-msgstr ""
+msgstr "Το Sunshine δεν απάντησε εγκαίρως."
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Sunshine did not answer, or it does not accept the saved password."
-msgstr ""
+msgstr "Το Sunshine δεν απάντησε ή δεν δέχεται τον αποθηκευμένο κωδικό."
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Sunshine did not answer. Start sharing first, then try again."
@@ -9688,19 +9771,27 @@ msgid "Sunshine did not answer. The request ends by itself when it expires."
 msgstr ""
 "Το Sunshine δεν απάντησε. Το αίτημα τερματίζεται από μόνο του όταν λήξει."
 
-#: src/big_remote_play/ui/performance_monitor.py
-msgid ""
-"Sunshine did not close it, and the pairing was not removed. Try again, or "
-"stop sharing and start it again."
-msgstr ""
-
 #: src/big_remote_play/ui/host_view.py
-#: src/big_remote_play/ui/performance_monitor.py
 msgid ""
 "Sunshine did not close it. Try again, or stop sharing and start it again."
 msgstr ""
 "Το Sunshine δεν την έκλεισε. Δοκιμάστε ξανά ή σταματήστε την κοινή χρήση και "
 "ξεκινήστε τη ξανά."
+
+#: src/big_remote_play/ui/performance_monitor.py
+msgid ""
+"Sunshine did not end the game, and the pairing was not removed. Try again, "
+"or stop sharing and start it again."
+msgstr ""
+"Το Sunshine δεν έκλεισε το παιχνίδι και η σύζευξη δεν αφαιρέθηκε. Δοκιμάστε "
+"ξανά ή διακόψτε την κοινή χρήση και ξεκινήστε την πάλι."
+
+#: src/big_remote_play/ui/performance_monitor.py
+msgid ""
+"Sunshine did not end the game. Try again, or stop sharing and start it again."
+msgstr ""
+"Το Sunshine δεν έκλεισε το παιχνίδι. Δοκιμάστε ξανά ή διακόψτε την κοινή "
+"χρήση και ξεκινήστε την πάλι."
 
 #: src/big_remote_play/ui/guest_view.py
 msgid "Sunshine does not answer. Start sharing on the game PC."
@@ -9735,6 +9826,12 @@ msgid ""
 "\n"
 "Support checks this computer and says what to fix."
 msgstr ""
+"Δεν ήταν δυνατή η εκκίνηση του Sunshine.\n"
+"\n"
+"Σφάλμα: {error}\n"
+"\n"
+"Η «Υποστήριξη» ελέγχει αυτόν τον υπολογιστή και δείχνει τι πρέπει να "
+"διορθωθεί."
 
 #: src/big_remote_play/host/health_checks.py
 msgid ""
@@ -9770,6 +9867,9 @@ msgid ""
 "Sunshine is no longer running. If you did not stop it, Support → Server log "
 "shows why. Start sharing again to let devices connect."
 msgstr ""
+"Το Sunshine δεν εκτελείται πλέον. Αν δεν το σταματήσατε εσείς, η ενότητα "
+"«Υποστήριξη → Αρχείο καταγραφής διακομιστή» δείχνει την αιτία. Ξεκινήστε "
+"ξανά την κοινή χρήση για να μπορούν να συνδεθούν συσκευές."
 
 #: src/big_remote_play/ui/host_view.py
 msgid ""
@@ -9802,6 +9902,8 @@ msgid ""
 "Sunshine is running, but no picture can be sent, so the other device sees a "
 "black screen or an error."
 msgstr ""
+"Το Sunshine εκτελείται, αλλά δεν μπορεί να σταλεί εικόνα, οπότε η άλλη "
+"συσκευή βλέπει μαύρη οθόνη ή κάποιο σφάλμα."
 
 #: src/big_remote_play/host/health_checks.py
 msgid ""
@@ -9907,7 +10009,7 @@ msgstr ""
 
 #: src/big_remote_play/ui/streaming_service_dialog.py
 msgid "Sunshine restarted."
-msgstr ""
+msgstr "Έγινε επανεκκίνηση του Sunshine."
 
 #: src/big_remote_play/utils/system_check.py
 msgid "Sunshine runtime is available"
@@ -9926,22 +10028,26 @@ msgid ""
 "this computer. Big Remote Play remembers it and sends Sunshine's password to "
 "no other. The certificate shown now is a different one."
 msgstr ""
+"Το Sunshine παρουσιάζει ένα πιστοποιητικό που το ξεχωρίζει από κάθε άλλο "
+"πρόγραμμα σε αυτόν τον υπολογιστή. Το Big Remote Play το θυμάται και δεν "
+"στέλνει τον κωδικό του Sunshine πουθενά αλλού. Το πιστοποιητικό που "
+"παρουσιάζεται τώρα είναι διαφορετικό."
 
 #: src/big_remote_play/ui/streaming_service_dialog.py
 msgid "Sunshine started."
-msgstr ""
+msgstr "Το Sunshine ξεκίνησε."
 
 #: src/big_remote_play/ui/streaming_service_dialog.py
 msgid "Sunshine stopped."
-msgstr ""
+msgstr "Το Sunshine σταμάτησε."
 
 #: src/big_remote_play/ui/streaming_service_dialog.py
 msgid "Sunshine will no longer start by itself."
-msgstr ""
+msgstr "Το Sunshine δεν θα ξεκινά πλέον μόνο του."
 
 #: src/big_remote_play/ui/streaming_service_dialog.py
 msgid "Sunshine will start when you sign in to this computer."
-msgstr ""
+msgstr "Το Sunshine θα ξεκινά όταν συνδέεστε σε αυτόν τον υπολογιστή."
 
 #: src/big_remote_play/ui/host_view.py
 msgid ""
@@ -9956,13 +10062,15 @@ msgstr ""
 
 #: src/big_remote_play/host/health_checks.py
 msgid "Sunshine's certificate changed"
-msgstr ""
+msgstr "Το πιστοποιητικό του Sunshine άλλαξε"
 
 #: src/big_remote_play/ui/sunshine_preferences.py
 msgid ""
 "Sunshine's certificate changed, so nothing was sent to it. See Check this "
 "computer in Support."
 msgstr ""
+"Το πιστοποιητικό του Sunshine άλλαξε, οπότε δεν στάλθηκε τίποτα σε αυτό. "
+"Δείτε την ενότητα «Έλεγχος αυτού του υπολογιστή» στην «Υποστήριξη»."
 
 #: src/big_remote_play/ui/input_priority.py
 msgid ""
@@ -10023,6 +10131,9 @@ msgid ""
 "Sunshine's settings do not accept controllers from the other computer. Turn "
 "on “Enable Gamepad Input” in Share → Preferences → Advanced server settings."
 msgstr ""
+"Οι ρυθμίσεις του Sunshine δεν δέχονται χειριστήρια από τον άλλο υπολογιστή. "
+"Ενεργοποιήστε την επιλογή «Ενεργοποίηση εισόδου από gamepad» στο "
+"«Μοιραστείτε → Προτιμήσεις → Σύνθετες ρυθμίσεις διακομιστή»."
 
 #: src/big_remote_play/host/sunshine_manager.py
 #: src/big_remote_play/ui/host_view.py
@@ -10128,7 +10239,7 @@ msgstr "Θύρες TCP"
 #: src/big_remote_play/ui/headscale_wizard.py
 #, python-brace-format
 msgid "TCP ports in use: {ports}"
-msgstr ""
+msgstr "Θύρες TCP σε χρήση: {ports}"
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid "Tags for new devices (for example tag:gaming)"
@@ -10172,6 +10283,7 @@ msgstr "Το Tailscale δεν αποδέχτηκε την αλλαγή. Δοκι
 #: src/big_remote_play/ui/private_network_view.py
 msgid "Tailscale did not get your permission to connect this computer."
 msgstr ""
+"Το Tailscale δεν έλαβε την άδειά σας για να συνδέσει αυτόν τον υπολογιστή."
 
 #: src/big_remote_play/ui/network_devices.py
 msgid "Tailscale download page"
@@ -10412,7 +10524,7 @@ msgstr "Το δίκτυο ZeroTier που χρησιμοποιεί το Big Remo
 #: src/big_remote_play/ui/tailscale_accounts.py
 #: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "The accounts could not be read."
-msgstr ""
+msgstr "Δεν ήταν δυνατή η ανάγνωση των λογαριασμών."
 
 #: src/big_remote_play/ui/provider_page.py
 msgid ""
@@ -10429,6 +10541,7 @@ msgstr "Η διεύθυνση του υπολογιστή ή του VPS που �
 #: src/big_remote_play/ui/network_devices.py
 msgid "The address of your Headscale server could not be read."
 msgstr ""
+"Δεν ήταν δυνατή η ανάγνωση της διεύθυνσης του διακομιστή Headscale σας."
 
 #: src/big_remote_play/ui/host_view.py
 msgid "The app command is not valid. Check its quotation marks and try again."
@@ -10501,11 +10614,11 @@ msgstr ""
 
 #: src/big_remote_play/ui/history_dialog.py
 msgid "The connection history could not be cleared."
-msgstr ""
+msgstr "Δεν ήταν δυνατή η εκκαθάριση του ιστορικού συνδέσεων."
 
 #: src/big_remote_play/ui/history_dialog.py
 msgid "The connection history could not be read"
-msgstr ""
+msgstr "Δεν ήταν δυνατή η ανάγνωση του ιστορικού συνδέσεων"
 
 #: src/big_remote_play/ui/support_center.py
 msgid "The connection is slow"
@@ -10615,7 +10728,7 @@ msgstr ""
 #: src/big_remote_play/ui/headscale_wizard.py
 #: src/big_remote_play/ui/provider_page.py
 msgid "The finished steps could not be forgotten."
-msgstr ""
+msgstr "Δεν ήταν δυνατή η διαγραφή των στοιχείων για τα ολοκληρωμένα βήματα."
 
 #: src/big_remote_play/host/health_checks.py
 msgid "The firewall"
@@ -10644,7 +10757,7 @@ msgstr "Δεν βρέθηκε το βοηθητικό πρόγραμμα του 
 #: src/big_remote_play/ui/headscale_wizard.py
 #, python-brace-format
 msgid "The firewall keeps its own rule: {rules}"
-msgstr ""
+msgstr "Το τείχος προστασίας διατηρεί τον δικό του κανόνα: {rules}"
 
 #: src/big_remote_play/host/health_checks.py
 msgid "The firewall lets other computers in"
@@ -10662,6 +10775,11 @@ msgid ""
 "after a restart and applies to every network interface. The administration "
 "panel ({web}) stays closed."
 msgstr ""
+"Το τείχος προστασίας θα επιτρέπει τις εισερχόμενες συνδέσεις TCP {tcp} και "
+"UDP {udp}, καθώς και τις 5353/UDP (τοπικός εντοπισμός) και {search}/UDP "
+"(κωδικός αναζήτησης). Ο κανόνας συνήθως διατηρείται μετά από επανεκκίνηση "
+"και ισχύει για όλες τις διεπαφές δικτύου. Ο πίνακας διαχείρισης ({web}) "
+"παραμένει κλειστός."
 
 #: src/big_remote_play/ui/pairing_prompt.py
 msgid "The four digits shown by Moonlight on the other computer."
@@ -10740,12 +10858,17 @@ msgstr ""
 msgid ""
 "The game ended, but the pairing was not removed. Remove it in Paired devices."
 msgstr ""
+"Το παιχνίδι τερματίστηκε, αλλά η σύζευξη δεν αφαιρέθηκε. Αφαιρέστε την από "
+"τις «Συζευγμένες συσκευές»."
 
 #: src/big_remote_play/ui/performance_monitor.py
 msgid ""
 "The game ends for every device playing now. A paired device can connect "
 "again: to prevent it, choose its pairing to remove."
 msgstr ""
+"Το παιχνίδι τερματίζεται για όλες τις συσκευές που παίζουν τώρα. Μια "
+"συζευγμένη συσκευή μπορεί να συνδεθεί ξανά: για να το αποτρέψετε, επιλέξτε "
+"ποια σύζευξη θα αφαιρεθεί."
 
 #: src/big_remote_play/ui/host_view.py
 msgid "The game is not playing sound right now."
@@ -10848,6 +10971,8 @@ msgid ""
 "The invitation was created after you left the page. Its link is in the "
 "Tailscale console."
 msgstr ""
+"Η πρόσκληση δημιουργήθηκε αφού φύγατε από τη σελίδα. Ο σύνδεσμός της "
+"βρίσκεται στην κονσόλα του Tailscale."
 
 #: src/big_remote_play/ui/controls_help.py
 msgid "The keyboard opened with three fingers has a bar of extra keys."
@@ -10930,8 +11055,9 @@ msgid "The network has not answered yet"
 msgstr "Το δίκτυο δεν έχει απαντήσει ακόμη"
 
 #: src/big_remote_play/ui/connection_guides.py
+#: src/big_remote_play/ui/provider_page.py
 msgid "The network interfaces could not be read."
-msgstr ""
+msgstr "Δεν ήταν δυνατή η ανάγνωση των διεπαφών δικτύου."
 
 #: src/big_remote_play/ui/provider_page.py
 msgid ""
@@ -10948,20 +11074,25 @@ msgstr "Ο κάτοχος του δικτύου πρέπει ακόμη να ε�
 #: src/big_remote_play/ui/provider_page.py
 msgid "The network was created, but this computer did not join it"
 msgstr ""
+"Το δίκτυο δημιουργήθηκε, αλλά αυτός ο υπολογιστής δεν συνδέθηκε σε αυτό"
 
 #: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "The networks could not be read."
-msgstr ""
+msgstr "Δεν ήταν δυνατή η ανάγνωση των δικτύων."
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid "The new credential was not saved. The one in use was kept."
 msgstr ""
+"Το νέο διαπιστευτήριο δεν αποθηκεύτηκε. Διατηρήθηκε αυτό που χρησιμοποιείται "
+"ήδη."
 
 #: src/big_remote_play/ui/network_devices.py
 msgid ""
 "The one-time key was created after you left the page and cannot be shown "
 "again. It expires in one hour."
 msgstr ""
+"Το κλειδί μίας χρήσης δημιουργήθηκε αφού φύγατε από τη σελίδα και δεν μπορεί "
+"να εμφανιστεί ξανά. Λήγει σε μία ώρα."
 
 #: src/big_remote_play/ui/vpn_accounts_dialog.py
 msgid "The online account is not deleted. You can add it again by signing in."
@@ -11010,7 +11141,7 @@ msgstr "Η άλλη συσκευή βρίσκεται σε άλλο σπίτι, 
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "The other device is offline"
-msgstr ""
+msgstr "Η άλλη συσκευή είναι εκτός σύνδεσης"
 
 #: src/big_remote_play/host/health_checks.py
 #: src/big_remote_play/ui/host_view.py
@@ -11065,7 +11196,7 @@ msgstr "Ο διαχειριστής πακέτων pacman δεν είναι δι
 #: src/big_remote_play/ui/host_view.py
 #: src/big_remote_play/ui/performance_monitor.py
 msgid "The paired devices could not be read"
-msgstr ""
+msgstr "Δεν ήταν δυνατή η ανάγνωση των συζευγμένων συσκευών"
 
 #: src/big_remote_play/host/health_checks.py
 msgid ""
@@ -11161,7 +11292,7 @@ msgstr "Δεν ήταν δυνατή η ανάγνωση των προηγούμ
 
 #: usr/share/big-remote-play/scripts/headscale-server-helper.sh
 msgid "The previous settings are put back."
-msgstr ""
+msgstr "Επαναφέρονται οι προηγούμενες ρυθμίσεις."
 
 #: src/big_remote_play/ui/host_view.py
 msgid ""
@@ -11188,7 +11319,7 @@ msgstr "Το ιδιωτικό δίκτυο δεν είναι συνδεδεμέ�
 
 #: src/big_remote_play/ui/zerotier_join.py
 msgid "The request could not be cancelled."
-msgstr ""
+msgstr "Δεν ήταν δυνατή η ακύρωση του αιτήματος."
 
 #: src/big_remote_play/ui/zerotier_join.py
 msgid ""
@@ -11215,11 +11346,15 @@ msgid_plural ""
 "The router did not confirm that it closed {ports}. It closes them by itself "
 "within {hours} hours."
 msgstr[0] ""
+"Ο δρομολογητής δεν επιβεβαίωσε ότι έκλεισε τις θύρες {ports}. Θα τις κλείσει "
+"μόνος του μέσα σε {hours} ώρα."
 msgstr[1] ""
+"Ο δρομολογητής δεν επιβεβαίωσε ότι έκλεισε τις θύρες {ports}. Θα τις κλείσει "
+"μόνος του μέσα σε {hours} ώρες."
 
 #: src/big_remote_play/ui/host_view.py
 msgid "The router did not confirm the game ports"
-msgstr ""
+msgstr "Ο δρομολογητής δεν επιβεβαίωσε τις θύρες του παιχνιδιού"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "The router did not open every game port"
@@ -11312,7 +11447,7 @@ msgstr "Δεν ήταν δυνατή η ρύθμιση του διακομιστ
 
 #: src/big_remote_play/ui/provider_page.py
 msgid "The server could not be tested."
-msgstr ""
+msgstr "Δεν ήταν δυνατή η δοκιμή του διακομιστή."
 
 #: src/big_remote_play/ui/provider_page.py
 msgid "The server details could not be read."
@@ -11402,6 +11537,8 @@ msgid ""
 "The settings are saved, but Sunshine did not restart. They apply the next "
 "time it starts."
 msgstr ""
+"Οι ρυθμίσεις αποθηκεύτηκαν, αλλά δεν έγινε επανεκκίνηση του Sunshine. Θα "
+"ισχύσουν την επόμενη φορά που θα ξεκινήσει."
 
 #: src/big_remote_play/ui/preferences.py
 msgid ""
@@ -11578,7 +11715,7 @@ msgstr ""
 #: src/big_remote_play/ui/host_view.py
 #, python-brace-format
 msgid "The {platform} games could not be read"
-msgstr ""
+msgstr "Δεν ήταν δυνατή η ανάγνωση των παιχνιδιών {platform}"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "Then Set up → Another server."
@@ -11623,11 +11760,11 @@ msgstr ""
 #: src/big_remote_play/ui/headscale_wizard.py
 #, python-brace-format
 msgid "These could not be put back: {items}"
-msgstr ""
+msgstr "Δεν ήταν δυνατή η επαναφορά των εξής: {items}"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "These rules last until this computer restarts."
-msgstr ""
+msgstr "Αυτοί οι κανόνες ισχύουν μέχρι την επανεκκίνηση αυτού του υπολογιστή."
 
 #: src/big_remote_play/ui/guest_view.py
 msgid ""
@@ -11687,7 +11824,7 @@ msgstr "Αυτό αλλάζει μόνο το όνομα που εμφανίζε
 #: src/big_remote_play/ui/history_dialog.py
 #: src/big_remote_play/ui/streaming_service_dialog.py
 msgid "This choice could not be saved."
-msgstr ""
+msgstr "Δεν ήταν δυνατή η αποθήκευση αυτής της επιλογής."
 
 #: src/big_remote_play/ui/zerotier_join.py
 msgid "This code is not complete"
@@ -11708,6 +11845,8 @@ msgid ""
 "This computer also forgets that {servers} runs here (a line in /etc/hosts). "
 "This asks for the administrator password."
 msgstr ""
+"Αυτός ο υπολογιστής παύει επίσης να θυμάται τι εκτελείται εδώ: {servers} "
+"(μια γραμμή στο /etc/hosts). Για αυτό θα ζητηθεί ο κωδικός διαχειριστή."
 
 #. TRANSLATORS: {user} is the Headscale user name, such as "ruscher".
 #: src/big_remote_play/ui/headscale_wizard.py
@@ -11823,6 +11962,8 @@ msgid ""
 "This computer keeps settings of the network it was on. To join this one, "
 "choose “{action}”."
 msgstr ""
+"Αυτός ο υπολογιστής διατηρεί ρυθμίσεις του δικτύου στο οποίο ήταν. Για να "
+"συνδεθεί σε αυτό εδώ, επιλέξτε «{action}»."
 
 #: src/big_remote_play/ui/zerotier_join.py
 msgid ""
@@ -11853,6 +11994,9 @@ msgid ""
 "This computer still keeps {servers} as a server that runs here (a line in /"
 "etc/hosts). Next removes it and asks for the administrator password."
 msgstr ""
+"Αυτός ο υπολογιστής έχει ακόμη καταχωρισμένο ως διακομιστή που εκτελείται "
+"εδώ: {servers} (μια γραμμή στο /etc/hosts). Το «Επόμενο» την αφαιρεί και "
+"ζητά τον κωδικό διαχειριστή."
 
 #: src/big_remote_play/ui/network_devices.py
 msgid ""
@@ -11914,6 +12058,8 @@ msgstr "Δεν ήταν δυνατή η αποθήκευση αυτού του �
 msgid ""
 "This credential has a character that does not belong in it. Copy it again."
 msgstr ""
+"Αυτό το διαπιστευτήριο περιέχει έναν χαρακτήρα που δεν ανήκει σε αυτό. "
+"Αντιγράψτε το ξανά."
 
 #: src/big_remote_play/ui/api_access_dialog.py
 msgid "This credential is of a different type than the one selected."
@@ -12048,7 +12194,7 @@ msgstr "Αυτό δεν είναι κλειδί API."
 
 #: src/big_remote_play/ui/sunshine_preferences.py
 msgid "This is not an IP address, so it was not saved."
-msgstr ""
+msgstr "Αυτό δεν είναι διεύθυνση IP, οπότε δεν αποθηκεύτηκε."
 
 #: src/big_remote_play/ui/zerotier_join.py
 msgid ""
@@ -12189,6 +12335,9 @@ msgid ""
 "This sign-in runs as administrator and cannot be stopped here. It ends by "
 "itself within five minutes; then you can sign in again."
 msgstr ""
+"Αυτή η σύνδεση εκτελείται με δικαιώματα διαχειριστή και δεν μπορεί να "
+"διακοπεί από εδώ. Τελειώνει μόνη της μέσα σε πέντε λεπτά· μετά μπορείτε να "
+"συνδεθείτε ξανά."
 
 #: src/big_remote_play/ui/provider_page.py
 #: src/big_remote_play/ui/zerotier_join.py
@@ -12292,19 +12441,21 @@ msgstr "Διακωδικοποίηση"
 
 #: src/big_remote_play/host/health_checks.py
 msgid "Trust it only if you reinstalled or reset Sunshine."
-msgstr ""
+msgstr "Εμπιστευτείτε το μόνο αν επανεγκαταστήσατε ή επαναφέρατε το Sunshine."
 
 #: src/big_remote_play/host/health_checks.py
 msgid "Trust it only if your Sunshine keeps its files in another folder."
 msgstr ""
+"Εμπιστευτείτε το μόνο αν το δικό σας Sunshine κρατά τα αρχεία του σε άλλον "
+"φάκελο."
 
 #: src/big_remote_play/host/health_checks.py
 msgid "Trust the new certificate"
-msgstr ""
+msgstr "Εμπιστοσύνη στο νέο πιστοποιητικό"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Trust the new certificate?"
-msgstr ""
+msgstr "Να θεωρηθεί έμπιστο το νέο πιστοποιητικό;"
 
 #: src/big_remote_play/ui/sunshine_preferences.py
 msgid "Trusted Web UI Origins"
@@ -12327,6 +12478,8 @@ msgid ""
 "Try again and give the administrator password, or remove this line yourself: "
 "{line}"
 msgstr ""
+"Δοκιμάστε ξανά και δώστε τον κωδικό διαχειριστή ή αφαιρέστε εσείς αυτή τη "
+"γραμμή: {line}"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "Try again later, or forward the ports by hand (Connect without a VPN)."
@@ -12466,6 +12619,8 @@ msgstr ""
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "UDP 3478 (STUN/DERP) is not needed: Tailscale's public relays are used."
 msgstr ""
+"Η θύρα UDP 3478 (STUN/DERP) δεν χρειάζεται: χρησιμοποιούνται οι δημόσιοι "
+"αναμεταδότες του Tailscale."
 
 #: usr/share/big-remote-play/scripts/configure_firewall.sh
 msgid "UDP ports"
@@ -12505,7 +12660,7 @@ msgstr "Άγνωστο"
 
 #: usr/share/big-remote-play/scripts/install-components.sh
 msgid "Unknown component"
-msgstr ""
+msgstr "Άγνωστο στοιχείο"
 
 # #-#-#-#-#  big-remote-play.pot (big-remote-play)  #-#-#-#-#
 # File: big-remote-play/usr/share/big-remote-play/utils/system_check.py, line:
@@ -13085,6 +13240,9 @@ msgid ""
 "go back to their defaults. Paired devices, the game library and the Sunshine "
 "password stay."
 msgstr ""
+"Οι ρυθμίσεις «Τι θα μοιραστείτε», εικόνας, ήχου, χειρισμού, δικτύου και "
+"πρόσβασης διαχείρισης επιστρέφουν στις προεπιλογές τους. Οι συζευγμένες "
+"συσκευές, η βιβλιοθήκη παιχνιδιών και ο κωδικός Sunshine διατηρούνται."
 
 #: src/big_remote_play/ui/support_center.py
 msgid "What to try"
@@ -13123,6 +13281,11 @@ msgid ""
 "default, may be refused by the router and does not prove that access from "
 "outside works."
 msgstr ""
+"Όταν είναι ενεργοποιημένο στο «Μοιραστείτε → Προτιμήσεις → Δίκτυο και "
+"πρόσβαση», ο δρομολογητής προσπαθεί να ανοίξει αυτόματα τις απαραίτητες "
+"θύρες κατά την έναρξη της κοινής χρήσης. Η επιλογή είναι απενεργοποιημένη "
+"από προεπιλογή, ο δρομολογητής μπορεί να αρνηθεί το αίτημα και η "
+"ενεργοποίησή της δεν αποδεικνύει ότι λειτουργεί η πρόσβαση από έξω."
 
 #: src/big_remote_play/ui/guest_view.py
 msgid ""
@@ -13607,11 +13770,11 @@ msgstr "κύρια"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "not detected"
-msgstr ""
+msgstr "δεν εντοπίστηκε"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "not found"
-msgstr ""
+msgstr "δεν βρέθηκε"
 
 #: src/big_remote_play/ui/connection_cards.py
 msgid "not identified"
@@ -13619,7 +13782,7 @@ msgstr "δεν αναγνωρίστηκε"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "suspected"
-msgstr ""
+msgstr "πιθανό"
 
 #: src/big_remote_play/ui/host_view.py
 msgid "the local network"
@@ -13631,7 +13794,7 @@ msgstr "αυτός ο υπολογιστής"
 
 #: src/big_remote_play/ui/headscale_wizard.py
 msgid "unknown"
-msgstr ""
+msgstr "άγνωστο"
 
 #. TRANSLATORS: {address} is this computer's internet address.
 #: src/big_remote_play/ui/host_view.py
@@ -13846,7 +14009,7 @@ msgstr "{ms} ms"
 #: src/big_remote_play/ui/guest_view.py
 #, python-brace-format
 msgid "{name} (not connected)"
-msgstr ""
+msgstr "{name} (μη συνδεδεμένη)"
 
 #: src/big_remote_play/ui/network_devices.py
 #, python-brace-format

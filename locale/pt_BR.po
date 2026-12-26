@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Big Remote Play 26.07.18\n"
 "Report-Msgid-Bugs-To: https://github.com/biglinux/big-remote-play/issues\n"
-"POT-Creation-Date: 2026-12-26 01:19+0000\n"
+"POT-Creation-Date: 2026-12-26 01:53+0000\n"
 "PO-Revision-Date: 2026-09-18 00:00-0300\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Portuguese (Brazil)\n"
@@ -9486,21 +9486,27 @@ msgstr ""
 msgid "Sunshine did not answer. The request ends by itself when it expires."
 msgstr "O Sunshine não respondeu. O pedido termina sozinho quando expirar."
 
-#: src/big_remote_play/ui/performance_monitor.py
-msgid ""
-"Sunshine did not close it, and the pairing was not removed. Try again, or "
-"stop sharing and start it again."
-msgstr ""
-"O Sunshine não a fechou, e o pareamento não foi removido. Tente de novo ou "
-"pare o compartilhamento e inicie-o novamente."
-
 #: src/big_remote_play/ui/host_view.py
-#: src/big_remote_play/ui/performance_monitor.py
 msgid ""
 "Sunshine did not close it. Try again, or stop sharing and start it again."
 msgstr ""
 "O Sunshine não a fechou. Tente de novo ou pare o compartilhamento e inicie-o "
 "novamente."
+
+#: src/big_remote_play/ui/performance_monitor.py
+msgid ""
+"Sunshine did not end the game, and the pairing was not removed. Try again, "
+"or stop sharing and start it again."
+msgstr ""
+"O Sunshine não encerrou o jogo, e o pareamento não foi removido. Tente de "
+"novo ou pare o compartilhamento e inicie-o novamente."
+
+#: src/big_remote_play/ui/performance_monitor.py
+msgid ""
+"Sunshine did not end the game. Try again, or stop sharing and start it again."
+msgstr ""
+"O Sunshine não encerrou o jogo. Tente de novo ou pare o compartilhamento e "
+"inicie-o novamente."
 
 #: src/big_remote_play/ui/guest_view.py
 msgid "Sunshine does not answer. Start sharing on the game PC."
@@ -10721,6 +10727,7 @@ msgid "The network has not answered yet"
 msgstr "A rede ainda não respondeu"
 
 #: src/big_remote_play/ui/connection_guides.py
+#: src/big_remote_play/ui/provider_page.py
 msgid "The network interfaces could not be read."
 msgstr "Não foi possível ler as interfaces de rede."
 
@@ -11490,7 +11497,7 @@ msgid ""
 "This computer also forgets that {servers} runs here (a line in /etc/hosts). "
 "This asks for the administrator password."
 msgstr ""
-"Este computador também esquece que {servers} roda aqui (uma linha em /etc/"
+"Este computador também esquece que hospeda {servers} (uma linha em /etc/"
 "hosts). Isso pede a senha de administrador."
 
 #. TRANSLATORS: {user} is the Headscale user name, such as "ruscher".
@@ -11639,9 +11646,8 @@ msgid ""
 "This computer still keeps {servers} as a server that runs here (a line in /"
 "etc/hosts). Next removes it and asks for the administrator password."
 msgstr ""
-"Este computador ainda guarda {servers} como um servidor que roda aqui (uma "
-"linha em /etc/hosts). Próximo remove essa linha e pede a senha de "
-"administrador."
+"Este computador ainda tem anotado que hospeda {servers} (uma linha em /etc/"
+"hosts). Próximo remove essa linha e pede a senha de administrador."
 
 #: src/big_remote_play/ui/network_devices.py
 msgid ""
