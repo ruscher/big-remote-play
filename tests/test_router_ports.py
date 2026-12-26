@@ -20,13 +20,15 @@ import pytest
 
 from big_remote_play.host import router_ports as rp
 
+REAL_RUN = rp._run  # conftest replaces it in every test
+
 DESC = "<root><device><deviceType>urn:schemas-upnp-org:device:InternetGatewayDevice:1</deviceType><manufacturer>ZTE</manufacturer><modelName>F6645P</modelName><serviceType>urn:schemas-upnp-org:service:WANIPConnection:1</serviceType></device></root>"
 
 
 class Router:
     """A fake router behind a firewall that drops SSDP: only the direct address works."""
 
-    def __init__(self, external="177.235.186.139", refuse=(), others=()):
+    def __init__(self, external="8.8.8.8", refuse=(), others=()):
         self.external = external
         self.refuse = set(refuse)
         self.mappings = {(port, proto): (client, desc) for port, proto, client, desc in others}
@@ -65,7 +67,7 @@ class Router:
 def test_the_router_is_found_even_when_the_firewall_drops_ssdp():
     router = Router()
     state, local = rp.locate(**router.kwargs())
-    assert (state.found, state.model, state.external_ip, local, state.cgnat) == (True, "ZTE F6645P", "177.235.186.139", "192.168.0.235", False)
+    assert (state.found, state.model, state.external_ip, local, state.cgnat) == (True, "ZTE F6645P", "8.8.8.8", "192.168.0.235", False)
 
 
 def test_the_six_game_ports_open_and_are_read_back_never_the_admin_panel():
@@ -335,3 +337,13 @@ def test_the_router_is_asked_without_a_proxy_or_a_redirect(monkeypatch):
         server.shutdown()
         server.server_close()
     assert asked == ["/desc.xml", "/away"]
+
+
+def test_programs_are_found_where_the_app_finds_them(tmp_path, monkeypatch):
+    """In the Flatpak the first folder of PATH holds the wrappers of the computer's programs."""
+    tool = tmp_path / "upnpc"
+    tool.write_text('#!/bin/sh\necho "$LC_ALL $DBUS_SESSION_BUS_ADDRESS"\n')
+    tool.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tmp_path}:/usr/bin:/bin")
+    monkeypatch.setenv("DBUS_SESSION_BUS_ADDRESS", "unix:path=/run/bus")
+    assert REAL_RUN(["upnpc", "-s"]).stdout.split() == ["C", "unix:path=/run/bus"]

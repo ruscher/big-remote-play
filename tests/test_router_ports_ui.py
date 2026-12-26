@@ -29,11 +29,11 @@ def host(ui):
 
 
 def test_open_ports_give_the_address_for_moonlight(host):
-    state = RouterState(found=True, url="u", model="ZTE F6645P", external_ip="177.235.186.139", connected=True)
-    host._show_router_ports((Outcome(state, PORTS), "177.235.186.139", (), "ruscher.example.org"))
+    state = RouterState(found=True, url="u", model="ZTE F6645P", external_ip="8.8.8.8", connected=True)
+    host._show_router_ports((Outcome(state, PORTS), "8.8.8.8", (), "play.example.org"))
     content = texts(host.direct_access_group)
     assert "Game ports open on the router" in content and "ZTE F6645P" in content
-    assert "177.235.186.139" in content and "ruscher.example.org" in content
+    assert "8.8.8.8" in content and "play.example.org" in content
     assert "administration panel stays closed" in content
 
 

@@ -25,6 +25,7 @@ from __future__ import annotations
 import http.client
 import ipaddress
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -108,7 +109,7 @@ def wanted_ports(base_port: int = SUNSHINE_DEFAULT_BASE_PORT) -> list[tuple[int,
 
 
 def _run(argv: list[str], timeout: float = TIMEOUT) -> subprocess.CompletedProcess:
-    return subprocess.run(argv, capture_output=True, text=True, timeout=timeout, check=False, env={"LC_ALL": "C", "PATH": "/usr/bin:/bin"})
+    return subprocess.run(argv, capture_output=True, text=True, timeout=timeout, check=False, env={**os.environ, "LC_ALL": "C"})
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
